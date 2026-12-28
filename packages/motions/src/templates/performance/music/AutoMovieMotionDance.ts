@@ -127,21 +127,23 @@ export namespace AutoMovieMotionDance {
     const stood: IAutoMovieInstantReference = stoodAt ?? start.from;
     const { massOver, spreads } = standsOn({ body, stood });
     const { leg, placed, touches, wayFrom } = floorOf(body, by, stood, spreads);
-    const bearing = new Map<AutoMovieBodySide, string>();
+    const landings: Record<AutoMovieBodySide, { name: string; foot: IPlace; ball: boolean; site: string }[]> = { left: [], right: [] };
+    let previous = 0;
     const [first, ...others] = falls.flatMap(
       (
-        { name, at: comes, side, foot: to, hips: stated, facing: stepFacing = 0, rises, air: stepAir },
+        { name, at: comes, side, foot: to, ball = false, hips: stated, facing: stepFacing = 0, rises, air: stepAir },
         index,
       ) => {
-        const last: number = falls[index - 1]?.at ?? 0;
+        const last = previous;
+        previous = comes;
         const rising: IAutoMovieNumberSum<IAutoMovieStagingNumber> = half(stepAir ?? air);
         const sole = onPart(body, `${side}Sole`);
         // The foot that stays carries the transfer. A heel that has not
         // come down cannot contribute to its centre of support.
         const other = otherOf(side);
-        const support = bearing.get(other) ?? `${other}Sole`;
-        const landed = falls[index]!.ball ? `${side}ToePads` : `${side}Sole`;
-        bearing.set(side, landed);
+        const support = landings[other].at(-1)?.site ?? `${other}Sole`;
+        const landed = ball ? `${side}ToePads` : `${side}Sole`;
+        landings[side].push({ name, foot: to, ball, site: landed });
         return [
           beat(
             `off ${name}`,
@@ -194,19 +196,19 @@ export namespace AutoMovieMotionDance {
       beats: [first!, ...others, ...(closes === null ? [] : [beat("stood", closes, { root: placed({ turn: endFacing }, undefined, true), named: [massOver({ leftSole: 0.5, rightSole: 0.5 })] })])],
       balanced: [{ bodies: [bodyOf.id(body)], from: "begin", to: `off ${falls[0].name}` }, ...(closes === null ? [] : [{ bodies: [bodyOf.id(body)] as const, from: "stood", to: null }])],
       contacts: SIDES.flatMap((side): readonly IContact[] => {
-        const own = falls.flatMap(({ side: foot, name, ball = false }, index) => (foot === side ? [{ name, ball, index }] : []));
+        const own = landings[side];
         const leaves = (order: number): string | null => (own[order] === undefined ? null : `off ${own[order]!.name}`);
         return [
           ...FOOT_PARTS.map((part) => touches(side, part, {}, { from: "begin", to: leaves(0), sets: null })),
           ...own.flatMap((
-            { name, ball, index },
+            { name, ball, foot },
             order,
           ): readonly IContact[] => {
-            const foot: IPlace = falls[index]!.foot;
+            const to = leaves(order + 1);
             return [
-              touches(side, ball ? "ToePads" : "Sole", foot, { from: name, to: leaves(order + 1), sets: null }),
+              touches(side, ball ? "ToePads" : "Sole", foot, { from: name, to, sets: null }),
               // A heel that was up comes down at the end.
-              ...(ball && leaves(order + 1) === null && closes !== null ? [touches(side, "Heel", foot, { from: "stood", to: null, sets: name })] : []),
+              ...(ball && to === null && closes !== null ? [touches(side, "Heel", foot, { from: "stood", to: null, sets: name })] : []),
             ];
           }),
         ];

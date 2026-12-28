@@ -16,14 +16,20 @@ export function footfallsOf<Step extends { readonly side: AutoMovieBodySide }>(
   const after: Readonly<Record<AutoMovieBodySide, IWritten<Step>>>[] = [{ left, right }];
   for (const [index, step] of steps.entries()) {
     const feet: Readonly<Record<AutoMovieBodySide, IWritten<Step>>> = after[index]!;
-    const stand: IWritten<Step> = { side: step.side, step, number: index + 1, leaves: null };
-    feet[step.side].leaves = stand.number;
+    const { side } = step;
+    const stand: IWritten<Step> = { side, step, number: index + 1, leaves: null };
+    feet[side].leaves = stand.number;
     stands.push(stand);
-    after.push({ ...feet, [step.side]: stand });
+    after.push({ ...feet, [side]: stand });
   }
   return { stands, after };
 }
 export namespace footfallsOf {
+  /** Both initial stands precede the authored steps, indexed from zero. */
+  export function stepAt<Step>(feet: IFootfalls<Step>, index: number): IFootfall<Step> | undefined {
+    return feet.stands[index + 2];
+  }
+
   /** One foot at one place, from its landing until it leaves again. */
   export interface IFootfall<Step> {
     readonly side: AutoMovieBodySide;

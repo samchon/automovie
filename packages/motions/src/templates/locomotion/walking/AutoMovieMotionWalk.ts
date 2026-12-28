@@ -426,11 +426,14 @@ export namespace AutoMovieMotionWalk {
       balanced: [{ bodies: [bodyOf.id(body)], from: "begin", to: "off1" }, { bodies: [bodyOf.id(body)], from: `land${marks.length}`, to: null }],
       beats: [
         beat("off1", marks[0].waits ?? loads),
-        ...marks.flatMap(({ side, to, waits, lift, leans }, index) => [
-          ...(index === 0 ? [] : [beat(`off${index + 1}`, waits ?? overlap)]),
-          beat(`mid${index + 1}`, swing, { sets: `off${index + 1}`, named: [{ frame: soleOf(side), in: mixed(before(side, index), to), place: { x: 0, y: lift, z: 0 }, spread: spreads.sole }] }),
-          beat(`land${index + 1}`, swing, { root: { frame: onPart(body), in: mixed(before(otherOf(side), index), to, leans), place: { x: 0, z: 0 }, facing: 0, leans: 0, tips: 0, spread: spreads.over } }),
-        ]),
+        ...marks.flatMap(({ to, waits, lift, leans }, index) => {
+          const { side, number } = footfallsOf.stepAt(feet, index)!;
+          return [
+            ...(index === 0 ? [] : [beat(`off${number}`, waits ?? overlap)]),
+            beat(`mid${number}`, swing, { sets: `off${number}`, named: [{ frame: soleOf(side), in: mixed(before(side, index), to), place: { x: 0, y: lift, z: 0 }, spread: spreads.sole }] }),
+            beat(`land${number}`, swing, { root: { frame: onPart(body), in: mixed(before(otherOf(side), index), to, leans), place: { x: 0, z: 0 }, facing: 0, leans: 0, tips: 0, spread: spreads.over } }),
+          ];
+        }),
       ],
       contacts: feet.stands.map(({ side, step, number, leaves }): IContact => {
         const span = { from: step === null ? "begin" : `land${number}`, to: leaves === null ? null : `off${leaves}`, sets: null };

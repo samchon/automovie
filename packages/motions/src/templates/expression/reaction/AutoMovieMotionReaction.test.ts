@@ -77,14 +77,14 @@ describe("Reactions: give, stagger, and fall", (): void => {
     assert.deepEqual(beats.map(sites), beats.map(() => FEET));
   });
 
-  test.each([30, 300])("a stagger reads each of %i step sides once even on consecutive hops", (count): void => {
-    let reads = 0;
+  test.each([8, 16, 30, 300])("a stagger reads each of %i step sides once even on consecutive hops", (count): void => {
+    let reads = 0, targets = 0;
     const step = (index: number): AutoMovieMotionReaction.IStep => ({
       get side() {
         ++reads;
         return index % 3 === 0 ? "left" as const : "right" as const;
       },
-      goes: 0.01 * (index + 1),
+      get goes() { ++targets; return 0.01 * (index + 1); },
     });
     const reaction = AutoMovieMotionReaction.stagger({
       ...START, id: "staggers", way: { x: 0, z: -1 },
@@ -92,6 +92,7 @@ describe("Reactions: give, stagger, and fall", (): void => {
       tips: 0.25, swings: 0.2, settles: 0.4, tipShare: 0.35, lift: 0.06,
     });
     assert.equal(reads, count);
+    assert.equal(targets, count);
     const { beats, sites } = readSupports(reaction, "a");
     assert.equal(beats.length, 2 * count + 5);
     assert.deepEqual(sites("lifts2"), ["leftSole"]);

@@ -25,9 +25,13 @@ const FEET = ["leftHeel", "leftToePads", "rightHeel", "rightToePads"];
 test.each([8, 16])("departures never precede the previous landing across %i dance steps", (count) => {
   const floor = placeBox({ id: "floor", half: { x: 1, y: 0.05, z: 1 }, mass: null, at: { x: 0, y: 0, z: 0 } });
   for (const air of [0.25, 0.5, 0.75, 0.25]) {
-    let reads = 0;
+    let reads = 0, sides = 0, times = 0, feet = 0, balls = 0;
     const step = (i: number): AutoMovieMotionDance.IStep => ({
-      name: `land${i}`, side: i % 2 ? "left" : "right", foot: {}, at: i * 0.5,
+      name: `land${i}`,
+      get side() { ++sides; return i % 2 ? "left" as const : "right" as const; },
+      get foot() { ++feet; return {}; },
+      get at() { ++times; return i * 0.5; },
+      get ball() { ++balls; return false; },
       get air() { ++reads; return i === count ? air : 0.25; },
     });
     const dance = AutoMovieMotionDance.steps({
@@ -35,6 +39,7 @@ test.each([8, 16])("departures never precede the previous landing across %i danc
       steps: [step(1), ...Array.from({ length: count - 1 }, (_, i) => step(i + 2))],
     });
     assert.equal(reads, count);
+    assert.deepEqual([sides, times, feet, balls], [count, count, count, count]);
     const clock = { ...dance, statements: dance.statements.filter((one) => one.type === "instant") };
     const { played, errors, warnings } = drawActs({ seconds: count, bodies: [floor], statements: [clock] });
     const off = played.second(`dances/off land${count}`);

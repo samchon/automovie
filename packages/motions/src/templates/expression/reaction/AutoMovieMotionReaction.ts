@@ -188,12 +188,13 @@ export namespace AutoMovieMotionReaction {
       bodies: [bodyOf.id(body)],
     };
     const landings: Record<AutoMovieBodySide, number[]> = { left: [], right: [] };
-    const strides = steps.map(({ side, goes }, index) => {
+    const strides: (IStep & { readonly before: number })[] = [];
+    for (const [index, { side, goes }] of steps.entries()) {
       const own = landings[side];
       const previous = own.at(-1);
       own.push(index);
-      return { side, goes, before: previous === undefined ? 0 : steps[previous]!.goes };
-    });
+      strides.push({ side, goes, before: previous === undefined ? 0 : strides[previous]!.goes });
+    }
     const leaving = (index: number): string => (index === 0
       ? "tipped"
       : `caught${index - 1}`);
@@ -201,7 +202,7 @@ export namespace AutoMovieMotionReaction {
     return AutoMovieMotionPassage.course({
       ...start,
       beats: [beat("still", notices), ...beatsOf(who, [
-        { name: "tipped", arrives: tips, hips: open, chest: null, feet: [{ frame: weight, in: shifted(held(weight, who.stood), along(sum({ value: steps[0].goes, factor: tipShare }))), place: { x: 0, z: 0 }, spread: spreadsOf(body).hips }] },
+        { name: "tipped", arrives: tips, hips: open, chest: null, feet: [{ frame: weight, in: shifted(held(weight, who.stood), along(sum({ value: strides[0]!.goes, factor: tipShare }))), place: { x: 0, z: 0 }, spread: spreadsOf(body).hips }] },
         ...strides.flatMap(({ side, goes, before }, index) => [
           { name: `lifts${index}`, arrives: swings, hips: null, chest: null, feet: [footRaised(side, along(sum({ value: before, factor: 0.5 }, { value: goes, factor: 0.5 }), lift))] },
           { name: `caught${index}`, arrives: swings, hips: open, chest: null, feet: [

@@ -574,6 +574,35 @@ test("an absent support on one side does not pin that foot to the world before t
   assert.ok(errors.some(({ reason }) => reason.includes("absentPlatform")), JSON.stringify(errors));
 });
 
+test.each([8, 16])("two walking declarations each read %i step sides once, including repeated steps and a cut", (count) => {
+  const until = { ...STAGE_START, offset: 0.4 };
+  const start = { id: "cross", body: "a", from: STAGE_START, until };
+  let reads = 0;
+  let change = false;
+  const step = (i: number) => ({
+    get side() {
+      ++reads;
+      return i === 1 && change ? "right" as const : "left" as const;
+    },
+    lift: 0.06, z: i / 10, to: worldAt({ x: 0.1, y: 0, z: i / 10 }),
+  });
+  const marks = [step(0), ...Array.from({ length: count - 1 }, (_, i) => step(i + 1))] as const;
+  for (change of [false, true, false]) {
+    reads = 0;
+    const marked = AutoMovieMotionWalk.onMarks({ ...start, marks, seconds: 0.6, shared: 0.25, loads: 0.3 });
+    const markedReads = reads;
+    const walked = AutoMovieMotionWalk.walk({ ...walk, ...start, steps: marks });
+    assert.deepEqual([markedReads, reads - markedReads], [count, count]);
+    for (const group of [marked, walked]) {
+      const cut = findStatement(group, "way", "group").until;
+      assert.ok(cut?.type === "instant" && cut.offset === 0.4);
+    }
+    const first = findStatement(marked, "way/touch2", "relation");
+    assert.deepEqual(first.a, marks[0].to);
+    assert.deepEqual(first.during.to, { type: "instant", id: change ? "@Passage/off3" : "@Passage/off2" });
+  }
+});
+
 test("on marks a foot swings from where it stands over to its mark and stays there until it leaves again", (): void => {
   const until = { ...STAGE_START, offset: 0.4 };
   const [first, second, third] = [worldAt({ x: 0.1, y: 0, z: 0.4 }), worldAt({ x: -0.1, y: 0, z: 0.8 }), worldAt({ x: 0.1, y: 0.2, z: 1.2 })];

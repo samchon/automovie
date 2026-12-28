@@ -235,11 +235,13 @@ export namespace walkHelpers {
       };
     };
     const beats = steps.flatMap((
-      { side, seconds: own = seconds, waits = 0, lifts: up = lifts, trunk: ownTrunk },
+      { seconds: own = seconds, waits = 0, lifts: up = lifts, trunk: ownTrunk },
       before,
     ): readonly IBeat[] => {
-      const [index, last] = [before + 1, before + 1 === steps.length];
-      const [leaves, to] = [placeOf(feet.after[before]![side]), placeOf(feet.after[index]![side])];
+      const landing = footfallsOf.stepAt(feet, before)!;
+      const { side, number: index } = landing;
+      const last = index === steps.length;
+      const [leaves, to] = [placeOf(feet.after[before]![side]), placeOf(landing)];
       const [left, comes] = [middle(before), middle(index)];
       const passing: ISpot = halfway(left, comes);
       const swings: IAutoMovieNumberSum<IAutoMovieStagingNumber> = { ...sum(1, { value: shared, factor: -1 }), factor: [own, 0.5] };
@@ -266,7 +268,7 @@ export namespace walkHelpers {
         ...(step === null ? {} : { toes: toes === 0 ? 0 : sum({ value: toes, factor: outOf(side) }), slope: step.slope ?? 0 }),
       };
       const lands: string = step === null ? "begin" : `land${after}`;
-      const follows: AutoMovieBodySide | undefined = steps[after]?.side;
+      const follows: AutoMovieBodySide | undefined = footfallsOf.stepAt(feet, after)?.side;
       const bearing = (
         { part, bears, hold = holds }: AutoMovieMotionWalk.ITread,
       ): readonly IContact[] => {
