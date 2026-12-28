@@ -99,6 +99,12 @@ export function isSameWay(
         return (isAttitude ? Math.min(direct, flipped) : direct) <= bound * bound;
       };
       if (start === end) return isNearAt(start, "right");
+      // The final left limit need not be the held value at this instant.
+      // An entry may also end at an internal cut of a longer curve.
+      const hasRight = (curve: IAutoMovieStagedCurve | number) =>
+        typeof curve !== "number" && (curve.terminal !== undefined ||
+          curve.repeats !== undefined || end < curve.times.at(-1)!);
+      if ((hasRight(first) || hasRight(second)) && !isNearAt(end, "right")) return false;
       return knots.slice(1).every((to, index) => {
         const from: number = knots[index]!;
         const third: number = (to - from) / 3;
