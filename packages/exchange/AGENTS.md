@@ -1,6 +1,8 @@
 # Exchange
 
-`@automovie/exchange` decodes external media and writes portable files in memory: glTF and GLB of generated content, and an OpenTimelineIO cut. Mesh recovery belongs to `@automovie/recovery`, and geometry, motion, clip fitting, delivery span selection, resampling, timing and admission belong to `@automovie/film` and `@automovie/compiler`. The caller owns file and URL access.
+`@automovie/exchange` decodes external media and reports conversion losses. It writes generated assets as glTF or GLB and edits as OpenTimelineIO cuts, all in memory. The caller owns file and URL access.
+
+Take geometry, motion and fitted clips from the compiler SDK. `@automovie/film` decides delivery spans, resampling, timing and admission. Mesh recovery belongs to `@automovie/recovery`.
 
 | Task | Skill |
 | --- | --- |

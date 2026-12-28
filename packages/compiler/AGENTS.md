@@ -1,8 +1,8 @@
 # Compiler
 
-`@automovie/compiler` is the executable SDK. It owns declaration sessions, the incremental dependency-tracked database, lazy family registration, stores, archive integrity, query wiring and demand gating, and the binding of prepared readers to revisions. Domain algorithms, including rig construction, forward kinematics, cord and sheet mechanics, and staging play-loop and edit-reuse algorithms, belong to the implementation packages, and the authoring AST and shared data contracts to `@automovie/interface`.
+`@automovie/compiler` is the executable SDK. It turns declarations into results and findings on demand and reuses work across edits. It owns sessions, the incremental dependency-tracked database, lazy family registration, stores, archive integrity, query wiring and demand gating, and the binding of prepared readers to revisions.
 
-The compiler, in the rules of every package, is this package together with the implementation packages whose queries it installs. It owns every domain algorithm, physical calculation, selection, solve and check. Judge an expression by what it decides: even a single multiplication belongs here when it derives a physical result, such as mass from density and volume.
+In package instructions, the compiler includes the implementation packages whose queries this SDK installs. Those packages own domain algorithms, physical calculations, selections, solves and checks, including rig construction, forward kinematics, cord and sheet mechanics, staging playback and reuse after staging edits. Judge an expression by what it decides. Even a single multiplication that derives mass from density and volume belongs in `@automovie/geometry`. The authoring AST and shared data contracts belong to `@automovie/interface`.
 
 | Task | Skill |
 | --- | --- |

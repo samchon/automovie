@@ -4,11 +4,12 @@
 
 - Compilation: rig assembly, forward kinematics, motion compilation, staging play-loop and edit-reuse algorithms, additions and simulation ordering
 - Poses and time: pose solves, path timing, shared clocks and clip fitting
-- Checks: support, bearing, clearance and span checks, and compiled-motion audits
+- Checks: compiled-motion audits covering support, bearing, clearance and spans
 
 | Owner | What belongs to it instead |
 | --- | --- |
-| `@automovie/physics`, `@automovie/geometry` | Shape, contact, particle, fluid and physical effect laws |
+| `@automovie/geometry` | Shapes and spatial queries at a given pose |
+| `@automovie/physics` | Continuous clearance, contact mechanics, particle, fluid and other physical effect laws |
 | `@automovie/film`, `@automovie/compiler` | Shot cue binding |
 | `@automovie/motions` | Motion declarations |
 | `@automovie/compiler` | Cross-request sessions, memoization and stores |

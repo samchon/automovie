@@ -1,6 +1,8 @@
 # Human
 
-`@automovie/human` decides what a person is and gives it to the other packages as data: body parameters and measurements, form, skeleton, joint limits, strengths, masses, contact sites, face channels, skin and binding, color, hair, the polygon man and garment-wearer queries. Likeness from photographs, strand physics and photographed skin texture are out of scope.
+`@automovie/human` generates a person from measurements and appearance parameters. On the realistic figure, the face and body must look like the same real person from every angle.
+
+Supply the other packages with body data and garment-wearer queries. The data includes parameters and measurements, form, skeleton, joint limits, strengths, masses, contact sites, face channels, skin and binding, color, hair and the polygon man. Likeness from photographs, strand physics and photographed skin texture are out of scope.
 
 For every change that can affect the picture, [inspect the face and whole figure together](.agents/skills/inspection/SKILL.md) and [verify the change](.agents/skills/verification/SKILL.md#accept-a-change), including changes to defaults, shared geometry and performance.
 
