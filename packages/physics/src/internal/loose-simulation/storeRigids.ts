@@ -35,14 +35,16 @@ export function storeRigids(
 ): readonly IAutoMovieResolvedPieces[] {
   const impacts = new Map<number, Set<number>>();
   const instants: number[] = [];
-  for (const { kind, a, b, second } of events) {
+  function anchor(body: number, second: number): void {
+    let own = impacts.get(body);
+    if (!own) impacts.set(body, own = new Set());
+    own.add(second);
+  }
+  if (rigids.length > 0) for (const { kind, a, b, second } of events) {
     if (kind !== "impact") continue;
     if (instants.at(-1) !== second) instants.push(second);
-    for (const { body } of [a, b]) {
-      let own = impacts.get(body);
-      if (!own) impacts.set(body, own = new Set());
-      own.add(second);
-    }
+    anchor(a.body, second);
+    if (b && b.body !== a.body) anchor(b.body, second);
   }
   const jumps: readonly number[] = shifts.flatMap(({ move }) =>
     listJumps(move),
