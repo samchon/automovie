@@ -521,7 +521,8 @@ export function* prepareTouchMotion(
 /** Avoid rounding an exactly representable tangent out of the polynomial path. */
 function scaleTangent(value: number, span: Range): Range {
   const productValue = value * span[0];
-  if (span[0] === span[1] && Number.isFinite(productValue) &&
+  // An overflowing product cannot be a term of the exact cancellation.
+  if (span[0] === span[1] && !M.overflowsBinary64(productValue) &&
       Binary.binary64SumProductsSign([[value, span[0]], [-productValue]]) === 0) return point(productValue);
   return product(point(value), span);
 }
@@ -541,7 +542,8 @@ function rebase(source: ICurve, start: number, end: number): ICurve | undefined 
     const v = row[1]![0];
     const b = a + v * ((start - source.origin) / d);
     const w = v * ((end - start) / d);
-    if (!Number.isFinite(b) || !Number.isFinite(w) ||
+    // Keep the original line if either rebased coefficient overflows.
+    if (M.overflowsBinary64(b) || M.overflowsBinary64(w) ||
         Binary.binary64SumProductsSign([[a, d], [v, start], [-v, source.origin], [-b, d]]) !== 0 ||
         Binary.binary64SumProductsSign([[v, end], [-v, start], [-w, d]]) !== 0) return undefined;
     coefficients.push([point(b), point(w)]);

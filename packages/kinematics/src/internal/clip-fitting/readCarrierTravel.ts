@@ -146,7 +146,5 @@ export function readCarrierTravel(
   }
   return {
     read, firm, get unresolved() { return unresolved; },
-    step: !pieces && track?.interpolation === "step",
-    steppedParent: plan?.links.some((row) => row.translation?.interpolation === "step"),
   };
 }

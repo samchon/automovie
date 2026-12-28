@@ -45,9 +45,9 @@ export function classifyContactPolynomial(
   if (Binary.binary64SumProductsSign([[a], [origin], [-lo]]) !== 0 ||
       Binary.binary64SumProductsSign([[b], [origin], [-hi]]) !== 0) return undefined;
   const tests: Polynomial[] = [];
-  if (Number.isFinite(distance)) for (const sense of [1, -1])
+  if (distance < Infinity) for (const sense of [1, -1])
     tests.push(coefficients[1]!.map((v, i) => i ? [[sense * v]] : [[sense * v], [-distance]]));
-  if (Number.isFinite(speed)) {
+  if (speed < Infinity) {
     const square: number[][][] = Array.from({ length: 2 * coefficients[0]!.length - 3 }, () => []);
     square[0]!.push([-speed, speed, duration, duration]);
     for (const row of coefficients)

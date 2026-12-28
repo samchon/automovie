@@ -202,6 +202,19 @@ test.each([32, 64])("unrelated spans in %i intervals read only their contact and
   }
 });
 
+test.each([32, 64])("an adjacent chain of %i spans visits endpoints only during indexing", (count) => {
+  let reads = 0;
+  const spans = Array.from({ length: count }, (_, i) => ({
+    contact: 0,
+    during: {
+      get start() { ++reads; return i; },
+      get end() { ++reads; return i + 1; },
+    },
+  }));
+  assert.deepEqual(groupClipSpans([touch], spans), [spans.map((_, i) => i)]);
+  assert.ok(reads > 0 && reads <= 4 * count, String(reads));
+});
+
 test("a bridge joins touches in the order seen from the first site on each support", () => {
   const other = { ...touch, entry: { ...touch.entry, scale: 2 } };
   const spans = [[2, 4], [6, 8], [0, 2], [4, 6], [2, 6], [10, 11]].map(([start, end], index) => ({

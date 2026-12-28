@@ -5,6 +5,7 @@ import type { IClipLink } from "./IClipLink";
 import type { IClipNumber } from "./IClipNumber";
 import type { IClipSecond } from "./IClipSecond";
 import { constantClipTrack } from "./constantClipTrack";
+import { visitClipReflections } from "./visitClipReflections";
 
 /**
  * The seconds at which the recording says something: the keys of the tracks that are
@@ -18,6 +19,8 @@ export function listClipSeconds(
   { clip, map, tolerance }: AutoMovieKinematicsClipFitting.IProps,
   links: readonly IClipLink[],
   numbers: readonly IClipNumber[],
+  reflections?: Set<number>,
+  uncertain?: () => void,
 ): readonly IClipSecond[] {
   const tracks: ReadonlySet<IAutoMovieTrack> = new Set([
     ...links.flatMap(({ used, translation, rotation, scale }) => (used ? [translation, rotation, scale] : [])),
@@ -39,6 +42,12 @@ export function listClipSeconds(
   for (const track of tracks) {
     if (track.interpolation === "cubicspline" && !mapped.has(track) && constantClipTrack(track)) continue;
     const { times, values, interpolation, channel } = track;
+    if (channel.kind === "node" && channel.path === "scale" && interpolation !== "step")
+      visitClipReflections(track, clip.duration, tolerance.time, (before, after) => {
+        found.push({ time: before, firm: true }, { time: after, firm: true });
+        arrivals.add(after);
+        reflections?.add(after);
+      }, uncertain);
     const width: number = values.length / times.length;
     times.forEach((time, key) => {
       if (time < 0 || time > clip.duration) return;

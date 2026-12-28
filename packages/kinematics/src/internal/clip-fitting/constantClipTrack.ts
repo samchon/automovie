@@ -16,7 +16,7 @@ export function constantClipTrack(track: IAutoMovieTrack): boolean {
     let pivot = -1;
     for (let j = 0; j < width; ++j) {
       if (values[at + j] === 0) continue;
-      if (!rotation || !(side * Math.sign(values[at + j]!) * Math.sign(values[key + j]!) > 0)) return false;
+      if (!rotation || side * Math.sign(values[at + j]!) * Math.sign(values[key + j]!) <= 0) return false;
       pivot = j;
     }
     if (pivot < 0) return true;

@@ -39,6 +39,7 @@ export function prepareHoldSamples(
   scale: number,
   uncertain?: (contact: number) => void,
   carrier?: ReturnType<typeof readCarrierTravel>,
+  incoming?: (contact: number, index: number) => Pose,
 ): (contact: number, index: number, a: Pose, b: Pose, emit: Emit) => void {
   const moving = prepareMovingHold(clip, links, scale);
   // Endpoint agreement cannot exclude a whole turn between the keys.
@@ -58,14 +59,11 @@ export function prepareHoldSamples(
     const right = poses[index + 1]!;
     const l = rates[index]!;
     const r = rates[index + 1]!;
-    if (stands && rigid && !(jump && carrier.steppedParent) && left.root.every((v, i) => i < 3 || v === right.root[i]) &&
+    if (stands && jump && incoming) b = incoming(contact, index);
+    if (stands && rigid && (!jump || incoming) && left.root.every((v, i) => i < 3 || v === right.root[i]) &&
         l.turning.every((v) => v === 0) && r.turning.every((v) => v === 0) &&
         left.values.every((v, i) => rig.coordinates[i]!.axis === null ||
           (v === right.values[i] && l.values[i] === 0 && r.values[i] === 0))) {
-      if (carrier.step) {
-        emit(a, duration);
-        return;
-      }
       const back = Q.inverse(stands.rotation);
       const velocity = (v: Float64Array) => V.scale(Q.rotateVector(back, vectorAt(v, 0)), duration);
       translated(a, b, velocity(carrier.read(start, 1)), velocity(carrier.read(end, -1)),

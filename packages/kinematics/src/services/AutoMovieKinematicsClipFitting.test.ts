@@ -46,6 +46,7 @@ import { readStaged } from "../internal/test/readStaged";
 import { refuseStaged } from "../internal/test/refuseStaged";
 import { AutoMovieKinematicsClipFitting } from "./AutoMovieKinematicsClipFitting";
 import { AutoMovieKinematicsPathLaying } from "./AutoMovieKinematicsPathLaying";
+import { AutoMovieKinematicsPathPlaying } from "./AutoMovieKinematicsPathPlaying";
 import { AutoMovieKinematicsPoseSolve } from "./AutoMovieKinematicsPoseSolve";
 import { AutoMovieKinematicsRigAdmission } from "./AutoMovieKinematicsRigAdmission";
 import { AutoMovieKinematicsSolveOrder } from "./AutoMovieKinematicsSolveOrder";
@@ -726,7 +727,7 @@ describe("A recorded chain on a chain", (): void => {
   describe("Contact inside source pieces", (): void => {
     // Clip fitting writes literal positions, velocities and offsets. Route
     // those numbers through the same keyed course and reader as staging.
-    const laid = (answer: IAutoMovieClipFit) => {
+    const laid = (answer: IAutoMovieClipFit, downstream = false) => {
       const path = answer.statements.find((s) => s.type === "path");
       assert.ok(path?.type === "path" && path.course.type === "points" && path.course.attitude.type === "keyed");
       const { course } = path;
@@ -742,11 +743,17 @@ describe("A recorded chain on a chain", (): void => {
           start: { at: { position: V.create(0, 1, 0), rotation: STILL }, rate: null, along: null, bend: null },
         },
       }));
+      const played = downstream ? acceptStaged(AutoMovieKinematicsPathPlaying.play({
+        place: motion.place, attitude: motion.attitude, heading: null, bank: null, balance: null,
+        begin: 0, tolerance: TOLERANCE, progress: {
+          kind: "scalar", width: 1, times: Float64Array.of(0, duration), coefficients: Float64Array.of(0, 1 / duration, 0, 0),
+        },
+      })) : undefined;
       return (t: number) => {
         const p = new Float64Array(3);
         const q = new Float64Array(4);
-        Cubic.readStagedCurve(motion.place, t / duration, "right", p);
-        Cubic.readStagedCurve(motion.attitude!, t / duration, "right", q);
+        Cubic.readStagedCurve(played?.place ?? motion.place, played ? t : t / duration, "right", p);
+        Cubic.readStagedCurve(played?.attitude ?? motion.attitude!, played ? t : t / duration, "right", q);
         return { x: p[0]!, turn: Q.normalize({ x: q[0]!, y: q[1]!, z: q[2]!, w: q[3]! }) };
       };
     };
@@ -1056,6 +1063,61 @@ describe("A recorded chain on a chain", (): void => {
       const read = laid(answer);
       for (const t of times) assert.ok(Math.abs(read(t).x) < TOLERANCE.distance);
     });
+    test.each([false, true])("adjacent stated spans keep their own side of a step on a moving support %s", (moving) => {
+      const track = moving ? { ...step, channel: { kind: "node" as const, node: "deck", path: "translation" as const },
+        values: [0, 0, 0, 1, 0, 0, 1, 0, 0] } : step;
+      const result = fit([track], { ...(moving ? movingGround : ground), hold: { x: { type: "rested" } },
+        when: { type: "stated", spans: [{ start: 0, end: 1 }, { start: 1, end: 2 }] },
+      }, moving ? deck : source.links);
+      assert.ok(result.success);
+      assert.deepEqual(relationsOf(result.value).map((r) => heldAt(r.hold, "x")), [0, moving ? -1 : 1]);
+      assert.equal(result.value.report.contacts[0]!.slide, 0);
+      assert.ok(!result.warnings?.some(({ segments }) => segments[0] === "map"));
+    });
+    test("a carrier below a scale step has a left limit for stated and found holds", () => {
+      const links = [deck.at(-1)!, { ...source.links[0]!, parent: "deck" }, source.links[1]!];
+      for (const type of ["stated", "found"] as const) {
+        const result = fit([{ ...step, channel: { kind: "node", node: "deck", path: "scale" },
+          values: [1, 1, 1, 2, 1, 1, 2, 1, 1] },
+        { ...linear([]), times: [0, 2], values: [1, 1, 0, 1, 1, 0] }], {
+          ...ground, hold: { x: { type: "rested" } }, when: type === "stated"
+            ? { type, spans: [{ start: 0, end: 1 }] } : { type, speed: 1, distance: 0, least: 0, gap: 0 },
+        }, links);
+        assert.ok(result.success);
+        assert.equal(heldAt(relationsOf(result.value)[0]!.hold, "x"), 1);
+        assert.equal(result.value.report.contacts[0]!.slide, 0);
+      }
+    });
+    test("a sign reversal in an unrotated scale produces both half-turn cuts", () => {
+      const result = AutoMovieKinematicsClipFitting.fit({
+        clip: { ...source.clip, duration: 1, tracks: [{
+          channel: { kind: "node", node: "root", path: "scale" }, interpolation: "cubicspline", times: [0, 1],
+          values: [0, 1].flatMap((t) => {
+            const v = 8 * t - 1;
+            return [0, 16 * v, 0, 1, v * v - 0.25, 1, 0, 16 * v, 0];
+          }),
+        }] }, links: source.links, rig, body: "chain", from: { type: "instant", id: "start" }, tolerance: TOLERANCE,
+        map: mapOf([1], { carrier: "root" }),
+      });
+      assert.ok(result.success);
+      const play = laid(result.value, true);
+      for (const t of [0.125, 0.25, 0, 0.1, 0.18]) {
+        const expected = t > 1 / 16 && t < 3 / 16 ? { ...STILL, z: 1, w: 0 } : STILL;
+        assert.ok(apart(play(t).turn, expected) < TOLERANCE.angle, String(t));
+      }
+      assert.ok(result.warnings?.some(({ kind }) => kind === "conflict" || kind === "undecided"));
+    });
+    test("distinct rounded instants report the actual loss on a large staging clock", () => {
+      const begin = 4503599627370496;
+      const result = AutoMovieKinematicsClipFitting.fit({
+        clip: { ...source.clip, duration: 1.5, tracks: [{ ...linear([]), times: [0, 1.5], values: [0, 1, 0, 1, 1, 0] }] },
+        links: source.links, rig, body: "chain", from: { type: "instant", id: "start", offset: begin }, tolerance: TOLERANCE,
+        map: mapOf([1], { carrier: "root" }),
+      });
+      assert.ok(result.success);
+      assert.ok(result.warnings?.some(({ kind }) => kind === "undecided"));
+      assert.ok(result.value.report.error.time >= 0.5);
+    });
     test("a sign partition keeps the native affine speed", () => {
       const track = { ...step, times: [0, 2], interpolation: "linear" as const, values: [0, 1, 0, 1, 1, 0] };
       check(fit([track, sign], { ...ground, when: {
@@ -1219,11 +1281,15 @@ describe("A recorded chain on a chain", (): void => {
       const result = fit(curve((t) => [t === 0 ? 0 : 1, 0, 0, 0], [0, width, 2]));
       assert.ok(result.success);
       const read = laid(result.value);
+      const play = laid(result.value, true);
       for (const u of [0.125, 0.375, 0.5, 0.875, 1]) {
         const x = read(width * u).x;
         assert.ok(Math.abs(x - u * u * (3 - 2 * u)) <= TOLERANCE.distance, String(x));
+        const y = play(width * u).x;
+        assert.ok(Math.abs(y - u * u * (3 - 2 * u)) <= TOLERANCE.distance, String(y));
       }
       assert.equal(read(1).x, 1);
+      assert.equal(play(1).x, 1);
     });
     test("a bounded cubic with a tiny first interval preserves the following hold", () => {
       const tracks = curve((t) => [t === 0 ? 0 : 1, 0, 0, 0], [0, 1e-110, 2]);

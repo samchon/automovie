@@ -20,7 +20,30 @@ interface ICurve {
 const scale = (q: Turn, k: number): Turn => ({ x: q.x * k, y: q.y * k, z: q.z * k, w: q.w * k });
 const add = (p: Turn, q: Turn): Turn => ({ x: p.x + q.x, y: p.y + q.y, z: p.z + q.z, w: p.w + q.w });
 const conjugate = (q: Turn): Turn => ({ x: -q.x, y: -q.y, z: -q.z, w: q.w });
-const norm = (q: Turn) => Math.sqrt(Q.dot(q, q));
+const norm = (q: Turn) => M.hypot(q.x, q.y, q.z, q.w);
+const up = (x: number) => x >= Number.MAX_VALUE ? Infinity : M.adjacentFloat64(x, true);
+const down = (x: number) => x <= -Number.MAX_VALUE ? -Infinity : M.adjacentFloat64(x, false);
+
+// gamma(n) bounds n rounded operations on an absolute sum. Use a full
+// spacing per operation and include a subnormal step for each component.
+// Higham, Accuracy and Stability of Numerical Algorithms, section 3.1.
+function rounding(size: number, steps: number): number {
+  const relative = steps * Number.EPSILON;
+  return up(up(size * up(relative / (1 - relative))) + 4 * steps * Number.MIN_VALUE);
+}
+
+// A four-term Hamilton component has four products and three additions.
+// Its absolute sum is at most |a| |b| by Cauchy-Schwarz. The four
+// components cost a factor of two in Euclidean length. A Bernstein
+// control then weights and accumulates at most min(m+1,n+1) products.
+function productError(a: Row, b: Row): number {
+  return rounding(2 * up(hull(a) * hull(b)), 7 + 2 + Math.min(a.length, b.length));
+}
+
+// Each blossom level forms 1-t, two products and a sum. The parameter
+// is a quotient of two differences. Its error multiplies the distance
+// between controls, at most twice their maximum magnitude.
+const restrictionError = (size: number, degree: number) => rounding(size, degree * (4 + 2 * 3));
 const hull = (row: Row) => row.reduce((high, q) => Math.max(high, norm(q)), 0);
 
 /** Restrict the raw controls before normalizing. A radial change can hide an entire turn. */
@@ -61,13 +84,18 @@ function multiply(a: Row, b: Row): Row {
  * by the differences of controls after elevating the Hermite cubic. */
 function compose(a: ICurve, b: ICurve): ICurve {
   let row = multiply(a.row, b.row);
-  let error = a.error * (hull(b.row) + b.error) + hull(a.row) * b.error;
+  let error = up(up(up(a.error * up(hull(b.row) + b.error)) + up(hull(a.row) * b.error)) +
+    productError(a.row, b.row));
   const n = row.length - 1;
   if (n > 3) {
     const edge = (p: Turn, q: Turn) => add(scale(p, 1 - n / 3), scale(q, n / 3));
     const cubic = [row[0]!, edge(row[0]!, row[1]!), edge(row[n]!, row[n - 1]!), row[n]!];
-    const elevated = multiply(cubic, Array.from({ length: n - 2 }, () => Q.identity()));
-    error += hull(row.map((q, i) => add(q, scale(elevated[i]!, -1))));
+    const ones = Array.from({ length: n - 2 }, () => Q.identity());
+    const elevated = multiply(cubic, ones);
+    // Measure the actual rounded cubic. Only its elevation and the
+    // subtraction used to measure the residual need an allowance.
+    const miss = hull(row.map((q, i) => add(q, scale(elevated[i]!, -1))));
+    error = up(up(error + productError(cubic, ones)) + up(miss + rounding(miss, 1 + 3)));
     row = cubic;
   }
   return { row, error };
@@ -92,13 +120,17 @@ function local(track: IAutoMovieTrack, start: number, end: number): ICurve | und
     const a = at(i);
     const b = at(i + 12);
     const raw = [a, add(a, scale(at(i + 4), h / 3)), add(b, scale(at(i + 8), -h / 3)), b];
-    return { row: restrict(raw, low, high), error: 64 * Number.EPSILON * hull(raw) };
+    const size = Math.max(norm(a) + norm(raw[1]!), norm(b) + norm(raw[2]!), hull(raw));
+    // Each tangent control uses a span difference, division, product
+    // and addition. Retain absolute sizes through cancellation.
+    const control = up(size + Math.max(norm(a), norm(b)));
+    return { row: restrict(raw, low, high), error: up(rounding(control, 4) + restrictionError(control, 3)) };
   }
   const a = at(4 * lo - 4);
   const q = at(4 * lo);
   const dot = Q.dot(a, q);
   const b = dot < 0 ? scale(q, -1) : q;
-  if (Math.abs(dot) > 0.9995) return { row: restrict([a, b], low, high), error: 0 };
+  if (Math.abs(dot) > 0.9995) return { row: restrict([a, b], low, high), error: restrictionError(hull([a, b]), 1) };
   // The sine denominator cancels. A Hermite cubic misses each sine
   // weight by at most the fourth derivative times the fourth power
   // of the width divided by 384.
@@ -110,7 +142,8 @@ function local(track: IAutoMovieTrack, start: number, end: number): ICurve | und
   const r = value(high);
   return {
     row: [p, add(p, scale(slope(low), span / 3)), add(r, scale(slope(high), -span / 3)), r],
-    error: (norm(a) + norm(b)) * span ** 4 / 384,
+    error: up(up((norm(a) + norm(b)) * span * span * span * span / 384) +
+      restrictionError(norm(a) + norm(b), 3)),
   };
 }
 
@@ -131,7 +164,15 @@ export function boundClipTurns(
     const mirror = parent < 0 ? 1 : frame.mirrors[parent]!;
     const row = curve.row.map((q) => Q.multiply(above, mirrorClipTurn(q, mirror)));
     const back = conjugate(Q.normalize(row[0]!));
-    source = compose({ row: row.map((q) => Q.multiply(q, back)), error: curve.error }, source);
+    // The normalizing scalar is common to all controls. A perturbation
+    // e of the initial vector changes its direction by at most 2e/|v|.
+    const size = hull(row);
+    const anchor = norm(row[0]!);
+    const localError = up(curve.error + productError([above], curve.row));
+    if (anchor <= localError || size === Infinity) return () => undefined;
+    const direction = up(up(2 * localError / anchor) + rounding(1, 3 + 1));
+    const error = up(up(localError + up(size * direction)) + productError(row, [back]));
+    source = compose({ row: row.map((q) => Q.multiply(q, back)), error }, source);
   }
   return (a: Turn, b: Turn, left: IAutoMovieVector3, right: IAutoMovieVector3,
     span: number, low: number, high: number, radians: number): boolean | undefined => {
@@ -155,12 +196,19 @@ function fitsClipTurn(
   const end = Q.dot(a, b) < 0 ? scale(b, -1) : b;
   const control = (q: Turn, rate: IAutoMovieVector3, factor: number) =>
     add(q, scale(Q.multiply({ ...rate, w: 0 }, q), factor));
-  const play = restrict([a, control(a, left, span / 6), control(end, right, -span / 6), end], low, high);
-  const error = (source.error + 128 * Number.EPSILON * hull(source.row)) * hull(play);
+  const raw = [a, control(a, left, span / 6), control(end, right, -span / 6), end];
+  const play = restrict(raw, low, high);
+  const size = hull(raw);
+  // Two endpoints bound the absolute sum in each tangent control.
+  const playError = up(rounding(2 * (1 + size), 7 + 3) + restrictionError(size, 3));
+  const error = up(up(up(source.error * up(hull(play) + playError)) +
+    up(hull(source.row) * playError)) + productError(play, source.row));
+  if (error === Infinity) return false;
   const product = multiply(play.map(conjugate), source.row);
   const sign = Math.sign(product[0]!.w);
   return product.every(({ x, y, z, w }) => {
-    const real = sign * w - error;
-    return real > 0 && M.hypot(x, y, z) + error <= real * radians / 2;
+    const real = down(sign * w - error);
+    const imaginary = M.hypot(x, y, z);
+    return real > 0 && up(up(imaginary + rounding(imaginary, 3)) + error) <= down(real * radians / 2);
   });
 }

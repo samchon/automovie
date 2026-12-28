@@ -10,6 +10,7 @@ import { createChain } from "../test/clip-fitting/createChain";
 import { playClipFit } from "../test/clip-fitting/playClipFit";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { atMoment } from "../test/trial/atMoment";
+import { guardClipTurns } from "./guardClipTurns";
 import { listClipSeconds } from "./listClipSeconds";
 import { prepareClipFrames } from "./prepareClipFrames";
 import { prepareClipLinks } from "./prepareClipLinks";
@@ -43,6 +44,28 @@ function request(motion: IAutoMovieRigJointMotion, track: IAutoMovieTrack): Auto
     tolerance: { distance: 0.001, angle: 0.001, time: 0.001 },
   };
 }
+
+test.each([16, 32])("turn refinement leaves the distant tail of %i intervals alone", (count) => {
+  const times = Array.from({ length: count + 1 }, (_, i) => i / count);
+  const props = request(ball(90), {
+    channel: { kind: "node", node: "root", path: "rotation" }, interpolation: "cubicspline", times,
+    values: times.flatMap((_, i) => [
+      0, 0, i === 1 ? -count / 1024 : 0, i === 1 ? 16 * count : 0, 0, 0, 0, 1,
+      0, 0, i === 0 ? count / 1024 : 0, i === 0 ? -16 * count : 0,
+    ]),
+  });
+  const links = prepareClipLinks(props);
+  const read = prepareClipFrames(props.clip, links, []);
+  let visits = 0;
+  const frames = times.map((t, i) => {
+    const frame = read(t, false);
+    return { ...frame, get turns() { if (i > count / 2) ++visits; return frame.turns; } };
+  });
+  const result = guardClipTurns(frames, read, { link: 0, share: 1, sources: [0, 0], rest: Q.identity() },
+    links, read(0, false), Q.identity(), false, 0.2);
+  assert.ok(result.frames.length > frames.length && !result.unresolved);
+  assert.ok(visits > 0 && visits <= count, String(visits));
+});
 
 test.each([16, 32])("redundant constant directions need no interior pose reads in %i pieces", (count) => {
   const times = Array.from({ length: count + 1 }, (_, i) => i / count);

@@ -181,7 +181,9 @@ export function fitClip(
     },
   );
   const readFrame: ClipFrameReader = prepareClipFrames(clip, links, numbers);
-  const sourceSeconds = listClipSeconds(props, links, numbers);
+  const reflections = new Set<number>();
+  let uncertainScale = false;
+  const sourceSeconds = listClipSeconds(props, links, numbers, reflections, () => { uncertainScale = true; });
   const first: readonly IClipFrame[] = sampleClip(
     readFrame,
     links,
@@ -283,13 +285,13 @@ export function fitClip(
   for (const t of carrier?.firm ?? []) edges.add(t);
   const { frames, fits, unresolved } = guardClipTurns(
     addClipSeconds(readFrame, first, [...edges]), readFrame, joints.find(({ link }) => link === 0)!,
-    links, compared, map.place.turn, clip.loop === "repeat", tolerance.angle,
+    links, compared, map.place.turn, clip.loop === "repeat", tolerance.angle, reflections,
   );
-  if (unresolved) tell([clipFinding("warning", {
+  if (unresolved || uncertainScale) tell([clipFinding("warning", {
     kind: "undecided", segments: ["clip"], value: clip.duration,
     expected: `A root attitude within ${tolerance.angle} degrees`,
     reason: "The recording does not establish a continuous root turn within the requested angle.",
-    fix: "Split the rotation into shorter, nonsingular arcs.",
+    fix: "Split the rotation into shorter, nonsingular arcs and key each scale reversal.",
   })]);
 
   const transfer: IClipTransfer = transferAttitudes(
@@ -305,18 +307,19 @@ export function fitClip(
     ({ to }) => findRigCoordinates(rig, { of: to })!.coordinates[0]!,
   );
   const cut: Map<number, IClipTransfer.ICut> = new Map(transfer.cut);
-  transfer.poses.forEach((pose, second) => map.channels.forEach((
+  const applyChannels = (pose: IClipPose, frame: IClipFrame, report: boolean): void => map.channels.forEach((
     { factor, offset },
     index,
   ) => {
     const coordinate: number = channels[index]!;
     const { least, most } = rig.coordinates[coordinate]!;
-    const value: number = frames[second]!.numbers[index]! * factor + offset;
+    const value: number = frame.numbers[index]! * factor + offset;
     const kept: number = Math.min(most, Math.max(least, value));
     pose.values[coordinate] = kept;
-    if (Math.abs(value - kept) > (cut.get(coordinate)?.most ?? 0))
-      cut.set(coordinate, { most: Math.abs(value - kept), at: frames[second]!.time });
-  }));
+    if (report && Math.abs(value - kept) > (cut.get(coordinate)?.most ?? 0))
+      cut.set(coordinate, { most: Math.abs(value - kept), at: frame.time });
+  });
+  transfer.poses.forEach((pose, second) => applyChannels(pose, frames[second]!, true));
 
   const bodies: readonly Float64Array[] = transfer.poses.map(sweep);
   const holding: readonly IAutoMovieDirections[] = touches.map(
@@ -384,19 +387,57 @@ export function fitClip(
   );
   const offset = props.from.offset === undefined ? 0 : readWritten(props.from.offset);
   const instant = (index: number) => (offset ?? 0) + pace * frames[index]!.time;
-  if (carrier?.unresolved || keys.kept.some((i, k) => k > 0 && instant(i) <= instant(keys.kept[k - 1]!)))
+  let drift = 0;
+  let misplaced = false;
+  for (const i of keys.kept) {
+    const error = Math.abs((instant(i) - (offset ?? 0)) - pace * frames[i]!.time);
+    drift = Math.max(drift, error);
+    const rate = keys.rates[i]!;
+    if (error > tolerance.time || error * M.norm(rate.travel) > pace * tolerance.distance ||
+        error * M.norm(rate.turning) > pace * M.radians(tolerance.angle)) misplaced = true;
+  }
+  if (carrier?.unresolved || misplaced || keys.kept.some((i, k) => k > 0 && instant(i) <= instant(keys.kept[k - 1]!)))
     tell([clipFinding("warning", {
       kind: "undecided", segments: ["clip"], value: clip.duration,
-      expected: "Distinct instants for the fitted keys",
-      reason: "A carrier velocity change or the staging clock leaves the requested distance unresolved.",
+      expected: "Distinct instants within the requested time and motion tolerances",
+      reason: "A carrier velocity change or the staging clock leaves the requested motion unresolved.",
       fix: "Move the start nearer zero or lengthen the shortest interval.",
     })]);
   const estimated = new Set<number>();
+  const seen = (contact: number, index: number) =>
+    seeRigTouch(touches[contact]!, frames[index]!, bodies[index]!, scale);
+  // Evaluate each cut once, holding STEP channels on the incoming side
+  // and reading continuous channels at the actual end of the interval.
+  const limits = new Map<number, { frame: IClipFrame; body?: Float64Array }>();
+  const incoming = (contact: number, index: number) => {
+    const touch = touches[contact]!;
+    let limit = limits.get(index);
+    if (!limit) {
+      limit = { frame: readFrame(frames[index + 1]!.time, false, frames[index]!.time) };
+      limits.set(index, limit);
+    }
+    if (touch.entry.stands && !limit.body) {
+      const pose = transferAttitudes(props, links, joints, compared, [limit.frame], values, scale).poses[0]!;
+      applyChannels(pose, limit.frame, false);
+      limit.body = sweep(pose);
+    }
+    return seeRigTouch(touch, limit.frame, limit.body ?? bodies[index]!, scale);
+  };
+  const separated = spans.map((span) => {
+    const { contact, during } = span;
+    const i = timeToFrame.get(during.end)!;
+    if (!frames[i - 1]?.jumps || touches[contact]!.entry.when.type !== "stated") return span;
+    const before = incoming(contact, i - 1);
+    const after = seen(contact, i);
+    const a = before.position;
+    const b = after.position;
+    if (a.x === b.x && a.y === b.y && a.z === b.z && Q.angle(before.rotation, after.rotation) === 0) return span;
+    return { ...span, cutAfter: true };
+  });
   const holds: readonly IClipHold[] = fitContactPlaces(
-    touches, spans, frames,
-    (contact, index) => seeRigTouch(touches[contact]!, frames[index]!, bodies[index]!, scale),
+    touches, separated, frames, seen,
     holding,
-    prepareHoldSamples(props, links, touches, frames, keys, scale, (contact) => estimated.add(contact), carrier),
+    prepareHoldSamples(props, links, touches, frames, keys, scale, (contact) => estimated.add(contact), carrier, incoming),
     (first, contact) => { if (estimated.has(first)) estimated.add(contact); },
   );
   const conflicts = new Set<number>();
@@ -473,7 +514,7 @@ export function fitClip(
     scale,
     pace,
     gravity: scale / (pace * pace),
-    error: { distance: keys.distance, angle: keys.angle, time: 0 },
+    error: { distance: keys.distance, angle: keys.angle, time: drift },
     keys: keys.kept.length,
     omitted: listClipOmissions(props, links, transfer.lost),
     clipped: [...cut].sort(([one], [other]) => one - other).map(

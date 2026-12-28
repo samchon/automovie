@@ -66,7 +66,7 @@ function crossing(
   piece: IContactPiece, lo: number, hi: number, entering: boolean, distance: number,
 ): Range {
   const { origin: start = piece.start, affine } = piece;
-  if (affine && affine.delta[1] !== 0) {
+  if (affine && affine.delta[1] !== 0 && distance < Infinity) {
     const dy = affine.delta[1]!;
     const level = (dy > 0) === entering ? -distance : distance;
     // Keep the unrounded numerator and denominator for comparing clock values.
@@ -76,7 +76,7 @@ function crossing(
     const t = Math.min(hi, Math.max(lo, start + (level - affine.height) / dy * affine.duration));
     const side = sign(t);
     if (side === 0) return [t, t];
-    if (side !== undefined && Number.isFinite(t)) {
+    if (side !== undefined) {
       const up = (side < 0) === (dy > 0);
       if (up ? t < hi : t > lo) {
         const other = M.adjacentFloat64(t, up);
@@ -307,12 +307,14 @@ export function findContactSpans(
     let { begin, finish } = span;
     if (compare(finish[0], begin[1], least) < 0 && compare(finish[1], begin[0], least) >= 0) {
       const line = lines.get(begin);
-      if (line && line === lines.get(finish) && Number.isFinite(least) && Number.isFinite(distance)) {
+      if (line && line === lines.get(finish) && least < Infinity && distance < Infinity) {
         const sign = Binary.binary64SumProductsSign([[2, distance, line.duration], [-least, Math.abs(line.delta[1]!)]]);
         if (sign !== undefined) return sign >= 0;
       }
-      span.begin = begin = refine(begin);
-      span.finish = finish = refine(finish);
+      begin = refine(begin);
+      finish = refine(finish);
+      span.begin = begin;
+      span.finish = finish;
     }
     if (compare(finish[0], begin[1], least) >= 0) return true;
     if (compare(finish[1], begin[0], least) >= 0) undecided(begin[0], finish[1]);
