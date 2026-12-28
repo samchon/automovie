@@ -177,6 +177,24 @@ export function registerPartModelQueries(
     }),
   });
 
+  // A copy or a registered reference can depend on its occurrence. Only a fully
+  // bound tree can share its local geometry across placements and frame edits.
+  const assembleUse = registry.register<
+    IAutoMoviePartUse,
+    IAutoMovieGeometryPartCompiled,
+    Finding,
+    IAutoMovieGeometryPartCompiled | null
+  >({
+    name: "partModel.assembleUse",
+    frozen: true,
+    settled: true,
+    execute: (context, { input }) => AutoMovieGeometryModel.assemblePart({
+      id: "root",
+      root: input,
+      formsOf: (shape) => formsQuery(context, { input: shape }),
+    }),
+  });
+
   const spaceQuery = registry.register<
     IPartSpaceKey,
     IAutoMovieGeometryPartSpaceCompiled,
@@ -196,6 +214,17 @@ export function registerPartModelQueries(
         AutoMovieGeometryModel.resolvePartSpace({
           space: bound.space,
           ...readers,
+          resolveCompiled: (id, [, ...inside], path) =>
+            readers.resolveCompiled(id, [JSON.stringify(path), ...inside]),
+          resolveCopy: ([, ...inside], path) =>
+            readers.resolveCopy([JSON.stringify(path), ...inside]),
+          assembleUse(root, path) {
+            if (!bound.independent(path)) return undefined;
+            const made = assembleUse(context, { input: root });
+            // A finding can quote the leaf's name. Geometry scopes it along
+            // with the provenance, or declines when it needs the original path.
+            return AutoMovieGeometryModel.scopePartResult(made, path.join("/"));
+          },
           replacedPaths: replaced,
         }),
         [bound, told],

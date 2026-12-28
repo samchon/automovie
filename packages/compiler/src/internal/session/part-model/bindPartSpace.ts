@@ -33,6 +33,10 @@ export function bindPartSpace(
     space: bound,
     errors,
     warnings,
+    independent: (path) => {
+      const tree = placed.get(JSON.stringify(path))?.tree;
+      return tree !== undefined && tree.copies.size === 0 && tree.references.size === 0;
+    },
     copyAt: ([place, ...inside]) => {
       const own: IPlaced | undefined = placed.get(place!);
       return own?.tree.copyAt([own.root, ...inside]);
@@ -47,16 +51,16 @@ export function bindPartSpace(
   function bindOwn(one: IAutoMoviePartSpace, source: Path): IOwn {
     const known: IOwn | undefined = owns.get(one);
     if (known !== undefined) return known;
-    const uses: Map<string, IPlaced> = new Map();
+    const uses: IPlaced[] = [];
     // A space inside itself meets the declared one here, and the layout tells the cycle.
     owns.set(one, { space: one, uses });
     const use = (
-      name: string,
+      path: readonly string[],
       declared: IAutoMoviePartUse,
       at: Path,
     ): IAutoMoviePartUse => {
       // The name in brackets is no id of a model, which a reference below could mean.
-      const root: string = JSON.stringify([name]);
+      const root: string = JSON.stringify([path.join("/")]);
       const tree: IBoundPartTree = bindPartTree(root, declared, models);
       const place = (segments: Path): Path => [...at, "use", ...segments.slice(1)];
       const from = (finding: Finding): Finding => ({
@@ -65,19 +69,19 @@ export function bindPartSpace(
       });
       errors.push(...tree.errors.map(from));
       warnings.push(...tree.warnings.map(from));
-      uses.set(name, { root, tree, place });
+      uses.push({ path, root, tree, place });
       return tree.root;
     };
     const made: IAutoMoviePartSpace = {
       ...one,
       places: one.places.map((place, i) => ({
         ...place,
-        use: use(place.name, place.use, [...source, "places", i]),
+        use: use([place.name], place.use, [...source, "places", i]),
       })),
       ...(one.openings && {
         openings: one.openings.map((opening, i) => ({
           ...opening,
-          use: use(opening.path.join("/"), opening.use, [...source, "openings", i]),
+          use: use(opening.path, opening.use, [...source, "openings", i]),
         })),
       }),
       ...(one.children && {
@@ -100,8 +104,8 @@ export function bindPartSpace(
   ): void {
     if (active.has(one)) return;
     active.add(one);
-    for (const [name, own] of owns.get(one)!.uses)
-      placed.set([...path, name].join("/"), own);
+    for (const own of owns.get(one)!.uses)
+      placed.set(JSON.stringify([...path, ...own.path]), own);
     for (const child of one.children ?? [])
       enter(child.space, [...path, child.name], active);
     active.delete(one);
@@ -110,6 +114,7 @@ export function bindPartSpace(
 
 /** One use of a space with all that stands below it. */
 interface IPlaced {
+  readonly path: readonly string[];
   /** First segment of the paths in its tree. */
   readonly root: string;
   readonly tree: IBoundPartTree;
@@ -121,5 +126,5 @@ interface IPlaced {
 /** One declared space with its uses, by placement name or opening path. */
 interface IOwn {
   readonly space: IAutoMoviePartSpace;
-  readonly uses: ReadonlyMap<string, IPlaced>;
+  readonly uses: readonly IPlaced[];
 }

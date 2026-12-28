@@ -1,10 +1,15 @@
 import { nclose } from "@automovie/config";
+import { AutoMovieGeometryModel } from "@automovie/geometry";
 import type { IAutoMoviePartSpace } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { AutoMovieCompiler } from "../../../AutoMovieCompiler";
+import { report } from "../../diagnostics/report";
+import { emptyForest } from "../../records/inputs/emptyForest";
 import { SALOON, cubeModel, saloonModel, saloonRooms } from "../../test/saloonRooms";
+import { DECLARATION_KINDS } from "../DECLARATION_KINDS";
+import { toRelativePartFinding } from "./toRelativePartFinding";
 
 const AT: readonly string[] = ["r1", ...SALOON];
 
@@ -31,6 +36,76 @@ function crateAt(x: number): IAutoMoviePartSpace["places"] {
 }
 
 describe("parts.passage AC26", () => {
+  test("a slash in a placement name keeps its own dimensions beside the nested placement", () => {
+    using compiler = new AutoMovieCompiler();
+    const crate = cubeModel("crate", 0.2);
+    assert.ok(crate.root.part.type === "leaf");
+    assert.ok(compiler.parts.replace([saloonModel(), {
+      ...crate,
+      root: {
+        draw: { family: "crate", units: { side: "m" } },
+        part: {
+          ...crate.root.part,
+          element: {
+            ...crate.root.part.element,
+            shape: { type: "box", width: 0.2, height: 0.2, depth: { dimension: "side" } },
+          },
+        },
+      },
+    }]).success);
+    const box = (name: string, x: number, side: number) => ({
+      ...crateAt(x)[0]!, name, use: { ...crateAt(x)[0]!.use, values: { side } },
+    });
+    for (const side of [0.2, 0.3]) {
+      const space = {
+        ...saloonRooms({ places: [box("crate", 1, 0.1)] }),
+        places: [box("r1/crate", 16, side)],
+      };
+      const result = compiler.parts.passage(space, AT, { left: 90, right: -90 });
+      assert.ok(result.success, JSON.stringify(result.success ? [] : result.errors));
+      assert.ok(nclose(area(result.value), 0.86 * 1.2 - 0.2 * side, 1e-9));
+    }
+  });
+
+  test.each([2, 4])("shares inline geometry across frame edits for %i boxes and two doors", (count) => {
+    const runs: string[] = [];
+    using compiler = new AutoMovieCompiler({
+      observe({ type, name }) {
+        if (type === "execute") runs.push(name);
+      },
+    });
+    using fresh = new AutoMovieCompiler({ capacity: 0 });
+    const counts: number[] = [];
+    for (const [x, size] of [[1, 0.2], [4, 0.2], [4, 0.3]] as const) {
+      const places: IAutoMoviePartSpace["places"] = Array.from({ length: count }, (_, i) => ({
+        name: `box${i}`,
+        frame: { xyz: [i === 0 ? x : 1, 1, i === 0 ? 2 : i * 0.4], xyzw: [0, 0, 0, 1] },
+        use: cubeModel("box", i === 0 ? size : 0.2).root,
+      }));
+      const space = saloonRooms({ places, use: saloonModel().root });
+      const direct = AutoMovieGeometryModel.resolvePartSpace({ space });
+      assert.ok(direct.success);
+      // The public session locates and orders findings before publishing them.
+      const published = report(emptyForest(DECLARATION_KINDS, 1), {}, {
+        success: true, value: null, warnings: direct.warnings?.map(toRelativePartFinding),
+      });
+      for (const room of ["r1", "r0"]) {
+        const path = [room, ...SALOON];
+        using scoped = vi.spyOn(AutoMovieGeometryModel, "scopePartResult");
+        const state = { left: 90, right: -90 };
+        const result = compiler.parts.passage(space, path, state);
+        assert.equal(scoped.mock.calls.length, room === "r1" ? 2 * (count + 1) : 0, JSON.stringify(result.warnings));
+        assert.ok(scoped.mock.results.every((one) => one.type === "return" && one.value?.success));
+        assert.deepEqual(result.warnings, published.warnings);
+        assert.deepEqual(result, fresh.parts.passage(space, path, state));
+        assert.ok(result.success, JSON.stringify(result.success ? [] : result.errors));
+        assert.ok(nclose(area(result.value), 0.86 * 1.2 - (x === 4 ? size * size : 0), 1e-9));
+      }
+      counts.push(runs.filter((name) => name === "partModel.assembleUse").length);
+    }
+    assert.deepEqual(counts, [2, 2, 3]);
+  });
+
   test("follows the leaves of the named opening and what stands in the wall", () => {
     const compiler: AutoMovieCompiler = new AutoMovieCompiler();
     try {
