@@ -253,7 +253,7 @@ export function layHumanNeckBase(
     chest;
   const spine: (place: number) => number | undefined = waist === undefined
     ? () => undefined
-    : layHumanBack(frame, frame(waist).origin[1], nape, body, backArc);
+    : layHumanBack(frame, frame(waist).origin[1], nape, backArc?.measurements ?? body, backArc);
   // The line of the back is level at its farthest station and little steeper beside it. Where the stations lie far apart it would leave the
   // curve there and turn in an edge, so between each two the curve holds the back alone.
   const trunk: readonly IHumanLimbForm.IStation[] = [

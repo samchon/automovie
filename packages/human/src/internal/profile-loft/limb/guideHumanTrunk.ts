@@ -66,7 +66,7 @@ export function guideHumanTrunk(
     // A second spline through the sampled spine can turn upright at
     // the nearest station instead of the apex of the measured arc.
     const spine = sign < 0 && body?.sex && from <= waist
-      ? layHumanBack(frame, frame(waist).origin[1], base, body as layHumanBack.IBody, backArc)
+      ? layHumanBack(frame, frame(waist).origin[1], base, backArc?.measurements ?? body as layHumanBack.IBody, backArc)
       : undefined;
     const line = V.sub(landmark(tip), base);
     const knots = places.filter((place) => from <= place && place < corner);
