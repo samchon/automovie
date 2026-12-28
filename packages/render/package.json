@@ -43,7 +43,6 @@
     "@automovie/compiler": "workspace:^",
     "@automovie/film": "workspace:^",
     "@automovie/geometry": "workspace:^",
-    "@automovie/human": "workspace:^",
     "@automovie/kinematics": "workspace:^",
     "@automovie/physics": "workspace:^",
     "@automovie/exchange": "workspace:^",

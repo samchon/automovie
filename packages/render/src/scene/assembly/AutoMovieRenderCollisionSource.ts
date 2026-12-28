@@ -1,4 +1,3 @@
-import type { AutoMovieHumanModel } from "@automovie/human";
 import type { IAutoMovieSceneCollision } from "@automovie/interface";
 import type * as THREE from "three";
 
@@ -14,7 +13,6 @@ import { readCollisionAssembly } from "../../internal/collision-inspection/readC
 import { readCollisionAssemblyContacts } from "../../internal/collision-inspection/readCollisionAssemblyContacts";
 import { readCollisionAssemblyGroups } from "../../internal/collision-inspection/readCollisionAssemblyGroups";
 import { readCollisionJointedBody } from "../../internal/collision-inspection/readCollisionJointedBody";
-import { declareHumanPolygonBody } from "../../internal/polygon-body/declareHumanPolygonBody";
 
 /**
  * Collision identities that a scene generator attaches to the native objects it
@@ -234,18 +232,6 @@ export namespace AutoMovieRenderCollisionSource {
      * for a body with no give.
      */
     readonly give: number;
-  }
-
-  /**
-   * Bind the result of `AutoMovieHumanModel.polygonContacts` to a drawn polygon.
-   * Reuse the same result for instances with the same profile and part ids.
-   */
-  export function bindPolygonBody(
-    root: THREE.Object3D,
-    parts: ReadonlyMap<string, THREE.Object3D>,
-    contacts: AutoMovieHumanModel.IPolygonContacts,
-  ): void {
-    declareHumanPolygonBody(root, parts, contacts);
   }
 
   /**
