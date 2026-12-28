@@ -139,7 +139,9 @@ export function frameMotion(
   );
 }
 
-type ITimeline = Pick<ITimed, "passes" | "staging" | "schedule"> & Partial<Pick<ITimed, "tracks">>;
+type ITimeline = Pick<ITimed, "staging" | "schedule"> & Partial<Pick<ITimed, "tracks">> & {
+  readonly passes: Pick<ITimed["passes"], "sweepTree" | "placeFrames" | "startsOf" | "prepareSurfaces">;
+};
 
 /** Whether placing a frame or one of its parts needs the surfaces of the stage. */
 function projects(frame: IAutoMovieResolvedFrame): boolean {

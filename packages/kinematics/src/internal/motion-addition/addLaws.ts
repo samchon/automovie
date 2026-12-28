@@ -49,7 +49,7 @@ export function addLaws(
   props: AutoMovieKinematicsMotionAddition.IProps,
   jumpTolerance: AutoMovieKinematicsMotionAddition.IProps["tolerance"] = props.tolerance,
   before?: IWrittenAdditions,
-  limitLag?: (statement: number, allowed: number) => void,
+  limitLag?: (work: IAdditionWork, size: number) => void,
 ): IAutoMovieStagingResult<IWrittenAdditions.IAdded, IWrittenAdditions.IAdded> {
   const { staging, schedule: { seconds }, pieces, tolerance } = props;
   const findings: StagedFinding[] = [];
@@ -133,24 +133,14 @@ export function addLaws(
       let size = greatestSize(trackOf(body, coordinate)!);
       for (const part of drawn) size += greatestSize(part.curve);
       for (const { work, weight } of uses) {
-        const part = Math.abs(weight) * sizeOfLaw(work);
-        size += part;
+        size += Math.abs(weight) * sizeOfLaw(work);
         if (work.addition.follows !== undefined || varies(work))
           changing.add(key);
-        if (varies(work) && part > 0)
-          limitLag(work.statement, coordinateTolerance(staging.bodies[body]!.rig, coordinate, tolerance) / part || UNTOLD);
       }
       sizes.set(key, size);
     }
-    for (const work of works) {
-      if (!varies(work)) continue;
-      for (const target of work.frames) {
-        const { move, turn } = frameTarget(work, target);
-        const size = sizeOfLaw(work);
-        if (size > 0)
-          limitLag(work.statement, Math.min(tolerance.distance / lengthOf(move), tolerance.angle / lengthOf(turn)) / size);
-      }
-    }
+    for (const work of works)
+      if (varies(work)) limitLag(work, sizeOfLaw(work));
   }
 
   // The greatest error of a law of 1 that every target of an addition allows.

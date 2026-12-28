@@ -30,7 +30,9 @@ import { tracksAt } from "./tracksAt";
  * @param looseAt Tells where the frames on loose parts are there. Absent, one of them has no place.
  */
 export function keptFrames(
-  timed: Pick<ITimed, "passes" | "staging" | "schedule"> & Partial<Pick<ITimed, "tracks">>,
+  timed: Pick<ITimed, "staging" | "schedule"> & Partial<Pick<ITimed, "tracks">> & {
+    readonly passes: Pick<IPasses, "sweepTree" | "placeFrames" | "startsOf">;
+  },
   frames: readonly IAutoMovieResolvedFrame[],
   second: number,
   side: AutoMovieCompilerSide,
