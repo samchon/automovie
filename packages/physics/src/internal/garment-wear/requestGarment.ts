@@ -25,6 +25,7 @@ import { readGarmentNear } from "./readGarmentNear";
  * @param solids What it lies on, raised by `raiseObstacles`.
  * @param levels Points that stay at a level of the wearer's frame, whichever way the weight acts.
  * @param stitches Pairs that are one point of the cloth, drawn together where they stand apart.
+ * @param friction Dimensionless coefficient for loaded sheet contacts.
  * @param seconds How long it moves at most, the time included in which its holds shut.
  * @reference [GarmentCode](https://github.com/maria-korosteleva/GarmentCode): one friction for cloth on the body and on cloth
  */
@@ -35,6 +36,7 @@ export function requestGarment(
   levels: readonly IGarmentLevel[],
   stitches: readonly (readonly [number, number])[],
   gravity: IAutoMovieVector3,
+  friction: number,
   seconds?: number,
 ): AutoMoviePhysicsLooseSimulation.IProps {
   /** What rests on something keeps so much more, since it is known to within so much. */
@@ -74,7 +76,7 @@ export function requestGarment(
   const hangs: boolean = gravity.x !== 0 || gravity.y !== 0 || gravity.z !== 0;
   const slides = {
     type: "meets",
-    friction: hangs ? RUBS : 0,
+    friction: hangs ? friction : 0,
     restitution: 0,
   } as const;
   // Each triangle contributes at most three distinct edges. A sweep may compare
@@ -149,9 +151,6 @@ const MIN_GARMENT_BUDGET: number = 10_000_000;
 
 /** Bodies of the request: the cloth, and all on which it lies. */
 const [CLOTH, WORLD]: readonly [number, number] = [0, 1];
-
-/** Coefficient of friction of cloth on a body and on cloth, where no fabric tells its own. That of GarmentCode. */
-const RUBS: number = 1 / 2;
 
 /** Degrees that nobody sees at a cloth. A guess. */
 const TURN: number = 1;

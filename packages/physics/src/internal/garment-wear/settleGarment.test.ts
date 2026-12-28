@@ -20,7 +20,7 @@ import { writeGarmentSheet } from "./writeGarmentSheet";
 
 /** A knit without damping, so only the solve itself can bring it to rest. */
 const knit: IAutoMovieGarmentFabric = {
-  id: "knit", density: 0.2, thickness: 0.001, warp: 80, weft: 40, shear: 5, bending: 0.002, damping: 0,
+  id: "knit", density: 0.2, thickness: 0.001, warp: 80, weft: 40, shear: 5, bending: 0.002, damping: 0, friction: 0.5,
 };
 
 /** The widest gap at which a seam still counts as closed. */
@@ -295,7 +295,7 @@ test.each([0.3, 0.6])("a cloth of %d metres that is held along one edge falls an
 
 test("a cloth over a bar is drawn alike whether or not a tie joins two of its points that lie together already", (): void => {
   const interlock: IAutoMovieGarmentFabric = {
-    id: "interlock", density: 0.187, thickness: 0.0008, warp: 400, weft: 220, shear: 40, bending: 0.00002, damping: 0.02,
+    id: "interlock", density: 0.187, thickness: 0.0008, warp: 400, weft: 220, shear: 40, bending: 0.00002, damping: 0.02, friction: 0.5,
   };
   const [columns, rows, cell, radius]: [number, number, number, number] = [4, 12, 0.05, 0.02 + interlock.thickness];
   const flat: IAutoMovieVector2[] = Array.from({ length: (columns + 1) * (rows + 1) }, (_: unknown, i: number): IAutoMovieVector2 => ({

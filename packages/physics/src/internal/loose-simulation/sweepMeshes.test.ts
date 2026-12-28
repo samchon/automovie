@@ -215,7 +215,7 @@ describe("sweepMeshes watch reuse and rebuild regression guard E", (): void => {
         return [at, at + side, at + 1, at + 1, at + side, at + side + 1];
       }).flat()),
     };
-    const props = requestGarment(sheet, sheet.thickness, [], [], [], zero, 0.5);
+    const props = requestGarment(sheet, sheet.thickness, [], [], [], zero, 0.5, 0.5);
     const one = prepareLoose(createFindingReport("field"), props);
     const calm = createState(one, layStart(one, 0), 0, one.rest);
     const span = prepareSpan(one, 0, 1, calm);
@@ -251,7 +251,7 @@ describe("sweepMeshes watch reuse and rebuild regression guard E", (): void => {
         ).map((v, i) => i % 3 === 0 ? v * sign : v),
         triangles: Uint32Array.of(0, 1, 2, 3, 4, 5),
       };
-      const props = requestGarment(sheet, sheet.thickness, [], [], [[0, 3]], zero, 0.25);
+      const props = requestGarment(sheet, sheet.thickness, [], [], [[0, 3]], zero, 0.5, 0.25);
       const start: number = props.holds[0]!.closes!;
       for (const [contact, stays] of [[false, true], [true, true], [false, false], [true, false]] as const) {
         const one = prepareLoose(createFindingReport("tips"), {
@@ -329,7 +329,7 @@ describe("sweepMeshes watch reuse and rebuild regression guard E", (): void => {
             ...plate.transform, position: { ...zero, y: -2 },
           } };
           const asked = requestGarment(
-            sheet, sheet.thickness, [support], levels, [], { ...zero, y: -9.81 }, 0.5,
+            sheet, sheet.thickness, [support], levels, [], { ...zero, y: -9.81 }, 0.5, 0.5,
           );
           // What rubs would change how often the cloth meets the plate.
           const props = { ...asked, contacts: asked.contacts.map((contact) => ({

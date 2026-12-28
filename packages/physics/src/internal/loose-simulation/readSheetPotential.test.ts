@@ -13,7 +13,7 @@ test("stationary sheet forces differentiate the full potential on a stretched an
   const topology = patch.topology!;
   const start = placeGarment(topology, patch.placements, support.at, left);
   const cloth = writeGarmentSheet(patch, topology, fabric, start, patch.name, topology.particles, []);
-  const request = requestGarment(cloth, fabric.thickness, [], [], [], { x: 0, y: -9.81, z: 0 }, 0.5);
+  const request = requestGarment(cloth, fabric.thickness, [], [], [], { x: 0, y: -9.81, z: 0 }, 0.5, 0.5);
   const one = prepareLoose(createFindingReport("potential"), request);
   const { sheet } = one.meshes!.sheets[0]!;
   assert.ok(sheet.folds.length > 0);

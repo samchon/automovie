@@ -42,13 +42,7 @@ export const prepareGarmentCarrying: IAutoMovieGarmentSolver["prepareCarrying"] 
       readonly touch: IGarmentTouch;
     }[];
   }>>();
-  let posed: ArrayLike<number> = skin.positions;
-  return { success: true, value: { pose, bind } };
-
-  function pose(positions: ArrayLike<number>): void {
-    posed = positions;
-    bearer.pose(positions);
-  }
+  return { success: true, value: { bind } };
 
   function touchOf(
     { positions, indices, thickness }: IAutoMovieGarmentSolver.IObstacle,
@@ -84,7 +78,7 @@ export const prepareGarmentCarrying: IAutoMovieGarmentSolver["prepareCarrying"] 
     const anchors = skin.thickness?.faces
       ? undefined
       : new Uint32Array(chart.length / 3);
-    if (posed !== skin.positions) bearer.pose(skin.positions);
+    bearer.pose(skin.positions);
     const { settle, addLayer } = prepareGarmentSettle({
       chart,
       anchors,
@@ -96,7 +90,6 @@ export const prepareGarmentCarrying: IAutoMovieGarmentSolver["prepareCarrying"] 
       ties: cloth.ties,
       under: [{ touch: bearer, gap: cloth.clearance, solid: true }],
     });
-    if (posed !== skin.positions) bearer.pose(posed);
     const bound: ReturnType<typeof follow> = follow(chart, anchors);
     if (!bound.success) return bound;
     // A failed binding may be retried with fresh copies of the same lower
@@ -110,7 +103,8 @@ export const prepareGarmentCarrying: IAutoMovieGarmentSolver["prepareCarrying"] 
     const carry = bound.value;
     return {
       success: true,
-      value: (under, unturned, pierced) => {
+      value: (posed, under, unturned, pierced) => {
+        bearer.pose(posed);
         for (const [i, touch] of beneath.entries()) touch.pose(under[i]!);
         const places: Float64Array = new Float64Array(chart.length);
         carry(posed, places, unturned);

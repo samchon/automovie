@@ -62,6 +62,7 @@ export const prepareGarmentClearance: IAutoMovieGarmentSolver["prepareClearance"
           [],
           [],
           { x: 0, y: 0, z: 0 },
+          fabric.friction,
         ),
       ).flatMap(({ reason, value, expected, fix }) =>
         refuseGeometry("measurement", reason, { path: "cloth", value, expected, fix }).errors,

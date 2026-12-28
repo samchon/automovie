@@ -112,6 +112,7 @@ export function settleGarment(
         levels,
         stitches,
         { x: gravity.x / times, y: gravity.y / times, z: gravity.z / times },
+        fabric.friction,
         lasts,
       ),
     );

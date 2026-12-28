@@ -33,7 +33,7 @@ test("the one solver of sheets brings a sleeve to rest on a finger that has bent
     flat: Float64Array.from(sleeve.flat.flatMap(({ x, y }) => [x, y])),
     rest: begin,
   };
-  const request = requestGarment(cloth, thickness, raiseObstacles([{ ...bent, clearance }], thickness), [], [], { x: 0, y: 0, z: 0 });
+  const request = requestGarment(cloth, thickness, raiseObstacles([{ ...bent, clearance }], thickness), [], [], { x: 0, y: 0, z: 0 }, 0.5);
   // Cloth rubs on what carries it. Without that a sleeve that fits loosely creeps along the finger until nothing draws it.
   const props = { ...request, contacts: request.contacts.map((one) => ({ ...one, response: { type: "meets", friction: 0.5, restitution: 0 } as const })) };
   const report = createFindingReport("sleeve");

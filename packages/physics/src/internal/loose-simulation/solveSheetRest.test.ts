@@ -85,7 +85,7 @@ describe("solveSheetRest", (): void => {
     // Nothing rubs, so the middle row is kept on the crest.
     const crest = [0, 1, 2].map((column) => ({ particle: 3 * (rows / 2) + column, height: 0, up: { x: 0, y: 0, z: 1 } }));
     const { rests, value } = settleLooseRest(requestGarment(
-      cloth, thickness, raiseObstacles([bar(radius, 16, 0.3, thickness)], thickness), crest, [], DOWN));
+      cloth, thickness, raiseObstacles([bar(radius, 16, 0.3, thickness)], thickness), crest, [], DOWN, 0.5));
     assert.equal(rests, true);
     // Its squares are wider than the bar, so it hangs over it like a roof. Both slopes bear on the bar, and do not give way into it.
     const [flat, near]: [number, number] = [Math3.cos(Math.PI / 16), 2 * readGarmentNear(thickness)];
@@ -110,7 +110,7 @@ describe("solveSheetRest", (): void => {
         ? [2 * column * cell, -over, Math.sign(along) * reach]
         : [2 * column * cell, reach * Math3.cos(along / reach), reach * Math3.sin(along / reach)];
     });
-    const request = requestGarment(cloth, thickness, raiseObstacles([bar(radius, 48, 0.2, thickness)], thickness), [], [], DOWN);
+    const request = requestGarment(cloth, thickness, raiseObstacles([bar(radius, 48, 0.2, thickness)], thickness), [], [], DOWN, 0.5);
     const [slides, stays] = [0.05, 0.7].map((friction) => {
       const { rests, value, ...told } = settleLooseRest({
         ...request, contacts: request.contacts.map((one) => ({ ...one, response: { type: "meets", friction, restitution: 0 } })),
@@ -135,7 +135,7 @@ describe("solveSheetRest", (): void => {
     const [above, aside] = [0, 10].map((away) => {
       const solid: IGarmentObstacle = bar(radius, 48, 0.2, thickness);
       const moved: IGarmentObstacle = { ...solid, positions: Array.from(solid.positions, (value, k) => (k % 3 === 0 ? value + away : value)) };
-      const request = requestGarment(cloth, thickness, raiseObstacles([moved], thickness), [], [], DOWN);
+      const request = requestGarment(cloth, thickness, raiseObstacles([moved], thickness), [], [], DOWN, 0.5);
       const budget = { left: request.most };
       const { rests } = settleLoose(prepareLoose(createFindingReport("falls"), request), budget, true);
       return { rests, work: request.most - budget.left };
@@ -151,7 +151,7 @@ describe("solveSheetRest", (): void => {
       ...grid(1, 1, [1, 1], 0.02, 1, (x, y) => [2 * x, y, 0]), face: 2,
       panels: [{ from: 1, count: 1, thickness: 0.03, density: 2 }],
     };
-    const props = requestGarment(cloth, cloth.thickness, [], [], [], NONE);
+    const props = requestGarment(cloth, cloth.thickness, [], [], [], NONE, 0.5);
     const report = createFindingReport("panels");
     const one = prepareLoose(report, props);
     const { takes, faces } = readYield(one, 0);
@@ -172,7 +172,7 @@ describe("solveSheetRest", (): void => {
 
   test("an intact sheet supplies the same weighted end without reading neighbours until it needs axes", (): void => {
     const cloth = grid(1, 1, [1, 1], 0.001, 1, (x, y) => [x, y, 0]);
-    const props = requestGarment(cloth, cloth.thickness, [], [], [], NONE);
+    const props = requestGarment(cloth, cloth.thickness, [], [], [], NONE, 0.5);
     const report = createFindingReport("end");
     const one = prepareLoose(report, props);
     let reads: number = 0;
@@ -228,7 +228,7 @@ describe("solveSheetRest", (): void => {
     // together makes the length impossible. A further tie at the shared end must not hide it.
     for (const [together, sewn, coupled] of [[false, false, false], [true, false, false], [true, true, false], [true, true, true]] as const) {
       const sheet = coupled ? { ...cloth, ties: Uint32Array.of(0, 4, 4, 5) } : cloth;
-      const props = requestGarment(sheet, cloth.thickness, [], [], sewn ? [[0, 4]] : [], NONE);
+      const props = requestGarment(sheet, cloth.thickness, [], [], sewn ? [[0, 4]] : [], NONE, 0.5);
       const one = prepareLoose(createFindingReport("tie"), { ...props, contacts: [] });
       assert.deepEqual(one.holds.flatMap(({ gap }) => gap === undefined ? [] : [gap]), coupled ? [0.125, 1] : [0.125]);
       const longest = 1 / 60;
@@ -257,7 +257,7 @@ describe("solveSheetRest", (): void => {
       flat: Float64Array.from([...low!.flat!, ...high!.flat!]),
       rest: Float64Array.from([...low!.rest, ...high!.rest]),
     };
-    const { rests, value } = settleLooseRest(requestGarment(both, thickness, [], [], [[4, 13]], NONE));
+    const { rests, value } = settleLooseRest(requestGarment(both, thickness, [], [], [[4, 13]], NONE, 0.5));
     assert.equal(rests, true);
     const apart: readonly number[] = [0, 1, 2].map((axis) => value[3 * 4 + axis]! - value[3 * 13 + axis]!);
     const gap: number = Math.sqrt(apart.reduce((sum, way) => sum + way * way, 0));
@@ -280,7 +280,7 @@ describe("solveSheetRest", (): void => {
       ...grid(2, rows, [cell, cell], thickness, density, (column, row): Place => [column * cell, -row * cell, 0]), across: stretch,
     };
     const top: readonly number[] = [0, 1, 2];
-    const request = requestGarment(cloth, thickness, [], [], [], DOWN);
+    const request = requestGarment(cloth, thickness, [], [], [], DOWN, 0.5);
     const always = { start: 0, end: Infinity };
     /** Hold a point by all its directions where it lies. */
     const pin = (point: number, statement: number) => ({
@@ -291,7 +291,7 @@ describe("solveSheetRest", (): void => {
       } },
       directions: Float64Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1), turns: false, breaks: null,
     } as const);
-    const fixed = requestGarment({ ...cloth, fixed: [{ link: "root", points: Uint32Array.from(top) }] }, thickness, [], [], [], DOWN);
+    const fixed = requestGarment({ ...cloth, fixed: [{ link: "root", points: Uint32Array.from(top) }] }, thickness, [], [], [], DOWN, 0.5);
     for (const props of [{ ...request, holds: top.map((point) => pin(point, 10 + point)) }, fixed]) {
       const report = createFindingReport("hangs");
       const budget = { left: props.most };
@@ -329,7 +329,7 @@ describe("solveSheetRest", (): void => {
       rest: Float64Array.from([...left!.rest, ...right!.rest]),
       fixed: [{ link: "root", points: Uint32Array.of(0, 1) }],
     };
-    const { rests, value, ...told } = settleLooseRest(requestGarment(both, thickness, [], [], [[1, 8]], DOWN));
+    const { rests, value, ...told } = settleLooseRest(requestGarment(both, thickness, [], [], [[1, 8]], DOWN, 0.5));
     assert.equal(rests, true, JSON.stringify(told));
     for (let axis: number = 0; axis < 3; ++axis) {
       assert.equal(value[3 + axis], both.rest[3 + axis]! + 0);
@@ -358,7 +358,7 @@ describe("solveSheetRest", (): void => {
       });
       const tied: number = (wound + laps + 1) * (rows / 2) + 1;
       const one = prepareLoose(createFindingReport("wound"), requestGarment(
-        cloth, thickness, raiseObstacles([bar(radius, 24, 0.4, thickness)], thickness), [], [[tied, tied + wound]], NONE));
+        cloth, thickness, raiseObstacles([bar(radius, 24, 0.4, thickness)], thickness), [], [[tied, tied + wound]], NONE, 0.5));
       const { crosses } = prepareSpan(one, 0, 1 / 60, createState(one, layStart(one, 0), 0, one.rest.slice())).meshes!;
       const { rests, state: { places } } = settleLoose(one, { left: one.props.most }, true);
       assert.equal(rests, true);
@@ -375,7 +375,7 @@ describe("solveSheetRest", (): void => {
       return [row * high, 1.6 * radius * Math3.cos(turn), 1.6 * radius * Math3.sin(turn)];
     }, true);
     const { rests, value } = settleLooseRest(requestGarment(
-      cloth, thickness, raiseObstacles([bar(radius, 8, 0.4, thickness)], thickness), [], [], NONE));
+      cloth, thickness, raiseObstacles([bar(radius, 8, 0.4, thickness)], thickness), [], [], NONE, 0.5));
     assert.equal(rests, true);
     const round: number = [0, 1, 2, 3].reduce((sum, column) => {
       const [a, b]: [number, number] = [3 * (4 * (rows / 2) + column), 3 * (4 * (rows / 2) + ((column + 1) % 4))];

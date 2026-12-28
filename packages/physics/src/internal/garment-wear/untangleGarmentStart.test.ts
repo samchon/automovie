@@ -243,7 +243,7 @@ function checkHeldCrossing(points: Float64Array, faces: number[], thickness: num
   const prepared = prepareGarmentClearance({
     support: {
       wearer: { positions: [], indices: [], joints: {} }, clearance: thickness,
-      fabric: { id: "sheet", density: 0.2, thickness, warp: 80, weft: 40, shear: 5, bending: 0.002, damping: 0 },
+      fabric: { id: "sheet", density: 0.2, thickness, warp: 80, weft: 40, shear: 5, bending: 0.002, damping: 0, friction: 0.5 },
     },
     under: [], indices: faces, count: points.length / 3,
   });

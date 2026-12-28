@@ -29,6 +29,10 @@ function wear(
   cloth: ReturnType<typeof grid>, under: readonly IAutoMovieGarmentSolver.IObstacle[] = [],
 ): IAutoMovieGarmentSolver.ICarried {
   return {
+    fabric: {
+      id: "knit", thickness: 0.001, density: 0.2, warp: 80, weft: 40,
+      shear: 5, bending: 0.002, damping: 0, friction: 0.5,
+    },
     ...cloth, under, clearance: 0.001, stretch: 0.5, held: [], ties: [],
     flat: cloth.indices.map((row) => ({ x: cloth.positions[3 * row]!, y: cloth.positions[3 * row + 1]! })),
   };
@@ -41,6 +45,23 @@ const upper = grid(8, 0.02, 0.006);
 const wide = grid(10, 0.02, 0.003);
 
 describe("garment carrying", () => {
+  it("each read selects its own skin pose across interleaved bindings", (): void => {
+    const rest = grid(2, 0.04, 0);
+    const lifted = grid(2, 0.04, 0.01);
+    const carrier = prepareGarmentCarrying(rest);
+    assert.ok(carrier.success);
+    const first = carrier.value.bind(wear(grid(1, 0.02, 0.003)));
+    const second = carrier.value.bind(wear(grid(1, 0.02, 0.005)));
+    assert.ok(first.success && second.success);
+    const raised = first.value(lifted.positions, []);
+    const neutral = second.value(rest.positions, []);
+    for (let i = 2; i < raised.length; i += 3) {
+      assert.ok(Math.abs(raised[i]! - 0.013) < 1e-6);
+      assert.ok(Math.abs(neutral[i]! - 0.005) < 1e-6);
+    }
+    assert.deepEqual(first.value(lifted.positions, []), raised);
+  });
+
   it("binds a shared edge to the same face across a hierarchy split and a nearer disconnected sheet", () => {
     for (const d of [1 / 512, 1 / 128]) for (const sign of [-1, 1]) {
       // Both faces project the lattice origin onto the middle of their
@@ -127,11 +148,11 @@ describe("garment carrying", () => {
       const cloth = grid(2, 0.03125, 0.006);
       const bound = carrier.value.bind(wear(cloth, [beneath]));
       assert.ok(bound.success);
-      const first = bound.value([beneath.positions]);
+      const first = bound.value(skin.positions, [beneath.positions]);
       const raised = grid(1, 0.25, 0.01);
-      const moved = bound.value([raised.positions]);
-      assert.deepEqual(bound.value([beneath.positions]), first);
-      assert.deepEqual(bound.value([raised.positions]), moved);
+      const moved = bound.value(skin.positions, [raised.positions]);
+      assert.deepEqual(bound.value(skin.positions, [beneath.positions]), first);
+      assert.deepEqual(bound.value(skin.positions, [raised.positions]), moved);
       for (let i = 2; i < moved.length; i += 3) {
         assert.ok(Math.abs(first[i]! - 0.006) < 1e-6);
         if (moved[i]! < 0.011 - 1e-6) failures.push([indices[2]!, i, moved[i]!]);
@@ -162,10 +183,10 @@ describe("garment carrying", () => {
         };
         const bound = carrier.value.bind(top);
         assert.ok(bound.success);
-        const neutral = bound.value([support.positions]);
-        const moved = bound.value([posed.positions]);
-        assert.deepEqual(bound.value([support.positions]), neutral);
-        assert.deepEqual(bound.value([posed.positions]), moved);
+        const neutral = bound.value(skin.positions, [support.positions]);
+        const moved = bound.value(skin.positions, [posed.positions]);
+        assert.deepEqual(bound.value(skin.positions, [support.positions]), neutral);
+        assert.deepEqual(bound.value(skin.positions, [posed.positions]), moved);
         for (let i: number = 2; i < moved.length; i += 3) {
           assert.ok(Math.abs(neutral[i]! - 16 * step) < 1e-6);
           const rise: number = moved[i]! - 15 * step;
@@ -185,9 +206,8 @@ describe("garment carrying", () => {
     for (const turned of [false, true]) {
       const turn = (p: ArrayLike<number>): number[] => Array.from({ length: p.length }, (_, i) =>
         turned ? p[i - i % 3 + (i + 1) % 3]! + 1 : p[i]!);
-      carrier.value.pose(turn(skin.positions));
       const expected = turn(lower.positions);
-      for (const [i, value] of bound.value([]).entries()) assert.ok(Math.abs(value - expected[i]!) < 1e-6);
+      for (const [i, value] of bound.value(turn(skin.positions), []).entries()) assert.ok(Math.abs(value - expected[i]!) < 1e-6);
     }
   });
 
@@ -198,12 +218,13 @@ describe("garment carrying", () => {
     assert.ok(bound.success);
     // The cloth beneath rises above the place to which the skin carries this one.
     const raised = wide.positions.map((value, i) => i % 3 === 2 ? 0.01 : value);
-    const places = bound.value([raised]);
+    const places = bound.value(skin.positions, [raised]);
     for (let i: number = 2; i < places.length; i += 3) assert.ok(places[i]! > 0.0109, `${places[i]}`);
   });
 
   it("prepares a frozen lower layer once for two outer layers with different clearances", (): void => {
-    const carrier = prepareGarmentCarrying(grid(2, 0.125, 0));
+    const skin = grid(2, 0.125, 0);
+    const carrier = prepareGarmentCarrying(skin);
     assert.ok(carrier.success);
     const base = grid(1, 0.125, 0.003);
     let reads = 0;
@@ -225,15 +246,15 @@ describe("garment carrying", () => {
     assert.ok(outer.success);
     assert.equal(reads, 1);
     const up = grid(1, 0.125, 0.01).positions;
-    const raised = inner.value([up]);
-    const over = outer.value([up, raised]);
+    const raised = inner.value(skin.positions, [up]);
+    const over = outer.value(skin.positions, [up, raised]);
     for (let i = 2; i < over.length; i += 3) {
       assert.ok(raised[i]! >= 0.011 - 1e-6);
       assert.ok(over[i]! >= raised[i]! + 0.001 - 1e-6);
     }
-    const neutral = inner.value([base.positions]);
-    assert.deepEqual(outer.value([up, raised]), over);
-    assert.deepEqual(inner.value([base.positions]), neutral);
+    const neutral = inner.value(skin.positions, [base.positions]);
+    assert.deepEqual(outer.value(skin.positions, [up, raised]), over);
+    assert.deepEqual(inner.value(skin.positions, [base.positions]), neutral);
     assert.equal(reads, 1);
     const higher = grid(1, 0.125, 0.004).positions;
     const changed = carrier.value.bind(wear(top, [{ ...bottom, positions: higher }]));
@@ -242,7 +263,7 @@ describe("garment carrying", () => {
     const other = carrier.value.bind(wear(middle, [{ ...bottom, indices: counted([0, 1, 2, 1, 3, 2]) }]));
     assert.ok(other.success);
     assert.equal(reads, 3);
-    for (const result of [changed.value([up]), other.value([up])])
+    for (const result of [changed.value(skin.positions, [up]), other.value(skin.positions, [up])])
       for (let i = 2; i < result.length; i += 3) assert.ok(result[i]! >= 0.011 - 1e-6);
     const next = prepareGarmentCarrying(grid(2, 0.125, 0));
     assert.ok(next.success);
@@ -265,7 +286,7 @@ describe("garment carrying", () => {
       assert.ok(carrier.success && fresh.success);
       const inner = carrier.value.bind(wear(grid(1, 0.125, 0.002)));
       assert.ok(inner.success);
-      const before = inner.value([]);
+      const before = inner.value(body.positions, []);
       let reads = 0;
       const collect = () => Array.from({ length: layers }, (_, layer) => {
         const surface = grid(1, 0.125, 0.002 * (layer + 1));
@@ -286,7 +307,7 @@ describe("garment carrying", () => {
           [["skin.positions", 9, "The skin below the cloth has no area."]]);
       }
       assert.equal(reads, 0);
-      assert.deepEqual(inner.value([]), before);
+      assert.deepEqual(inner.value(body.positions, []), before);
       const under = collect();
       const bound = carrier.value.bind(wear(top, under));
       assert.ok(bound.success);
@@ -296,8 +317,8 @@ describe("garment carrying", () => {
       const neutral = under.map((layer) => layer.positions);
       const raised = neutral.map((points) => points.map((v, i) => i % 3 === 2 ? v + 0.01 : v));
       for (const pose of [neutral, raised, neutral]) {
-        const result = bound.value(pose);
-        assert.deepEqual(result, expected.value(pose));
+        const result = bound.value(body.positions, pose);
+        assert.deepEqual(result, expected.value(body.positions, pose));
         for (let i = 2; i < result.length; i += 3)
           assert.ok(result[i]! >= pose[layers - 1]![i]! + 0.001 - 1e-6);
       }
@@ -326,9 +347,8 @@ describe("garment carrying", () => {
         const bound = carrier.value.bind(wear(cloth, [{ ...base, clearance }]));
         assert.ok(bound.success);
         return (collapsed: boolean) => {
-          carrier.value.pose(collapsed ? flat : rest.positions);
           const reports: number[][] = [];
-          const points = bound.value([(collapsed ? base : raised).positions],
+          const points = bound.value(collapsed ? flat : rest.positions, [(collapsed ? base : raised).positions],
             (face) => reports.push([face]), (face, other) => reports.push([face, other]));
           assert.deepEqual(reports, collapsed ? [[0], [2]] : []);
           assert.ok(points.every(Number.isFinite));
@@ -361,14 +381,14 @@ describe("garment carrying", () => {
     assert.ok(carrier.success);
     const before = carrier.value.bind(wear(cloth));
     assert.ok(before.success);
-    carrier.value.pose(grid(2, 0.04, 0.01).positions);
+    const lifted = grid(2, 0.04, 0.01).positions;
+    const first = before.value(lifted, []);
     const after = carrier.value.bind(wear(cloth));
     assert.ok(after.success);
-    const raised = after.value([]);
-    assert.deepEqual(raised, before.value([]));
+    const raised = after.value(lifted, []);
+    assert.deepEqual(raised, first);
     for (let i = 2; i < raised.length; i += 3) assert.ok(Math.abs(raised[i]! - 0.013) < 1e-6);
-    carrier.value.pose(skin.positions);
-    assert.deepEqual(after.value([]), before.value([]));
+    assert.deepEqual(after.value(skin.positions, []), before.value(skin.positions, []));
   });
 
   it("keeps a moving lower layer underneath even when it started well away", (): void => {
@@ -384,11 +404,11 @@ describe("garment carrying", () => {
       const base: Float64Array = wide.positions;
       const raised: Float64Array = base.map((v, i) => i % 3 === 2 ? height + 0.004 : v);
       const far: Float64Array = base.map((v, i) => i % 3 === 2 ? v / 2 : v);
-      const pose: Float64Array = bound.value([raised]);
-      const restored: Float64Array = bound.value([base]);
-      assert.deepEqual(bound.value([far]), restored);
-      assert.deepEqual(bound.value([raised]), pose);
-      assert.deepEqual(bound.value([base]), restored);
+      const pose: Float64Array = bound.value(skin.positions, [raised]);
+      const restored: Float64Array = bound.value(skin.positions, [base]);
+      assert.deepEqual(bound.value(skin.positions, [far]), restored);
+      assert.deepEqual(bound.value(skin.positions, [raised]), pose);
+      assert.deepEqual(bound.value(skin.positions, [base]), restored);
       let least: number = Infinity;
       for (let i: number = 2; i < pose.length; i += 3) {
         assert.ok(Math.abs(restored[i]! - height) < 1e-6);
@@ -408,10 +428,10 @@ describe("garment carrying", () => {
     const bound = carrier.value.bind(wear(cloth, [{ ...from, clearance: 0.001 }]));
     assert.ok(bound.success);
     const raised = Float32Array.from(wide.positions, (v, i) => i % 3 === 2 ? 0.01 : v);
-    const original = bound.value([from.positions]);
-    const moved = bound.value([raised]);
-    assert.deepEqual(bound.value([from.positions]), original);
-    assert.deepEqual(bound.value([raised]), moved);
+    const original = bound.value(skin.positions, [from.positions]);
+    const moved = bound.value(skin.positions, [raised]);
+    assert.deepEqual(bound.value(skin.positions, [from.positions]), original);
+    assert.deepEqual(bound.value(skin.positions, [raised]), moved);
     for (let i: number = 2; i < moved.length; i += 3) {
       assert.ok(Math.abs(original[i]! - 0.006) < 1e-6);
       assert.ok(moved[i]! - raised[2]! >= 0.001 - 1e-6, String([i, moved[i], raised[2]]));
@@ -600,8 +620,7 @@ describe("garment carrying", () => {
       const bound = carrier.value.bind(wear(cloth));
       assert.ok(bound.success);
       for (const distance of [0.011, 0.001, 0.006, 0.011]) {
-        carrier.value.pose(moved(distance));
-        const points = bound.value([]);
+        const points = bound.value(moved(distance), []);
         for (let i = 2; i < points.length; i += 3)
           assert.ok(Math.abs(points[i]! - sign * (0.0015 - distance)) < 1e-6);
       }
@@ -649,8 +668,7 @@ describe("garment carrying", () => {
         const points = new Float64Array(sleeve.positions.length);
         move.value(posed, points);
         carried.push(points);
-        carrier.value.pose(posed);
-        return bound.value([]);
+        return bound.value(posed, []);
       });
       const [alone, near]: Float64Array[] = worn;
       const bent = skinOf(true);
@@ -855,7 +873,7 @@ describe("garment carrying", () => {
         return typeof value === "function" ? value.bind(target) : value;
       },
     });
-    const out1: Float64Array = bound1.value([watched0]);
+    const out1: Float64Array = bound1.value(skin.positions, [watched0]);
     const readsAfterLayer1: number = reads0;
     assert.ok(readsAfterLayer1 >= 3, `expected normal+BVH reads on first pose, got ${readsAfterLayer1}`);
     for (let i: number = 2; i < out1.length; i += 3)
@@ -864,7 +882,7 @@ describe("garment carrying", () => {
     // Layer 2 passes the same posed lower layer: shared touch detects unchanged coordinates
     // and skips recomputing layer 0's normals and BVH (only 1 scan read of index 0 during pose()).
     reads0 = 0;
-    const out2: Float64Array = bound2.value([watched0, out1]);
+    const out2: Float64Array = bound2.value(skin.positions, [watched0, out1]);
     assert.ok(reads0 <= 2, `expected shared touch pose skip (<= 2 reads of index 0), got ${reads0}`);
     for (let i: number = 2; i < out2.length; i += 3)
       assert.ok(out2[i]! >= 0.01 - 1e-6, `layer2 z=${out2[i]}`);
@@ -872,7 +890,7 @@ describe("garment carrying", () => {
     // Positive control: mutating moved0Raw in place forces layer 0 recomputation and lifts layer 2 higher.
     for (let i: number = 2; i < moved0Raw.length; i += 3) moved0Raw[i] = 0.014;
     reads0 = 0;
-    const out2Raised: Float64Array = bound2.value([watched0, out1]);
+    const out2Raised: Float64Array = bound2.value(skin.positions, [watched0, out1]);
     assert.ok(reads0 >= 3, `expected recompute after in-place mutation, got ${reads0}`);
     for (let i: number = 2; i < out2Raised.length; i += 3)
       assert.ok(out2Raised[i]! >= 0.015 - 1e-6, `raised layer2 z=${out2Raised[i]}`);

@@ -9,7 +9,7 @@ import { raiseObstacles } from "./raiseObstacles";
 import { requestGarment } from "./requestGarment";
 
 const fabric = {
-  id: "sheet", density: 0.2, thickness: 0.001, warp: 200, weft: 200, shear: 20, bending: 1e-5, damping: 0.05,
+  id: "sheet", density: 0.2, thickness: 0.001, warp: 200, weft: 200, shear: 20, bending: 1e-5, damping: 0.05, friction: 0.5,
 };
 /** A level square of two triangles that looks up. */
 function square(half: number, y: number): { readonly positions: Float64Array; readonly indices: readonly number[] } {
@@ -115,7 +115,7 @@ test("the skin clearance is a minimum for the middle surface of every fabric", (
           type: "sheet", id: "piece", rest: pose, fixed: [], material: fabric.id,
           triangles, thickness: base, density: fabric.density, stretch: null, shear: null, bend: 0,
           panels: [{ from: 0, count: 2, thickness: local * step }],
-        }, base, solids, [], [], { x: 0, y: 0, z: 0 });
+        }, base, solids, [], [], { x: 0, y: 0, z: 0 }, 0.5);
         const direct: boolean = findOverlaps(given).length === 0;
         const checked: boolean = prepared.value(pose) === null;
         if (direct !== (height >= required) || checked !== direct)
