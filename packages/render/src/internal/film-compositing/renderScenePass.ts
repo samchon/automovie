@@ -1,5 +1,5 @@
 import type { IAutoMovieSceneEnvironment } from "@automovie/interface";
-import type * as THREE from "three";
+import * as THREE from "three";
 
 import type { IAutoMovieRenderPass } from "../../scene/viewer/IAutoMovieRenderPass";
 import type { IAutoMovieRenderScenePassRenderer } from "../../scene/viewer/IAutoMovieRenderScenePassRenderer";
@@ -13,6 +13,9 @@ import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { findRenderPass } from "../render-passes/findRenderPass";
 import { readPassTraits } from "../render-passes/readPassTraits";
 import { PanoramaCamera } from "../scene-assembly/PanoramaCamera";
+import { collectImageProxyOverrides } from "../image-proxy/collectImageProxyOverrides";
+import { collectModelLodOverrides } from "../model-lod/collectModelLodOverrides";
+import { withScopedGeometry } from "../model-lod/withScopedGeometry";
 import { collectPopulationVisibilityOverrides } from "../visibility/collectPopulationVisibilityOverrides";
 import { withScopedVisibility } from "../visibility/withScopedVisibility";
 import { readSceneMedia } from "../volumetric-lighting/readSceneMedia";
@@ -90,20 +93,36 @@ export function renderScenePass(
       passes === undefined ? {} : { passes },
     );
     // Structural passes ignore a medium, as they ignore fog. Plan conservative
-    // visibility for any population batch hidden by a prior view so a second
-    // camera view or structural pass sees visible batches and restores prior
-    // state on return or failure (#8762).
+    // visibility (#8762), certified model LOD (#8763) and cost-bounded image
+    // proxies (#8764) for this view and pass, restoring all original visibility
+    // and full-resolution geometry unconditionally on return or throw.
+    const viewport: { readonly width: number; readonly height: number } | null =
+      readPassViewport(renderer);
     function draw(view: THREE.Camera): void {
-      const overrides = collectPopulationVisibilityOverrides(
+      const passKind: "beauty" | "structural" = lit ? "beauty" : "structural";
+      const popOverrides = collectPopulationVisibilityOverrides(
         scene,
         view,
-        lit ? "beauty" : "structural",
+        passKind,
       );
-      withScopedVisibility(overrides, (): void => {
-        if (!lit) drawStructuralScene(renderer, scene, view, pass, passes);
-        else if (readSceneMedia(scene).length !== 0)
-          drawSceneMedium(renderer, scene, view);
-        else drawBeautyScene(renderer, scene, view);
+      const proxyOverrides = collectImageProxyOverrides(
+        scene,
+        view,
+        passKind,
+      );
+      const lodSelection = collectModelLodOverrides(
+        scene,
+        view,
+        viewport,
+        passKind,
+      );
+      withScopedVisibility([...popOverrides, ...proxyOverrides], (): void => {
+        withScopedGeometry(lodSelection.overrides, (): void => {
+          if (!lit) drawStructuralScene(renderer, scene, view, pass, passes);
+          else if (readSceneMedia(scene).length !== 0)
+            drawSceneMedium(renderer, scene, view);
+          else drawBeautyScene(renderer, scene, view);
+        });
       });
     }
     if (camera instanceof PanoramaCamera)
@@ -147,4 +166,21 @@ export function renderScenePass(
       failures,
       "Scene rendering or pass restoration failed.",
     );
+}
+
+function readPassViewport(
+  renderer: IAutoMovieRenderScenePassRenderer,
+): { readonly width: number; readonly height: number } | null {
+  const scratch: THREE.Vector4 = new THREE.Vector4();
+  if (typeof renderer.getCurrentViewport === "function") {
+    renderer.getCurrentViewport(scratch);
+    if (scratch.z > 0 && scratch.w > 0)
+      return { width: scratch.z, height: scratch.w };
+  }
+  if (typeof renderer.getViewport === "function") {
+    renderer.getViewport(scratch);
+    if (scratch.z > 0 && scratch.w > 0)
+      return { width: scratch.z, height: scratch.w };
+  }
+  return null;
 }

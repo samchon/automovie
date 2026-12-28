@@ -8,6 +8,11 @@ import type {
 } from "@automovie/interface";
 import type * as THREE from "three";
 
+import type { IImageProxy } from "../../internal/image-proxy/IImageProxy";
+import { planImageProxy as planImageProxyInternal } from "../../internal/image-proxy/planImageProxy";
+import { prepareImageProxy as prepareImageProxyInternal } from "../../internal/image-proxy/prepareImageProxy";
+import type { ICertifiedModelLod } from "../../internal/model-lod/ICertifiedModelLod";
+import { prepareCertifiedModelLod as prepareCertifiedModelLodInternal } from "../../internal/model-lod/prepareCertifiedModelLod";
 import { buildMaterialLibrary as buildMaterialLibraryInternal } from "../../internal/scene-assembly/buildMaterialLibrary";
 import { buildRenderScene } from "../../internal/scene-assembly/buildRenderScene";
 import { buildSceneConstruction } from "../../internal/scene-assembly/buildSceneConstruction";
@@ -256,6 +261,36 @@ export namespace AutoMovieRenderSceneLayout {
     props: Parameters<typeof prepareEnvironmentDrawGroupsInternal>[0],
   ): IEnvironmentDrawGroups {
     return prepareEnvironmentDrawGroupsInternal(props);
+  }
+
+  /**
+   * Derive camera-independent certified automatic model LOD tiers for a
+   * profitable welded mesh via Geometry `#8133` (`AutoMovieGeometryMeshReduction`).
+   */
+  export function prepareCertifiedModelLod(
+    props: ICertifiedModelLod.IPrepareProps,
+  ): ICertifiedModelLod {
+    return prepareCertifiedModelLodInternal(props);
+  }
+
+  /**
+   * Evaluate whether a baked image proxy preserves all required observations
+   * and reduces total work compared against both full and certified reduced meshes.
+   */
+  export function planImageProxy(
+    props: IImageProxy.IPlanProps,
+  ): IImageProxy.IPlan {
+    return planImageProxyInternal(props);
+  }
+
+  /**
+   * Prepare a cost-bounded baked image proxy owner with lazy baking,
+   * observation validation, edit invalidation and byte accounting.
+   */
+  export function prepareImageProxy(
+    props: IImageProxy.IPrepareProps,
+  ): IImageProxy {
+    return prepareImageProxyInternal(props);
   }
   /**
    * Build a `three.js` scene from a {@link IAutoMovieSceneDisplay}.
