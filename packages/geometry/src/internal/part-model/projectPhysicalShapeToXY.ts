@@ -103,7 +103,8 @@ export function projectPhysicalShapeToXY(
   let outline: IAutoMovieVector2[] | undefined;
   return {
     get ring() {
-      return (outline ??= project());
+      outline ??= project();
+      return outline;
     },
     near, far, left, right, bottom, top,
   };

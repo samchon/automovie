@@ -4937,7 +4937,8 @@ function preparePartReflection(): typeof mirrorPartGeometry {
     let known = cache.get(solids);
     if (!known || known.geometry !== geometry || known.cell !== cell)
       cache.set(solids, known = { geometry, cell, result: {} });
-    return (known.result[across] ??= mirrorPartGeometry(geometry, cell, solids, across));
+    known.result[across] ??= mirrorPartGeometry(geometry, cell, solids, across);
+    return known.result[across];
   };
 }
 
