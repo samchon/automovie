@@ -7,6 +7,7 @@ import type {
   IAutoMovieModel,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDrawing,
+  IAutoMovieModelFragment,
   IAutoMovieModelLight,
   IAutoMovieModelOutput,
   IAutoMovieModelPart,
@@ -60,6 +61,7 @@ import { joinStatedRigs } from "../model-runtime/joinStatedRigs";
 import { mirrorFrame } from "../model-runtime/mirrorFrame";
 import { mirrorHolds } from "../model-runtime/mirrorHolds";
 import { modelDrag } from "../model-runtime/modelDrag";
+import { modelFragments } from "../model-runtime/modelFragments";
 import { modelOutcome } from "../model-runtime/modelOutcome";
 import { modelRestitution } from "../model-runtime/modelRestitution";
 import { modelResult } from "../model-runtime/modelResult";
@@ -599,6 +601,7 @@ export function assemblePartModel(
             detailStated: occ.detailStated,
             partIds: occ.partIds,
             drawingForm: occ.drawingForm,
+            ...(occ.shape && { shape: occ.shape }),
             requiresDrawing: occ.requiresDrawing,
             deforming: occ.deforming,
             drawnOnly: occ.drawnOnly,
@@ -676,7 +679,7 @@ export function assemblePartModel(
       drag,
       spans,
       stems: {},
-      fractures: [],
+      fractures: rootTree.fractures ?? [],
       dimensions: properties ? { mass: properties.mass } : {},
       provenance: {
         models: {},
@@ -731,6 +734,8 @@ export function assemblePartModel(
       ports,
       controls,
       sites,
+      ...(rootTree.courseKeys && { courseKeys: rootTree.courseKeys }),
+      ...(rootTree.looseParts && { looseParts: rootTree.looseParts }),
       bands,
       boundaries,
       seams,
@@ -904,9 +909,9 @@ export function assemblePartModel(
           drag: modelDrag(read("drag")),
           contact: modelOutcome(
             read("outcome"),
-            false,
+            Boolean(tree.fractures?.length),
             path("outcome"),
-            [...path("outcome"), "fracture"],
+            [...sourcePath, "fragments"],
             issues,
           ),
         };
@@ -1224,6 +1229,7 @@ export function assemblePartModel(
           const partId: string =
             forms.length === 1 ? partName : JSON.stringify([partName, index]);
           partIds.push(partId);
+          if (form.loose) (tree.looseParts ??= []).push(partId);
           if (
             form.geometry.type === "mesh" &&
             (form.geometry.mesh.skin ||
@@ -1508,6 +1514,7 @@ export function assemblePartModel(
         ...detail,
         partIds,
         drawingForm: boundDrawing,
+        ...(boundDrawing && boundElement && { shape: boundElement.shape }),
         requiresDrawing: boundaryEntries.length > 0,
         deforming,
         drawnOnly,
@@ -2735,6 +2742,8 @@ export function assemblePartModel(
           });
         }
         childPartIds.set(placedChild.child, partIdMap);
+        if (sub.looseParts)
+          for (const id of sub.looseParts) (tree.looseParts ??= []).push(partIdMap.get(id)!);
 
         const holdIdMap: Map<string, string> = new Map();
         for (const [holdId, hold] of sub.yieldHolds) {
@@ -3501,30 +3510,55 @@ export function assemblePartModel(
         });
       }
 
-      // Export public ports.
-      for (const [portName, ref] of Object.entries(assembly.ports ?? {})) {
-        const refPath: readonly (string | number)[] = [
-          ...sourcePath,
-          "ports",
-          portName,
-        ];
-        const child: IChildEntry | null = resolveChild(ref, refPath);
-        if (!child) continue;
-        const found: ISubtreePort | undefined = childPortMaps
-          .get(child)
-          ?.get(ref.name);
-        if (!found) {
-          issues.tell(
-            "model.assembly",
-            "reference",
-            [...refPath, "name"],
-            `Child "${child.label}" exposes no port "${ref.name}".`,
-            ref.name,
-          );
-          continue;
+      // Forward exact groups, since an ordinary name can share a course prefix.
+      function publish<T extends ISubtreePort | ISubtreeSite>(
+        field: "ports" | "sites",
+        sources: ReadonlyMap<IChildEntry, ReadonlyMap<string, T>>,
+        target: Map<string, T>,
+      ): void {
+        const kind: string = field === "ports" ? "port" : "site";
+        const groups: [string, readonly string[]][] = [];
+        for (const [name, ref] of Object.entries(assembly[field] ?? {})) {
+          const path: readonly (string | number)[] = [...sourcePath, field, name];
+          const emit = (child: IChildEntry, from: string, to: string): void => {
+            const item: T | undefined = sources.get(child)?.get(from);
+            if (!item)
+              issues.tell("model.assembly", "reference", [...path, "name"],
+                `Child "${child.label}" exposes no ${kind} "${from}".`, from);
+            else if (target.has(to))
+              issues.tell("model.assembly", "duplicate", path, `Duplicate public ${kind} "${to}".`, to);
+            else target.set(to, item);
+          };
+          if (!("each" in ref)) {
+            const child: IChildEntry | null = resolveChild(ref, path);
+            if (child) emit(child, ref.name, name);
+            continue;
+          }
+          const group = children.get(ref.use);
+          const nested = group?.get(undefined);
+          const keys: string[] = [];
+          if (nested) {
+            const inherited = nested.subtree.courseKeys?.[field];
+            if (inherited && Object.hasOwn(inherited, ref.name))
+              for (const key of inherited[ref.name]!) {
+                emit(nested, ref.name + key, name + key);
+                keys.push(key);
+              }
+          } else if (group) {
+            for (const [key, child] of group) {
+              if (key === undefined || !child.courseFrame) continue;
+              emit(child, ref.name, name + key);
+              keys.push(key);
+            }
+          }
+          if (keys.length) groups.push([name, keys]);
+          else issues.tell("model.assembly", "reference", path,
+            `No course copies of ${kind} "${ref.name}" on "${ref.use}".`, ref.use);
         }
-        tree.ports.set(portName, found);
+        if (groups.length)
+          tree.courseKeys = { ...tree.courseKeys, [field]: Object.fromEntries(groups) };
       }
+      publish("ports", childPortMaps, tree.ports);
 
       // Export public controls.
       const localControlTarget: Map<string, string> = new Map();
@@ -3897,29 +3931,43 @@ export function assemblePartModel(
           tree.outputs.push({ ...output, channel: mappedChannel, to: { ...to, part } });
       }
 
-      // Export public sites.
-      for (const [siteName, ref] of Object.entries(assembly.sites ?? {})) {
-        const refPath: readonly (string | number)[] = [
-          ...sourcePath,
-          "sites",
-          siteName,
-        ];
-        const child: IChildEntry | null = resolveChild(ref, refPath);
-        if (!child) continue;
-        const found: ISubtreeSite | undefined = childSiteMaps
-          .get(child)
-          ?.get(ref.name);
-        if (!found) {
-          issues.tell(
-            "model.assembly",
-            "reference",
-            [...refPath, "name"],
-            `Child "${child.label}" exposes no site "${ref.name}".`,
-            ref.name,
-          );
-          continue;
-        }
-        tree.sites.set(siteName, found);
+      publish("sites", childSiteMaps, tree.sites);
+      if (assembly.fragments?.length && isRootOccurrence(occPath)) {
+        const paths: Map<object, readonly (string | number)[]> = new Map();
+        const owned: Set<IChildEntry> = new Set();
+        const declarations = assembly.fragments.map((fragment, index): IAutoMovieModelFragment => {
+          const path = [...sourcePath, "fragments", index];
+          const parts: string[] = [];
+          for (const [i, use] of fragment.uses.entries()) {
+            const name: string = typeof use === "string" ? use : use.use;
+            const group = children.get(name);
+            const entries = typeof use === "string" ? group?.values() : [group?.get(use.key)];
+            if (!group?.size || !entries) {
+              issues.tell("model.fragment", "reference", [...path, "uses", i], "Missing fracture use", name);
+              continue;
+            }
+            for (const entry of entries) {
+              const ids = entry && childPartIds.get(entry);
+              if (!entry || !ids?.size || owned.has(entry)) {
+                issues.tell("model.fragment", "reference", [...path, "uses", i],
+                  "Missing or repeated fracture use", entry?.label ?? name);
+                continue;
+              }
+              owned.add(entry);
+              for (const id of ids.values()) parts.push(id);
+            }
+          }
+          const row: IAutoMovieModelFragment = { id: fragment.id, parts,
+            ...(fragment.each && { each: fragment.each }),
+            ...(fragment.sites && { sites: fragment.sites }) };
+          paths.set(row, path);
+          return row;
+        });
+        const loose: Set<string> = new Set(tree.looseParts);
+        tree.fractures = modelFragments(
+          declarations, tree.parts.map(({ id }) => ({ id, loose: loose.has(id) })),
+          Array.from(tree.sites.keys(), (id) => ({ id })), issues, (node) => paths.get(node)!,
+        );
       }
 
       // State the rest of the rig, now that everything it may name is there.
@@ -4465,6 +4513,7 @@ interface ISubtreeSeam {
 }
 
 interface ISubtreeOccurrence extends IDetail {
+  readonly shape?: IAutoMovieGeometryPartCompiled.IOccurrence["shape"];
   readonly path: readonly string[];
   readonly link: string;
   readonly frameInLink: IAutoMovieTransform;
@@ -4480,6 +4529,9 @@ interface ISubtreeOccurrence extends IDetail {
 }
 
 interface ISubtree {
+  courseKeys?: IAutoMovieGeometryPartCompiled["courseKeys"];
+  looseParts?: string[];
+  fractures?: IAutoMovieCompiledModel["fractures"];
   readonly rootLink: string;
   readonly links: Map<string, ILinkNode>;
   readonly parts: ISubtreePart[];
@@ -4737,7 +4789,12 @@ function subtreeFromCompiled(
   const drawnIn = ({ detail, detailStated }: IDetail): IDetail =>
     detailStated ? { detail, detailStated } : around;
   const rootLink: string = compiled.rootLink;
-  if (isRootOccurrence(occPath)) tree.flight = compiled.model;
+  if (isRootOccurrence(occPath)) {
+    tree.flight = compiled.model;
+    tree.fractures = compiled.model.fractures;
+  }
+  if (compiled.courseKeys) tree.courseKeys = compiled.courseKeys;
+  if (compiled.looseParts) tree.looseParts = [...compiled.looseParts];
   tree.links.clear();
   tree.links.set(rootLink, { parent: null, restInParent: identity() });
   for (const joint of compiled.joints) {
@@ -4926,6 +4983,7 @@ function subtreeFromCompiled(
       ...drawnIn(occ),
       partIds: occ.partIds,
       drawingForm: occ.drawingForm,
+      ...(occ.shape && { shape: occ.shape }),
       requiresDrawing: occ.requiresDrawing,
       deforming: occ.deforming,
       drawnOnly: occ.drawnOnly,

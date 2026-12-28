@@ -7,13 +7,20 @@ import type {
 import type { IModelPiece } from "./IModelPiece";
 import type { ModelIssues } from "./ModelIssues";
 
+interface IPartSolid {
+  readonly id: string;
+  readonly loose?: boolean;
+}
+
+type Piece = IModelPiece | IPartSolid;
+
 /**
  * Resolve authored elements to every emitted solid before assigning fragments and riding
  * sites. What a fragment names wrongly is told, and it breaks off with the rest.
  */
 export function modelFragments(
-  declarations: readonly IAutoMovieModelFragment[], pieces: readonly IModelPiece[],
-  sites: readonly IAutoMovieModelPlace[], issues: ModelIssues, path: (
+  declarations: readonly IAutoMovieModelFragment[], pieces: readonly Piece[],
+  sites: readonly Pick<IAutoMovieModelPlace, "id" | "parts" | "rides">[], issues: ModelIssues, path: (
     node: object,
   ) => readonly (string | number)[],
 ): IAutoMovieCompiledModel.IFragment[] {
@@ -29,16 +36,16 @@ export function modelFragments(
   const carried: Map<string, number> = new Map();
   const names: Set<string> = new Set();
   const groups: { id: string; parts: string[]; affordances: string[] }[] = [];
-  const elements: Map<string, IModelPiece[]> = new Map();
+  const elements: Map<string, Piece[]> = new Map();
   for (const piece of pieces) {
-    const id: string = piece.element.id;
-    const group: IModelPiece[] = elements.get(id) ?? [];
+    const id: string = "element" in piece ? piece.element.id : piece.id;
+    const group: Piece[] = elements.get(id) ?? [];
     group.push(piece);
     elements.set(id, group);
   }
   for (const declaration of declarations) {
     const at = path(declaration);
-    const selected: IModelPiece[] = [];
+    const selected: Piece[] = [];
     for (const [i, id] of declaration.parts.entries()) {
       const group = elements.get(id);
       if (group) selected.push(...group);
@@ -48,15 +55,15 @@ export function modelFragments(
       elements.delete(id);
     }
     if (!declaration.each)
-      add(declaration.id, selected.map((p) => p.part.id), declaration.sites ?? [], at);
+      add(declaration.id, selected.map((p) => "part" in p ? p.part.id : p.id), declaration.sites ?? [], at);
     else {
       if (declaration.sites?.length)
         tell([...at, "sites"], "Loose solids cannot carry named sites", declaration.id);
-      const detached = selected.filter((p) => p.form.loose);
+      const detached = selected.filter((p) => "form" in p ? p.form.loose : p.loose);
       if (!detached.length)
         tell(at, "No loose solids to detach", declaration.id);
       for (const [i, piece] of detached.entries())
-        add(JSON.stringify([declaration.id, i]), [piece.part.id], [], at);
+        add(JSON.stringify([declaration.id, i]), ["part" in piece ? piece.part.id : piece.id], [], at);
     }
   }
   for (const site of sites) {

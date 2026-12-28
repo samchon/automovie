@@ -5,6 +5,7 @@ import type {
   IAutoMovieModel,
   IAutoMovieModelDrawing,
   IAutoMovieModelProducts,
+  IAutoMovieModelShape,
   IAutoMoviePartBoundary,
   IAutoMoviePartFrame,
   IAutoMoviePartPort,
@@ -83,6 +84,12 @@ export interface IAutoMovieGeometryPartCompiled {
 
   /** Public ports exported at the root, keyed by literal public port name. */
   readonly ports: Readonly<Record<string, IAutoMovieGeometryPartCompiled.IPort>>;
+
+  /** Exact suffixes of public course groups, in authored order, for assembly forwarding. */
+  readonly courseKeys?: Readonly<Partial<Record<"ports" | "sites", Readonly<Record<string, readonly string[]>>>>>;
+
+  /** Compiled solid ids eligible for individual detachment by a parent assembly. */
+  readonly looseParts?: readonly string[];
 
   /** Public controls exported at the root, keyed by literal public control name. */
   readonly controls: Readonly<Record<string, IAutoMovieGeometryPartCompiled.IControl>>;
@@ -354,6 +361,9 @@ export namespace IAutoMovieGeometryPartCompiled {
 
     /** Optional bound high-detail replacement drawing form for a leaf occurrence. */
     readonly drawingForm: IAutoMovieModelDrawing["form"] | null;
+
+    /** Bound shape in the drawing frame, for finishes that follow the generating outline. */
+    readonly shape?: IAutoMovieModelShape;
 
     /** Whether a high-detail drawing is required by declared boundaries on this occurrence. */
     readonly requiresDrawing: boolean;

@@ -1,5 +1,10 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
+import type { IModelField } from "../model-fields/IModelField";
+import { MODEL_PLACE } from "../model-fields/MODEL_PLACE";
+import { MODEL_SHAPE_FIELD } from "../model-fields/MODEL_SHAPE_FIELD";
+import { MODEL_SURFACE_FIELD } from "../model-fields/MODEL_SURFACE_FIELD";
+import { readModelField } from "../model-fields/readModelField";
 import { evaluatePartExpression } from "./evaluatePartExpression";
 
 /**
@@ -13,14 +18,15 @@ export function bindPartPayload<T>(
 ): T {
   return visit(payload) as T;
 
-  function visit(node: unknown): unknown {
+  function visit(node: unknown, at?: IModelField.Reference): unknown {
     if (node === null || typeof node !== "object") return node;
     if (ArrayBuffer.isView(node)) return node;
+    const field: IModelField | undefined = at && readModelField(at);
     if (Array.isArray(node)) {
       let out: unknown[] | undefined;
       for (let i: number = 0; i < node.length; ++i) {
         const item: unknown = node[i];
-        const mapped: unknown = visit(item);
+        const mapped: unknown = visit(item, i === 0 ? field?.head ?? field?.list : field?.list);
         if (out !== undefined) out[i] = mapped;
         else if (!Object.is(mapped, item)) {
           out = node.slice(0, i);
@@ -35,6 +41,7 @@ export function bindPartPayload<T>(
         record as unknown as IAutoMovieModelDeclaration.IExpression<string>,
         values,
         units,
+        field?.number === "m" || field?.number === "degrees" ? field.number : undefined,
       );
     }
     // Keep compiler references and raw mesh geometry buffers opaque.
@@ -43,11 +50,15 @@ export function bindPartPayload<T>(
       (record.type === "mesh" && record.mesh !== undefined && typeof record.mesh === "object")
     )
       return node;
+    const fields: IModelField.Fields | undefined =
+      typeof record.type === "string" && field?.types ? field.types[record.type] : field?.fields;
     let out: Record<string, unknown> | undefined;
     const entries: readonly (readonly [string, unknown])[] = Object.entries(record);
     for (let i: number = 0; i < entries.length; ++i) {
       const [key, value] = entries[i]!;
-      const mapped: unknown = key === "location" ? value : visit(value);
+      const slot: IModelField.Reference | undefined = fields?.[key] ?? field?.entries ??
+        (Object.hasOwn(PART_FIELDS, key) ? PART_FIELDS[key] : undefined);
+      const mapped: unknown = key === "location" ? value : visit(value, slot);
       if (out !== undefined) out[key] = mapped;
       else if (!Object.is(mapped, value)) {
         out = {};
@@ -61,6 +72,19 @@ export function bindPartPayload<T>(
     return out ?? node;
   }
 }
+
+/** Shape and contact declarations share their units with the model reader. */
+const PART_FIELDS: IModelField.Fields = {
+  shape: MODEL_SHAPE_FIELD,
+  surface: MODEL_SURFACE_FIELD,
+  xyz: { list: MODEL_PLACE.metres },
+  interval: { list: MODEL_PLACE.metres },
+  width: MODEL_PLACE.metres,
+  depth: MODEL_PLACE.metres,
+  height: MODEL_PLACE.metres,
+  radius: MODEL_PLACE.metres,
+  length: MODEL_PLACE.metres,
+};
 
 function isExpressionObject(record: Readonly<Record<string, unknown>>): boolean {
   if (typeof record.dimension === "string") return true;

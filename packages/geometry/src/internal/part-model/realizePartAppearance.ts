@@ -195,7 +195,7 @@ export function realizePartAppearance(
                   transform: part.transform ? compose(invRest, part.transform) : null,
                 };
               });
-            const cell: IFinishCell = measureFinishCell(pieces);
+            const cell: IFinishCell = measureFinishCell(pieces, occ.shape);
             return modelSurface({ form: drawingForm, cell });
           }
           let baseMesh: IAutoMovieMesh;

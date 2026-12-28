@@ -1149,6 +1149,113 @@ test("compiles leaf emissive/decal, assembly look outputs with sibling isolation
   assert.ok(made.value.scene.parts.some((p) => p.id === "cord"));
 });
 
+test("publishes moving course ports and surfaces through a compiled assembly by copy key", () => {
+  const center = port(0, 0, 0);
+  const tile: IAutoMoviePartLeaf = {
+    ...block({ center }),
+    sites: { top: {
+      frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] },
+      width: 0.2, depth: 0.2, material: "steel",
+      surface: { type: "rectangle", width: 0.2, depth: 0.2 },
+    } },
+  };
+  const track: IAutoMoviePartAssembly = {
+    type: "assembly", base: "rail", joins: {},
+    uses: {
+      rail: { part: block({}) },
+      tile: { part: tile, course: {
+        shape: { type: "line", along: "x", align: "min", length: 0.6 },
+        count: 4, keys: ["a", "b", "c", "d"], travels: { by: "run", step: 1 },
+      } },
+    },
+    rig: { channels: [{ id: "run", unit: "1", range: { least: 0, most: 3 }, rest: 0 }] },
+    controls: { run: { channel: "run" } },
+    ports: { tile: { use: "tile", name: "center", each: "copy" }, tileExtra: { use: "tile", key: "b", name: "center" } },
+    sites: { top: { use: "tile", name: "top", each: "copy" } },
+  };
+  const inner = AutoMovieGeometryModel.assemblePart({ id: "inner", root: { part: track } });
+  assert.ok(inner.success, JSON.stringify(inner));
+  const outer = AutoMovieGeometryModel.assemblePart({
+    id: "outer",
+    root: { part: {
+      type: "assembly", base: "track", joins: {},
+      uses: { track: { part: { type: "reference", target: "part-model", id: "inner" } } },
+      ports: { pad: { use: "track", name: "tile", each: "copy" } },
+      sites: { pad: { use: "track", name: "top", each: "copy" } },
+      controls: { run: { use: "track", name: "run" } },
+    } },
+    resolveCompiled: () => inner.value,
+  });
+  assert.ok(outer.success, JSON.stringify(outer));
+  const names = ["pada", "padb", "padc", "padd"];
+  assert.deepEqual(Object.keys(outer.value.ports), names);
+  assert.deepEqual(Object.keys(outer.value.sites), names);
+  for (const name of names) {
+    const site: (typeof outer.value.sites)[string] = outer.value.sites[name]!;
+    assert.equal(site.material, "steel");
+    assert.equal(site.link, outer.value.ports[name]!.link);
+    const place: (typeof outer.value.model.affordances)[number] =
+      outer.value.model.affordances.find(({ id }) => id === name)!;
+    assert.equal(place.rides, site.link);
+    assert.equal(place.surface?.type, "patch");
+  }
+  const reader = AutoMovieGeometryModel.preparePart(outer.value, { ports: names, controls: ["run"] });
+  assert.ok(reader.success);
+  for (const run of [1, 0, 0.5, 1]) {
+    const pose = reader.value.pose({ run });
+    assert.ok(pose.success);
+    assert.ok(nclose(pose.value.ports.pada!.xyz[0], run * 0.2, 1e-9));
+  }
+});
+
+test("rejects angular bindings for dimensions of a solid and a site", () => {
+  const size = { dimension: "size" };
+  const leaf = block({});
+  const result = AutoMovieGeometryModel.assemblePart({
+    id: "measured", bindings: { size: 0.2 }, units: { size: "degrees" },
+    root: { part: {
+      ...leaf,
+      element: { ...leaf.element, shape: { type: "box", width: size, height: 1, depth: 1 } },
+      sites: { top: {
+        frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] },
+        surface: { type: "span", length: size },
+      } },
+    } },
+  });
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors.filter(({ producer }) => producer === "model.bind")
+    .map(({ segments }) => segments), [["root", "element"], ["root", "sites", "top"]]);
+});
+
+test("a fracture separates only the loose copies of a pattern", () => {
+  const leaf = block({});
+  const part: IAutoMoviePartAssembly = {
+    type: "assembly", base: "panel", joins: {},
+    uses: { panel: { part: {
+      ...leaf,
+      element: {
+        ...leaf.element,
+        shape: {
+          type: "pattern", element: { type: "box", width: 0.2, height: 0.2, depth: 0.2 },
+          rule: { type: "lattice", step: { x: 1, y: 0, z: 0 }, row: { x: 0, y: 1, z: 0 },
+            fill: { rows: 1, columns: 3 },
+            loose: [[{ x: 0.5, y: -1 }, { x: 3, y: -1 }, { x: 3, y: 1 }, { x: 0.5, y: 1 }]],
+          },
+        },
+      },
+    } } },
+    flight: { outcome: { fracture: 2 } },
+    fragments: [{ id: "chips", uses: ["panel"], each: "loose" }],
+  };
+  const made = AutoMovieGeometryModel.assemblePart({ id: "panel", root: { part } });
+  assert.ok(made.success, JSON.stringify(made));
+  assert.equal(made.value.model.contact?.fracture, 2);
+  assert.deepEqual(made.value.model.fractures, [0, 1].map((index) => ({
+    id: JSON.stringify(["chips", index]),
+    parts: [made.value.model.parts[index + 1]!.id], affordances: [],
+  })));
+});
+
 test("expands use.course copies with single formsOf build and drives course travels", (): void => {
   const slatLeaf: IAutoMoviePartLeaf = {
     type: "leaf",
