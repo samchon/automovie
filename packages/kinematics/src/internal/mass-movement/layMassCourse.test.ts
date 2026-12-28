@@ -639,7 +639,7 @@ test("leanMass respects the 3D coupled yaw-twist corner chamfer under horizontal
           applied: [],
           inner: {
             kind: "place" as const,
-            width: 3,
+            width: 3 as const,
             times: Float64Array.of(0, 1.5),
             coefficients: Float64Array.of(0, 20, 0, 0, 0, 0, 0, 0, 0, -4, 0, 0),
           },
