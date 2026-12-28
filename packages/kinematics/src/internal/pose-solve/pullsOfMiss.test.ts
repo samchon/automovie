@@ -30,4 +30,27 @@ test("the stronger rows at a bound balance what a rank goes on missing, and a ra
   assert.deepEqual([...pulls.keys()], [wish, first, second]);
   for (const [row, wanted] of [[wish, -6], [second, 3], [first, 1.5]] as const)
     assert.ok(Math.abs(pulls.get(row)! - wanted) <= 1e-12, `${pulls.get(row)} for ${wanted}`);
+
+  // Positive control & early-exit guard: zero miss or no stronger active rows skips balancing.
+  let weightReads: number = 0;
+  const watchedEase = {
+    get weights() {
+      ++weightReads;
+      return Float64Array.of(1, 7, 2);
+    },
+    offsets: new Float64Array(3),
+    bends: new Float64Array(3),
+    cost: 0,
+  };
+  const emptyPulls = pullsOfMiss({ freedoms }, {
+    rows: [[first], [wish]],
+    ease: watchedEase,
+    box: { least: new Float64Array(3).fill(-Infinity), most: new Float64Array(3).fill(Infinity), limits: [null, null, null], lines: [], dents: [] },
+  }, {
+    step: new Float64Array(3),
+    missed: [new Float64Array(3), new Float64Array(1), Float64Array.of(0)],
+    active: [new Int32Array(0), Int32Array.of(0), Int32Array.of(0)],
+  }, 1);
+  assert.equal(emptyPulls.size, 0);
+  assert.equal(weightReads, 1, "destructured once, no balancing performed on zero miss");
 });
