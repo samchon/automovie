@@ -46,6 +46,10 @@ export function prepareHumanLashCrossing(
     }
   const count: number = hit.length;
   const data: Float64Array = new Float64Array(15 * count);
+  const zSpan: number = maxZ - minZ;
+  const binSize: number = zSpan > 0 ? zSpan / Z_BINS : 1;
+  const invBin: number = 1 / binSize;
+  const bins: number[][] = Array.from({ length: Z_BINS }, (): number[] => []);
   for (let i: number = 0; i < count; ++i) {
     const t: number = hit[i]!;
     const va: number = indices[t]!;
@@ -63,6 +67,8 @@ export function prepareHumanLashCrossing(
     const cx: number = positions[c]!;
     const cy: number = positions[c + 1]!;
     const cz: number = positions[c + 2]!;
+    const tMinZ: number = Math.min(az, bz, cz);
+    const tMaxZ: number = Math.max(az, bz, cz);
     const o: number = 15 * i;
     data[o] = ax;
     data[o + 1] = ay;
@@ -77,15 +83,34 @@ export function prepareHumanLashCrossing(
     data[o + 10] = Math.max(ax, bx, cx);
     data[o + 11] = Math.min(ay, by, cy);
     data[o + 12] = Math.max(ay, by, cy);
-    data[o + 13] = Math.min(az, bz, cz);
-    data[o + 14] = Math.max(az, bz, cz);
+    data[o + 13] = tMinZ;
+    data[o + 14] = tMaxZ;
+    const b0: number = Math.max(0, Math.min(Z_BINS - 1, Math.floor((tMinZ - minZ) * invBin)));
+    const b1: number = Math.max(0, Math.min(Z_BINS - 1, Math.floor((tMaxZ - minZ) * invBin)));
+    for (let bin: number = b0; bin <= b1; ++bin) bins[bin]!.push(i);
   }
-  return (seat, path) => pathHitsTriangles(seat, path, count, data);
+  const stamp: Uint32Array = new Uint32Array(count);
+  let queryId: number = 0;
+  return (seat, path) => pathHitsTriangles(
+    seat, path, data, bins, stamp, ++queryId, minX, maxX, minY, maxY, minZ, maxZ, invBin,
+  );
 }
 
 /** Ignore contact at the seat, but keep folds sharing only one corner with it. */
 function pathHitsTriangles(
-  seat: AutoMovieVector3Tuple, path: Float64Array, count: number, data: Float64Array,
+  seat: AutoMovieVector3Tuple,
+  path: Float64Array,
+  data: Float64Array,
+  bins: readonly (readonly number[])[],
+  stamp: Uint32Array,
+  queryId: number,
+  minX: number,
+  maxX: number,
+  minY: number,
+  maxY: number,
+  minZ: number,
+  maxZ: number,
+  invBin: number,
 ): boolean {
   const segments = path.length / 3 - 1;
   const sx: number = seat[0];
@@ -108,46 +133,59 @@ function pathHitsTriangles(
     if (pz < pMinZ) pMinZ = pz;
     if (pz > pMaxZ) pMaxZ = pz;
   }
-  for (let i: number = 0; i < count; ++i) {
-    const o: number = 15 * i;
-    if (data[o + 10]! < pMinX || data[o + 9]! > pMaxX) continue;
-    if (data[o + 12]! < pMinY || data[o + 11]! > pMaxY) continue;
-    if (data[o + 14]! < pMinZ || data[o + 13]! > pMaxZ) continue;
-    const v0x: number = data[o]!;
-    const v0y: number = data[o + 1]!;
-    const v0z: number = data[o + 2]!;
-    const e1x: number = data[o + 3]!;
-    const e1y: number = data[o + 4]!;
-    const e1z: number = data[o + 5]!;
-    const e2x: number = data[o + 6]!;
-    const e2y: number = data[o + 7]!;
-    const e2z: number = data[o + 8]!;
-    for (let k: number = 1; k <= segments; ++k) {
-      const ax: number = sx + path[3 * (k - 1)]!;
-      const ay: number = sy + path[3 * (k - 1) + 1]!;
-      const az: number = sz + path[3 * (k - 1) + 2]!;
-      const dx: number = path[3 * k]! - path[3 * (k - 1)]!;
-      const dy: number = path[3 * k + 1]! - path[3 * (k - 1) + 1]!;
-      const dz: number = path[3 * k + 2]! - path[3 * (k - 1) + 2]!;
-      const px: number = dy * e2z - dz * e2y;
-      const py: number = dz * e2x - dx * e2z;
-      const pz: number = dx * e2y - dy * e2x;
-      const det: number = e1x * px + e1y * py + e1z * pz;
-      if (Math.abs(det) < 1e-14) continue;
-      const inv: number = 1 / det;
-      const tx: number = ax - v0x;
-      const ty: number = ay - v0y;
-      const tz: number = az - v0z;
-      const u: number = (tx * px + ty * py + tz * pz) * inv;
-      if (u < 0 || u > 1) continue;
-      const qx: number = ty * e1z - tz * e1y;
-      const qy: number = tz * e1x - tx * e1z;
-      const qz: number = tx * e1y - ty * e1x;
-      const v: number = (dx * qx + dy * qy + dz * qz) * inv;
-      if (v < 0 || u + v > 1) continue;
-      const s: number = (e2x * qx + e2y * qy + e2z * qz) * inv;
-      if (s > 1e-5 && s <= 1 + 1e-5) return true;
+  if (pMaxX < minX || pMinX > maxX || pMaxY < minY || pMinY > maxY || pMaxZ < minZ || pMinZ > maxZ)
+    return false;
+  const b0: number = Math.max(0, Math.min(Z_BINS - 1, Math.floor((pMinZ - minZ) * invBin)));
+  const b1: number = Math.max(0, Math.min(Z_BINS - 1, Math.floor((pMaxZ - minZ) * invBin)));
+  for (let bin: number = b0; bin <= b1; ++bin) {
+    const list: readonly number[] = bins[bin]!;
+    for (let idx: number = 0; idx < list.length; ++idx) {
+      const i: number = list[idx]!;
+      if (stamp[i] === queryId) continue;
+      stamp[i] = queryId;
+      const o: number = 15 * i;
+      if (data[o + 10]! < pMinX || data[o + 9]! > pMaxX) continue;
+      if (data[o + 12]! < pMinY || data[o + 11]! > pMaxY) continue;
+      if (data[o + 14]! < pMinZ || data[o + 13]! > pMaxZ) continue;
+      const v0x: number = data[o]!;
+      const v0y: number = data[o + 1]!;
+      const v0z: number = data[o + 2]!;
+      const e1x: number = data[o + 3]!;
+      const e1y: number = data[o + 4]!;
+      const e1z: number = data[o + 5]!;
+      const e2x: number = data[o + 6]!;
+      const e2y: number = data[o + 7]!;
+      const e2z: number = data[o + 8]!;
+      for (let k: number = 1; k <= segments; ++k) {
+        const ax: number = sx + path[3 * (k - 1)]!;
+        const ay: number = sy + path[3 * (k - 1) + 1]!;
+        const az: number = sz + path[3 * (k - 1) + 2]!;
+        const dx: number = path[3 * k]! - path[3 * (k - 1)]!;
+        const dy: number = path[3 * k + 1]! - path[3 * (k - 1) + 1]!;
+        const dz: number = path[3 * k + 2]! - path[3 * (k - 1) + 2]!;
+        const px: number = dy * e2z - dz * e2y;
+        const py: number = dz * e2x - dx * e2z;
+        const pz: number = dx * e2y - dy * e2x;
+        const det: number = e1x * px + e1y * py + e1z * pz;
+        if (Math.abs(det) < 1e-14) continue;
+        const inv: number = 1 / det;
+        const tx: number = ax - v0x;
+        const ty: number = ay - v0y;
+        const tz: number = az - v0z;
+        const u: number = (tx * px + ty * py + tz * pz) * inv;
+        if (u < 0 || u > 1) continue;
+        const qx: number = ty * e1z - tz * e1y;
+        const qy: number = tz * e1x - tx * e1z;
+        const qz: number = tx * e1y - ty * e1x;
+        const v: number = (dx * qx + dy * qy + dz * qz) * inv;
+        if (v < 0 || u + v > 1) continue;
+        const s: number = (e2x * qx + e2y * qy + e2z * qz) * inv;
+        if (s > 1e-5 && s <= 1 + 1e-5) return true;
+      }
     }
   }
   return false;
 }
+
+/** Lateral bins along the eyelid width for O(1) crossing lookup per lash. */
+const Z_BINS: number = 16;

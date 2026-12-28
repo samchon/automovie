@@ -45,3 +45,35 @@ test("opposite lids share the search blocks and never rescan a distant face", ()
     assert.equal(reads, 3 * count);
   }
 });
+
+test("lash anchor queries prune distant lateral lid triangles via z-bins", (): void => {
+  // 80 triangles arrayed along z from 0 to 0.032 m.
+  const triCount: number = 80;
+  const rawPositions: number[] = [];
+  const indices: number[] = [];
+  const rim: number[] = [];
+  for (let t: number = 0; t < triCount; ++t) {
+    const z0: number = 0.0004 * t;
+    const z1: number = z0 + 0.00035;
+    const v: number = 3 * t;
+    rawPositions.push(0, 0, z0, 0, 0.001, z0, 0, 0, z1);
+    indices.push(v, v + 1, v + 2);
+    if (t === 0 || t === triCount - 1) rim.push(v);
+  }
+  let farReads: number = 0;
+  // Triangles 40..79 sit on the far half of the lid.
+  const farStart: number = 3 * 3 * 40;
+  const positions: ArrayLike<number> = new Proxy(rawPositions, {
+    get(target: number[], key: string | symbol): unknown {
+      if (typeof key === "string" && /^\d+$/u.test(key) && Number(key) >= farStart) ++farReads;
+      return Reflect.get(target, key) as unknown;
+    },
+  });
+  const anchor = prepareHumanLashAnchor({ positions, indices }, rim, 0.002);
+  farReads = 0;
+  for (let i: number = 0; i < 40; ++i) {
+    const hit = anchor([0.0001, 0.0002, 0.0002 + 0.0001 * i]);
+    assert.ok(hit.corners[0] < 3 * 20);
+  }
+  assert.equal(farReads, 0, `expected z-bin pruning to skip far lid half, got ${farReads} reads`);
+});
