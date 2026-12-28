@@ -1,21 +1,9 @@
 import type { IBrands } from "./IBrands";
-import { ordinaryByteLength, sharedByteLength } from "./bufferByteLength";
+import { bufferByteLength } from "./bufferByteLength";
 import { isMap } from "./isMap";
 import { isSet } from "./isSet";
 
 type Kind = "map" | "set" | "buffer" | "shared" | null;
-
-/** One admission shares slot identities only. Contents, lengths and prototypes may change. */
-export type InputKinds = WeakMap<object, Kind>;
-
-/** Check a raw value once across a comparison and the snapshot that follows a miss. */
-export function inputKind(item: object, brands: IBrands | undefined, known: InputKinds): Kind {
-  const prior = known.get(item);
-  if (prior !== undefined) return prior;
-  const kind = collectionKind(item, brands, true);
-  known.set(item, kind);
-  return kind;
-}
 
 /**
  * Read internal collection and buffer slots without host built-ins, even when a value has
@@ -35,7 +23,7 @@ export function collectionKind(
     if (!brands.isAnyArrayBuffer(item)) return null;
     if (!distinguishShared) return "buffer";
   }
-  if (ordinaryByteLength(item) !== null) return "buffer";
-  if (sharedByteLength(item) === null) return null;
+  if (bufferByteLength(item, "ordinary") !== null) return "buffer";
+  if (bufferByteLength(item, "shared") === null) return null;
   return distinguishShared ? "shared" : "buffer";
 }

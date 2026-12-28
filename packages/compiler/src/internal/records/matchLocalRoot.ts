@@ -2,7 +2,7 @@ import type { IAutoMovieDeclaration } from "@automovie/interface";
 
 import type { IForest } from "./inputs/IForest";
 import type { IRoot } from "./inputs/IRoot";
-import type { InputKinds } from "./inputs/collectionKind";
+import type { InputKinds } from "./inputs/InputKinds";
 import { matchesRoot } from "./inputs/matchesRoot";
 import { rootKey } from "./inputs/rootKey";
 

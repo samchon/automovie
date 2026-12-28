@@ -1,5 +1,6 @@
 import type { IBrands } from "./IBrands";
-import { type InputKinds, inputKind } from "./collectionKind";
+import type { InputKinds } from "./InputKinds";
+import { inputKind } from "./inputKind";
 
 /**
  * Lists cannot be collections. A record can be one under a replaced prototype,

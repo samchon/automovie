@@ -6,7 +6,7 @@ import type {
 import { comparePairs } from "../comparePairs";
 import type { IBrands } from "./IBrands";
 import type { IRoot } from "./IRoot";
-import type { InputKinds } from "./collectionKind";
+import type { InputKinds } from "./InputKinds";
 import { isMap } from "./isMap";
 import { isPlainShape } from "./isPlainShape";
 import { sameBinary } from "./sameBinary";

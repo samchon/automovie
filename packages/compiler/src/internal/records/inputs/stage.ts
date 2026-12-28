@@ -10,7 +10,7 @@ import type { IAutoMovieCompilerEdit } from "../../../session";
 import { finding } from "../../diagnostics/finding";
 import type { IForest } from "./IForest";
 import type { IRoot } from "./IRoot";
-import type { InputKinds } from "./collectionKind";
+import type { InputKinds } from "./InputKinds";
 import { indexForest } from "./indexForest";
 import { matchesRoot } from "./matchesRoot";
 import { rootKey } from "./rootKey";

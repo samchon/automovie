@@ -1,5 +1,5 @@
 import type { IBrands } from "./IBrands";
-import type { InputKinds } from "./collectionKind";
+import type { InputKinds } from "./InputKinds";
 import { isArrayBuffer } from "./isArrayBuffer";
 import { readView } from "./readView";
 

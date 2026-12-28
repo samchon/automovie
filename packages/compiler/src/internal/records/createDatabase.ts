@@ -27,7 +27,7 @@ import { dropOverlays } from "./dropOverlays";
 import type { DeclarationKinds } from "./inputs/DeclarationKinds";
 import type { IForest } from "./inputs/IForest";
 import type { IRoot } from "./inputs/IRoot";
-import type { InputKinds } from "./inputs/collectionKind";
+import type { InputKinds } from "./inputs/InputKinds";
 import { emptyForest } from "./inputs/emptyForest";
 import { snapshotRoot } from "./inputs/snapshotRoot";
 import { stage } from "./inputs/stage";

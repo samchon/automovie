@@ -1,5 +1,5 @@
 import type { IBrands } from "./IBrands";
-import { ordinaryByteLength } from "./bufferByteLength";
+import { bufferByteLength } from "./bufferByteLength";
 
 /** Whether a value is an `ArrayBuffer`, also one of another realm. A shared buffer is none. */
 export function isArrayBuffer(
@@ -8,5 +8,5 @@ export function isArrayBuffer(
 ): value is ArrayBuffer {
   if (Array.isArray(value) || ArrayBuffer.isView(value)) return false;
   if (brands && !brands.isAnyArrayBuffer(value)) return false;
-  return ordinaryByteLength(value) !== null;
+  return bufferByteLength(value, "ordinary") !== null;
 }
