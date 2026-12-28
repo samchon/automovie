@@ -194,16 +194,28 @@ export function bendRate(
   };
 
   // For a single active hinge near the 180-degree diameter boundary, test the exact unique peak
-  // directly so speed-based stepping cannot stride past the maximum.
+  // directly so speed-based stepping cannot stride past the maximum. Once reachability is certified,
+  // solve the first root in closed form without iterative full-chain rotations.
   if (held !== "both" && activeCount === 1 && way > 0) {
     const isBisector: boolean =
       typeof held === "object" && held.hinge === activeHinge;
     const scale: number = isBisector ? 2 : 1;
-    const ratePeak: number = Math.min(last, (180 * scale) / Math.abs(activeWeight));
-    const peakMiss: number = farthest(ratePeak) - way;
+    const fullPeak: number = (180 * scale) / Math.abs(activeWeight);
+    const ratePeak: number = Math.min(last, fullPeak);
+    const peak: number = farthest(ratePeak);
+    const peakMiss: number = peak - way;
     if (peakMiss < 0)
       throw new RangeError("The part is too short to go that far aside");
     if (peakMiss === 0) return ratePeak;
+    if (ratePeak === fullPeak && peak > 0) {
+      const ratio: number = way / peak;
+      if (ratio < 1)
+        return Math.min(
+          ratePeak,
+          (2 * scale * asinBinary64(ratio) * RAD2DEG) / Math.abs(activeWeight),
+        );
+      return ratePeak;
+    }
     return findIllinoisRoot(
       (rate) => (rate === 0 ? -way : rate === ratePeak ? peakMiss : farthest(rate) - way),
       0,

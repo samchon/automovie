@@ -68,3 +68,45 @@ test("a tetrahedron keeps its four faces, for less would lie on each other", () 
   const result = mend({ positions, normals, indices });
   assert.deepEqual([result.indices, result.dropped.size], [indices, 0]);
 });
+
+test("transfers a contended quad diagonal from a sound neighbor to mend a turned quad without dropping vertices", () => {
+  // Quad 1 [0,1,2,3] is sound on both diagonals (0,2) and (1,3), initially split on (0,2).
+  // Quad 2 [0,4,2,5] is hollow at corner 2 so (4,5) turns (4,2,5) over, while (0,2) is sound on both triangles.
+  // Back apex 6 = (0.5, 0.5, -2) closes every boundary edge with strictly positive outward back-face margins.
+  const positions: number[] = [
+    0, 0, 0,
+    1, 0, 0,
+    1, 1, 0,
+    0, 1, 0,
+    3, 1, 0,
+    1, 3, 0,
+    0.5, 0.5, -2,
+  ];
+  const normals: number[] = [
+    0, 0, 1,
+    0, 0, 1,
+    0, 0, 1,
+    0, 0, 1,
+    0, 0, 1,
+    0, 0, 1,
+    0, 0, -3,
+  ];
+  const indices: number[] = [
+    0, 1, 2,
+    0, 2, 3,
+    4, 2, 5,
+    4, 5, 0,
+    1, 0, 6,
+    2, 1, 6,
+    3, 2, 6,
+    0, 3, 6,
+    4, 0, 6,
+    2, 4, 6,
+    5, 2, 6,
+    0, 5, 6,
+  ];
+  assert.equal(countTurned({ positions, normals }, indices), 1);
+  const { indices: mended, dropped } = mend({ positions, normals, indices });
+  assert.equal(countTurned({ positions, normals }, mended), 0);
+  assert.equal(dropped.size, 0);
+});

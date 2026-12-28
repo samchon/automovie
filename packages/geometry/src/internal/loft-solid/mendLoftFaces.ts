@@ -106,16 +106,34 @@ export function mendLoftFaces({ positions, normals, indices, creased, cells, hal
     return lay([[one, [a, right, left]], [two, [b, left, right]]]);
   };
   /** Change an edge and its reflection, and tell what that does to the faces whose corners or normals it changes. */
-  const attempt = ({ type, from, to }: IChange): ITrial | null => {
-    const pairs: [number, number][] = [[from, to]];
-    if (half !== null && !(across(from) === to)) pairs.push([across(from), across(to)]);
+  const attempt = (change: IChange): ITrial | null => {
+    const { type, from, to } = change;
+    const mirrorPairs = (a: number, b: number): [number, number][] =>
+      half !== null && across(a) !== b
+        ? [[a, b], [across(a), across(b)]]
+        : [[a, b]];
+    const blockerPairs: [number, number][] =
+      type === "transfer" ? mirrorPairs(change.blocker[0], change.blocker[1]) : [];
+    const targetPairs: [number, number][] = mirrorPairs(from, to);
+    const pairs: [number, number][] = [...blockerPairs, ...targetPairs];
     const inherits: boolean = type === "contract" && sharp[own(from)]! && !sharp[own(to)]!;
-    const around: Set<number> = new Set(pairs.flatMap(([a]) => [a, ...besideOf(a)]));
+    const around: Set<number> = new Set(
+      pairs.flatMap(([a, b]) =>
+        type === "transfer"
+          ? [a, b, ...besideOf(a), ...besideOf(b)]
+          : [a, ...besideOf(a)],
+      ),
+    );
     const edges: Set<number> = new Set([...around].filter((id) => sharp[own(id)] || (inherits && own(id) === own(to))));
-    const affected: Set<number> = new Set([...pairs.map(([a]) => a), ...edges].flatMap((id) => [...rings[id]!]));
+    const affected: Set<number> = new Set([...pairs.flatMap(([a, b]) => (type === "transfer" ? [a, b] : [a])), ...edges].flatMap((id) => [...rings[id]!]));
     const count = (): number => [...affected].filter((f) => faces[f] && isTurned(faces[f]!)).length;
     const before: number = count();
-    const changed: number[] = [...rings[from]!].filter((f) => type === "contract" || faces[f]!.includes(to));
+    const changed: number[] = type === "transfer"
+      ? [...new Set([
+          ...[...rings[change.blocker[0]]!].filter((f) => faces[f]!.includes(change.blocker[1])),
+          ...[...rings[from]!].filter((f) => faces[f]!.includes(to)),
+        ])]
+      : [...rings[from]!].filter((f) => type === "contract" || faces[f]!.includes(to));
     const undone: (() => void)[] = [];
     const undoFaces = (): void => undone.forEach((undo) => undo());
     for (const [a, b] of pairs) {
@@ -194,7 +212,17 @@ export function mendLoftFaces({ positions, normals, indices, creased, cells, hal
         if (surplus || !sharp[own(from)] || sharp[own(to)]) weigh(change, surplus ? 0 : 1);
         else chipping.push(change);
       }
-      weigh({ type: "swap", from, to: face[(i + 1) % 3]! }, 1);
+      const edgeTo: number = face[(i + 1) % 3]!;
+      weigh({ type: "swap", from, to: edgeTo }, 1);
+      // If direct swap was blocked solely because the opposite vertices already share a
+      // swappable diagonal on a sound neighbor quad, try transferring that diagonal atomically.
+      const sharedFaces: number[] = [...rings[from]!].filter((tri) => faces[tri]!.includes(edgeTo));
+      if (sharedFaces.length === 2) {
+        const left: number = faces[sharedFaces[0]!]!.find((id) => id !== from && id !== edgeTo)!;
+        const right: number = faces[sharedFaces[1]!]!.find((id) => id !== from && id !== edgeTo)!;
+        if (besideOf(left).has(right))
+          weigh({ type: "transfer", from, to: edgeTo, blocker: [left, right] }, 1);
+      }
     });
     if (!best) for (const change of chipping) weigh(change, 1);
     if (!best) for (const change of beside) weigh(change, 0);
@@ -215,12 +243,15 @@ const STRAY: number = 1;
 
 type Triangle = readonly [number, number, number];
 
-/** A vertex that goes into a neighbor, or an edge that gives way to the other diagonal. */
-interface IChange {
-  readonly type: "contract" | "swap";
-  readonly from: number;
-  readonly to: number;
-}
+/** A vertex that goes into a neighbor, an edge swap, or a diagonal transfer from a blocking edge. */
+type IChange =
+  | { readonly type: "contract" | "swap"; readonly from: number; readonly to: number }
+  | {
+      readonly type: "transfer";
+      readonly from: number;
+      readonly to: number;
+      readonly blocker: readonly [number, number];
+    };
 
 /** What a change does: how many turned faces less there are, the least margin of a face that is left, and where. */
 interface ITrial {

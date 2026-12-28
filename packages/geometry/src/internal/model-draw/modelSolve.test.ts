@@ -196,3 +196,25 @@ test("modelSolve solves exact wide-bracket affine laws without loss of precision
   assert.ok(nestedTiny.success, JSON.stringify(nestedTiny));
   assert.equal(nestedTiny.value.dimensions.x, powerOfTwo(1000));
 });
+
+test("modelSolve stops nonlinear root closing once residual satisfies measurement accuracy", (): void => {
+  let evalReads: number = 0;
+  const countedX = {
+    get dimension(): string {
+      ++evalReads;
+      return "x";
+    },
+  };
+  // x^3 = 2 on [0, 3]: nonlinear root at 2^(1/3) ≈ 1.2599210498948732.
+  const cubic = solve({
+    measure: { operator: "*", left: { operator: "*", left: countedX, right: countedX }, right: countedX },
+    value: 2,
+    minimum: 0,
+    maximum: 3,
+  });
+  assert.ok(cubic.success);
+  assert.ok(Math.abs(cubic.value.dimensions.x! - Math.cbrt(2)) <= 1e-12);
+  // 17 station scans (3 x-reads each = 51) + <= 6 Illinois closing trials (<= 18) -> <= 72 total x-reads.
+  // Without residual early exit, closing the lagging bracket endpoint to 1e-13 takes extra iterations.
+  assert.ok(evalReads <= 72, `expected <= 72 x-reads on cubic root, got ${evalReads}`);
+});

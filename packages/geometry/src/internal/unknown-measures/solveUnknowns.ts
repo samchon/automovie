@@ -118,15 +118,29 @@ export function solveUnknowns(
       return start;
     }
     const trial: Map<string, number> = new Map(values);
+    let lastAt: readonly number[] | undefined;
+    let lastRows: readonly number[] | null = null;
     const rowsAt: ReadRows = (at) => {
+      if (
+        lastAt !== undefined &&
+        lastAt.length === at.length &&
+        lastAt.every((v, k) => v === at[k])
+      )
+        return lastRows;
       for (let k: number = 0; k < members.length; ++k)
         trial.set(memberIds[k]!, valueOf(members[k]!, at[k]!));
       const rows: number[] = [];
       for (const i of equationsOf) {
         const found = read(i, trial).rows;
-        if (!found) return null;
+        if (!found) {
+          lastAt = at.slice();
+          lastRows = null;
+          return null;
+        }
         for (let r: number = 0; r < found.length; ++r) rows.push(found[r]!);
       }
+      lastAt = at.slice();
+      lastRows = rows;
       return rows;
     };
     const own: readonly number[] | null = members.length === 1
@@ -148,7 +162,7 @@ export function solveUnknowns(
         return [nearest];
       }
     }
-    const rowTolerance: number = PLACEMENT_ACCURACY * 1e-6;
+    const rowTolerance: number = PLACEMENT_ACCURACY * 0.25;
     let at: readonly number[] = leastRows(rowsAt, start, rowTolerance);
     let rows = rowsAt(at);
     if (!rows) return at;

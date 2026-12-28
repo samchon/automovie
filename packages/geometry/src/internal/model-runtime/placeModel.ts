@@ -378,22 +378,24 @@ export function placeModel(
   function attempted(
     at: ReadonlyMap<string, number>, read: () => readonly number[],
   ): { rows: readonly number[] | null; reads: ReadonlySet<string> } {
-    const changed: readonly string[] = [...at.keys()].filter(
-      (id) => at.get(id) !== values.get(id),
-    );
-    // The solver goes on writing its own table.
-    values = new Map(at);
-    for (const [part, ids] of reads)
-      if (changed.some((id) => ids.has(id))) {
-        placed.delete(part);
-        reads.delete(part);
+    const changed: string[] = [];
+    for (const [id, val] of at)
+      if (val !== values.get(id)) changed.push(id);
+    if (changed.length > 0 || at.size !== values.size) {
+      // The solver goes on writing its own table.
+      values = new Map(at);
+      if (changed.length > 0) {
+        for (const [part, ids] of reads)
+          if (changed.some((id) => ids.has(id))) {
+            placed.delete(part);
+            reads.delete(part);
+          }
+        for (const [name, one] of named)
+          if (changed.some((id) => one.reads.has(id)))
+            named.delete(name);
+        weigh = prepareSizingMass(input, elements, place);
       }
-    for (const [name, one] of named)
-      if (
-      changed.some((id) => one.reads.has(id))
-    )
-      named.delete(name);
-    weigh = prepareSizingMass(input, elements, place);
+    }
     const errors: number = issues.errors.length;
     const warnings: number = issues.warnings.length;
     const blocked: ReadonlySet<string> = new Set(issues.blocked.keys());

@@ -42,12 +42,17 @@ export function splitLoftFaces({ positions, normals, faces }: {
       (wx * directions[oc]! + wy * directions[oc + 1]! + wz * directions[oc + 2]!) / size,
     );
   };
-  // Two quads along one line of the octree may lie between the same two cells.
-  // Only one of them splits from the one cell to the other.
+  // Two quads along one line of the octree may lie between the same two cells, and a quad
+  // diagonal must not duplicate an existing boundary edge of another face.
   const splits: Set<number> = new Set();
   const total: number = positions.length / 3;
   const keyOf = (a: number, b: number): number => Math.min(a, b) * total +
     Math.max(a, b);
+  for (const face of faces) {
+    const len: number = face.length;
+    for (let i: number = 0; i < len; ++i)
+      splits.add(keyOf(face[i]!, face[i + 1 === len ? 0 : i + 1]!));
+  }
   const indices: number[] = [];
   const turned: (readonly number[])[] = [];
   for (const face of faces) {

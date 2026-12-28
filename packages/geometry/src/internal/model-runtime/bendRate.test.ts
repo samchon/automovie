@@ -117,15 +117,34 @@ test("solves single-hinge link-held and bisector-held bends in closed form witho
     // Pre-fix iterative bracket + Illinois search reads weights[1] >= 10 times; closed form reads it once.
     assert.equal(reads, 1, `expected 1 weight read, got ${reads}`);
   }
-  // Boundary preservation right around 2 * R_max = 4 (note 4 + 2 * EPSILON rounds to 4 in binary64).
+  // Boundary preservation right around 2 * R_max = 4:
+  // immediate binary64 predecessor is 4 - 2*EPSILON; 4 + 2*EPSILON rounds to 4; first representable above 4 is 4 + 4*EPSILON.
   assert.equal(4 + 2 * Number.EPSILON, 4);
+  assert.notEqual(4 - 2 * Number.EPSILON, 4);
   assert.throws(() => bendRate(chain, [0, 1, 0], nonUnitAxis, 0, 4 + 4 * Number.EPSILON), /too short/u);
   const nearMax: number = bendRate(chain, [0, 1, 0], nonUnitAxis, 0, 4 - 1e-12);
   assert.ok(Math.abs(nearMax - 180) <= 0.1, `expected within 0.1 deg of 180, got ${nearMax}`);
   const exactMax: number = bendRate(chain, [0, 1, 0], nonUnitAxis, 0, 4);
   assert.ok(Math.abs(exactMax - 180) <= 1e-9, `expected 180 deg at diameter 4, got ${exactMax}`);
-  const belowMax: number = bendRate(chain, [0, 1, 0], nonUnitAxis, 0, 4 - 4 * Number.EPSILON);
-  assert.ok(belowMax <= 180 && Math.abs(belowMax - 180) <= 0.1, `expected within 0.1 deg of 180, got ${belowMax}`);
+  for (const nearWay of [
+    4 - 2 * Number.EPSILON,
+    4 - 4 * Number.EPSILON,
+    4 - 14 * Number.EPSILON,
+  ] as const) {
+    let nearReads: number = 0;
+    const nearWeights: number[] = [0, 0, 0];
+    Object.defineProperty(nearWeights, 1, {
+      enumerable: true,
+      get: () => {
+        ++nearReads;
+        return 1;
+      },
+    });
+    const belowMax: number = bendRate(chain, nearWeights, nonUnitAxis, 0, nearWay);
+    assert.ok(belowMax <= 180 && Math.abs(belowMax - 180) <= 0.1, `way=${nearWay}: got ${belowMax}`);
+    // 1 initial scan + 1 exact peak reachability check = 2 reads (0 Illinois fallback iterations).
+    assert.equal(nearReads, 2, `way=${nearWay}: expected 2 weight reads (1 scan + 1 peak check), got ${nearReads}`);
+  }
   // Positive control: held === "both" keeps chord-height semantics.
   assert.ok(Math.abs(bendRate(links, [0, 1], axis, "both", 0.5) - 60) < 1e-9);
 });

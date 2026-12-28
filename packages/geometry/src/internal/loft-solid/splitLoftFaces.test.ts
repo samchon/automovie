@@ -41,3 +41,17 @@ test("two quads between the same two cells split apart, and the one that then tu
   assert.deepEqual(indices.slice(6), [4, 2, 5, 4, 5, 0]);
   assert.deepEqual(turned, [second]);
 });
+
+test("a quad avoids splitting along an existing boundary edge of another face", () => {
+  // Triangle [0, 2, 4] already uses boundary edge (0, 2); quad [0, 1, 2, 3] must take diagonal (1, 3)
+  // so edge (0, 2) is not duplicated into a non-manifold edge.
+  const positions: number[] = [...SQUARE, 0, 2, 0];
+  const normals: number[] = [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1];
+  const { indices, turned } = splitLoftFaces({
+    positions,
+    normals,
+    faces: [[0, 1, 2, 3], [0, 2, 4]],
+  });
+  assert.deepEqual(indices.slice(0, 6), [1, 2, 3, 1, 3, 0]);
+  assert.deepEqual(turned, []);
+});

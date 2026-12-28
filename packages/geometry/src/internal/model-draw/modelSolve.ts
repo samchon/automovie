@@ -88,7 +88,7 @@ export function modelSolve(
     if (here.miss === 0) return resultWith(here, accuracy);
     const next: IStation | undefined = stations[k + 1];
     if (next === undefined || here.miss > 0 === next.miss > 0) continue;
-    const found: IStation | undefined = close(here, next);
+    const found: IStation | undefined = close(here, next, accuracy);
     if (found !== undefined && Math.abs(found.miss) <= accuracy)
       return resultWith(found, accuracy);
   }
@@ -259,14 +259,19 @@ export function modelSolve(
   }
 
   /** The size between two stations at which the miss changes its sign. */
-  function close(a: IStation, b: IStation): IStation | undefined {
+  function close(a: IStation, b: IStation, limit: number): IStation | undefined {
+    const stopMiss: number =
+      0.25 * Math.min(limit, 1e-12 * Math.max(1, Math.abs(target.value)));
     let lastEval: IStation | undefined;
     const search = bracketedRootSearch(
       (x: number): number | null => {
         if (x === a.at) return a.miss;
         if (x === b.at) return b.miss;
         const s: IStation | undefined = station(x);
-        if (s !== undefined) lastEval = s;
+        if (s !== undefined) {
+          lastEval = s;
+          if (Math.abs(s.miss) <= stopMiss) return 0;
+        }
         return s?.miss ?? null;
       },
       a.at,

@@ -122,3 +122,55 @@ test("groups many independent unknowns in linear time without quadratic scanning
   // inverted adjacency reads unknown.id linearly (<= 160 reads).
   assert.ok(idReads <= 5 * count, `expected <= ${5 * count} unknown.id reads, got ${idReads}`);
 });
+
+test("solveUnknowns stops without damped iterations when coupled interior start already meets placement accuracy", (): void => {
+  const eps: number = 1 / 4_294_967_296; // 2^-32 ≈ 2.328e-10 <= PLACEMENT_ACCURACY (1e-9)
+  let eqReads: number = 0;
+  const result = solveUnknowns(
+    [
+      { id: "x", min: 0, max: 1, start: 0.5 },
+      { id: "y", min: 0, max: 1, start: 0.5 },
+    ],
+    2,
+    (i, vals) => {
+      ++eqReads;
+      const x: number = vals.get("x")!;
+      const y: number = vals.get("y")!;
+      return {
+        reads: new Set(["x", "y"]),
+        rows: i === 0 ? [x + y - (1 + eps)] : [x - y],
+      };
+    },
+  );
+  const rx: number = result.values.get("x")!;
+  const ry: number = result.values.get("y")!;
+  assert.ok(Math.abs(rx + ry - (1 + eps)) <= 1e-9);
+  assert.ok(Math.abs(rx - ry) <= 1e-9);
+  assert.deepEqual(result.open, []);
+  // 2 group discovery + 2 initial leastRows check + 8 final rowSpace slope reads = 12 total (0 LM slope/trial rounds).
+  // Pre-fix 1e-15 rowTolerance forced >= 22 reads (extra LM slope reads, trial, and duplicate rowsAt(at)).
+  assert.ok(eqReads <= 12, `expected <= 12 equation reads on already-admitted start, got ${eqReads}`);
+
+  // Positive control: starting away from the root still iterates and converges within 1e-9.
+  let farReads: number = 0;
+  const far = solveUnknowns(
+    [
+      { id: "x", min: 0, max: 1, start: 0.2 },
+      { id: "y", min: 0, max: 1, start: 0.8 },
+    ],
+    2,
+    (i, vals) => {
+      ++farReads;
+      const x: number = vals.get("x")!;
+      const y: number = vals.get("y")!;
+      return {
+        reads: new Set(["x", "y"]),
+        rows: i === 0 ? [x + y - (1 + eps)] : [x - y],
+      };
+    },
+  );
+  assert.ok(Math.abs(far.values.get("x")! + far.values.get("y")! - (1 + eps)) <= 1e-9);
+  assert.ok(Math.abs(far.values.get("x")! - far.values.get("y")!) <= 1e-9);
+  assert.deepEqual(far.open, []);
+  assert.ok(farReads > eqReads, `expected far-start positive control (${farReads}) > admitted start (${eqReads})`);
+});
