@@ -4,12 +4,14 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { aimRotation } from "./aimRotation";
-import { axialDepth, prepareAxialDepth } from "./axialDepth";
+import { axialDepth } from "./axialDepth";
 import { blurDiameter } from "./blurDiameter";
 import { exposure } from "./exposure";
 import { fitGroup } from "./fitGroup";
 import { fitSingle as fitPrepared } from "./fitSingle";
-import { picturePoint, preparePicturePoint } from "./picturePoint";
+import { picturePoint } from "./picturePoint";
+import { prepareAxialDepth } from "./prepareAxialDepth";
+import { preparePicturePoint } from "./preparePicturePoint";
 import { prepareSingle } from "./prepareSingle";
 import { projection } from "./projection";
 import { rail } from "./rail";

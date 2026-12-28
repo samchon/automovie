@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { ICameraSample } from "../camera/ICameraSample";
-import { preparePicturePoint } from "../camera/picturePoint";
+import { preparePicturePoint } from "../camera/preparePicturePoint";
 import { regionCentre } from "../camera/regionCentre";
 import { regionPoints } from "../camera/regionPoints";
 import type { ICutView } from "./ICutView";

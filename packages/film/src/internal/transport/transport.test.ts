@@ -4,7 +4,8 @@ import { test } from "vitest";
 
 import { audioStarts } from "./audioStarts";
 import { filmTransport } from "./filmTransport";
-import { playback, preparePlayback } from "./playback";
+import { playback } from "./playback";
+import { preparePlayback } from "./preparePlayback";
 
 const clock: IAutoMovieCompilerFilm.ITransport = {
   clock: "production", interval: [0, 4], second: 0.25, rate: 1, playing: true, mode: "once",

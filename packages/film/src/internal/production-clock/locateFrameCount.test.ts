@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { locateFrameCount } from "./exactFrameCount";
+import { locateFrameCount } from "./locateFrameCount";
 import { prepareFrameClock } from "./prepareFrameClock";
 import { readClock } from "./readClock";
 

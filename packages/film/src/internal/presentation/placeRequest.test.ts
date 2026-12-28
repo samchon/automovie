@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieFilmPresentation } from "../../services/AutoMovieFilmPresentation";
-import { identifyCut, prepareCutIdentification } from "./identifyCut";
+import { identifyCut } from "./identifyCut";
+import { prepareCutIdentification } from "./prepareCutIdentification";
 
 describe("the place of a request in a published film", (): void => {
   /** One frame of the 24000/1001 grid, in seconds. */

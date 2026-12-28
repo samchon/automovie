@@ -134,12 +134,14 @@ export function prepareSoundRooms(
         for (
           let frame: number = 0, wetBase: number = 0, outBase: number = start * outputs;
           frame < wetFrames;
-          ++frame, wetBase += width, outBase += outputs
+          ++frame
         ) {
           for (let c: number = 0; c < width; ++c) {
             const at: number = outBase + channels[c]!;
             pcm[at] = pcm[at]! + wet[wetBase + c]!;
           }
+          wetBase += width;
+          outBase += outputs;
         }
       }
     },

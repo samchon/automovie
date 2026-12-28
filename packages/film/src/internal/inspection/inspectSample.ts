@@ -7,28 +7,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareAxialDepth } from "../camera/axialDepth";
 import { blurDiameter } from "../camera/blurDiameter";
-import { preparePicturePoint } from "../camera/picturePoint";
 import { pixelSize } from "../camera/pixelSize";
+import { prepareAxialDepth } from "../camera/prepareAxialDepth";
+import { preparePicturePoint } from "../camera/preparePicturePoint";
 import { regionPoints } from "../camera/regionPoints";
 import { judgeExposure } from "../exposure/judgeExposure";
-import type { prepareExposureLookup } from "../exposure/prepareExposureLookup";
 import type { IShotReader } from "../reader/IShotReader";
 import type { ICameraLinks } from "../staged/ICameraLinks";
 import { namedBodies } from "../staged/namedBodies";
 import { prepareCameraSweep } from "../staged/prepareCameraSweep";
-
-/**
- * Precomputed per-check inspection invariants hoisted out of the per-sample
- * loop by `inspectFilm` (exposure frame index, target region and excluded
- * body indices).
- */
-export interface IPreparedInspectionContext {
-  readonly exposureLookup?: ReturnType<typeof prepareExposureLookup>;
-  readonly region?: IShotReader["binding"]["shot"]["subjects"][number];
-  readonly excluded?: ReadonlySet<number>;
-}
+import type { IPreparedInspectionContext } from "./IPreparedInspectionContext";
 
 /**
  * Decide one check at one instant.

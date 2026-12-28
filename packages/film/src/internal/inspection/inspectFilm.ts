@@ -28,10 +28,8 @@ import { preparePlay } from "../reader/preparePlay";
 import { standalone } from "../reader/standalone";
 import { namedBodies } from "../staged/namedBodies";
 import { prepareStages } from "../staged/prepareStages";
-import {
-  type IPreparedInspectionContext,
-  inspectSample,
-} from "./inspectSample";
+import type { IPreparedInspectionContext } from "./IPreparedInspectionContext";
+import { inspectSample } from "./inspectSample";
 import { inspectionFindings } from "./inspectionFindings";
 
 /**
