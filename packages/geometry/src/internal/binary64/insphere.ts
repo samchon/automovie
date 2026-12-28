@@ -9,11 +9,9 @@ import { shewchukNegate } from "./shewchuk/shewchukNegate";
 import { shewchukScale } from "./shewchuk/shewchukScale";
 import { shewchukSum } from "./shewchuk/shewchukSum";
 import { shewchukSumThree } from "./shewchuk/shewchukSumThree";
-import {
-  rescaleDeterminant,
-  scaleByPowerOfTwo,
-  uniformPredicateShift,
-} from "./uniformPredicateScale";
+import { rescaleDeterminant } from "./rescaleDeterminant";
+import { scaleByPowerOfTwo } from "./scaleByPowerOfTwo";
+import { uniformPredicateShift } from "./uniformPredicateShift";
 
 const ISP_ERR_BOUND_A: number = (16 +
   224 * SHEWCHUK_EPSILON) *

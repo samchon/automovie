@@ -10,11 +10,9 @@ import { shewchukSquareSum } from "./shewchuk/shewchukSquareSum";
 import { shewchukSum } from "./shewchuk/shewchukSum";
 import { shewchukSumThree } from "./shewchuk/shewchukSumThree";
 import { shewchukTwoProductSum } from "./shewchuk/shewchukTwoProductSum";
-import {
-  rescaleDeterminant,
-  scaleByPowerOfTwo,
-  uniformPredicateShift,
-} from "./uniformPredicateScale";
+import { rescaleDeterminant } from "./rescaleDeterminant";
+import { scaleByPowerOfTwo } from "./scaleByPowerOfTwo";
+import { uniformPredicateShift } from "./uniformPredicateShift";
 
 const ICC_ERR_BOUND_A: number = (10 + 96 * SHEWCHUK_EPSILON) * SHEWCHUK_EPSILON;
 const ICC_ERR_BOUND_B: number = (4 + 48 * SHEWCHUK_EPSILON) * SHEWCHUK_EPSILON;

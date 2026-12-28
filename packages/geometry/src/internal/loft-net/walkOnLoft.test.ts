@@ -6,7 +6,8 @@ import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath"
 import { prepareLoftSolid } from "../loft-solid/prepareLoftSolid";
 import { readLoftSolid } from "../loft-solid/readLoftSolid";
 import type { ILoftChart } from "./ILoftChart";
-import { cellOnLoft, placeOnLoft } from "./placeOnLoft";
+import { cellOnLoft } from "./cellOnLoft";
+import { placeOnLoft } from "./placeOnLoft";
 import { prepareLoftChart } from "./prepareLoftChart";
 import { walkOnLoft } from "./walkOnLoft";
 

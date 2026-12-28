@@ -1,6 +1,7 @@
 import type { ILoftComposition } from "../loft-solid/ILoftComposition";
 import type { ILoftSkinNet } from "./ILoftSkinNet";
-import { type ILoftTreeIndex, prepareLoftTreeIndex } from "./prepareLoftTreeIndex";
+import type { ILoftTreeIndex } from "./ILoftTreeIndex";
+import { prepareLoftTreeIndex } from "./prepareLoftTreeIndex";
 
 interface IChildWalk {
   readonly slot: number;

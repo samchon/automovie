@@ -5,7 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IFontFace } from "./IFontFace";
-import { cutTextPieces, trimTextLine } from "./breakTextLines";
+import { cutTextPieces } from "./cutTextPieces";
+import { trimTextLine } from "./trimTextLine";
 import { codePointName } from "./codePointName";
 import { composeMarks } from "./composeMarks";
 import { fontFaces } from "./fontFaces";

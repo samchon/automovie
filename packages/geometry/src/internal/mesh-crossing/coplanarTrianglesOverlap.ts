@@ -1,4 +1,4 @@
-import { planarTrianglesOverlapScalars } from "./planarTrianglesOverlap";
+import { planarTrianglesOverlapScalars } from "./planarTrianglesOverlapScalars";
 import { triangleHoldsPlane } from "./triangleHoldsPlane";
 
 /**
