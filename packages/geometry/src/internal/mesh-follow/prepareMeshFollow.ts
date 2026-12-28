@@ -52,7 +52,9 @@ export function prepareMeshFollow(
     sheet,
     skin.positions,
   ),
-  { cell: spacing, detour, home: radius }: {
+  { cell: spacing, detour, home: radius, subject = "bound points" }: {
+    /** Name of what follows the surface in findings for the caller. */
+    readonly subject?: string;
     /** Positive lattice spacing in metres. */
     readonly cell: number;
     /** Additional surface reach in metres before treating layers as separate. */
@@ -79,7 +81,7 @@ export function prepareMeshFollow(
     return refuseGeometry("mesh", "More than two faces of the skin share an edge.",
       { path: "skin.indices", value: sheet.nonmanifold });
   if (!sheet.indices.length)
-    return refuseGeometry("mesh", "The skin has no face that may carry bound points.", { path: "skin.indices" });
+    return refuseGeometry("mesh", `The skin has no face that may carry ${subject}.`, { path: "skin.indices" });
   const nearest = (point: Vector): IMeshPlace => findMeshPlace(
     root,
     sheet.indices,
@@ -156,7 +158,7 @@ export function prepareMeshFollow(
             place.shares,
           );
           if (!bound)
-            return refuseGeometry("mesh", "The skin below the bound points has no area.",
+            return refuseGeometry("mesh", `The skin below the ${subject} has no area.`,
               { path: "skin.positions", value: rows[0] });
           id = corners.length;
           known.set(key, id);
