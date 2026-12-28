@@ -86,43 +86,35 @@ export function preparePartReader(
     return { success: false, value: null, errors: issues.errors };
   }
 
-  const jointById: Map<string, IAutoMovieModelProducts.IJoint> = new Map(
-    compiled.joints.map((j) => [j.id, j]),
-  );
+  const jointById: Map<string, IAutoMovieModelProducts.IJoint> = new Map();
+  const restCoordEntries: [string, number][] = [];
+  for (const joint of compiled.joints) {
+    jointById.set(joint.id, joint);
+    restCoordEntries.push([joint.id, compiled.jointHomes[joint.id] ?? 0]);
+  }
+  for (const [id, channel] of Object.entries(compiled.channels))
+    restCoordEntries.push([id, channel.rest]);
   const preparedLaws: readonly IPreparedLaw[] = compiled.laws.map(prepareLaw);
   const turnY = prepareAxisAngle({ x: 0, y: 1, z: 0 });
-  const requestedControlSet: ReadonlySet<string> = new Set(requestedControls);
+  const requestedControlSet: ReadonlySet<string> = seenControls;
 
-  // Pre-build rest coordinate entries once so every pose/solids/linkFrame avoids re-enumerating channels.
-  const restCoordEntries: readonly (readonly [string, number])[] = [
-    ...compiled.joints.map((j): readonly [string, number] => [
-      j.id,
-      compiled.jointHomes[j.id] ?? 0,
-    ]),
-    ...Object.entries(compiled.channels).map(
-      ([chId, ch]): readonly [string, number] => [chId, ch.rest],
-    ),
-  ];
-
-  // Pre-extract solids with per-link pre-inverted rest frames (preserving exact declaration order).
-  const invRestByLink: Map<string, IAutoMovieTransform> = new Map();
-  const solidEntries: readonly {
-    readonly link: string;
-    readonly isRoot: boolean;
-    readonly invRestLink: IAutoMovieTransform | null;
-    readonly shapes: readonly IAutoMoviePhysicalShape[];
-  }[] = Object.entries(compiled.solids).map(([partId, shapes]) => {
-    const link: string = compiled.links[partId] ?? compiled.rootLink;
-    if (link === compiled.rootLink) {
-      return { link, isRoot: true, invRestLink: null, shapes };
-    }
-    let invRestLink: IAutoMovieTransform | undefined = invRestByLink.get(link);
-    if (invRestLink === undefined) {
-      invRestLink = invertRigid(compiled.linkFrames[link] ?? identity());
-      invRestByLink.set(link, invRestLink);
-    }
-    return { link, isRoot: false, invRestLink, shapes };
-  });
+  // Pose-only readers never need the solids or their inverse rest frames.
+  let solidEntries: ReturnType<typeof prepareSolids> | undefined;
+  function prepareSolids() {
+    const invRestByLink: Map<string, IAutoMovieTransform> = new Map();
+    return Object.entries(compiled.solids).map(([partId, shapes]) => {
+      const link: string = compiled.links[partId] ?? compiled.rootLink;
+      if (link === compiled.rootLink) {
+        return { link, isRoot: true, invRestLink: null, shapes };
+      }
+      let invRestLink: IAutoMovieTransform | undefined = invRestByLink.get(link);
+      if (invRestLink === undefined) {
+        invRestLink = invertRigid(compiled.linkFrames[link] ?? identity());
+        invRestByLink.set(link, invRestLink);
+      }
+      return { link, isRoot: false, invRestLink, shapes };
+    });
+  }
 
   // Lazily index moments by link once on first driveInertia call.
   let momentsByLink: Map<
@@ -219,6 +211,7 @@ export function preparePartReader(
             (t: IAutoMovieRigidTransform) => IAutoMovieRigidTransform
           > = new Map();
           const result: IAutoMoviePhysicalShape[] = [];
+          solidEntries ??= prepareSolids();
           for (const entry of solidEntries) {
             if (entry.isRoot) {
               for (const shape of entry.shapes) result.push(shape);

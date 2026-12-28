@@ -56,9 +56,10 @@ export function projectPhysicalShapeToXY(
     readonly top: number;
   },
 ): IProjectedPhysicalShape {
+  const { transform } = shape;
   const { translation, rotation }: IAutoMovieTransform = compose(
     toFrame,
-    of(shape.transform.position, shape.transform.rotation),
+    of(transform.position, transform.rotation),
   );
   const reach: number =
     shape.kind === "sphere" || shape.kind === "capsule" ? shape.radius : 0;
@@ -98,28 +99,31 @@ export function projectPhysicalShapeToXY(
     )
       return { ring: [], near, far, left, right, bottom, top };
   }
-  if (shape.kind === "sphere") {
-    if (!(reach > 0)) return { ring: [], near, far, left, right, bottom, top };
-    const cx: number = centers[0]!.x;
-    const cy: number = centers[0]!.y;
-    const ring: IAutoMovieVector2[] = new Array<IAutoMovieVector2>(
-      ROUND_UNIT_RING.length,
-    );
-    for (let i: number = 0; i < ROUND_UNIT_RING.length; ++i) {
-      const [ux, uy] = ROUND_UNIT_RING[i]!;
-      ring[i] = { x: cx + reach * ux, y: cy + reach * uy };
-    }
-    return { ring, near, far, left, right, bottom, top };
-  }
+  // A fixed blocker can miss the depth interval in every pose of a moving door.
+  let outline: IAutoMovieVector2[] | undefined;
   return {
-    ring: HULL_XY(reach === 0 ? centers.map(flat) : round()),
-    near,
-    far,
-    left,
-    right,
-    bottom,
-    top,
+    get ring() {
+      return (outline ??= project());
+    },
+    near, far, left, right, bottom, top,
   };
+
+  function project(): IAutoMovieVector2[] {
+    if (shape.kind === "sphere") {
+      if (!(reach > 0)) return [];
+      const cx: number = centers[0]!.x;
+      const cy: number = centers[0]!.y;
+      const ring: IAutoMovieVector2[] = new Array<IAutoMovieVector2>(
+        ROUND_UNIT_RING.length,
+      );
+      for (let i: number = 0; i < ROUND_UNIT_RING.length; ++i) {
+        const [ux, uy] = ROUND_UNIT_RING[i]!;
+        ring[i] = { x: cx + reach * ux, y: cy + reach * uy };
+      }
+      return ring;
+    }
+    return HULL_XY(reach === 0 ? centers.map(flat) : round());
+  }
 
   function round(): IAutoMovieVector2[] {
     const points: IAutoMovieVector2[] = [];

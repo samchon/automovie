@@ -88,6 +88,20 @@ function buildFixture(): IAutoMovieGeometryPartCompiled {
 }
 
 describe("preparePartReader", () => {
+  test("reads part freedoms without touching solids or assembling another model", () => {
+    const compiled = buildFixture();
+    let reads: number = 0;
+    const freedoms = AutoMovieGeometryModel.partFreedoms({
+      ...compiled,
+      get solids() {
+        ++reads;
+        return compiled.solids;
+      },
+    });
+    assert.deepEqual(freedoms, { hinge: 1 });
+    assert.equal(reads, 0);
+  });
+
   test("caches link rest inverses, channel rest entries and link moments across repeated queries with equal results", () => {
     const compiled = buildFixture();
     let linkFrameReads: number = 0;
@@ -145,6 +159,7 @@ describe("preparePartReader", () => {
         assert.fail("Expected poses to succeed.");
       }
       assert.deepEqual(actualPose.value, expectedPose.value);
+      assert.equal(solidsKeysReads, i === 0 ? 0 : 1);
 
       const expectedSolids: ReturnType<IAutoMovieGeometryPartPoseReader["solids"]> =
         baselineReader.value.solids({ hinge: angle });

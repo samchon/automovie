@@ -14,6 +14,7 @@ import { drawModel } from "../internal/model-draw/drawModel";
 import { modelForms } from "../internal/model-form/modelForms";
 import { installModel } from "../internal/model-runtime/installModel";
 import { modelFills } from "../internal/model-runtime/modelFills";
+import { modelFreedoms } from "../internal/model-runtime/modelFreedoms";
 import { modelReshape } from "../internal/model-runtime/modelReshape";
 import { modelResult } from "../internal/model-runtime/modelResult";
 import { restExtent as restExtentInternal } from "../internal/model-runtime/restExtent";
@@ -21,6 +22,8 @@ import { assemblePartModel } from "../internal/part-model/assemblePartModel";
 import { drawPartForm } from "../internal/part-model/drawPartForm";
 import { evaluatePartExpression as evaluatePartExpressionInternal } from "../internal/part-model/evaluatePartExpression";
 import { evaluatePartOpeningPassage as evaluatePartOpeningPassageInternal } from "../internal/part-model/evaluatePartOpeningPassage";
+import { prepareOpeningBlockers as prepareBlockers } from "../internal/part-model/prepareOpeningBlockers";
+import { preparePartOpeningPassage as preparePassage } from "../internal/part-model/preparePartOpeningPassage";
 import { preparePartReader } from "../internal/part-model/preparePartReader";
 import { realizePartAppearance as realizePartAppearanceInternal } from "../internal/part-model/realizePartAppearance";
 import { resolvePartSpace as resolvePartSpaceInternal } from "../internal/part-model/resolvePartSpace";
@@ -109,6 +112,28 @@ export namespace AutoMovieGeometryModel {
     request: IAutoMoviePartPoseRequest,
   ): ReturnType<typeof preparePartReader> {
     return preparePartReader(compiled, request);
+  }
+
+  /** Count independently movable joint axes from the compiled laws and stated rig. */
+  export function partFreedoms(
+    compiled: IAutoMovieGeometryPartCompiled,
+  ): IAutoMovieModelProducts["freedoms"] {
+    return modelFreedoms(compiled.joints, compiled.laws, compiled.statedRig);
+  }
+
+  /** Prepare the immutable space solids once for all openings in that space. */
+  export function prepareOpeningBlockers(
+    solids: readonly IAutoMoviePhysicalShape[],
+  ): ReturnType<typeof prepareBlockers> {
+    return prepareBlockers(solids);
+  }
+
+  /** Read the free wall polygons for successive states of one installed opening. */
+  export function preparePartOpeningPassage(
+    opening: IAutoMovieGeometryPartSpaceCompiled.IOpening,
+    extraBlockers?: readonly IAutoMoviePhysicalShape[],
+  ): ReturnType<typeof preparePassage> {
+    return preparePassage(opening, extraBlockers);
   }
 
   /**

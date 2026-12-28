@@ -2,6 +2,7 @@ import type { IAutoMoviePhysicalShape } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
+import { AutoMovieGeometryModel } from "../../model/AutoMovieGeometryModel";
 import type { IAutoMovieGeometryPartSpaceCompiled } from "../../model/IAutoMovieGeometryPartSpaceCompiled";
 import { measurePlanarArea } from "../planar-area/measurePlanarArea";
 import { saloonSpace } from "../test/part-model/saloonSpace";
@@ -32,6 +33,64 @@ function near(actual: number, expected: number): void {
 }
 
 describe("evaluatePartOpeningPassage", () => {
+  it("prepares space solids once across wall frames and keeps the round silhouette margin", () => {
+    const opening = install();
+    for (const count of [8, 16]) {
+      let reads: number = 0;
+      const shapes = Array.from({ length: count }, (_, i): IAutoMoviePhysicalShape => ({
+        id: String(i),
+        kind: "sphere",
+        radius: 0.1,
+        material: "wood",
+        get transform() {
+          ++reads;
+          // In the rotated wall, z = 2.5505 falls just inside the circumscribed ring.
+          return {
+            position: { x: i, y: 1, z: i % 2 === 0 ? 2.5505 : 2.56 },
+            rotation: { x: 0, y: 0, z: 0, w: 1 },
+          };
+        },
+      }));
+      const select = AutoMovieGeometryModel.prepareOpeningBlockers(shapes);
+      for (let i = 0; i < 4; ++i) {
+        assert.deepEqual(select(opening).map(({ id }) => id),
+          shapes.filter((_, k) => k % 2 === 0).map(({ id }) => id));
+        assert.deepEqual(select({ ...opening, basePassage: [] }), []);
+      }
+      assert.equal(reads, count);
+    }
+  });
+
+  it("reuses one prepared passage across moving leaves and isolates invalid states", () => {
+    const opening = install();
+    let builds: number = 0;
+    let reads: number = 0;
+    const crate: IAutoMoviePhysicalShape = {
+      id: "crate", kind: "box", material: "wood",
+      halfExtents: { x: 0.1, y: 0.1, z: 0.1 },
+      get transform() {
+        ++reads;
+        return { position: { x: 3.5, y: 1, z: 2 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+      },
+    };
+    const fixed = { ...crate };
+    reads = 0;
+    const at = AutoMovieGeometryModel.preparePartOpeningPassage({
+      ...opening,
+      get compiled() {
+        ++builds;
+        return opening.compiled;
+      },
+    }, [crate]);
+    const states: readonly Readonly<Record<string, number>>[] =
+      [{}, OPEN, { right: -92 }, { invalid: 1 }, {}, OPEN];
+    for (const state of states) {
+      assert.deepEqual(at(state), evaluatePartOpeningPassage(opening, state, [fixed]));
+    }
+    assert.equal(builds, 1);
+    assert.equal(reads, 1);
+  });
+
   it("counts a carried solid only where it reaches the wall or the leaves", () => {
     const opening = install();
     // The wall stands at x = 4 with the opening's middle at z = 2, and +Z of it is world +X.

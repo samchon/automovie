@@ -13,7 +13,6 @@ import { assumedFriction } from "./assumedFriction";
 import { modelFills } from "./modelFills";
 import { modelFreedoms } from "./modelFreedoms";
 import { modelFriction } from "./modelFriction";
-import { statedPoseCouplings } from "./statedPoseCouplings";
 
 /** Read each product that a record holds without a computation of its own. */
 export const MODEL_PRODUCTS: {
@@ -45,15 +44,7 @@ export const MODEL_PRODUCTS: {
       .map(({ id }) => id);
   },
   joints: ({ joints }) => joints,
-  freedoms: ({ joints, laws, statedRig }) => {
-    const base = laws ?? [];
-    const extra = statedPoseCouplings(
-      joints,
-      statedRig,
-      new Set(base.map(({ id }) => id)),
-    );
-    return modelFreedoms(joints, extra.length ? [...base, ...extra] : base);
-  },
+  freedoms: ({ joints, laws, statedRig }) => modelFreedoms(joints, laws ?? [], statedRig),
   lines: ({ model }) => model.spans,
   beams: ({ model }) => model.stems,
   friction,
