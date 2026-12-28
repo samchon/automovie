@@ -9,7 +9,14 @@ export interface ICurveTrack {
   readonly knots: Float64Array;
 
   /** Last endpoint ranks, shared by the tracks on this clock only. */
-  readonly span: { from: number; to: number; first: number; last: number };
+  readonly span: {
+    from: number;
+    to: number;
+    first: number;
+    last: number;
+    /** Share changed endpoints only within a prepared travel reader. */
+    search?: (track: ICurveTrack, from: number, to: number) => void;
+  };
 
   /** The one cubic of each component between two neighbours of `knots`. */
   readonly stretches: readonly ICurveStretch[];

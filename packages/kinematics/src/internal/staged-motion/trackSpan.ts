@@ -3,10 +3,13 @@ import { locatePiece } from "./locatePiece";
 
 /** Search once per clock and side. A point query takes the right piece. */
 export function trackSpan(
-  { knots, span }: ICurveTrack,
+  track: ICurveTrack,
   from: number,
   to: number,
 ): ICurveTrack["span"] {
+  const { knots, span } = track;
+  if (from === span.from && to === span.to) return span;
+  if (knots.length >= 5) span.search?.(track, from, to);
   if (from !== span.from) {
     span.first = locatePiece(knots, knots.length - 1, from, "right");
     span.from = from;

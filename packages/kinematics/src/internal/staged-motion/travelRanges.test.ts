@@ -2,11 +2,13 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { raiseBoom } from "../test/raiseBoom";
+import type { ICurveTrack } from "./ICurveTrack";
 import type { ITravelBody } from "./ITravelBody";
 import { bendLink } from "./bendLink";
 import { bendLinks } from "./bendLinks";
 import { rangeBound } from "./rangeBound";
 import { trackCurve } from "./trackCurve";
+import { trackSpan } from "./trackSpan";
 import { varyLink } from "./varyLink";
 
 test.each([32, 64])("a pair of %i stretches costs two reads and keeps maxima separate from sums", (count) => {
@@ -35,6 +37,48 @@ test.each([32, 64])("a pair of %i stretches costs two reads and keeps maxima sep
     assert.equal(cold, 2);
     assert.ok(reads <= 4, String(reads));
   }
+});
+
+test.each([16, 32])("staggered clocks share both ranks over %i stretches after repeated seeks", (count) => {
+  const grids = new Map<string, Pick<ICurveTrack, "knots" | "span">>();
+  let reads = 0;
+  const tracks = Array.from({ length: count }, (_, i) => {
+    const times = Float64Array.from({ length: count + 1 }, (_, j) =>
+      j === 0 || j === count || j % 4 === 0 ? j : j + i / count);
+    const track = trackCurve({
+      kind: "scalar", width: 1, times, coefficients: new Float64Array(4 * count),
+    }, { start: 0, end: count }, grids);
+    const knots = new Proxy(track.knots, {
+      get(target, key) {
+        if (typeof key === "string" && /^[0-9]+$/u.test(key)) ++reads;
+        return Reflect.get(target, key, target);
+      },
+    });
+    return { ...track, knots, times };
+  });
+  assert.equal(grids.size, count);
+  const ask = (from: number, to: number): void => {
+    for (const track of tracks) {
+      const { first, last } = trackSpan(track, from, to);
+      let start = 0;
+      let end = 0;
+      for (let i = 1; i < count; ++i) {
+        if (track.times[i]! <= from) start = i;
+        if (track.times[i]! < to) end = i;
+      }
+      assert.deepEqual([first, last], [start, end]);
+    }
+  };
+  ask(2, 3);
+  assert.ok(reads <= 2 * count * Math.ceil(Math.log2(count)));
+  for (let i = 0; i < 4 * count; ++i) ask(i % count, i % count + 1);
+  assert.ok(reads <= 16 * count * count, String(reads));
+  const warmed = reads;
+  for (let i = count - 1; i >= 0; --i) {
+    ask(i, i);
+    ask(i + i / count, i + 1);
+  }
+  assert.ok(reads - warmed <= 4 * count * count, String(reads - warmed));
 });
 
 test.each([16, 32])("a common clock shares both endpoint searches across %i tracks", (count) => {

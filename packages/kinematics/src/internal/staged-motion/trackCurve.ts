@@ -9,6 +9,7 @@ import { curveStretch } from "../least-work/curveStretch";
 import { curveVariation } from "../least-work/curveVariation";
 import type { ICurveTrack } from "./ICurveTrack";
 import { componentWay } from "./componentWay";
+import { createTravelSearch } from "./createTravelSearch";
 import { unrollCurve } from "./unrollCurve";
 
 /**
@@ -37,7 +38,15 @@ export function trackCurve(
       knots: Float64Array.from(inside),
       span: { from: NaN, to: NaN, first: 0, last: 0 },
     };
-    grids?.set(key, grid);
+    if (grids) {
+      const first = grids.values().next().value;
+      if (first) {
+        const search = first.span.search ?? createTravelSearch();
+        first.span.search = search;
+        grid.span.search = search;
+      }
+      grids.set(key, grid);
+    }
   }
   const { knots, span } = grid;
   const count: number = Math.max(0, knots.length - 1);

@@ -122,6 +122,49 @@ describe("How far links move against each other", (): void => {
     assert.deepEqual(self.map(({ kind, value }) => [kind, value]), [["cycle", [1]]]);
   });
 
+  test.each([8, 16])("Validate named bodies once and share ordered travel searches for %i clocks", (count) => {
+    const { staging, pieces } = raiseBoom(30);
+    const bodies = Array.from({ length: count }, (_, i) => ({ ...staging.bodies[1]!, id: "arm" + i }));
+    const interval = { start: 0, end: 4 };
+    const rows = bodies.map((_, body) => {
+      const times = Float64Array.from({ length: 17 }, (_, i) =>
+        i % 4 === 0 ? i / 4 : (i + body / count) / 4);
+      const place: IAutoMovieStagedCurve = {
+        kind: "place", width: 3, times,
+        coefficients: Float64Array.from({ length: 16 * 12 }, (_, k) =>
+          k % 12 === 1 ? 1 + Math.floor(k / 12) : 0),
+      };
+      return { ...pieces[1]!, body, place, interval };
+    });
+    let checks = 0;
+    const declared = new Proxy(bodies, {
+      get(target, key) {
+        if (key === "length") ++checks;
+        return Reflect.get(target, key);
+      },
+    });
+    const movement = { type: "pieces", staging: { ...staging, bodies: declared }, pieces: rows } as const;
+    const names = Int32Array.from({ length: count + 1 }, (_, i) => i % count);
+    const one = travel({ movement, interval, bodies: names });
+    // One range check per requested occurrence and the size of the result map.
+    assert.ok(checks <= names.length + 1, String(checks));
+    assert.equal(one.links.length, count * bodies[0]!.rig.links.length);
+    assert.equal(travel({ movement, interval, bodies: new Int32Array() }).links.length, 0);
+    for (let i = 63; i >= 0; --i) {
+      const time = (i % 16 + i % count / count) / 4;
+      const rates = bend(one, time, time);
+      for (const [body, row] of rows.entries()) {
+        const expected = row.place.times.filter((second) => second <= time).length;
+        assert.equal(rates[4 * one.first[body]!], expected);
+      }
+    }
+    names[1] = -1;
+    names[count - 1] = count;
+    const errors = refuseStaged(AutoMovieKinematicsLinkTravel.prepare({ movement, interval, bodies: names }));
+    assert.deepEqual(errors.map(({ segments, value }) => [segments, value]),
+      [[["bodies", 1], -1], [["bodies", count - 1], count]]);
+  });
+
   test("a partial turn uses the norm within the query, including either side of its minimum", () => {
     const { staging, pieces } = raiseBoom(30);
     const interval = { start: 0, end: 1 };
