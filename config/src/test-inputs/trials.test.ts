@@ -66,9 +66,14 @@ test("separates movable blocks from fixed supports and centres the contact patch
     for (let i = 0; i < size; ++i) {
       const rig = createBlockRig({ id: "block", half, mass: 3, sites: [] });
       assert.deepEqual(rig.links[0]!.mass?.moments, { x: 13, y: 10, z: 5 });
+      const armFrame = onBody("arm", "palm");
       const body = placeBody("box", rig);
       assert.ok(!Object.hasOwn(body, "fixed"));
       assert.equal(body.rig, rig);
+      const values = [{ id: "turn", value: 2 }];
+      const placed = placeBody("other", rig, { in: armFrame, values });
+      assert.equal(placed.start.in, armFrame);
+      assert.equal(placed.start.values, values);
       assert.notEqual(body.start.place, floor.start.place);
       createBlockRig({ id: "fixed", half, mass: null, sites: [] });
     }
