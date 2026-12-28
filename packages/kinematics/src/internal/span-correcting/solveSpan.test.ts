@@ -535,6 +535,31 @@ describe("solveSpan knot-reuse and O(N) lookup guards", (): void => {
     }));
     const prior = joinSpan(timed, span, below.pieces, knots, below);
     const results = [];
+    if (change === "none") {
+      // The same fixed tip can also be reached without folding away
+      // from the end poses and back. Both gaps must actually miss.
+      const { pieces } = acceptStaged(playMovement(timed, { ...below, corrections: prior.corrections }));
+      const misses = [0.5, 1.5].map((worst) => {
+        const pose = acceptStaged(readPose({ ...timed, pieces, bodies: [0], second: worst, side: "right" }));
+        const tip = acceptStaged(placeFramesIn({ ...timed, pose, frames, relations: [] }))[0]!.at.position;
+        const value = tip.z - 2 * length;
+        assert.ok(Math.abs(value) > TRIAL_SETTING.tolerance.distance);
+        return {
+          of: { type: "statement" as const, statement: timed.staging.statements[plant]!.address },
+          statement: plant, bodies: Int32Array.of(0),
+          interval: { start: worst - 0.5, end: worst + 0.5 }, worst, remains: { value, unit: "m" as const },
+        };
+      });
+      const work: ISpanWork = { ...prior, span, knots, between: splits, halved: [{ start: 0, end: 2 }], under: [] };
+      const retry = (count: number) => acceptStaged(solveSpan(timed, below,
+        halveSpan(work, misses.slice(0, count), ["leg"]).work, []));
+      assert.equal(retry(1).knots.find(({ second }) => second === 1), knots[1]);
+      const repaired = retry(2);
+      assert.equal(repaired.knots[0], knots[0]);
+      assert.equal(repaired.knots.at(-1), knots[2]);
+      for (const knot of repaired.knots)
+        assert.deepEqual(knot.pose.bodies[0]!.values, knots[0]!.pose.bodies[0]!.values, `continuous hold at ${knot.second}`);
+    }
     for (const jointLimited of [false, true]) {
       let work: ISpanWork = { ...prior, span, knots, between: splits, halved: [{ start: 0, end: 2 }], under: [], jointLimited };
       if (change === "inside" || change === "gap") {

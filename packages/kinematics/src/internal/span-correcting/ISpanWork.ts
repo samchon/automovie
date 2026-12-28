@@ -51,6 +51,9 @@ export interface ISpanWork {
   /** Gaps with measured acceleration excess whose generated tangents may be solved again. */
   readonly rateGaps?: readonly IAutoMovieMotionInterval[];
 
+  /** Generated seconds with a measured miss of the same statement on both sides. */
+  readonly missedBoth?: ReadonlyMap<number, readonly number[]>;
+
   /** Actual acceleration limits that led to each divided gap, in report order. */
   readonly rateLimits?: readonly {
     readonly start: number;

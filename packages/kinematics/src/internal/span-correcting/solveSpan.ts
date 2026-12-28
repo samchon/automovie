@@ -16,6 +16,7 @@ import { holdLocks } from "../joint-keeping/holdLocks";
 import { isRated } from "../joint-keeping/isRated";
 import { restNear } from "../joint-keeping/restNear";
 import { coordinateName } from "../least-work/coordinateName";
+import { coordinateTolerance } from "../least-work/coordinateTolerance";
 import { statementInterval as activeInterval } from "../least-work/statementInterval";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
@@ -126,6 +127,42 @@ export function solveSpan(
   const targetAt = new Map<number, IPosedTarget>();
   for (const target of targets)
     if (!targetAt.has(target.second)) targetAt.set(target.second, target);
+  // A redundant chain can reach one fixed site with different folds.
+  // When both adjoining cubics slip, fit the new splits and the
+  // intervening excursion from the surrounding solutions together.
+  const folds = new Set<number>();
+  if (work.missedBoth?.size && knownBySecond.size)
+    for (let i = 1; i + 1 < work.knots.length; ++i) {
+      const knot = work.knots[i]!;
+      const { second } = knot;
+      const missed = work.missedBoth.get(second);
+      if (!missed || !knownBySecond.has(second) || targetAt.has(second) ||
+        knot.before || knot.kept?.length || knot.openings?.length) continue;
+      const a = work.knots[i - 1]!;
+      const b = work.knots[i + 1]!;
+      if (!missed.some((index) => {
+        const one = staging.statements[index]!;
+        if (one.statement.type !== "relation" || one.statement.meet !== "frames" ||
+          schedule.seconds[one.from]! > a.second || schedule.seconds[one.to]! < b.second) return false;
+        return timed.reads.statements[index]!.unknowns.some(({ body, coordinates }) => {
+          const left = a.pose.bodies.find((part) => part.body === body);
+          const middle = knot.pose.bodies.find((part) => part.body === body);
+          const right = b.pose.bodies.find((part) => part.body === body);
+          if (!left || !middle || !right) return false;
+          const { rig } = staging.bodies[body]!;
+          return coordinates.some((axis) => {
+            const from = left.values[axis]!;
+            const through = middle.values[axis]!;
+            const to = right.values[axis]!;
+            const excursion = Math.min(Math.abs(through - from), Math.abs(through - to));
+            return excursion > Math.abs(to - from) &&
+              excursion > coordinateTolerance(rig, axis, staging.staging.tolerance);
+          });
+        });
+      })) continue;
+      folds.add(second);
+      knownBySecond.delete(second);
+    }
   // Only reopen a generated interior pose when the played joint actually
   // missed acceleration in its gap. The existing subdivision then solves
   // both neighbours with the new knot, keeping targets and impacts fixed.
@@ -677,7 +714,9 @@ export function solveSpan(
         (work.corrections.length > 0 &&
           ((work.jointLimited === true && sameHolds()) || fixedBetweenKnots())));
     let joined: ReturnType<typeof join> = keep
-      ? { success: true, value: work }
+      ? folds.size
+        ? join(work.knots.filter((knot) => !folds.has(knot.second)))
+        : { success: true, value: work }
       : join(knots);
     if (!joined.success) return joined;
     if (work.between.length > 0) {
@@ -700,6 +739,7 @@ export function solveSpan(
         ...work,
         ...joined.value,
         knots,
+        missedBoth: undefined,
         rateGaps: undefined,
         rateLimits: undefined,
         under: relevantUnder,

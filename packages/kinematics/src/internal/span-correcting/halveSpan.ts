@@ -110,6 +110,8 @@ export function halveSpan(
   const isGenerated = (second: number): boolean =>
     work.between.some((one) => isOneSecond(one, second));
   const rateGaps = new Map<number, IAutoMovieMotionInterval>();
+  const sides = new Map<number, Map<number, number>>();
+  const missedBoth = new Map<number, number[]>();
   const rateLimits: { start: number; body: string; part: string }[] = [];
   let jointLimited: boolean = work.jointLimited === true;
   for (const violation of violations) {
@@ -218,6 +220,20 @@ export function halveSpan(
       });
       continue;
     }
+    if (!beside && violation.statement >= 0 && work.between.length > 0)
+      for (const at of [start, end]) {
+        const index = violation.statement;
+        const seen = sides.get(at) ?? new Map<number, number>();
+        sides.set(at, seen);
+        const prior = seen.get(index) ?? 0;
+        const mask = prior | (at === start ? 1 : 2);
+        seen.set(index, mask);
+        if (mask === 3 && prior !== 3 && isGenerated(at)) {
+          const list = missedBoth.get(at) ?? [];
+          list.push(index);
+          missedBoth.set(at, list);
+        }
+      }
     if (!keys && of.type === "limit" && of.field === "acceleration" &&
       work.span.statements.length && (isGenerated(start) || isGenerated(end))) {
       rateGaps.set(start, gap);
@@ -261,6 +277,7 @@ export function halveSpan(
           ...work,
           jointLimited,
           acceleration,
+          missedBoth: missedBoth.size ? missedBoth : undefined,
           rateGaps: rateGaps.size ? [...rateGaps.values()] : undefined,
           rateLimits: rateLimits.length ? rateLimits : undefined,
           halved: [...work.halved, ...halved],
