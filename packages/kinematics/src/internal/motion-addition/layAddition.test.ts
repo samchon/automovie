@@ -324,4 +324,49 @@ test("writeNoise sliding cell recurrence preserves exact values and rates across
     for (const delay of delays) assert.ok(multi(delay));
     assert.equal(multi(delays[0]!), first);
   }
+
+  // Policy-budget motion fitting (<= 0.5 deg rotation / <= 0.5% of 90 deg reference amplitude):
+  // verify composed wave + ramp stays within 0.45 deg (<= 0.5 deg and <= 0.5% of 90 deg) at
+  // withheld non-knot points with nonzero approximation and strictly fewer cubic pieces than 1e-4 deg.
+  const fitWave = (tol: number): IAutoMovieStagedCurve => {
+    const findingsLocal: StagedFinding[] = [];
+    const fn = layAddition({
+      statement: 0,
+      addition: {
+        type: "addition", id: `wave-${tol}`, ramp: 0.4,
+        during: { type: "interval", from: { type: "instant", id: "start" }, to: null },
+        law: { type: "wave", period: 1.2, sines: [{ amplitude: 60, phase: 0 }, { amplitude: 30, phase: 0.125 }] },
+        on: [{ type: "coordinate", coordinate: { body: "b", of: "j" }, factor: 1, delay: 0 }],
+      },
+      begin: 0, end: 2.4, given: constantPieces(1.2, 0, 2.4),
+      scales: [rampPieces(0.4, 0, 2.4)], steps: 2,
+      uses: [], frames: [], ahead: null,
+    }, tol, null, findingsLocal);
+    assert.deepEqual(findingsLocal, []);
+    const out = fn?.(0) ?? null;
+    assert.ok(out);
+    return out;
+  };
+  const tightWave = fitWave(1e-4);
+  const policyWave = fitWave(0.45);
+  const probeVal = new Float64Array(1);
+  let maxErr = 0;
+  for (let i = 1; i < 97; ++i) {
+    const second = (2.4 * i) / 97;
+    const u = Math.min(1, second / 0.4, (2.4 - second) / 0.4);
+    const ramp = u * u * (3 - 2 * u);
+    const exact = ramp * (
+      60 * AutoMovieGeometryMath.sin(2 * Math.PI * (second / 1.2)) +
+      30 * AutoMovieGeometryMath.sin(2 * Math.PI * (2 * second / 1.2 + 0.125))
+    );
+    readStagedCurve(policyWave, second, "right", probeVal);
+    maxErr = Math.max(maxErr, Math.abs(probeVal[0]! - exact));
+  }
+  assert.ok(maxErr > 0, "policy-budget wave fit must have nonzero approximation error");
+  assert.ok(maxErr <= 0.45, `composed wave error ${maxErr} deg > 0.45 deg (0.5% of 90 deg)`);
+  assert.ok(maxErr <= 0.5, `composed wave error ${maxErr} deg > 0.5 deg`);
+  assert.ok(
+    policyWave.times.length < tightWave.times.length,
+    `expected policy wave pieces (${policyWave.times.length - 1}) < 1e-4 deg (${tightWave.times.length - 1})`,
+  );
 });

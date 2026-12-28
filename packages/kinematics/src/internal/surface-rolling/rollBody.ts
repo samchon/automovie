@@ -231,38 +231,65 @@ export function rollBody({
         if (fault !== null) return stop(fault);
       }
     }
-    const smoothScale: number = Math.max(time, 1e-3);
-    const placeTol: number = Math.min(1e-6, distance * 1e-3);
-    const angleRadTol: number = Math.min(1e-6, AutoMovieGeometryMath.radians(angle) * 1e-3);
+    // C1-continuity rounding guard across interior spline knots (not a visual tolerance:
+    // merging stretches discards the right-hand sample and runs slopeRows across the seam,
+    // so only floating-point Horner/transform rounding may merge while real jumps and corners split).
+    const duration: number = Math.max(interval.end - interval.start, 1);
+    const placeTol: number = Math.min(1e-9, distance * 1e-6);
+    const angleRadTol: number = Math.min(
+      1e-9,
+      AutoMovieGeometryMath.radians(angle) * 1e-6,
+    );
+    const speedTol: number = Math.min(1e-9, (distance / duration) * 1e-6);
+    const spinTol: number = Math.min(
+      1e-9,
+      (AutoMovieGeometryMath.radians(angle) / duration) * 1e-6,
+    );
+    const coordDegRateTol: number = Math.min(1e-9, (angle / duration) * 1e-6);
     const isEntrySmooth = (second: number): boolean => {
       const entry = entries.find(
         ({ interval: own }) => own.start < second && second < own.end,
       );
       if (entry === undefined) return false;
-      const checkCurve = (curve: IAutoMovieResolvedPieces["place"], valueTol: number): boolean => {
+      const checkCurve = (
+        curve: IAutoMovieResolvedPieces["place"],
+        valueTol: number,
+        rateTol: number,
+      ): boolean => {
         if (curve === null) return true;
-        const rateTol: number = valueTol / smoothScale;
         const left = readKnot(curve, second, "left");
         const right = readKnot(curve, second, "right");
         for (let c: number = 0; c < left.value.length; ++c) {
+          const lv: number = left.value[c]!;
+          const rv: number = right.value[c]!;
+          const lr: number = left.rate[c]!;
+          const rr: number = right.rate[c]!;
           if (
-            Math.abs(left.value[c]! - right.value[c]!) > valueTol ||
-            Math.abs(left.rate[c]! - right.rate[c]!) > rateTol
+            Math.abs(lv - rv) > valueTol + 1e-12 * Math.max(Math.abs(lv), Math.abs(rv)) ||
+            Math.abs(lr - rr) > rateTol + 1e-11 * Math.max(Math.abs(lr), Math.abs(rr))
           )
             return false;
         }
         return true;
       };
-      if (!checkCurve(entry.place, placeTol)) return false;
-      if (!checkCurve(entry.attitude, angleRadTol)) return false;
+      if (!checkCurve(entry.place, placeTol, speedTol)) return false;
+      if (!checkCurve(entry.attitude, angleRadTol, spinTol)) return false;
       for (const coordinate of led) {
         const curve = entry.coordinates[coordinate] ?? null;
         if (curve === null) continue;
-        const coordTol: number = Math.min(
-          1e-6,
-          coordinateTolerance(rig, coordinate, staging.staging.tolerance) * 1e-3,
+        const allowance: number = coordinateTolerance(
+          rig,
+          coordinate,
+          staging.staging.tolerance,
         );
-        if (!checkCurve(curve, coordTol)) return false;
+        if (
+          !checkCurve(
+            curve,
+            Math.min(1e-9, allowance * 1e-6),
+            Math.min(1e-9, (allowance / duration) * 1e-6),
+          )
+        )
+          return false;
       }
       return true;
     };
@@ -275,12 +302,16 @@ export function rollBody({
       ready: interval.start <= begin,
       mustSplit: edges,
       isEntrySmooth,
+      turnBudget: {
+        angle: AutoMovieGeometryMath.radians(angle),
+        distance,
+      },
       smooth: {
         distance: placeTol,
         angle: angleRadTol,
-        speed: placeTol / smoothScale,
-        spin: angleRadTol / smoothScale,
-        coordinate: Math.min(1e-6, angle * 1e-3) / smoothScale,
+        speed: speedTol,
+        spin: spinTol,
+        coordinateDeg: coordDegRateTol,
       },
     });
     if (typeof walked === "string") return stop(walked);

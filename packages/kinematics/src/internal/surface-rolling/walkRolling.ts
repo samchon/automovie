@@ -22,11 +22,19 @@ import { lagBehind } from "./lagBehind";
 type State = Float64Array;
 
 /**
- * Radians that a whole body turns at most in one step. The rate at which a box tips over its edge
- * changes with its angle, and the mean of both ends then misses a quarter turn by `TURN² / 6`,
- * which is a sixth of a millimetre on a box of half a metre.
+ * Default maximum radians a whole body turns in one step when no caller budget is supplied.
+ * Over a quarter turn, RK2 error is bounded by `turn^2 / 6` radians (and `reach * turn^2 / 6` m).
  */
 const TURN: number = 1 / 16;
+
+/** Upper bound on step turn (radians) so composed quarter-turn error stays within 0.5 deg / 0.5%. */
+const MAX_TURN: number = 0.16;
+
+/** Lower bound on step turn (radians) to avoid excessive subdivisions on ultra-tight tolerances. */
+const MIN_TURN: number = 1 / 64;
+
+/** Nonzero characteristic fallback extent (metres) when a body reports zero contact reach. */
+const MIN_EXTENT: number = 1e-3;
 
 /**
  * Walk a stretch in which the same relations roll a body. A heading needs the direction
@@ -49,6 +57,7 @@ export function walkRolling({
   ready,
   mustSplit,
   isEntrySmooth,
+  turnBudget,
   smooth,
 }: {
   readonly rig: IAutoMovieResolvedRig;
@@ -63,6 +72,7 @@ export function walkRolling({
   readonly ready: boolean;
   readonly mustSplit?: ReadonlySet<number>;
   readonly isEntrySmooth?: (second: number) => boolean;
+  readonly turnBudget?: ITurnBudget;
   readonly smooth?: ISmoothTolerance;
 }): IWalked | string {
   const { degrees, radians, shortestDegrees } = AutoMovieGeometryMath;
@@ -202,9 +212,23 @@ export function walkRolling({
 
       const still: Float64Array = before.move(headings.map((): number => 0));
       const spin: number = 2 * lengthOf(still.subarray(3, 7));
+      const extent: number = before.reach > MIN_EXTENT ? before.reach : MIN_EXTENT;
+      // Allocate half the caller's rotation/rim budget to RK2 integration (leaving half for writeRolled's
+      // fitCurve) so the composed end result never compounds past the target (e.g. <= 0.5 deg / <= 0.5%).
+      const turnLimit: number = turnBudget === undefined
+        ? TURN
+        : Math.min(
+            MAX_TURN,
+            Math.max(
+              MIN_TURN,
+              Math.sqrt(
+                6 * Math.min(turnBudget.angle, turnBudget.distance / extent) * 0.5,
+              ),
+            ),
+          );
       const parts: number = Math.max(
         1,
-        Math.ceil(((to - second) * spin) / TURN),
+        Math.ceil(((to - second) * spin) / turnLimit),
       );
       const rawEnd: number = parts === 1 ? to : second + (to - second) / parts;
       const end: number = rawEnd > second && rawEnd <= to ? rawEnd : to;
@@ -292,7 +316,7 @@ export function walkRolling({
           mustSplit !== undefined &&
           !mustSplit.has(end) &&
           (isEntrySmooth?.(end) ?? false) &&
-          isSmoothAcross(reached, behind, smooth);
+          isSmoothAcross(rig, reached, behind, wrap, smooth);
         if (!isSmooth) stretches.push([view(end, behind)]);
         here = behind;
       }
@@ -316,22 +340,31 @@ export function walkRolling({
 /** Readings after which a direction that is set at once has settled. A leaning axis turns it by a little more or less than it asks. */
 const SETTLES: number = 4;
 
-/** Unit-separated continuity tolerances across an interior rolling knot. */
-interface ISmoothTolerance {
-  /** Position and trail jump limit, metres. */
-  readonly distance: number;
-
-  /** Quaternion and heading angle jump limit, radians. */
+/** Caller-derived rotation (rad) and rim displacement (m) budget for rolling step sizing. */
+interface ITurnBudget {
+  /** Maximum composed rotation error, radians. */
   readonly angle: number;
 
-  /** Linear velocity jump limit, metres per second. */
+  /** Maximum composed rim/local-extent displacement error, metres. */
+  readonly distance: number;
+}
+
+/** Unit-separated C1 rounding guards across an interior rolling knot. */
+interface ISmoothTolerance {
+  /** Position and trail rounding guard, metres. */
+  readonly distance: number;
+
+  /** Quaternion and heading angle rounding guard, radians. */
+  readonly angle: number;
+
+  /** Linear velocity and prismatic coordinate rate rounding guard, metres per second. */
   readonly speed: number;
 
-  /** Quaternion rate jump limit, radians per second. */
+  /** Quaternion rate rounding guard, radians per second. */
   readonly spin: number;
 
-  /** Driven coordinate rate jump limit, coordinate units per second. */
-  readonly coordinate: number;
+  /** Revolute coordinate rate rounding guard, degrees per second. */
+  readonly coordinateDeg: number;
 }
 
 const DEFAULT_SMOOTH: ISmoothTolerance = {
@@ -339,43 +372,70 @@ const DEFAULT_SMOOTH: ISmoothTolerance = {
   angle: 1e-9,
   speed: 1e-9,
   spin: 1e-9,
-  coordinate: 1e-9,
+  coordinateDeg: 1e-9,
 };
 
-/** Whether rolling root, headings, and rates stay C1-continuous across an interior knot. */
+const near = (a: number, b: number, absTol: number, relTol: number): boolean =>
+  Math.abs(a - b) <= absTol + relTol * Math.max(Math.abs(a), Math.abs(b));
+
+/**
+ * Whether rolling root, joint values, headings, and rates stay C1-continuous across an
+ * interior knot within floating-point rounding. Any real value, heading, Jacobian, or rate
+ * discontinuity returns false so stretches stay split and writeRolled preserves both sides.
+ */
 function isSmoothAcross(
+  rig: IAutoMovieResolvedRig,
   left: IRollLook,
   right: IRollLook,
+  wrap: (angle: number) => number,
   tolerance: ISmoothTolerance = DEFAULT_SMOOTH,
 ): boolean {
   const { position: lp, rotation: lr } = left.root;
   const { position: rp, rotation: rr } = right.root;
   if (
-    Math.abs(lp.x - rp.x) > tolerance.distance ||
-    Math.abs(lp.y - rp.y) > tolerance.distance ||
-    Math.abs(lp.z - rp.z) > tolerance.distance
+    !near(lp.x, rp.x, tolerance.distance, 1e-12) ||
+    !near(lp.y, rp.y, tolerance.distance, 1e-12) ||
+    !near(lp.z, rp.z, tolerance.distance, 1e-12)
   )
     return false;
+  const reach: number = Math.max(left.reach, right.reach, 1);
+  const angleTol: number = Math.min(tolerance.angle, tolerance.distance / reach);
+  const spinTol: number = Math.min(tolerance.spin, tolerance.speed / reach);
   const sign: number =
     lr.x * rr.x + lr.y * rr.y + lr.z * rr.z + lr.w * rr.w < 0 ? -1 : 1;
   if (
-    Math.abs(lr.x - sign * rr.x) > tolerance.angle ||
-    Math.abs(lr.y - sign * rr.y) > tolerance.angle ||
-    Math.abs(lr.z - sign * rr.z) > tolerance.angle ||
-    Math.abs(lr.w - sign * rr.w) > tolerance.angle
+    !near(lr.x, sign * rr.x, angleTol, 1e-12) ||
+    !near(lr.y, sign * rr.y, angleTol, 1e-12) ||
+    !near(lr.z, sign * rr.z, angleTol, 1e-12) ||
+    !near(lr.w, sign * rr.w, angleTol, 1e-12)
   )
     return false;
+  if (left.values.length !== right.values.length) return false;
+  for (let i: number = 0; i < left.values.length; ++i) {
+    const valTol: number =
+      rig.coordinates[i]?.unit === "m"
+        ? tolerance.distance
+        : Math.min(1e-9, AutoMovieGeometryMath.degrees(angleTol));
+    if (!near(left.values[i]!, right.values[i]!, valTol, 1e-12)) return false;
+  }
   if (left.headings.length !== right.headings.length) return false;
   for (let i: number = 0; i < left.headings.length; ++i) {
     const a: IRollHeading = left.headings[i]!;
     const b: IRollHeading = right.headings[i]!;
     if (
-      Math.abs(a.speed - b.speed) > tolerance.speed ||
-      Math.abs(a.way - b.way) > tolerance.angle ||
-      Math.abs(a.angle - b.angle) > tolerance.angle ||
-      Math.abs(a.trail - b.trail) > tolerance.distance
+      a.coordinate !== b.coordinate ||
+      !near(a.speed, b.speed, tolerance.speed, 1e-11) ||
+      Math.abs(wrap(a.way - b.way)) > angleTol ||
+      Math.abs(wrap(a.angle - b.angle)) > angleTol ||
+      !near(a.trail, b.trail, tolerance.distance, 1e-12)
     )
       return false;
+    if ((a.change === null) !== (b.change === null)) return false;
+    if (a.change !== null && b.change !== null) {
+      if (a.change.length !== b.change.length) return false;
+      for (let j: number = 0; j < a.change.length; ++j)
+        if (!near(a.change[j]!, b.change[j]!, 1e-9, 1e-11)) return false;
+    }
   }
   const zeros: readonly number[] = left.headings.map((): number => 0);
   const leftRates: Float64Array = left.move(zeros);
@@ -384,9 +444,11 @@ function isSmoothAcross(
     const rateTol: number = i < 3
       ? tolerance.speed
       : i < ROLL_COORDINATES
-        ? tolerance.spin
-        : tolerance.coordinate;
-    if (Math.abs(leftRates[i]! - rightRates[i]!) > rateTol) return false;
+        ? spinTol
+        : rig.coordinates[i - ROLL_COORDINATES]?.unit === "m"
+          ? tolerance.speed
+          : tolerance.coordinateDeg;
+    if (!near(leftRates[i]!, rightRates[i]!, rateTol, 1e-11)) return false;
   }
   return true;
 }
