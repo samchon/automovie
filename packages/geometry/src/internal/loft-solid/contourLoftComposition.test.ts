@@ -13,6 +13,8 @@ import type { ILoftMesh } from "./ILoftMesh";
 import type { ILoftSolid } from "./ILoftSolid";
 import { contourLoftComposition } from "./contourLoftComposition";
 import { leaveLoftFrame } from "./leaveLoftFrame";
+import { measureLoftRoom } from "./measureLoftRoom";
+import { placeBeyondLoft } from "./placeBeyondLoft";
 import { prepareLoftSolid } from "./prepareLoftSolid";
 import { readLoftComposition } from "./readLoftComposition";
 import { reflectLoftFrame } from "./reflectLoftFrame";
@@ -229,6 +231,26 @@ test("a smooth skin asks for no reading that a neighbour or the last step has al
   // take four readings, its share of the corners two and a half, the two edges about one each and the
   // landing two at most. A search reads the slabs twice.
   assert.ok(reads / 2 < 10.5 * count, `${reads / 2} for ${count}`);
+});
+
+test("a nested composition is walked once before it is read, and what a node knows already stays", (): void => {
+  const places: readonly number[] = [-12, 0, 12];
+  const solids: readonly ILoftSolid[] = places.map((x) => ball(x, 3));
+  const walks: number[] = [];
+  const nest = (known: boolean): ILoftComposition => {
+    const [one, two, three] = solids.map((solid, i): ILoftComposition =>
+      ({ ...part(`${i}`, solid), ...(known && { middle: placeBeyondLoft(solid) }) })) as [ILoftComposition, ILoftComposition, ILoftComposition];
+    const union = (children: readonly ILoftComposition[]): ILoftComposition => {
+      const at: number = walks.push(0) - 1;
+      const tree: ILoftComposition = { type: "union", radius: 2, children };
+      return { type: "union", radius: 2, ...(known && { room: measureLoftRoom(tree) }), get children() { ++walks[at]!; return children; } };
+    };
+    return union([one, union([two, three])]);
+  };
+  const mesh: ILoftMesh = contourLoftComposition(nest(false));
+  assert.deepEqual(walks, [1, 1]);
+  assert.equal(mesh.turned.count, 0);
+  assert.deepEqual(contourLoftComposition(nest(true)), mesh);
 });
 
 test("a symmetric composition on one part finds the opposite chart without reading normals again", (): void => {

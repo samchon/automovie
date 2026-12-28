@@ -1,20 +1,15 @@
 import type { ILoftComposition } from "./ILoftComposition";
-import { LOFT_ROOM } from "./LOFT_ROOM";
+import { widestLoftRoom } from "./widestLoftRoom";
 
 /**
- * Widest gap between skins facing each other that the children of a union or a
- * difference fill, in the cells of its coarsest later child.
+ * Widest gap that the children of a blend fill, as `widestLoftRoom` tells it. A blend that is
+ * read many times holds it, and one that does not is walked.
  */
 export function measureLoftRoom(
   { room, children }: Pick<ILoftComposition.IBlend, "room" | "children">,
 ): number {
   if (room !== undefined) return room;
-  let coarsest: number = 0;
-  const visit = (node: ILoftComposition): void => {
-    if (node.type === "part") coarsest = Math.max(coarsest, node.solid.detail);
-    else node.children.forEach(visit);
-  };
-  // Each child after the first joins what the ones before it make, over the finer cells of both.
-  children.slice(1).forEach(visit);
-  return 2 * LOFT_ROOM * coarsest;
+  const coarsest = (node: ILoftComposition): number =>
+    node.type === "part" ? node.solid.detail : node.children.reduce((most, child) => Math.max(most, coarsest(child)), 0);
+  return widestLoftRoom(children.map((child, i) => i > 0 ? coarsest(child) : 0));
 }

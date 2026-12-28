@@ -1,10 +1,12 @@
 import type { ILoftComposition } from "./ILoftComposition";
+import type { ILoftGapSkin } from "./ILoftGapSkin";
 import type { ILoftSolidReading } from "./ILoftSolidReading";
 import type { ILoftWindingEvidence } from "./ILoftWindingEvidence";
 import { blendLoftReadings } from "./blendLoftReadings";
 import { cutLoftReading } from "./cutLoftReading";
 import { measureLoftGap } from "./measureLoftGap";
 import { measureLoftRoom } from "./measureLoftRoom";
+import { prepareLoftGapSkin } from "./prepareLoftGapSkin";
 import { readLoftSolid } from "./readLoftSolid";
 import { turnLoftFrame } from "./turnLoftFrame";
 
@@ -107,7 +109,10 @@ function readNode(
   const room: number = measureLoftRoom(tree);
   if (tree.type === "union") {
     let result: ILoftComposition.IReading | null = null;
-    const joined: ILoftComposition.IReading[] = [];
+    const joined: ILoftGapSkin[] = [];
+    /** What the children make together so far. */
+    let whole: ILoftGapSkin | null = null;
+    let nearest: number = Infinity;
     for (let i: number = 0; i < children.length; ++i) {
       const child: ILoftComposition = children[i]!;
       // Deep inside one child, another still matters where it is nearly as deep.
@@ -128,9 +133,21 @@ function readNode(
         false,
       );
       if (!other) continue;
-      result =
-        result ? blendLoftReadings(result, other, radius, true, measureLoftGap(joined, other)) : other;
-      joined.push(other);
+      nearest = Math.min(nearest, other.distance);
+      // The only child that reaches the point is compared with none.
+      if (!result) {
+        result = other;
+        continue;
+      }
+      if (!whole) {
+        whole = prepareLoftGapSkin(result);
+        joined.push(whole);
+      }
+      const skin: ILoftGapSkin = prepareLoftGapSkin(other);
+      result = blendLoftReadings(result, other, radius, true, whole, skin, measureLoftGap(joined, skin, true, nearest));
+      if (result !== whole.reading)
+        whole = result === other ? skin : { reading: result, cell: Math.min(whole.cell, skin.cell), slope: null };
+      joined.push(skin);
     }
     return result;
   }

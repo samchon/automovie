@@ -3,9 +3,9 @@ import type { ILoftFrame } from "./ILoftFrame";
 import type { ILoftNode } from "./ILoftNode";
 import type { ILoftSolid } from "./ILoftSolid";
 import type { ILoftSolidSketch } from "./ILoftSolidSketch";
-import { measureLoftRoom } from "./measureLoftRoom";
 import { prepareLoftSolid } from "./prepareLoftSolid";
 import { relateLoftFrame } from "./relateLoftFrame";
+import { widestLoftRoom } from "./widestLoftRoom";
 
 /**
  * Loft every part of a tree and set it at its places. All places of a part share one loft.
@@ -20,16 +20,17 @@ export function composeLoftNodes(
   const blend = (
     type: "union" | "difference",
     radius: number,
-    children: readonly ILoftComposition[],
-  ): ILoftComposition => ({
-    type,
-    radius,
-    children,
-    room: measureLoftRoom({ children }),
-  });
-  const join = (children: readonly ILoftComposition[]): ILoftComposition =>
+    children: readonly IGrown[],
+  ): IGrown => {
+    const cells: number[] = children.map(({ coarsest }) => coarsest);
+    return {
+      tree: { type, radius, children: children.map(({ tree: child }) => child), room: widestLoftRoom(cells) },
+      coarsest: cells.reduce((most, cell) => Math.max(most, cell), 0),
+    };
+  };
+  const join = (children: readonly IGrown[]): IGrown =>
     children.length === 1 ? children[0]! : blend("union", 0, children);
-  const compose = (node: ILoftNode): ILoftComposition[] => {
+  const compose = (node: ILoftNode): IGrown[] => {
     if (node.type !== "part") {
       const { type, radius } = node;
       const [first = [], ...others] = node.children.map(compose);
@@ -47,8 +48,16 @@ export function composeLoftNodes(
     const stands: readonly (ILoftFrame | null)[] = places?.length
       ? places
       : [null];
-    return stands.map((place) =>
-      ({ type: "part", name, solid, frame: view ? relateLoftFrame(view, place) : place, root: 0 }));
+    return stands.map((place) => ({
+      tree: { type: "part", name, solid, frame: view ? relateLoftFrame(view, place) : place, root: 0 },
+      coarsest: solid.detail,
+    }));
   };
-  return join(compose(tree));
+  return join(compose(tree)).tree;
+}
+
+/** A composition with the coarsest cell of its parts. */
+interface IGrown {
+  readonly tree: ILoftComposition;
+  readonly coarsest: number;
 }

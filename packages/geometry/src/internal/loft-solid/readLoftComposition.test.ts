@@ -6,6 +6,10 @@ import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
 import type { ILoftComposition } from "./ILoftComposition";
+import { blendLoftReadings } from "./blendLoftReadings";
+import { measureLoftGap } from "./measureLoftGap";
+import { measureLoftRoom } from "./measureLoftRoom";
+import { prepareLoftGapSkin } from "./prepareLoftGapSkin";
 import { prepareLoftSolid } from "./prepareLoftSolid";
 import { readLoftComposition } from "./readLoftComposition";
 
@@ -52,6 +56,32 @@ test("a part that is laid over the hollow of a cut without a round stays where i
     const wall: number = -round(CUT!, place);
     assert.ok(wall > 0 && wall < JOIN / 2 && wall - round(BODY!, place) > EDGE, `the wall lies ${wall} away`);
     assert.equal(read(covered, place), read(lid, place));
+  }
+});
+
+test("a join of many children looks at each of them once and reads what a join of one after another does", () => {
+  const places: AutoMovieVector3Tuple[] = [[0, 11, 0], [0, 0, 11], [0, -11, 0], [0, 0, -11]];
+  let details: number = 0;
+  const balls = places.map((place, i): ILoftComposition.IPart => {
+    const source: ILoftComposition.IPart = ball(`${i}`, place);
+    return { ...source, solid: { ...source.solid, get detail() { ++details; return source.solid.detail; } } };
+  });
+  const tree: ILoftComposition = { type: "union", radius: JOIN, children: balls };
+  const held: ILoftComposition = { ...tree, room: measureLoftRoom(tree) };
+  for (const [x, y, z] of [[0, 0, 0], [0.3, 0.2, -0.1], [2, 1, 0.5]] as const) {
+    details = 0;
+    const whole: ILoftComposition.IReading = readLoftComposition(held, x, y, z)!;
+    assert.equal(details, balls.length);
+    const readings = balls.map((one) => readLoftComposition(one, x, y, z)!);
+    details = 0;
+    const [first, ...others] = readings;
+    const anew = others.reduce((result, other, i) => blendLoftReadings(result, other, JOIN, true, undefined, undefined,
+      measureLoftGap(readings.slice(0, i + 1).map(prepareLoftGapSkin), prepareLoftGapSkin(other))), first!);
+    // Control: skins that are prepared for each step are looked at again for each.
+    assert.ok(details > 2 * balls.length, `${details}`);
+    const plain = ({ parts, ...rest }: ILoftComposition.IReading): unknown =>
+      ({ ...rest, parts: parts.map(({ part: { name }, weight, reading }) => ({ name, weight, reading })) });
+    assert.deepEqual(plain(whole), plain(anew));
   }
 });
 

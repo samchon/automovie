@@ -5,6 +5,7 @@ import { test } from "vitest";
 import type { ILoftComposition } from "./ILoftComposition";
 import { blendLoftReadings } from "./blendLoftReadings";
 import { measureLoftGap } from "./measureLoftGap";
+import { prepareLoftGapSkin } from "./prepareLoftGapSkin";
 import { prepareLoftSolid } from "./prepareLoftSolid";
 
 /** Width of the join, the cells of the finest part here, and their diagonal. */
@@ -98,7 +99,8 @@ test("the floor between two skins that face each other has no step where they ch
   // Two walls at the same distance on both sides of the middle line, and the floor that they stand on.
   const web = (off: number): number => {
     const [one, two, floor] = [read(COARSE, 0.3 + off, 0), read(SLIM, 0.3 - off, Math.PI), read(COARSE, 0.7, 0.3 * Math.PI)];
-    return blendLoftReadings(blendLoftReadings(one, two, RADIUS), floor, RADIUS, true, measureLoftGap([one, two], floor)).distance;
+    const gap = measureLoftGap([one, two].map(prepareLoftGapSkin), prepareLoftGapSkin(floor));
+    return blendLoftReadings(blendLoftReadings(one, two, RADIUS), floor, RADIUS, true, undefined, undefined, gap).distance;
   };
   for (const off of [1e-3, 1e-5]) assert.ok(Math.abs(web(off) - web(-off)) < 4 * off, `${web(off) - web(-off)}`);
 });

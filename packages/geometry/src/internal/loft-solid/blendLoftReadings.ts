@@ -1,7 +1,9 @@
 import type { ILoftComposition } from "./ILoftComposition";
 import type { ILoftGap } from "./ILoftGap";
+import type { ILoftGapSkin } from "./ILoftGapSkin";
 import { SAME_SKIN } from "./SAME_SKIN";
 import { measureLoftGap } from "./measureLoftGap";
+import { prepareLoftGapSkin } from "./prepareLoftGapSkin";
 import { slopeLoftReading } from "./slopeLoftReading";
 
 /**
@@ -26,17 +28,23 @@ export function blendLoftReadings(
   a: ILoftComposition.IReading, b: ILoftComposition.IReading, widest: number,
   /** Let the skin that another part takes over run out. */
   passing: boolean = true,
+  /** Both readings, with what is known of them already. */
+  one: ILoftGapSkin = prepareLoftGapSkin(a),
+  another: ILoftGapSkin = prepareLoftGapSkin(b),
   /** Where one of the two is a join itself, the gaps between its own skins and the other solid. */
-  gap: ILoftGap = measureLoftGap([a], b, passing),
+  gap: ILoftGap = measureLoftGap([one], another, passing),
 ): ILoftComposition.IReading {
-  const [low, high] = a.distance <= b.distance ? [a, b] : [b, a];
+  const [lower, higher] = a.distance <= b.distance ? [one, another] : [another, one];
+  const [low, high] = [lower.reading, higher.reading];
   const apart: number = high.distance - low.distance;
   const radius: number = passing
     ? Math.min(widest, 1 / Math.max(low.fold, high.fold))
     : widest;
   if (apart >= radius && gap.filled === 0) return low;
-  const [ax, ay, az]: [number, number, number] = slopeLoftReading(low);
-  const [bx, by, bz]: [number, number, number] = slopeLoftReading(high);
+  lower.slope ??= slopeLoftReading(low);
+  higher.slope ??= slopeLoftReading(high);
+  const [ax, ay, az] = lower.slope;
+  const [bx, by, bz] = higher.slope;
   // Where two skins have levelled each other out, as between two fingers, the slope is short and turns
   // about at once. Read with its length, its angle to a third skin has no step there.
   const cosine: number = ax * bx + ay * by + az * bz;
@@ -44,9 +52,7 @@ export function blendLoftReadings(
   const running: number = cosine > 0 ? 1 - crossing : 0;
   const h: number = apart < radius ? 1 - apart / radius : 0;
   const share: number = h * h / 2;
-  let cell: number = Infinity;
-  for (const { part } of low.parts) cell = Math.min(cell, part.solid.detail);
-  for (const { part } of high.parts) cell = Math.min(cell, part.solid.detail);
+  const cell: number = Math.min(one.cell, another.cell);
   // Skins that run level have one direction, so their mean needs no more room than the grid that carries it.
   const narrow: number = Math.min(
     radius,

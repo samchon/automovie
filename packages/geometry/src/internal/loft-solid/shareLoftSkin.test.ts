@@ -13,6 +13,7 @@ import { sortTriangleHierarchy } from "../test/sortTriangleHierarchy";
 import { contourLoftComposition } from "./contourLoftComposition";
 import { prepareLoftSolid } from "./prepareLoftSolid";
 import { readLoftComposition } from "./readLoftComposition";
+import { reflectLoftFrame } from "./reflectLoftFrame";
 import { shareLoftSkin } from "./shareLoftSkin";
 import { windLoftSolid } from "./windLoftSolid";
 
@@ -231,6 +232,81 @@ test("skips graph construction and Dijkstra on single or AABB-disjoint parts wit
   assert.equal(triReads, 0);
   assert.ok(settledPart.holds!.every((h) => h === 1));
   assert.ok(settledPart.folds!.every((f) => f === 0));
+});
+
+/** What a blend of blends reads of its tree and of the boxes of its parts. */
+function counted(names: readonly string[], place: (i: number) => AutoMovieVector3Tuple, join: (parts: readonly ILoftComposition[]) => ILoftComposition): {
+  readonly tree: ILoftComposition;
+  readonly boxes: ReadonlyMap<string, number>;
+  readonly visits: ReadonlyMap<ILoftComposition.IBlend, number>;
+} {
+  const boxes: Map<string, number> = new Map();
+  const visits: Map<ILoftComposition.IBlend, number> = new Map();
+  const parts: ILoftComposition.IPart[] = names.map((name, i) => {
+    const part: ILoftComposition.IPart = ball(name, place(i), 3);
+    const { bounds } = part.solid;
+    const solid = { ...part.solid };
+    Object.defineProperty(solid, "bounds", { get: () => { boxes.set(name, (boxes.get(name) ?? 0) + 1); return bounds; } });
+    return { ...part, solid };
+  });
+  const watch = (node: ILoftComposition): ILoftComposition => {
+    if (node.type === "part") return node;
+    const children = node.children.map(watch);
+    const blend: ILoftComposition.IBlend = { ...node, children };
+    Object.defineProperty(blend, "children", { get: () => { visits.set(blend, (visits.get(blend) ?? 0) + 1); return children; }, enumerable: true });
+    return blend;
+  };
+  return { tree: watch(join(parts)), boxes, visits };
+}
+
+/** Every part joins all that come after it, each two in a union of their own. */
+const skew = (parts: readonly ILoftComposition[]): ILoftComposition => parts.length === 1
+  ? parts[0]!
+  : { type: "union", radius: WIDTH, children: [parts[0]!, skew(parts.slice(1))] };
+
+test("a tree of any depth is walked once and the box of each part is measured once", () => {
+  for (const size of [4, 9]) {
+    const { tree, boxes, visits } = counted(Array.from({ length: size }, (_, i) => `${i}`), (i) => [40 * i, 0, 0], skew);
+    const told = shareLoftSkin(tree);
+    assert.equal(boxes.size, size);
+    // Measuring it for every pair takes as many as there are parts.
+    for (const [name, times] of boxes) assert.equal(times, 1, name);
+    assert.equal(visits.size, size - 1);
+    // Listing the parts beside every part anew walks the innermost union once for each of its ancestors.
+    for (const times of visits.values()) assert.ok(times <= 4, `${times}`);
+    assert.equal((told as ILoftComposition.IBlend).children.length, 2);
+  }
+});
+
+test("parts share a skin alike in nested unions and in one, also where one of them is cut", () => {
+  const [one, two, three, four] = [ball("one", [0, 0, 0], 10), ball("two", [12, 0, 0], 9), ball("three", [6, 9, 0], 8), ball("four", [5, 0, 8], 7)];
+  const cut: ILoftComposition = { type: "difference", radius: 0, children: [two, ball("cut", [14, 5, 0], 6), ball("notch", [17, -5, 0], 4)] };
+  const parts: readonly ILoftComposition[] = [one, cut, three, four];
+  const read = (tree: ILoftComposition): Map<string, readonly Float64Array[]> => {
+    const told: Map<string, readonly Float64Array[]> = new Map();
+    const visit = (node: ILoftComposition): void => {
+      if (node.type !== "part") node.children.forEach(visit);
+      else if (node.holds) told.set(node.name, [node.holds, node.folds!]);
+    };
+    visit(shareLoftSkin(tree));
+    return told;
+  };
+  const [nested, flat, whole] = [read(skew(parts)), read({ type: "union", radius: WIDTH, children: parts }), read(skew([one, two, three, four]))];
+  assert.deepEqual([...nested.keys()], ["one", "two", "three", "four"]);
+  assert.deepEqual(nested, flat);
+  // What is taken away from the second part counts for the others.
+  assert.notDeepEqual(nested.get("one"), whole.get("one"));
+});
+
+test("a part takes over the share of its reflection in a symmetric body alone", () => {
+  const side: ILoftComposition.IPart = ball("side", [7, 3, 0], 6);
+  const tree: ILoftComposition = { type: "union", radius: WIDTH, children: [
+    ball("body", [0, 0, 0], 10), side, { ...side, frame: reflectLoftFrame(null) },
+  ] };
+  const [own, alone] = [true, false].map((symmetric) => (shareLoftSkin(tree, symmetric) as ILoftComposition.IBlend).children as ILoftComposition.IPart[]);
+  assert.equal(own![1]!.holds, own![2]!.holds);
+  assert.notEqual(alone![1]!.holds, alone![2]!.holds);
+  assert.deepEqual(own![1]!.holds, alone![1]!.holds);
 });
 
 test("keeps scale-aware exterior seeds accurate on a tiny +-2^-60 closed box", () => {
