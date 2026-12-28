@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { orderPatches } from "./orderPatches";
+import { labelPieces } from "./labelPieces";
+import { orderSheet } from "./orderSheet";
+import { prepareSheetFactor } from "./prepareSheetFactor";
 
 /** Patches round a sleeve, each beside those that touch it, numbered without any order. */
 function sleeve(around: number, along: number): Set<number>[] {
@@ -33,19 +35,39 @@ function share(beside: readonly ReadonlySet<number>[], seats: ArrayLike<number>)
   return narrow / full;
 }
 
-test("patches of a sleeve are numbered along it, so that its factor needs few products", (): void => {
+test("a sleeve with scrambled numbering takes few products to factor", (): void => {
   const beside = sleeve(20, 10);
-  const seats: Uint32Array = orderPatches(beside);
+  const count = beside.length;
+  const rows = new Int32Array(count + 1);
+  const columns: number[] = [];
+  const blocks: number[] = [];
+  for (const [i, others] of beside.entries()) {
+    for (const j of [...others, i].sort((a, b) => a - b)) {
+      columns.push(3 * j);
+      const value = i === j ? 1 + others.size : -1;
+      blocks.push(value, 0, 0, 0, value, 0, 0, 0, value);
+    }
+    rows[i + 1] = columns.length;
+  }
+  const cells = Int32Array.from(columns);
+  const seats = orderSheet(rows, cells);
   assert.deepEqual([...seats].sort((a, b) => a - b), beside.map((_, i) => i));
-  // Two rings of 20 stand between the ends of a couple at most, or about 60 of 200 where the levels run askew. The
-  // products grow by the square of that width.
-  assert.ok(share(beside, seats) < 0.25, `${share(beside, seats)}`);
+  const factor = prepareSheetFactor(rows, cells);
+  const products = factor.lay(Float64Array.from(blocks), { count: 0, nodes: new Int32Array(0), blocks: new Float64Array(0) });
+  // A full row i needs 0 + 1 + ... + i products.
+  const full = (count - 1) * count * (count + 1) / 6;
+  assert.ok(products > 0 && products / full < 0.25, String(products / full));
   assert.ok(share(beside, beside.map((_, i) => i)) > 0.5);
+  const ways = new Float64Array(3 * count).fill(1);
+  factor.solve(ways);
+  for (const value of ways) assert.ok(Math.abs(value - 1) < 1e-12);
 });
 
-test("patches that do not hang together follow each other apart", (): void => {
-  const beside: Set<number>[] = [new Set([2]), new Set([3]), new Set([0]), new Set([1]), new Set()];
-  const seats: Uint32Array = orderPatches(beside);
+test("separate pieces keep each pair together and the isolated point apart", (): void => {
+  const roots = labelPieces(Uint32Array.of(0, 2, 1, 3), 2, 5);
+  assert.deepEqual(roots, [0, 1, 0, 1, 4]);
+  const order = roots.map((_, i) => i).sort((a, b) => roots[a]! - roots[b]!);
+  const seats = roots.map((_, i) => order.indexOf(i));
   assert.deepEqual([...seats].sort((a, b) => a - b), [0, 1, 2, 3, 4]);
   assert.equal(Math.abs(seats[0]! - seats[2]!), 1);
   assert.equal(Math.abs(seats[1]! - seats[3]!), 1);

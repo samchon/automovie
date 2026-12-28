@@ -39,6 +39,9 @@ export namespace ISheetRelaxing {
     /** Whether any share of the step gained enough to keep its places. */
     readonly accepted: boolean;
 
+    /** Largest pending coordinate change in metres where no trial gained. */
+    readonly rejected?: number;
+
     /**
      * What the potential lost, as a share of what the slope and the stiffness promised. 0 where it could not go as far as
      * the least seemed to lie, also where it did not go at all, and 1 where all is rounded.

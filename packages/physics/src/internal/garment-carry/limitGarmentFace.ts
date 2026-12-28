@@ -7,7 +7,7 @@ import type { IGarmentFaceLimit } from "./IGarmentFaceLimit";
  * @reference H. Wang et al., Multi-resolution isotropic strain limiting, ACM
  *   Trans. Graph. 29(6), 2010: the singular values of a face's deformation are
  *   cut at the limit and its corners moved to match. The faces are taken one
- *   after another, and `prepareGarmentPatches` is the coarse resolution.
+ *   after another after the sheet step.
  */
 export function limitGarmentFace(
   positions: Float64Array,

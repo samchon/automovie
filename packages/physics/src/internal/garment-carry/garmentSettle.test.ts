@@ -3,6 +3,7 @@ import type { IAutoMovieVector2 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
+import { fabric } from "../test/garmentPatch";
 import type { IGarmentTouch } from "./IGarmentTouch";
 import { limitGarmentFace } from "./limitGarmentFace";
 import { measureGarmentStretch } from "./measureGarmentStretch";
@@ -168,7 +169,7 @@ describe("garment settle", () => {
       positions: Array.from(chart), indices, normals: null, uvs: null, skin: null,
     });
     const { settle } = prepareGarmentSettle({
-      fabric: { thickness: 0.001 },
+      fabric,
       chart, indices, flat: patternOf({ positions: chart, indices }), stretch: 0.5,
       held: [], ties: [], thickness: { base: d / 32 },
       under: [{ touch: touchOf(skin), gap: d / 32, solid: true }],
@@ -200,7 +201,7 @@ describe("garment settle", () => {
     const support = touchOf(skin);
     let below: number = 0;
     const { settle } = prepareGarmentSettle({
-      fabric: { thickness: 0.001 },
+      fabric,
       chart, indices, flat: patternOf({ positions: chart, indices }), stretch: 0.5,
       held: [], ties: [], thickness: { base: gap },
       under: [{ solid: true, gap, touch: {
@@ -224,7 +225,7 @@ describe("garment settle", () => {
     const indices = [0, 1, 2, 0, 2, 1];
     const left: number[][] = [];
     prepareGarmentSettle({
-      fabric: { thickness: 0.001 },
+      fabric,
       chart, indices, flat: patternOf({ positions: chart, indices }), stretch: 0.5, held: [], ties: [], thickness: { base: 0.001 },
       under: [{ touch: touchOf(skin), gap: 0.001, solid: true }],
     }).settle(chart.slice(), (...pair) => left.push(pair));
@@ -236,7 +237,7 @@ describe("garment settle", () => {
     const wave = (x: number): number => 0.02 * AutoMovieGeometryMath.sin(10 * Math.PI * x);
     const support = touchOf(skin);
     const { settle: run } = prepareGarmentSettle({
-      fabric: { thickness: 0.001 },
+      fabric,
       chart: sheet.positions, indices: sheet.indices, flat: patternOf(sheet), stretch: 0.5, held: [], ties: [],
       thickness: { base: 0.001 }, under: [{ touch: support, gap: 0.001, solid: true }],
     });
@@ -261,7 +262,7 @@ describe("garment settle", () => {
     const chart = Float64Array.of(-p, -p, step, p, -p, step, -p, p, step);
     const indices = [0, 1, 2];
     const { settle } = prepareGarmentSettle({
-      fabric: { thickness: 0.001 },
+      fabric,
       chart, indices, flat: patternOf({ positions: chart, indices }), stretch: 0.5,
       held: [], ties: [], thickness: { base: step / 4 },
       under: [{ touch: support, gap: step / 4, solid: true }],
@@ -283,7 +284,7 @@ describe("garment settle", () => {
   });
 
   const { settle } = prepareGarmentSettle({
-    fabric: { thickness: 0.001 },
+    fabric,
     chart: cloth.positions, indices: cloth.indices, flat: patternOf(cloth), stretch: 0.5, held: [], ties: [],
     under: [{ touch: touchOf(skin), gap: 0.001, solid: true }],
   });
@@ -293,7 +294,7 @@ describe("garment settle", () => {
       const { positions: chart, indices } = grid(8, 0.02, () => height);
       const positions = chart.slice();
       prepareGarmentSettle({
-        fabric: { thickness: 0.001 },
+        fabric,
         chart, indices, flat: patternOf({ positions: chart, indices }), stretch: 0.5, held: [], ties: [], under: [{ touch: touchOf(skin), gap: 0.001, solid: true }],
       }).settle(positions);
       for (const [i, value] of positions.entries()) assert.ok(Math.abs(value - chart[i]!) < 1e-12);
@@ -313,7 +314,7 @@ describe("garment settle", () => {
       for (let i: number = 0; i < positions.length; i += 3)
         positions[i + 2]! += 0.0005 * (1 + AutoMovieGeometryMath.cos(positions[i]! / 0.85 * Math.PI / 0.02));
       prepareGarmentSettle({
-        fabric: { thickness: 0.001 },
+        fabric,
         chart: cloth.positions, indices: cloth.indices, flat: patternOf(cloth, worn), stretch: 0.5, held: [], ties: [],
         under: [{ touch: touchOf(skin), gap: 0.001, solid: true }],
       }).settle(positions);
@@ -332,7 +333,7 @@ describe("garment settle", () => {
       const positions = cloth.positions.map((value, i) => i % 3 === 1 ? 1.2 * value : value);
       const carried = positions.slice();
       prepareGarmentSettle({
-        fabric: { thickness: 0.001 },
+        fabric,
         chart: cloth.positions, indices: cloth.indices, flat: patternOf(cloth), stretch: 0.5, held: rows, ties: [],
         under: [{ touch: touchOf(skin), gap: 0.001, solid: true }],
       }).settle(positions);
@@ -355,7 +356,7 @@ describe("garment settle", () => {
     const touch = touchOf(skin);
     const close = grid(8, 0.02, () => 0.0004);
     const { settle: run } = prepareGarmentSettle({
-      fabric: { thickness: 0.001 },
+      fabric,
       chart: close.positions, indices: close.indices, flat: patternOf(close), stretch: 0.5, held: [], ties: [], under: [{ touch, gap: 0.001, solid: true }],
     });
     const hump = (x: number, y: number): number => 0.02 * Math.exp(-(x * x + y * y) / 0.001);
@@ -377,7 +378,7 @@ describe("garment settle", () => {
     const [body, layer] = [touchOf(skin), touchOf(lower)];
     const last: number = cloth.positions.length / 3 - 1;
     const { settle: run } = prepareGarmentSettle({
-      fabric: { thickness: 0.001 },
+      fabric,
       chart: cloth.positions, indices: cloth.indices, flat: patternOf(cloth), stretch: 0.5, held: [], ties: [[0, last]],
       under: [{ touch: body, gap: 0.0005, solid: true }, { touch: layer, gap: 0.0005, solid: false }],
     });
@@ -402,7 +403,7 @@ describe("garment settle", () => {
     const touch = touchOf(pair);
     const high = grid(8, 0.02, () => 0.01);
     const { settle: run } = prepareGarmentSettle({
-      fabric: { thickness: 0.001 },
+      fabric,
       chart: high.positions, indices: high.indices, flat: patternOf(high), stretch: 0.5, held: [], ties: [], under: [{ touch, gap: 0.001, solid: true }],
     });
     touch.pose(pair.positions.map((value, i) => i >= 3 * count && i % 3 === 2 ? 0.009 : value));

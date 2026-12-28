@@ -275,6 +275,56 @@ describe("prepareSheetRelaxing", (): void => {
     assert.deepEqual(exhausted, { gain: 0, accepted: false, went: 0 });
   });
 
+  test("rejected sheet trials report the pending step without copying the pose", (): void => {
+    let copies = 0;
+    class Places extends Float64Array {
+      public override slice(start?: number, end?: number) {
+        ++copies;
+        return super.slice(start, end);
+      }
+    }
+    const masses = Float64Array.from({ length: 2 * (ROWS + 1) }, (_, i) => i >= 2 * ROWS ? 0 : 1 / 2);
+    const initial = Float64Array.from({ length: 3 * masses.length }, (_, k) => [Math.floor(k / 3) % 2, 0, Math.floor(k / 6)][k % 3]!);
+    const places = new Places(initial);
+    const solver = strip(masses, 1);
+    for (let i = 0; i < 4; ++i) {
+      solver.look(places, places);
+      solver.pace(new Float64Array(places.length), 400);
+      const result = solver.descend(places, none());
+      assert.equal(result.accepted, false);
+      assert.deepEqual([...places], [...initial]);
+      // Unit acceleration for 400 seconds in the implicit step.
+      assert.ok(result.rejected !== undefined && Math.abs(result.rejected - 160000) < 1e-6);
+    }
+    assert.equal(copies, 0);
+  });
+
+  test("interleaved sheet steps retain the stops of their own pose", (): void => {
+    const start = Float64Array.of(0, 0, 0, 0.25, 0, 0, 0, 0.2, 0);
+    const shape = {
+      areas: Float64Array.of(0.02), slopes: Float64Array.of(-5, -5, 5, 0, 0, 5),
+      mesh: { cells: Uint32Array.of(0, 1, 2) }, folds: [], curvatures: [[]],
+    };
+    const fabric = { material: "cloth", retardation: 0, thickness: 0.001, density: 1, stretch: STRETCH, across: STRETCH, shear: STRETCH, bend: 0, contraction: null };
+    const open = () => prepareSheetRelaxing(shape, [fabric], Int32Array.of(0, 1, 2), 3, new Float64Array(3).fill(0.02 / 3), [0, 0, 0]);
+    const free = open(), blocked = open(), alone = open();
+    const turn = (solver: ISheetRelaxing, levels: Float64Array): Float64Array => {
+      const places = start.slice();
+      solver.look(places, places);
+      solver.pace(new Float64Array(places.length), 1);
+      solver.descend(places, { levels, gaps: [] });
+      return places;
+    };
+    const stops = Float64Array.of(-1, 0, 0, 0, 1, 0, 0, 0.25, -1, 0, 0, 0);
+    const clear = new Float64Array(12);
+    for (let i = 0; i < 4; ++i) {
+      const expected = turn(alone, clear);
+      assert.ok(expected[3]! - expected[0]! < 0.21);
+      assert.deepEqual(turn(free, clear), expected);
+      assert.deepEqual(turn(blocked, stops), start);
+    }
+  });
+
   test("a rejected descent leaves the next short step identical to a fresh one", (): void => {
     const masses = Float64Array.from({ length: 2 * (ROWS + 1) }, (_, point) => point >= 2 * ROWS ? 0 : 1 / 2);
     const initial = Float64Array.from({ length: masses.length * 3 }, (_, k) => [Math.floor(k / 3) % 2, 0, Math.floor(k / 6)][k % 3]!);

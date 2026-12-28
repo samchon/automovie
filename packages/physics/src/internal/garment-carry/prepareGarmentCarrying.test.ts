@@ -194,6 +194,51 @@ describe("garment carrying", () => {
     }
   });
 
+  it("shares the pull between two held panels by their warp and weft stiffness", () => {
+    const carrier = prepareGarmentCarrying(skin);
+    assert.ok(carrier.success);
+    const posed = skin.positions.map((v, k) => k % 3 === 0 ? 1.05 * v : v);
+    const sheet = wear(grid(2, 0.02, 0.01));
+    const fabric = { ...sheet.fabric, warp: 400, weft: 100 };
+    const observations: number[] = [];
+    for (const across of [false, true]) {
+      const result = carrier.value.bind({
+        ...sheet, fabric, held: [0, 2, 3, 5, 6, 8],
+        thread: Float64Array.from(sheet.indices, (_, i) => i % 3 === Number(across) ? 1 : 0),
+        panels: [2, 6].map((from) => ({
+          from, count: 2, fabric: { ...fabric, warp: 100, weft: 400 },
+        })),
+      });
+      assert.ok(result.success);
+      const pose = result.value(posed, []);
+      // Two equal spans in series carry the same tension. The softer
+      // span takes four fifths of the extra two millimetres.
+      for (const p of [1, 4, 7]) observations.push(pose[3 * p]!);
+    }
+    for (const [i, x] of observations.entries())
+      assert.ok(Math.abs(x - (i < 3 ? -0.0006 : 0.0006)) <= 1e-6, JSON.stringify(observations));
+  });
+
+  it("a compressed piece cannot slow the recovery of a separate stretched piece", () => {
+    const carrier = prepareGarmentCarrying(skin);
+    assert.ok(carrier.success);
+    const posed = skin.positions.map((v, k) => k % 3 ? v : v * (v < 0 ? 1.05 : 0.5));
+    const part = grid(2, 0.02, 0.01);
+    const left = part.positions.map((v, k) => k % 3 ? v : v - 0.08);
+    const right = part.positions.map((v, k) => k % 3 ? v : v + 0.08);
+    const results: number[] = [];
+    for (const together of [false, true]) {
+      const bound = carrier.value.bind(wear({
+        positions: together ? Float64Array.of(...left, ...right) : left,
+        indices: together ? [...part.indices, ...part.indices.map((i) => i + 9)] : part.indices,
+      }));
+      assert.ok(bound.success);
+      const pose = bound.value(posed, []);
+      results.push(pose[6]! - pose[0]!);
+    }
+    for (const width of results) assert.ok(Math.abs(width - 0.04) <= 1e-6, JSON.stringify(results));
+  });
+
   it("each read selects its own skin pose across interleaved bindings", (): void => {
     const rest = grid(2, 0.04, 0);
     const lifted = grid(2, 0.04, 0.01);

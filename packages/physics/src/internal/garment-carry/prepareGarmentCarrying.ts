@@ -87,10 +87,11 @@ export const prepareGarmentCarrying: IAutoMovieGarmentSolver["prepareCarrying"] 
       ? undefined
       : new Uint32Array(chart.length / 3);
     bearer.pose(neutral);
-    const { settle, addLayer, tolerance } = prepareGarmentSettle({
+    const { settle, addLayer, tolerance, errors } = prepareGarmentSettle({
       chart,
       fabric: cloth.fabric,
       panels: cloth.panels,
+      thread: cloth.thread,
       tolerance: cloth.tolerance,
       anchors,
       indices: cloth.indices,
@@ -103,6 +104,7 @@ export const prepareGarmentCarrying: IAutoMovieGarmentSolver["prepareCarrying"] 
     });
     const bound: ReturnType<typeof follow> = follow(chart, anchors);
     if (!bound.success) return bound;
+    if (errors.length) return { success: false, errors: [...errors], value: null };
     // A failed binding may be retried with fresh copies of the same lower
     // layers. Only a cloth the skin can carry needs their neutral surfaces.
     const uses = new Map<IGarmentTouch[], number>();

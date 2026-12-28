@@ -30,7 +30,9 @@ import { solveRelaxationShare } from "./solveRelaxationShare";
  *   16, 1966: a way is halved until it gains
  */
 export function prepareSheetRelaxing(
-  { areas, slopes, mesh: { cells }, folds, curvatures }: Pick<ILooseSheet, "areas" | "slopes" | "mesh" | "folds" | "curvatures">,
+  { areas, slopes, mesh: { cells }, folds, curvatures }: Pick<ILooseSheet, "areas" | "slopes" | "folds" | "curvatures"> & {
+    readonly mesh: Pick<ILooseSheet["mesh"], "cells">;
+  },
   fabrics: readonly ILooseFabric[],
   nodes: ArrayLike<number>,
   count: number,
@@ -397,7 +399,9 @@ export function prepareSheetRelaxing(
     }
     // No share of the way gains, so the sheet stays where it was.
     places.set(tried);
-    return { turns: turn + 1, accepted: false, gain: 0 };
+    let rejected = 0;
+    for (const value of step) rejected = Math.max(rejected, Math.abs(value));
+    return { turns: turn + 1, accepted: false, gain: 0, rejected };
 
     /** Go to the end of the step, and read what it adds as the slope and the stiffness show it. */
     function show(): number {

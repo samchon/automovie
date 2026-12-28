@@ -5,6 +5,7 @@ import { describe, test } from "vitest";
 
 import type { GarmentPoint } from "../garment-wear/GarmentPoint";
 import { clearGarmentStart } from "../garment-wear/clearGarmentStart";
+import { fabric } from "../test/garmentPatch";
 import { prepareGarmentSettle } from "./prepareGarmentSettle";
 import { prepareGarmentTouch } from "./prepareGarmentTouch";
 
@@ -23,12 +24,12 @@ function makeGrid(side: number, step: number, z: number): { positions: Float64Ar
 }
 
 describe("Garment settle early convergence and hierarchical start clearing", (): void => {
-  test("a stretched pose keeps just the carried positions and two histories across patch turns", (): void => {
+  test("a stretched pose keeps just the carried positions and two histories across sheet steps", (): void => {
     const cloth = makeGrid(4, 0.05, 0);
     const skin = makeGrid(8, 0.05, -0.003);
     const touch = prepareGarmentTouch(Mesh.prepareSheet(skin.indices, skin.positions.length / 3), skin.positions);
     const { settle } = prepareGarmentSettle({
-      fabric: { thickness: 0.001 },
+      fabric,
       chart: cloth.positions, indices: cloth.indices, stretch: 0.05,
       flat: cloth.indices.map((row) => ({ x: cloth.positions[3 * row]!, y: cloth.positions[3 * row + 1]! })),
       held: [], ties: [], under: [{ touch, gap: 0.001, solid: true }],
@@ -55,7 +56,7 @@ describe("Garment settle early convergence and hierarchical start clearing", ():
     const support = prepareGarmentTouch(Mesh.prepareSheet(body.indices, body.positions.length / 3), body.positions);
     const reads: number[] = [];
     const { settle } = prepareGarmentSettle({
-      fabric: { thickness: 0.001 },
+      fabric,
       chart: cloth.positions,
       indices: cloth.indices,
       flat: cloth.indices.map((row) => ({ x: cloth.positions[3 * row]!, y: cloth.positions[3 * row + 1]! })),
@@ -100,7 +101,7 @@ describe("Garment settle early convergence and hierarchical start clearing", ():
       function work(tolerance: number): number {
         let reads = 0;
         const props = {
-          tolerance, fabric: { thickness: 0.001 }, chart: cloth.positions,
+          tolerance, fabric, chart: cloth.positions,
           indices: cloth.indices, stretch: 0.5, held: [], ties: [],
           flat: cloth.indices.map((i) => ({ x: cloth.positions[3 * i]!, y: cloth.positions[3 * i + 1]! })),
           under: [{ gap: 0.001, solid: true, touch: {
@@ -139,7 +140,7 @@ describe("Garment settle early convergence and hierarchical start clearing", ():
       y: cloth.positions[3 * row + 1]!,
     }));
     const { settle } = prepareGarmentSettle({
-      fabric: { thickness: 0.001 },
+      fabric,
       chart: cloth.positions,
       indices: cloth.indices,
       flat,
@@ -192,7 +193,7 @@ describe("Garment settle early convergence and hierarchical start clearing", ():
     const skin = makeGrid(16, 0.02, 0);
     const touch = prepareGarmentTouch(Mesh.prepareSheet(skin.indices, skin.positions.length / 3), skin.positions);
     const { settle } = prepareGarmentSettle({
-      fabric: { thickness: 0.001 },
+      fabric,
       chart: cloth.positions,
       indices: cloth.indices,
       stretch: 0.5,
