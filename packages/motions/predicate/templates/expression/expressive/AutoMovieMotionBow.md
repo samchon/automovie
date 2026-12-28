@@ -16,9 +16,9 @@
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionBow.test.ts` reads from the declaration that both feet stay, by how many degrees the trunk leans and that the weight stays where it was. "a bow leans the trunk over feet that stay, and brings it upright again" in `AutoMovieMotionBow.bodies.test.ts` plays the whole bow of a person: the seconds of every beat, the stated lean at `low` and `left`, both soles in their places, the upright trunk at the end and the hips and the chest without a leap at each join. `AutoMovieMotionBow.manner.test.ts` plays `bow` under a manner with two seeds, two skill table values, outside-id preservation, lean and planted-sole checks.
+`AutoMovieMotionBow.test.ts` reads from the declaration that both feet stay, by how many degrees the trunk leans and that the weight stays where it was. "a bow leans the trunk over feet that stay, and brings it upright again" in `AutoMovieMotionBow.bodies.test.ts` plays the whole bow of a person: the seconds of every beat, the stated lean at `low` and `left`, both soles in their places, the upright trunk at the end and the hips and the chest without a leap at each join. `AutoMovieMotionBow.manner.test.ts` plays `bow` under a manner with two seeds, two skill table values, outside-id preservation, lean and planted-sole checks. No `bow` case states `stood`, so the effect of this input is unobserved.
 
-- satisfied: true
+- satisfied: false
 
 # src/templates/expression/expressive/AutoMovieMotionBow.ts#AutoMovieMotionBow.curtsy
 
