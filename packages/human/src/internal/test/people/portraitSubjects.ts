@@ -1,7 +1,6 @@
 import type { IAutoMovieHumanParameters } from "@automovie/interface";
 import type { IAutoMovieRenderDrawSubject } from "@automovie/render";
 
-import { HUMAN_CAPTURE_ADULT_AGE } from "../../../executable/capture/HUMAN_CAPTURE_ADULT_AGE";
 import { HUMAN_CAPTURE_PEOPLE } from "../../../executable/capture/HUMAN_CAPTURE_PEOPLE";
 import type { IHumanCapturePerson } from "../../../executable/capture/IHumanCapturePerson";
 import { bareHumanParameters } from "../../../executable/capture/bareHumanParameters";

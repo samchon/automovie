@@ -23,7 +23,6 @@ import { smoothSkinNormals } from "../internal/skin-rig/smoothSkinNormals";
 import type { IAutoMovieHumanPartFactories } from "../model";
 import { F1_PARAMETERS } from "./F1_PARAMETERS";
 import { buildExplicitModelScene } from "./buildExplicitModelScene";
-import { HUMAN_CAPTURE_ADULT_AGE } from "./capture/HUMAN_CAPTURE_ADULT_AGE";
 import { HUMAN_CAPTURE_PEOPLE } from "./capture/HUMAN_CAPTURE_PEOPLE";
 import { HUMAN_SHAPE_REGIONS } from "./capture/HUMAN_SHAPE_REGIONS";
 import { bareHumanParameters } from "./capture/bareHumanParameters";
@@ -62,9 +61,6 @@ export function subjects(
 ): Readonly<Record<string, IAutoMovieRenderDrawSubject>> {
   const offered: Record<string, IAutoMovieRenderDrawSubject> = {};
   function offer(prefix: string, person: IAutoMovieHumanParameters): void {
-    const age = person.body.ageYears;
-    if (age !== undefined && !(age >= HUMAN_CAPTURE_ADULT_AGE))
-      throw new RangeError("Shape inspection requires an adult.");
     for (const [region, selection] of Object.entries(HUMAN_SHAPE_REGIONS)) {
       const id: string = prefix + region;
       if (Object.hasOwn(offered, id)) throw new Error(`Duplicate shape name ${id}.`);
@@ -82,8 +78,7 @@ export function subjects(
     for (const [name, person] of Object.entries(HUMAN_CAPTURE_PEOPLE))
       if (name === person.shape) offer(`${name}.`, person.parameters);
     for (const [name, person] of Object.entries(HUMAN_CAST))
-      if ((person.parameters.body.ageYears ?? 0) >= HUMAN_CAPTURE_ADULT_AGE)
-        offer(`${name}.`, bareHumanParameters(person.parameters));
+      offer(`${name}.`, bareHumanParameters(person.parameters));
   }
   return offered;
 }

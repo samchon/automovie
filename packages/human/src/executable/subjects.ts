@@ -1,7 +1,6 @@
 import type { IAutoMovieRenderDrawSubject } from "@automovie/render";
 
 import { AutoMovieHumanParameters } from "../generation/anatomy/AutoMovieHumanParameters";
-import { HUMAN_CAPTURE_ADULT_AGE } from "./capture/HUMAN_CAPTURE_ADULT_AGE";
 import { HUMAN_CAPTURE_PEOPLE } from "./capture/HUMAN_CAPTURE_PEOPLE";
 import { type HumanCaptureMatrixName, HUMAN_CAPTURE_POSES } from "./capture/HUMAN_CAPTURE_POSES";
 import type { IHumanCapturePerson } from "./capture/IHumanCapturePerson";
@@ -17,8 +16,7 @@ import { createHumanCommissionedSubject } from "./createHumanCommissionedSubject
  * `f1` is the woman whose measures the forms were fitted on, and `f1-finished`
  * is the same woman finished. `f-average` and `m-average` are the averages of a
  * survey. `human` in
- * the props draws an explicit person under its own namespace instead, who must state
- * an age of at least `HUMAN_CAPTURE_ADULT_AGE`. Each is
+ * the props draws an explicit person under its own namespace instead. Each is
  * named `<person>@<pose>`, and each posed subject binds its skin once.
  *
  * The person switches skin, hair, brows and lashes. Judge the shape on

@@ -1,6 +1,5 @@
 import type { IAutoMovieRenderDrawSubject } from "@automovie/render";
 
-import { HUMAN_CAPTURE_ADULT_AGE } from "../../../executable/capture/HUMAN_CAPTURE_ADULT_AGE";
 import { HUMAN_CAST } from "../../../executable/capture/people/HUMAN_CAST";
 import { createHumanCommissionedSubject } from "../../../executable/createHumanCommissionedSubject";
 
