@@ -3,6 +3,7 @@ import type {
   IAutoMovieInstantReference,
   IAutoMoviePartAttachment,
   IAutoMovieStagingGroup,
+  IAutoMovieStagingNumber,
 } from "@automovie/interface";
 
 import { attachPart } from "../../internal/control/attachPart";
@@ -31,10 +32,10 @@ export namespace AutoMovieMotionControl {
     readonly control: string;
 
     /** Starting control value in unwrapped degrees. */
-    readonly from: number;
+    readonly from: IAutoMovieStagingNumber;
 
     /** Ending control value in unwrapped degrees. */
-    readonly to: number;
+    readonly to: IAutoMovieStagingNumber;
 
     /** Start time in seconds from staging start, or an instant reference such as `{ type: "instant", id: "read/end" }`. */
     readonly start: number | IAutoMovieInstantReference;
@@ -44,15 +45,22 @@ export namespace AutoMovieMotionControl {
      *
      * @exclusiveMinimum 0
      */
-    readonly duration: number;
+    readonly duration: IAutoMovieStagingNumber;
+
+    /**
+     * Seconds to join the straight turn from rest at each end, capped at a
+     * quarter of the duration. Omit for a constant rate over the entire turn.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly ramp?: IAutoMovieStagingNumber;
   }
 
   /**
    * Drive one exposed control from `from` to `to` over `[begin, end)`.
    *
-   * The central span follows the signed line between the two values. The control
-   * starts and finishes at rest so two turns can reverse at their shared instant.
-   * Each end joins the line over 0.1 seconds or a quarter of the duration, whichever is shorter.
+   * The turn follows the signed line between the two values. State a ramp to
+   * start and finish at rest when adjoining turns reverse direction.
    *
    * Publishes scoped `begin` and `end` instants under `input.id` so later turns and
    * attachment intervals can reference `${input.id}/begin` and `${input.id}/end`.

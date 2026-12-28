@@ -19,7 +19,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieMotionControl } from "../../../index";
+import { AutoMovieMotionControl, AutoMovieMotionVariation } from "../../../index";
 
 function requireValue<T, F>(
   answer: IAutoMovieResult<T, IAutoMovieError, F>,
@@ -431,6 +431,7 @@ test("plays both indicator roles through a registered model", (): void => {
     };
     const forward = AutoMovieMotionControl.turn({
       id: "forward",
+      ramp: 0.1,
       body: operatorPanel.id,
       control: "lhs",
       from: 0,
@@ -440,6 +441,7 @@ test("plays both indicator roles through a registered model", (): void => {
     });
     const back = AutoMovieMotionControl.turn({
       id: "back",
+      ramp: 0.1,
       body: operatorPanel.id,
       control: "lhs",
       from: 90,
@@ -625,6 +627,47 @@ test("keeps fixed and released occurrences distinct", (): void => {
       rig: { type: "reference", target: "part-model", id: "service-tyre" },
       start: { in: { type: "world" }, place: { position: { x: 0, y: 0.05, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
     };
+    const scene = (supportPort: string, level: number, open: boolean) => parts.scene({
+      space: bay,
+      bodies: [hubBody, tyreBody],
+      bindings: [],
+      attachments: [AutoMovieMotionControl.attach({
+        from: { type: "instant", id: "variable/begin" },
+        to: open ? null : { type: "instant", id: "variable/end" },
+        support: { body: "hubBody", port: supportPort },
+        base: { body: "tyreBody", port: "seat" },
+      })],
+      statements: [
+        { type: "instant", id: "start", at: { type: "second", second: 0 } },
+        AutoMovieMotionControl.turn({
+          id: "variable", body: "hubBody", control: "spin", from: 0, to: 90, start: 0,
+          duration: { type: "table", by: "pace", rows: [{ at: 0, value: 1 }, { at: 1, value: 1.5 }] },
+          ramp: 0.1,
+        }),
+        AutoMovieMotionVariation.manner({
+          id: "pace", body: "hubBody", of: ["variable"],
+          during: { from: { type: "instant", id: "start" }, to: null },
+          values: [{ name: "pace", value: level }],
+        }),
+      ],
+      body: "hubBody",
+      seconds: 2,
+      request: { ports: ["mount"], controls: ["spin"] },
+    });
+    const bad = scene("missingMount", 0, true);
+    if (bad.success) bad.value.close();
+    assert.ok(!bad.success && bad.errors.some(({ reason }) => reason.includes("missingMount")), JSON.stringify(bad));
+    for (const [level, end, open] of [[0, 1, false], [1, 1.5, false], [1, 1.5, true]] as const) {
+      const reader = requireValue(scene("mount", level, open));
+      try {
+        assert.equal(requireValue(reader.world("tyreBody", end, "left")).support, "hubBody");
+        assert.equal(requireValue(reader.world("tyreBody", end, "right")).support, open ? "hubBody" : undefined);
+        assert.equal(requireValue(reader.world("tyreBody", 2, "left")).support, open ? "hubBody" : undefined);
+        assert.ok(nclose(requireValue(reader.sample(end / 2)).values.spin!, 45, 1e-2));
+      } finally {
+        reader.close();
+      }
+    }
     const spin = AutoMovieMotionControl.turn({
       id: "spinHub",
       body: "hubBody",

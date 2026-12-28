@@ -3,6 +3,7 @@ import type {
   IAutoMovieStagingGroup,
   IAutoMovieStagingInstant,
   IAutoMovieStagingKeys,
+  IAutoMovieStagingNumber,
 } from "@automovie/interface";
 
 import type { AutoMovieMotionControl } from "../../primitives/pose/AutoMovieMotionControl";
@@ -36,29 +37,37 @@ export function turnControl(
     location,
     bounds: [{ after: at("begin"), least: duration, most: duration }],
   });
-  // Match the signed secant at both ends of the straight span. Start and finish at
-  // rest so adjacent turns can reverse without an instantaneous velocity jump.
-  // The reference panel takes 0.1 s to reach its speed limit (720 / 7200).
-  // Reserve at least half the turn for the straight span even for a short cue.
-  const ramp = sum({ value: { type: "least", terms: [{ value: 0.1 }, { value: duration, factor: 0.25 }] } });
-  const rate: IAutoMovieNumberSum = {
+  const rate: IAutoMovieNumberSum<IAutoMovieStagingNumber> = {
     type: "sum",
     terms: [{ value: to }, { value: from, factor: -1 }],
     by: [{ terms: [{ value: duration }], power: -1 }],
   };
-  const advance = sum({ value: rate, factor: ramp });
+  let points: IAutoMovieStagingKeys["keys"];
+  if (input.ramp === undefined) {
+    points = [
+      { at: at("begin"), values: [{ of: control, value: from, rate }] },
+      { at: at("end"), values: [{ of: control, value: to, rate }] },
+    ];
+  } else {
+    // Keep the middle half straight even when the authored ramp is long.
+    const ramp = sum({
+      value: { type: "least", terms: [{ value: input.ramp }, { value: duration, factor: 0.25 }] },
+    });
+    const advance = sum({ value: rate, factor: ramp });
+    points = [
+      { at: at("begin"), values: [{ of: control, value: from, rate: 0 }] },
+      { at: at("begin", ramp), values: [{ of: control, value: sum(from, advance), rate }] },
+      { at: at("end", sum({ value: ramp, factor: -1 })), values: [{ of: control, value: sum(to, { value: advance, factor: -1 }), rate }] },
+      { at: at("end"), values: [{ of: control, value: to, rate: 0 }] },
+    ];
+  }
   const keys: IAutoMovieStagingKeys = stated({
     type: "keys" as const,
     id: "turn",
     location,
     body,
     pace: { type: "keyed" as const },
-    keys: [
-      { at: at("begin"), values: [{ of: control, value: from, rate: 0 }] },
-      { at: at("begin", ramp), values: [{ of: control, value: sum(from, advance), rate }] },
-      { at: at("end", sum({ value: ramp, factor: -1 })), values: [{ of: control, value: sum(to, { value: advance, factor: -1 }), rate }] },
-      { at: at("end"), values: [{ of: control, value: to, rate: 0 }] },
-    ],
+    keys: points,
   });
   return stated({
     type: "group" as const,

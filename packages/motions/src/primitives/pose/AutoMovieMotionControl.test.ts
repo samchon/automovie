@@ -17,11 +17,13 @@ import { onPart } from "../../internal/statement/onPart";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../internal/test/staging/assertNear";
 import { compileActs } from "../../internal/test/staging/compileActs";
+import { drawActs } from "../../internal/test/staging/drawActs";
 import { placeBox } from "../../internal/test/staging/placeBox";
 import { playActs } from "../../internal/test/staging/playActs";
 import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
 import { statesOutcome } from "../../internal/test/staging/statesOutcome";
 import { controlCases } from "../../executable/cases/staged/controlCases";
+import { AutoMovieMotionVariation } from "../variation/AutoMovieMotionVariation";
 import { AutoMovieMotionControl } from "./AutoMovieMotionControl";
 
 useStageCompiler();
@@ -141,12 +143,74 @@ function hubAndWheel(): readonly [IAutoMovieStagingBody, IAutoMovieStagingBody] 
 }
 
 describe("AutoMovieMotionControl", (): void => {
+  test.each([0, 1])("a manner varies a short straight turn by level %i across its full duration", (level): void => {
+    const table = (low: number, high: number) => ({
+      type: "table" as const, by: "skill", rows: [{ at: 0, value: low }, { at: 1, value: high }],
+    });
+    const play = playActs({
+      seconds: 0.5, gravity: 0, bodies: [dualControlPanel("panel")],
+      statements: [
+        AutoMovieMotionControl.turn({
+          id: "sweep", body: "panel", control: "lhs", from: table(-5, 5), to: table(15, -15),
+          start: 0, duration: table(0.2, 0.3),
+        }),
+        AutoMovieMotionVariation.manner({
+          id: "mood", body: "panel", during: during(STAGE_START, null), of: ["sweep"],
+          values: [{ name: "skill", value: level }],
+        }),
+      ],
+    });
+    const duration = level === 0 ? 0.2 : 0.3;
+    const sign = level === 0 ? 1 : -1;
+    assertNear(play.second("sweep/end"), duration, "drawn end", 1e-9);
+    for (const share of [0, 0.05, 0.5, 0.95, 1]) {
+      assertNear(play.value("panel", "lhs", share * duration), sign * (-5 + 20 * share), "signed value", 0.001);
+      assertNear(play.value("panel", "rhs", share * duration), 0, "sibling", 0.001);
+    }
+  });
+
+  test("a short turn keeps the central half straight even with a long ramp", (): void => {
+    const play = playActs({
+      seconds: 0.2, gravity: 0, bodies: [dualControlPanel("panel")],
+      statements: [AutoMovieMotionControl.turn({
+        id: "short", body: "panel", control: "lhs", from: 0, to: 10, start: 0, duration: 0.2, ramp: 0.1,
+      })],
+    });
+    for (const [second, value, speed] of [[0, 0, 0], [0.05, 2.5, 50], [0.15, 7.5, 50], [0.2, 10, 0]] as const) {
+      assertNear(play.value("panel", "lhs", second), value, "angle", 0.001);
+      const sample = play.reader.read({ second, rates: true, side: second === 0.2 ? "left" : "right" }).bodies[0];
+      assert.ok(sample?.type === "present" && sample.rates);
+      assertNear(sample.rates[0]!, speed, "speed", 0.001);
+    }
+  });
+
+  test("an unrounded reversal reports the speed jump beside its played values", (): void => {
+    const { played, errors } = drawActs({
+      seconds: 2, gravity: 0, bodies: [dualControlPanel("panel")],
+      statements: [
+        AutoMovieMotionControl.turn({ id: "out", body: "panel", control: "lhs", from: 0, to: 90, start: 0, duration: 1 }),
+        AutoMovieMotionControl.turn({ id: "back", body: "panel", control: "lhs", from: 90, to: 0, start: at("out/end"), duration: 1 }),
+      ],
+    });
+    assert.ok(errors.some(({ reason }) => reason.includes("jump") && reason.includes("lhs") && reason.includes("180")), JSON.stringify(errors));
+    assertNear(played.value("panel", "lhs", 1), 90, "reversal", 0.001);
+  });
+
+  test("an out-of-range turn reports the named control beside the nearest motion", (): void => {
+    const { played, errors } = drawActs({
+      seconds: 2, gravity: 0, bodies: [dualControlPanel("panel")],
+      statements: [AutoMovieMotionControl.turn({ id: "over", body: "panel", control: "lhs", from: 0, to: 150, start: 0, duration: 2 })],
+    });
+    assert.ok(errors.some(({ reason }) => reason.includes("lhs")), JSON.stringify(errors));
+    assertNear(played.value("panel", "lhs", 2), 120, "positive stop", 0.5);
+  });
+
   test.each([90, -90])("a linear turn of %i degrees follows its signed secant between the endpoints", (degrees): void => {
     const played = playActs({
       seconds: 2, gravity: 0,
       bodies: [dualControlPanel("panel")],
       statements: [AutoMovieMotionControl.turn({
-        id: "sweep", body: "panel", control: "lhs", from: 0, to: degrees, start: 0, duration: 2,
+        id: "sweep", body: "panel", control: "lhs", from: 0, to: degrees, start: 0, duration: 2, ramp: 0.1,
       })],
     });
     for (const second of [0, 0.25, 0.5, 1, 1.5, 1.75, 2]) {
@@ -164,6 +228,7 @@ describe("AutoMovieMotionControl", (): void => {
   test("publishes scoped turn moments and named attachment intervals", (): void => {
     const forward: IAutoMovieStagingGroup = AutoMovieMotionControl.turn({
       id: "forward",
+      ramp: 0.1, // This panel takes 720 / 7200 seconds to reach its speed limit.
       body: "panel",
       control: "lhs",
       from: 0,
@@ -173,6 +238,7 @@ describe("AutoMovieMotionControl", (): void => {
     });
     const back: IAutoMovieStagingGroup = AutoMovieMotionControl.turn({
       id: "back",
+      ramp: 0.1,
       body: "panel",
       control: "lhs",
       from: 90,
@@ -208,6 +274,7 @@ describe("AutoMovieMotionControl", (): void => {
     // Serializable half-open attachment interval binds two distinct bodies over named turn moments.
     const spin: IAutoMovieStagingGroup = AutoMovieMotionControl.turn({
       id: "spin",
+      ramp: 0.1, // The hub stops before releasing the wheel (720 / 7200).
       body: "hub",
       control: "spin",
       from: 0,
