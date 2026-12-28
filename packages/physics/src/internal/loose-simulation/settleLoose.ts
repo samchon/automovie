@@ -358,30 +358,55 @@ function layInitialStart(
   readonly openedStates: readonly AutoMoviePhysicsLooseSimulation.IState[];
 } {
   const { report, matters, groups, rigids: bodies, joints } = one;
+  const partKey = (part: AutoMoviePhysicsLooseSimulation.IPart): string =>
+    `${part.body}/${part.loose ?? ""}/${part.link ?? ""}`;
+  const isAllFinite = (values: Float64Array): boolean => {
+    for (let i: number = 0; i < values.length; ++i) {
+      const v: number = values[i]!;
+      if (!(v > -Infinity && v < Infinity)) return false;
+    }
+    return true;
+  };
   const asked: readonly {
     readonly part: AutoMoviePhysicsLooseSimulation.IPart;
+    readonly key: string;
     readonly places: number;
     readonly speeds: number;
   }[] = [
     ...matters.map(({ part, count }) => ({
       part,
+      key: partKey(part),
       places: 3 * count,
       speeds: 3 * count,
     })),
     ...groups.map(({ part, count }) => ({
       part,
+      key: partKey(part),
       places: 7 * count,
       speeds: 6 * count,
     })),
   ];
+  const knownParts: Set<string> = new Set();
+  for (const { key } of asked) knownParts.add(key);
+  for (const { part } of one.carried) knownParts.add(partKey(part));
+
+  // Single linear pass over supplied states: deterministic first-wins for duplicates,
+  // and collect unknown parts in declaration order without repeated array copies.
+  const byPart: Map<string, AutoMoviePhysicsLooseSimulation.IState> = new Map();
+  const unknownParts: AutoMoviePhysicsLooseSimulation.IPart[] = [];
+  for (let i: number = 0; i < states.length; ++i) {
+    const state: AutoMoviePhysicsLooseSimulation.IState = states[i]!;
+    const key: string = partKey(state.part);
+    if (!knownParts.has(key)) {
+      unknownParts.push(state.part);
+      continue;
+    }
+    if (!byPart.has(key)) byPart.set(key, state);
+  }
+
   const given: readonly (AutoMoviePhysicsLooseSimulation.IState | null)[] = asked.map(
-    ({ part, places, speeds }) => {
-      const own = states.find(
-        (state) =>
-          state.part.body === part.body &&
-          state.part.loose === part.loose &&
-          state.part.link === part.link,
-      );
+    ({ part, key, places, speeds }) => {
+      const own: AutoMoviePhysicsLooseSimulation.IState | undefined = byPart.get(key);
       if (!own) return null;
       const name: readonly number[] =
         part.loose === null ? [part.body] : [part.body, part.loose];
@@ -395,6 +420,16 @@ function layInitialStart(
         );
         return null;
       }
+      if (!isAllFinite(own.places)) {
+        report.tell(
+          "range",
+          name,
+          "finite numbers for the places",
+          `The state of ${namePart(part)} contains a nonfinite place or attitude. It begins as its rig lays it.`,
+          "Give finite numbers for every place and attitude.",
+        );
+        return null;
+      }
       if (own.rest && own.rest.length !== (part.loose === null ? 0 : places)) {
         report.tell(
           "range",
@@ -405,19 +440,20 @@ function layInitialStart(
         );
         return { ...own, rest: null };
       }
+      if (own.rest && !isAllFinite(own.rest)) {
+        report.tell(
+          "range",
+          name,
+          "finite numbers for the rest shape",
+          `The state of ${namePart(part)} brings a nonfinite rest shape. It keeps that of its rig.`,
+          "Give finite numbers for every point of the rest shape.",
+        );
+        return { ...own, rest: null };
+      }
       return own;
     },
   );
-  for (const { part } of states) {
-    if (
-      [...asked, ...one.carried].some(
-        ({ part: own }) =>
-          own.body === part.body &&
-          own.loose === part.loose &&
-          own.link === part.link,
-      )
-    )
-      continue;
+  for (const part of unknownParts) {
     report.tell(
       "reference",
       part.loose === null ? [part.body] : [part.body, part.loose],
@@ -436,14 +472,28 @@ function layInitialStart(
     for (let k: number = 0; k < count; ++k) {
       const root: Float64Array = new Float64Array(STATE);
       root.set(own.places.subarray(7 * k, 7 * k + 7), 0);
-      const size: number = Math.sqrt(
-        root[3]! * root[3]! +
-          root[4]! * root[4]! +
-          root[5]! * root[5]! +
-          root[6]! * root[6]!,
+      const qx: number = root[3]!;
+      const qy: number = root[4]!;
+      const qz: number = root[5]!;
+      const qw: number = root[6]!;
+      // Scale by the largest component before squaring so very large or tiny quaternions
+      // neither overflow to Infinity nor underflow to 0.
+      const maxQ: number = Math.max(
+        Math.abs(qx),
+        Math.abs(qy),
+        Math.abs(qz),
+        Math.abs(qw),
       );
-      if (size > 0) {
-        for (let axis: number = 3; axis < 7; ++axis) root[axis]! /= size;
+      if (maxQ > 0 && maxQ < Infinity) {
+        const sx: number = qx / maxQ;
+        const sy: number = qy / maxQ;
+        const sz: number = qz / maxQ;
+        const sw: number = qw / maxQ;
+        const size: number = Math.sqrt(sx * sx + sy * sy + sz * sz + sw * sw);
+        root[3] = sx / size;
+        root[4] = sy / size;
+        root[5] = sz / size;
+        root[6] = sw / size;
       } else {
         report.tell(
           "range",

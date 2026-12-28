@@ -228,10 +228,37 @@ export function prepareLoose(
     ]),
   );
   const startStates = readStartStates(props.start);
-  const shaped: readonly boolean[] = cords.map(({ part }) => props.changes.some((
-    change,
-  ) => change.type === "shape" && namesPart([change.part], part))
-    || (startStates !== null && startStates.some((state) => state.rest !== null && state.part.body === part.body && state.part.loose === part.loose)));
+  const shapedStarts: Set<string> | null =
+    startStates !== null && startStates.length > 0 ? new Set<string>() : null;
+  if (shapedStarts !== null && startStates !== null) {
+    for (let i: number = 0; i < startStates.length; ++i) {
+      const state = startStates[i]!;
+      if (state.rest !== null)
+        shapedStarts.add(
+          `${state.part.body}/${state.part.loose ?? ""}/${state.part.link ?? ""}`,
+        );
+    }
+  }
+  const shapedChanges: Set<string> | null =
+    props.changes.length > 0 ? new Set<string>() : null;
+  if (shapedChanges !== null) {
+    for (let i: number = 0; i < props.changes.length; ++i) {
+      const change = props.changes[i]!;
+      if (change.type === "shape")
+        shapedChanges.add(
+          `${change.part.body}/${change.part.loose ?? ""}/${change.part.link ?? ""}`,
+        );
+    }
+  }
+  const shaped: readonly boolean[] = cords.map(({ part }) => {
+    const key: string = `${part.body}/${part.loose ?? ""}/${part.link ?? ""}`;
+    if (shapedStarts !== null && shapedStarts.has(key)) return true;
+    if (shapedChanges === null) return false;
+    return (
+      shapedChanges.has(key) ||
+      shapedChanges.has(`${part.body}//`)
+    );
+  });
   const { bends, curls } = bendCords(cords, pieces, rest, shaped);
   const clamps: readonly ILooseClamp[] = listClamps(
     curls,

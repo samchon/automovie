@@ -1678,5 +1678,135 @@ describe("F21: rest shapes that depend on tension", (): void => {
       true,
       `expected unknown-part reference finding, got ${invalidFindings.map((f) => `${f.kind}:${f.reason}`).join(" | ")}`,
     );
+
+    // Negative control D: N/2N linear-work scaling, deterministic first-wins duplicates,
+    // overflowing/underflowing quaternions, nonfinite places, and full (body, loose, link) keying.
+    function countStateReads(bodyCount: number): number {
+      const freeBodies: AutoMoviePhysicsLooseSimulation.IBody[] = Array.from(
+        { length: bodyCount },
+        (_, i) => buildFreeRodBody(i, 1, 0.01, 0.5),
+      );
+      const rawStates: AutoMoviePhysicsLooseSimulation.IState[] = Array.from(
+        { length: bodyCount },
+        (_, i) => ({
+          part: { body: i, link: null, loose: null },
+          places: Float64Array.of(i * 2, 1, 0, 0, 0, 0, 1),
+          speeds: new Float64Array(6),
+          rest: null,
+          memory: new Float64Array(0),
+        }),
+      );
+      let reads: number = 0;
+      const countedStates: readonly AutoMoviePhysicsLooseSimulation.IState[] =
+        new Proxy(rawStates, {
+          get(target, prop) {
+            if (typeof prop === "string" && /^\d+$/.test(prop)) ++reads;
+            const val: unknown = Reflect.get(target, prop, target);
+            return typeof val === "function" ? val.bind(target) : val;
+          },
+        });
+      const res = AutoMoviePhysicsLooseSimulation.simulate({
+        bodies: freeBodies,
+        led: [],
+        holds: [],
+        contacts: [],
+        changes: [],
+        laws: [],
+        gravity: ZERO,
+        tolerance: baseCase.tolerance,
+        interval: { start: 0, end: 1 / 60 },
+        start: { type: "settled", states: countedStates },
+        most: 1e12,
+      });
+      assert.equal(res.success, true);
+      assert.equal(res.warnings?.length ?? 0, 0);
+      return reads;
+    }
+    const reads8: number = countStateReads(8);
+    const reads16: number = countStateReads(16);
+    assert.equal(
+      reads16,
+      2 * reads8,
+      `ISettledStart state reads must scale linearly (2x), got N=8: ${reads8}, N=16: ${reads16}`,
+    );
+
+    // Duplicate states (first wins), extreme quaternion norms (1e200 and 1e-200),
+    // nonfinite place, and mismatched link key produce exact ordered diagnostics.
+    const edgeRes = AutoMoviePhysicsLooseSimulation.simulate({
+      bodies: [
+        buildFreeRodBody(0, 1, 0.01, 0.5),
+        buildFreeRodBody(1, 1, 0.01, 0.5),
+        buildFreeRodBody(2, 1, 0.01, 0.5),
+      ],
+      led: [],
+      holds: [],
+      contacts: [],
+      changes: [],
+      laws: [],
+      gravity: ZERO,
+      tolerance: baseCase.tolerance,
+      interval: { start: 0, end: 1 / 60 },
+      start: {
+        type: "settled",
+        states: [
+          // Body 0 first entry (1e200 quaternion — must normalize without overflow; first wins over duplicate).
+          {
+            part: { body: 0, link: null, loose: null },
+            places: Float64Array.of(3, 4, 5, 0, 0, 0, 1e200),
+            speeds: new Float64Array(6),
+            rest: null,
+            memory: new Float64Array(0),
+          },
+          // Body 0 duplicate (must be ignored deterministically).
+          {
+            part: { body: 0, link: null, loose: null },
+            places: Float64Array.of(99, 99, 99, 0, 0, 0, 1),
+            speeds: new Float64Array(6),
+            rest: null,
+            memory: new Float64Array(0),
+          },
+          // Body 1 tiny quaternion (1e-200 — must normalize without underflow).
+          {
+            part: { body: 1, link: null, loose: null },
+            places: Float64Array.of(-2, 1, 0, 0, 0, 0, 1e-200),
+            speeds: new Float64Array(6),
+            rest: null,
+            memory: new Float64Array(0),
+          },
+          // Body 2 nonfinite place (must emit range finding and fall back to origin).
+          {
+            part: { body: 2, link: null, loose: null },
+            places: Float64Array.of(NaN, 0, 0, 0, 0, 0, 1),
+            speeds: new Float64Array(6),
+            rest: null,
+            memory: new Float64Array(0),
+          },
+          // Mismatched link key (link: 0 instead of null) must be rejected as unknown reference.
+          {
+            part: { body: 0, link: 0, loose: null },
+            places: Float64Array.of(0, 0, 0, 0, 0, 0, 1),
+            speeds: new Float64Array(6),
+            rest: null,
+            memory: new Float64Array(0),
+          },
+        ],
+      },
+      most: 1e12,
+    });
+    const edgeFindings = [
+      ...(edgeRes.success ? [] : edgeRes.errors),
+      ...(edgeRes.warnings ?? []),
+    ];
+    assert.deepEqual(
+      edgeFindings.map((f) => f.kind),
+      ["range", "reference", "missing"],
+      `expected ordered [range, reference, missing] findings, got ${edgeFindings.map((f) => `${f.kind}:${f.reason}`).join(" | ")}`,
+    );
+    const body0End = edgeRes.value.end.find((s) => s.part.body === 0)!;
+    assert.ok(Math.abs(body0End.places[0]! - 3) < 1e-9);
+    assert.ok(Math.abs(body0End.places[6]! - 1) < 1e-12);
+    const body1End = edgeRes.value.end.find((s) => s.part.body === 1)!;
+    assert.ok(Math.abs(body1End.places[0]! - -2) < 1e-9);
+    assert.ok(Math.abs(body1End.places[6]! - 1) < 1e-12);
   });
 });
