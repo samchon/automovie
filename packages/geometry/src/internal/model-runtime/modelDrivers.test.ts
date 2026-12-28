@@ -221,4 +221,50 @@ describe("modelDrivers and MODEL_CONTENTS follower edges", () => {
     });
     assert.throws(() => modelDrivers(MODEL_CONTENTS.drivenParts(cyclicRecord)), /Cyclic/u);
   });
+
+  test("single-joint modelDrivers computes only the requested closure on N=8 and N=16 chains", () => {
+    for (const count of [8, 16]) {
+      const parts = Array.from({ length: count }, (_, i) => ({
+        id: `p_${i}`,
+        name: `p_${i}`,
+        material: null,
+        attachedBone: null,
+        geometry: { type: "primitive" as const, shape: { type: "box" as const, width: 0.1, height: 0.1, depth: 0.1 } },
+        transform: identity(),
+      }));
+      const scene: IAutoMovieModel = {
+        id: `chain_${count}`,
+        name: `chain_${count}`,
+        origin: "generated",
+        body: null,
+        asset: null,
+        parts,
+        materials: [],
+        images: [],
+        affordances: [],
+      };
+      const joints: IAutoMovieModelProducts.IJoint[] = Array.from({ length: count }, (_, i) => ({
+        id: `j_${i}`,
+        parent: i === 0 ? null : `j_${i - 1}`,
+        kind: "hinge",
+        rest: identity(),
+        parts: [`p_${i}`],
+        axes: [{ channel: "angle", direction: { x: 0, y: 1, z: 0 }, unit: "deg", home: 0, range: [0, 90] }],
+      }));
+      const record = layModelTables(suppliedModel(scene), { joints, statedRig: null });
+      const drive = MODEL_CONTENTS.drivenParts(record);
+      const leafId: string = `j_${count - 1}`;
+      const all = modelDrivers(drive);
+      const leafOnly = modelDrivers(drive, leafId);
+      assert.deepEqual(Object.keys(leafOnly), [leafId]);
+      assert.deepEqual(leafOnly[leafId], all[leafId]);
+      assert.deepEqual(leafOnly[leafId], [`p_${count - 1}`]);
+      // Full table builds N*(N+1)/2 output part IDs; single-joint leaf closure builds 1.
+      const totalAllIds: number = Object.values(all).reduce((s, arr) => s + arr.length, 0);
+      assert.equal(totalAllIds, (count * (count + 1)) / 2);
+      // Root positive control still returns all N parts in original order.
+      const rootOnly = modelDrivers(drive, "j_0");
+      assert.deepEqual(rootOnly.j_0, all.j_0);
+    }
+  });
 });

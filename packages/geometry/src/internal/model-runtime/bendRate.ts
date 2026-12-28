@@ -32,15 +32,16 @@ export function bendRate(
   way: number,
 ): number {
   const count: number = weights.length;
-  const rawPoints: IAutoMovieVector3[] = new Array(count + 1);
-  for (let i: number = 0; i <= count; ++i) {
-    const point: IAutoMovieVector3 = points[i]!;
-    rawPoints[i] = { x: point.x, y: point.y, z: point.z };
+  let chord: IAutoMovieVector3 | undefined;
+  let square: number = 0;
+  if (held === "both") {
+    const first: IAutoMovieVector3 = points[0]!;
+    const lastPt: IAutoMovieVector3 = points[count]!;
+    chord = { x: lastPt.x - first.x, y: lastPt.y - first.y, z: lastPt.z - first.z };
+    square = dot(chord, chord);
+    if (square <= 0)
+      throw new RangeError("A part that is held at both ends needs them apart");
   }
-  const chord: IAutoMovieVector3 = subtract(rawPoints[count]!, rawPoints[0]!);
-  const square: number = dot(chord, chord);
-  if (held === "both" && square <= 0)
-    throw new RangeError("A part that is held at both ends needs them apart");
   let total: number = 0;
   let activeCount: number = 0;
   let activeHinge: number = -1;
@@ -65,8 +66,8 @@ export function bendRate(
   const last: number = 360 / total;
 
   // Closed form for a single active interior hinge when one link or that hinge's bisector is held:
-  // every moving vertex rotates rigidly about rawPoints[activeHinge] by angle theta (or theta/2),
-  // so farthest(rate) = 2 * R_max * |sin(theta / (2 * scale))|.
+  // every moving vertex rotates rigidly about points[activeHinge] by angle theta (or theta/2),
+  // so farthest(rate) = 2 * R_max * |sin(theta / (2 * scale))|. Read only pivot and moving-side points.
   if (held !== "both" && activeCount === 1 && way > 0) {
     const ax: number = axis.x;
     const ay: number = axis.y;
@@ -80,7 +81,10 @@ export function bendRate(
       const ux: number = sx / axisLen;
       const uy: number = sy / axisLen;
       const uz: number = sz / axisLen;
-      const pivot: IAutoMovieVector3 = rawPoints[activeHinge]!;
+      const pivotPt: IAutoMovieVector3 = points[activeHinge]!;
+      const px: number = pivotPt.x;
+      const py: number = pivotPt.y;
+      const pz: number = pivotPt.z;
       const isBisector: boolean =
         typeof held === "object" && held.hinge === activeHinge;
       const startIdx: number = isBisector
@@ -96,10 +100,11 @@ export function bendRate(
       let rMax: number = 0;
       let maxAxialDist: number = 0;
       for (let i: number = startIdx; i <= endIdx; ++i) {
-        const pt: IAutoMovieVector3 = rawPoints[i]!;
-        const dx: number = pt.x - pivot.x;
-        const dy: number = pt.y - pivot.y;
-        const dz: number = pt.z - pivot.z;
+        if (i === activeHinge) continue;
+        const pt: IAutoMovieVector3 = points[i]!;
+        const dx: number = pt.x - px;
+        const dy: number = pt.y - py;
+        const dz: number = pt.z - pz;
         const maxComp: number = Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dz));
         if (maxComp === 0) continue;
         if (maxComp > maxAxialDist) maxAxialDist = maxComp;
@@ -132,6 +137,16 @@ export function bendRate(
         }
       }
     }
+  }
+
+  const rawPoints: IAutoMovieVector3[] = new Array(count + 1);
+  for (let i: number = 0; i <= count; ++i) {
+    const point: IAutoMovieVector3 = points[i]!;
+    rawPoints[i] = { x: point.x, y: point.y, z: point.z };
+  }
+  if (!chord) {
+    chord = subtract(rawPoints[count]!, rawPoints[0]!);
+    square = dot(chord, chord);
   }
 
   const turned: ReturnType<typeof prepareAxisAngle> = prepareAxisAngle(axis);

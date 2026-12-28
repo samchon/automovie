@@ -221,11 +221,15 @@ export function untangleLoftFaces({ indices, positions, normals, graph: { starts
   for (let round: number = 0; round < ROUNDS.each * ROUNDS.times; ++round) {
     let least: number = 0;
     open = true;
-    // Share face evaluations within one static scan without duplicating caller write invalidation.
-    const scanCache: Map<number, number> = new Map();
+    // Share face evaluations within one static scan lazily only when a vertex form needs recomputation.
+    let scanCache: Map<number, number> | null = null;
     for (const id of patch) {
-      const form: number = forms.get(id) ?? worst(id, round === 0, scanCache);
-      forms.set(id, form);
+      let form: number | undefined = forms.get(id);
+      if (form === undefined) {
+        scanCache ??= new Map();
+        form = worst(id, round === 0, scanCache);
+        forms.set(id, form);
+      }
       least = Math.min(least, form);
       open &&= form >= THIN_FACE;
     }

@@ -80,5 +80,20 @@ describe("binary64SumProductsSign", () => {
     const sign = binary64SumProductsSign([[1e16], [1], [-1e16], makeZeroTerm(16)]);
     assert.equal(sign, 1);
     assert.equal(suffixReads, 0);
+
+    // Positive control: nonzero leading factor reads all 16 suffix entries in both the fast filter and exact fallback (32 reads).
+    let nonzeroReads: number = 0;
+    const nonzeroTerm: number[] = [1];
+    for (let i: number = 1; i <= 16; ++i) {
+      Object.defineProperty(nonzeroTerm, i, {
+        get(): number {
+          ++nonzeroReads;
+          return 1;
+        },
+        enumerable: true,
+      });
+    }
+    assert.equal(binary64SumProductsSign([[1e16], [-1e16], nonzeroTerm]), 1);
+    assert.equal(nonzeroReads, 32);
   });
 });

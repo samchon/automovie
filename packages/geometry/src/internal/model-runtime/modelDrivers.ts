@@ -5,6 +5,7 @@ import type { IModelContents } from "./IModelContents";
 
 export function modelDrivers(
   record: IModelContents.IDrive,
+  targetJoint?: string,
 ): IAutoMovieModelProducts["drivenParts"] {
   // Check directed coupling dependencies for cycles before adding reversible inverse edges,
   // matching `modelState.ts`'s cycle refusal.
@@ -51,6 +52,20 @@ export function modelDrivers(
     }
   for (const coupling of record.poseCouplings ?? [])
     addEdge(coupling.leader, coupling.id);
+
+  if (targetJoint !== undefined) {
+    if (!record.joints.some((joint) => joint.id === targetJoint)) return {};
+    const ids: Set<string> = new Set([targetJoint]);
+    for (const id of ids)
+      for (const child of edges.get(id) ?? []) ids.add(child);
+    const driven: string[] = [];
+    for (let i: number = 0; i < record.partIds.length; ++i) {
+      const part: string = record.partIds[i]!;
+      const owner: string | undefined = record.links[part];
+      if (owner !== undefined && ids.has(owner)) driven.push(part);
+    }
+    return { [targetJoint]: driven };
+  }
 
   const partsByLink: Map<string, { readonly part: string; readonly index: number }[]> = new Map();
   for (let i: number = 0; i < record.partIds.length; ++i) {

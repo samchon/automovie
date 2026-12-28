@@ -143,7 +143,7 @@ test("clearTravel handles huge pure-translation closing speed without quadratic 
   const out: ISurfaceGap = createSurfaceGap();
   // Pure translation with change = -1e160 (bend === 0): old change*change overflowed to Infinity and returned 0.
   const reached: number = clearTravel(one, own, two, other, 0, 1, MARGIN, work, out);
-  assert.ok(reached > 0.49 && reached < 0.51, `expected reached ~0.5, got ${reached}`);
+  assert.ok(reached > 0.49 && reached <= 0.5, `expected reached in (0.49, 0.5], got ${reached}`);
 
   // Non-rotating support reuse: track frame.position reads on a pure translation vs rotating control.
   const countReads = (endRot: IAutoMovieQuaternion): readonly [number, number] => {

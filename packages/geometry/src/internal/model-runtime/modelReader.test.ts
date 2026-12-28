@@ -944,4 +944,59 @@ describe("modelReader rest caching and O(1) lookups", (): void => {
       assert.deepEqual([...posedIds].sort(compareCodeUnits), ["pallet_0", "pallet_1"]);
     }
   });
+
+  test("reuses sparse posed parts and sites across repeated queries at the same non-rest batch state", (): void => {
+    const base: IModelRecord = buildWalkwayRecord(8);
+    let linkReads: number = 0;
+    let siteRidesReads: number = 0;
+    const tracked: IModelRecord = {
+      ...base,
+      model: {
+        ...base.model,
+        affordances: base.model.affordances.map((site) =>
+          site.id === "step_0"
+            ? {
+                ...site,
+                get rides(): string | undefined {
+                  ++siteRidesReads;
+                  return site.rides;
+                },
+              }
+            : site,
+        ),
+      },
+      links: new Proxy(base.links, {
+        get(target, prop, receiver) {
+          if (typeof prop === "string") ++linkReads;
+          return Reflect.get(target, prop, receiver);
+        },
+      }),
+    };
+    const reader = modelReader(tracked, { tables: ["solids", "extent", "site"], sites: ["step_0"] });
+    const moved = { travel_0: [0.25] };
+    const results = reader.batch([
+      { type: "solids", state: moved, parts: ["pallet_0"] },
+      { type: "extent", state: moved, parts: ["pallet_0"], along: { x: 1, y: 0, z: 0 } },
+      { type: "solids", state: moved, parts: ["pallet_0"] },
+      { type: "site", state: moved, id: "step_0", placement: identity() },
+      { type: "site", state: moved, id: "step_0", placement: identity() },
+    ]);
+    for (const r of results) assert.ok(r.success);
+    // Caching sparse part/site reads poses pallet_0 once (1 link read across 3 part queries)
+    // and step_0 once (2 rides reads = 1 deltaOf + 1 spread in moveBase, vs 4 without caching).
+    assert.equal(linkReads, 1, `expected 1 link read across 3 repeated part queries, got ${linkReads}`);
+    assert.equal(siteRidesReads, 2, `expected 2 site rides reads (1 pose) across 2 repeated site queries, got ${siteRidesReads}`);
+
+    // Positive control: a new batch poses pallet_0 + pallet_1 once each (2 link reads) and step_0 once (2 rides reads).
+    linkReads = 0;
+    siteRidesReads = 0;
+    const twoResults = reader.batch([
+      { type: "solids", state: moved, parts: ["pallet_0", "pallet_1"] },
+      { type: "extent", state: moved, parts: ["pallet_0", "pallet_1"], along: { x: 1, y: 0, z: 0 } },
+      { type: "site", state: moved, id: "step_0", placement: identity() },
+    ]);
+    for (const r of twoResults) assert.ok(r.success);
+    assert.equal(linkReads, 2, `expected 2 link reads for 2 parts across 2 queries, got ${linkReads}`);
+    assert.equal(siteRidesReads, 2, `expected 2 site rides reads (1 pose) in positive control, got ${siteRidesReads}`);
+  });
 });

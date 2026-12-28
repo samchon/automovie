@@ -91,16 +91,44 @@ export function poseModel(
     if (lines) return Object.assign(lines(movePart, moveBase, moveSite), { joint });
     let parts: IAutoMovieModelPart[] | undefined;
     let affordances: IAutoMovieModelPlace[] | undefined;
+    let sparseParts: (IAutoMovieModelPart | undefined)[] | undefined;
+    let sparseSites: (IAutoMovieModelPlace | undefined)[] | undefined;
+    const partAt = (index: number): IAutoMovieModelPart => {
+      if (parts) return parts[index]!;
+      sparseParts ??= new Array<IAutoMovieModelPart | undefined>(model.parts.length);
+      let posed: IAutoMovieModelPart | undefined = sparseParts[index];
+      if (posed === undefined) {
+        posed = movePart(model.parts[index]!);
+        sparseParts[index] = posed;
+      }
+      return posed;
+    };
+    const siteAt = (index: number): IAutoMovieModelPlace => {
+      if (affordances) return affordances[index]!;
+      sparseSites ??= new Array<IAutoMovieModelPlace | undefined>(model.affordances.length);
+      let posed: IAutoMovieModelPlace | undefined = sparseSites[index];
+      if (posed === undefined) {
+        posed = moveSite(model.affordances[index]!);
+        sparseSites[index] = posed;
+      }
+      return posed;
+    };
     return {
       joint,
-      part: (index) => parts?.[index] ?? movePart(model.parts[index]!),
-      site: (index) => affordances?.[index] ?? moveSite(model.affordances[index]!),
+      part: partAt,
+      site: siteAt,
       get parts(): IAutoMovieModelPart[] {
-        parts ??= model.parts.map(movePart);
+        if (!parts) {
+          parts = model.parts.map((p, i) => sparseParts?.[i] ?? movePart(p));
+          sparseParts = undefined;
+        }
         return parts;
       },
       get affordances(): IAutoMovieModelPlace[] {
-        affordances ??= model.affordances.map(moveSite);
+        if (!affordances) {
+          affordances = model.affordances.map((s, i) => sparseSites?.[i] ?? moveSite(s));
+          sparseSites = undefined;
+        }
         return affordances;
       },
       span: missing,

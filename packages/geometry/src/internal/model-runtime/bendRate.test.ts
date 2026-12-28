@@ -117,14 +117,50 @@ test("solves single-hinge link-held and bisector-held bends in closed form witho
     // Pre-fix iterative bracket + Illinois search reads weights[1] >= 10 times; closed form reads it once.
     assert.equal(reads, 1, `expected 1 weight read, got ${reads}`);
   }
-  // Boundary preservation right around 2 * R_max = 4 and unreachable way.
+  // Boundary preservation right around 2 * R_max = 4 (note 4 + 2 * EPSILON rounds to 4 in binary64).
+  assert.equal(4 + 2 * Number.EPSILON, 4);
   assert.throws(() => bendRate(chain, [0, 1, 0], nonUnitAxis, 0, 4 + 4 * Number.EPSILON), /too short/u);
+  const nearMax: number = bendRate(chain, [0, 1, 0], nonUnitAxis, 0, 4 - 1e-12);
+  assert.ok(Math.abs(nearMax - 180) <= 0.1, `expected within 0.1 deg of 180, got ${nearMax}`);
   const exactMax: number = bendRate(chain, [0, 1, 0], nonUnitAxis, 0, 4);
   assert.ok(Math.abs(exactMax - 180) <= 1e-9, `expected 180 deg at diameter 4, got ${exactMax}`);
   const belowMax: number = bendRate(chain, [0, 1, 0], nonUnitAxis, 0, 4 - 4 * Number.EPSILON);
-  assert.ok(belowMax > 179.9 && belowMax <= 180, `expected near 180 deg, got ${belowMax}`);
+  assert.ok(belowMax <= 180 && Math.abs(belowMax - 180) <= 0.1, `expected within 0.1 deg of 180, got ${belowMax}`);
   // Positive control: held === "both" keeps chord-height semantics.
   assert.ok(Math.abs(bendRate(links, [0, 1], axis, "both", 0.5) - 60) < 1e-9);
+});
+
+test("single-hinge closed form reads only pivot and moving-side points at N=8 and N=16", (): void => {
+  for (const count of [8, 16]) {
+    const active: number = count - 2;
+    let fixedReads: number = 0;
+    let movingReads: number = 0;
+    const chain = Array.from({ length: count + 1 }, (_, i) => {
+      const px: number = i;
+      return {
+        get x(): number {
+          if (i < active) ++fixedReads;
+          else ++movingReads;
+          return px;
+        },
+        y: 0,
+        z: 0,
+      };
+    });
+    const weights: number[] = Array.from({ length: count }, (_, i) => (i === active ? 1 : 0));
+    const rate: number = bendRate(chain, weights, axis, 0, 2);
+    // Moving side has pivot at x=active and moving points active+1, active+2 -> R_max = 2, way = 2 -> 60 deg.
+    assert.ok(Math.abs(rate - 60) <= 1e-11, `N=${count}: got ${rate}`);
+    // Closed form skips all fixed-side points (0..active-1); pre-fix copied all N+1 points up front.
+    assert.equal(fixedReads, 0, `N=${count}: expected 0 fixed-side point reads, got ${fixedReads}`);
+    assert.equal(movingReads, count - active + 1, `N=${count}: expected ${count - active + 1} pivot+moving reads, got ${movingReads}`);
+
+    // Positive control: multi-hinge chain reads fixed-side points too.
+    fixedReads = 0;
+    const multiWeights: number[] = Array.from({ length: count }, (_, i) => (i >= active - 1 ? 1 : 0));
+    assert.ok(bendRate(chain, multiWeights, axis, 0, 1) > 0);
+    assert.ok(fixedReads > 0, "multi-hinge positive control must read all points");
+  }
 });
 
 test("avoids 2*R_max overflow at 1e308 and rejects large on-axis points without perpendicular cancellation", (): void => {

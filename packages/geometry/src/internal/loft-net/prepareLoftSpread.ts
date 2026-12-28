@@ -472,30 +472,33 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
       const fixed = (f: number): boolean => isFirm(corners[3 * f]!) && isFirm(corners[3 * f + 1]! % count)
         && (corners[3 * f + 2]! < 0 || isFirm(corners[3 * f + 2]! % count));
       let changed: Uint32Array = ids;
-      let finalLeft: number[] = [];
-      let finalLeftFaces: Set<number> = new Set();
+      const left: number[] = [];
+      const leftFaces: number[] = [];
+      const next: Set<number> = new Set();
       for (let round: number = 0;; ++round) {
         solve(changed, round === 0);
-        const next: Set<number> = new Set();
+        next.clear();
+        left.length = 0;
+        leftFaces.length = 0;
         let steep: boolean = false;
-        const left: number[] = [];
-        const leftFaces: Set<number> = new Set();
         for (const f of parts) {
           const change: number = changeOf(f);
           // A face without a size changes nothing where its vertices go alike.
           if (!(change > 1)) continue;
           left.push(corners[3 * f]!);
-          leftFaces.add(f);
+          leftFaces.push(f);
           const most: number = fixed(f) ? 0 : STIFFEST;
           if (stiffs[f]! >= most) continue;
           steep = true;
           const over: number = change / EASED;
           stiffen(f, Math.min(most, stiffs[f]! * over * over), next);
         }
-        changed = Uint32Array.from(next).filter((id) => !isFirm(id));
-        if (steep && round < ROUNDS) continue;
-        finalLeft = left;
-        finalLeftFaces = leftFaces;
+        if (steep && round < ROUNDS) {
+          const nextChanged: number[] = [];
+          for (const id of next) if (!isFirm(id)) nextChanged.push(id);
+          changed = Uint32Array.from(nextChanged);
+          continue;
+        }
         break;
       }
       let erased: Set<number> | null = null;
@@ -509,9 +512,10 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
         }
       }
       if (erased === null) {
-        pressed.push(...finalLeft);
+        pressed.push(...left);
       } else {
-        // Recheck ONLY faces incident to erased shifts; untouched faces reuse finalLeftFaces.
+        // Recheck ONLY faces incident to erased shifts; untouched faces reuse leftFaces.
+        const leftFaceSet: Set<number> = new Set(leftFaces);
         for (const f of parts) {
           const c0: number = corners[3 * f]!;
           const c1: number = corners[3 * f + 1]!;
@@ -520,7 +524,7 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
             erased.has(c0) ||
             (c1 >= 0 && erased.has(c1 % count)) ||
             (c2 >= 0 && erased.has(c2 % count));
-          if (touched ? changeOf(f) > 1 : finalLeftFaces.has(f))
+          if (touched ? changeOf(f) > 1 : leftFaceSet.has(f))
             pressed.push(c0);
         }
       }

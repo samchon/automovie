@@ -102,6 +102,7 @@ export function preparePartReader(
   );
   let lawsByTarget: Map<string, number[]> | undefined;
   let lawsByLeader: Map<string, number[]> | undefined;
+  let latchesByLocked: Map<string, number[]> | undefined;
   const turnY = prepareAxisAngle({ x: 0, y: 1, z: 0 });
   const requestedControlSet: ReadonlySet<string> = seenControls;
   const poseTargets: Set<string> = new Set();
@@ -151,6 +152,19 @@ export function preparePartReader(
     }
   }
 
+  function ensureLatchesByLocked(): ReadonlyMap<string, readonly number[]> {
+    if (!latchesByLocked) {
+      latchesByLocked = new Map();
+      for (let i: number = 0; i < compiled.latches.length; ++i) {
+        const locked: string = compiled.latches[i]!.locked;
+        const list: number[] | undefined = latchesByLocked.get(locked);
+        if (list) list.push(i);
+        else latchesByLocked.set(locked, [i]);
+      }
+    }
+    return latchesByLocked;
+  }
+
   function collectActiveLaws(
     needed: ReadonlySet<string>,
     commanded: ReadonlySet<string>,
@@ -159,6 +173,10 @@ export function preparePartReader(
   ): readonly number[] {
     if (compiled.laws.length === 0) return [];
     const byTarget = ensureLawsByTarget();
+    const byLocked =
+      withLatches && compiled.latches.length > 0
+        ? ensureLatchesByLocked()
+        : undefined;
     const active: Set<number> = new Set();
     const seenTargets: Set<string> = new Set();
     const backQueue: string[] = [];
@@ -172,14 +190,13 @@ export function preparePartReader(
       for (const id of commanded) enqueueTarget(id);
     const seenLatches: Set<number> = new Set();
     const pullLatchesFor = (targetId: string): void => {
-      if (!withLatches || compiled.latches.length === 0) return;
-      for (let i: number = 0; i < compiled.latches.length; ++i) {
+      if (!byLocked) return;
+      const latchIndices = byLocked.get(targetId);
+      if (!latchIndices) return;
+      for (const i of latchIndices) {
         if (seenLatches.has(i)) continue;
-        const latch = compiled.latches[i]!;
-        if (latch.locked === targetId) {
-          seenLatches.add(i);
-          enqueueTarget(latch.by);
-        }
+        seenLatches.add(i);
+        enqueueTarget(compiled.latches[i]!.by);
       }
     };
     const drainBackward = (): void => {
@@ -256,21 +273,22 @@ export function preparePartReader(
   function momentsOf(link: string): readonly Moment[] | undefined {
     if (!momentsByLink) {
       momentsByLink = new Map();
-      if (compiled.deferredMass) {
+      const publishedMoments = Object.entries(compiled.moments);
+      if (publishedMoments.length > 0) {
+        for (const [id, moment] of publishedMoments) {
+          const owner = compiled.links[id] ?? compiled.rootLink;
+          if (owner === compiled.rootLink) continue;
+          const list = momentsByLink.get(owner);
+          if (list) list.push(moment);
+          else momentsByLink.set(owner, [moment]);
+        }
+      } else if (compiled.deferredMass) {
         pending = new Map();
         for (const item of compiled.deferredMass) {
           if (item.link === compiled.rootLink) continue;
           const list = pending.get(item.link);
           if (list) list.push(item);
           else pending.set(item.link, [item]);
-        }
-      } else {
-        for (const [id, moment] of Object.entries(compiled.moments)) {
-          const owner = compiled.links[id] ?? compiled.rootLink;
-          if (owner === compiled.rootLink) continue;
-          const list = momentsByLink.get(owner);
-          if (list) list.push(moment);
-          else momentsByLink.set(owner, [moment]);
         }
       }
     }
@@ -316,7 +334,16 @@ export function preparePartReader(
           requestedControlSet,
           poseTargets,
           told,
-          from && resolveCoordinates(from, requestedControlSet, poseTargets, new ModelIssues()),
+          from &&
+            resolveCoordinates(
+              from,
+              requestedControlSet,
+              poseTargets,
+              new ModelIssues(),
+              undefined,
+              true,
+              true,
+            ),
         );
         const linkCache: Map<string, IAutoMovieTransform> = new Map();
         const outPorts: Record<string, IAutoMoviePartFrame> = {};
@@ -563,6 +590,7 @@ export function preparePartReader(
     told: ModelIssues,
     before?: ReadonlyMap<string, number>,
     expandCommandedForward: boolean = true,
+    withLatches: boolean = before !== undefined,
   ): Map<string, number> {
     const coords: Map<string, number> = new Map();
 
@@ -644,11 +672,11 @@ export function preparePartReader(
     const activeLaws: readonly number[] = collectActiveLaws(
       neededTargets,
       commanded,
-      before !== undefined,
+      withLatches,
       expandCommandedForward,
     );
     const locks: readonly ILock[] = before
-      ? listLocks(coords, commanded, before, activeLaws)
+      ? listLocks(coords, commanded, before, neededTargets, activeLaws)
       : [];
     for (const { latch, present } of locks) {
       const asked: number = readCoord(coords, latch.locked);
@@ -685,20 +713,71 @@ export function preparePartReader(
     asked: ReadonlyMap<string, number>,
     commanded: ReadonlySet<string>,
     before: ReadonlyMap<string, number>,
+    neededTargets: ReadonlySet<string>,
     activeLaws: readonly number[],
   ): readonly ILock[] {
     if (compiled.latches.length === 0) return [];
-    // Another coordinate may move what frees a latch.
-    const after: Map<string, number> = new Map(asked);
-    followLaws(after, commanded, new Map(), new ModelIssues(), activeLaws);
-    return compiled.latches.flatMap((latch) =>
-      [before, after].some((coords) => {
-        const gate: number = readCoord(coords, latch.by);
-        return gate >= latch.free[0] && gate <= latch.free[1];
-      })
-        ? []
-        : [{ latch, present: readCoord(before, latch.locked) }],
-    );
+    const byLocked = ensureLatchesByLocked();
+    const candidateIndices: Set<number> = new Set();
+    const addTarget = (target: string): void => {
+      const list = byLocked.get(target);
+      if (!list) return;
+      for (const idx of list) candidateIndices.add(idx);
+    };
+    for (const id of neededTargets) addTarget(id);
+    for (const id of commanded) addTarget(id);
+    for (const id of before.keys()) addTarget(id);
+    for (const lawIdx of activeLaws) addTarget(compiled.laws[lawIdx]!.id);
+    if (candidateIndices.size === 0) return [];
+
+    const byTarget = compiled.laws.length > 0 ? ensureLawsByTarget() : undefined;
+    // Check `before` first; only latches still shut in `before` need `after` inspection,
+    // and only law-driven gates among those need a minimal preview law pass.
+    const pendingBeforeLaws: Set<string> = new Set();
+    const candidates: IAutoMovieGeometryPartCompiled.ILatch[] = [];
+    for (const idx of candidateIndices) {
+      const latch = compiled.latches[idx]!;
+      candidates.push(latch);
+      if (byTarget && !before.has(latch.by) && byTarget.has(latch.by))
+        pendingBeforeLaws.add(latch.by);
+    }
+    let resolvedBefore: ReadonlyMap<string, number> = before;
+    if (pendingBeforeLaws.size > 0) {
+      const beforeLaws = collectActiveLaws(pendingBeforeLaws, new Set(), false, false);
+      if (beforeLaws.length > 0) {
+        const expanded = new Map(before);
+        followLaws(expanded, new Set(), new Map(), new ModelIssues(), beforeLaws);
+        resolvedBefore = expanded;
+      }
+    }
+
+    const shutBefore: IAutoMovieGeometryPartCompiled.ILatch[] = [];
+    const previewGates: Set<string> = new Set();
+    for (const latch of candidates) {
+      const beforeGate: number = readCoord(resolvedBefore, latch.by);
+      if (beforeGate >= latch.free[0] && beforeGate <= latch.free[1]) continue;
+      shutBefore.push(latch);
+      if (byTarget && byTarget.has(latch.by)) previewGates.add(latch.by);
+    }
+    if (shutBefore.length === 0) return [];
+
+    let after: ReadonlyMap<string, number> = asked;
+    if (previewGates.size > 0) {
+      const previewLaws = collectActiveLaws(previewGates, new Set(), false, false);
+      if (previewLaws.length > 0) {
+        const preview = new Map(asked);
+        followLaws(preview, commanded, new Map(), new ModelIssues(), previewLaws);
+        after = preview;
+      }
+    }
+
+    const locked: ILock[] = [];
+    for (const latch of shutBefore) {
+      const afterGate: number = readCoord(after, latch.by);
+      if (afterGate >= latch.free[0] && afterGate <= latch.free[1]) continue;
+      locked.push({ latch, present: readCoord(resolvedBefore, latch.locked) });
+    }
+    return locked;
   }
 
   /** Lay the reachable couplings over the coordinates, each leader before its followers. */

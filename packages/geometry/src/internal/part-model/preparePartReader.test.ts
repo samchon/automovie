@@ -438,4 +438,148 @@ describe("preparePartReader", () => {
       assert.deepEqual(tableReadsTwo.slice(2), new Array<number>(branchCount - 2).fill(0));
     }
   });
+
+  test("expands coupled latch gates in previous pose, skips unrelated preview laws, and reuses placed model moments", () => {
+    const leafBlock = (ports: Readonly<Record<string, IAutoMoviePartPort>>): IAutoMoviePartLeaf => ({
+      ...boxLeaf(0.1),
+      ports,
+    });
+    // 1. Coupled latch gate: `lever` drives `gate` via ratio 1; latch keeps `door` locked unless `gate` in [1, 1].
+    //    Also include an unrelated branch `other_lead -> other_follow` whose law must NOT be compiled when unused.
+    const rootPart: IAutoMoviePartAssembly = {
+      type: "assembly",
+      base: "frame",
+      uses: {
+        frame: { part: leafBlock({ p0: port(0, 0, 0), p1: port(1, 0, 0), p2: port(2, 0, 0), p3: port(3, 0, 0) }) },
+        door: { part: leafBlock({ pin: port(0, 0, 0) }) },
+        lever: { part: leafBlock({ pin: port(0, 0, 0) }) },
+        gate: { part: leafBlock({ pin: port(0, 0, 0) }) },
+        other_lead: { part: leafBlock({ pin: port(0, 0, 0) }) },
+        other_follow: { part: leafBlock({ pin: port(0, 0, 0) }) },
+      },
+      joins: {
+        door: { type: "hinge", from: { use: "frame", name: "p0" }, to: { use: "door", name: "pin" }, range: [0, 90] },
+        lever: { type: "slide", from: { use: "frame", name: "p1" }, to: { use: "lever", name: "pin" }, range: [0, 1] },
+        gate: { type: "slide", from: { use: "frame", name: "p2" }, to: { use: "gate", name: "pin" }, range: [0, 1], drive: "follower" },
+        other_lead: { type: "hinge", from: { use: "frame", name: "p3" }, to: { use: "other_lead", name: "pin" }, range: [0, 90] },
+        other_follow: { type: "hinge", from: { use: "frame", name: "p3" }, to: { use: "other_follow", name: "pin" }, range: [0, 90], drive: "follower" },
+      },
+      controls: {
+        door: { joint: "door" },
+        lever: { joint: "lever" },
+        gate: { joint: "gate" },
+        other_lead: { joint: "other_lead" },
+        other_follow: { joint: "other_follow" },
+      },
+      rig: {
+        couplings: [
+          {
+            type: "table",
+            id: "lever_gate",
+            leader: { of: "lever" },
+            follower: { of: "gate" },
+            // At rest (lever=0), gate=1 (free); when lever=1, gate=0 (locked).
+            rows: [{ leader: 0, follower: 1 }, { leader: 1, follower: 0 }],
+          },
+          {
+            type: "table",
+            id: "unrelated_law",
+            leader: { of: "other_lead" },
+            follower: { of: "other_follow" },
+            rows: [{ leader: 0, follower: 0 }, { leader: 90, follower: 45 }],
+          },
+          {
+            type: "latch",
+            id: "door_lock",
+            locked: { of: "door" },
+            by: { of: "gate" },
+            free: { least: 1, most: 1 },
+          },
+          {
+            type: "latch",
+            id: "unrelated_lock",
+            locked: { of: "other_lead" },
+            by: { of: "other_follow" },
+            free: { least: 1, most: 1 },
+          },
+        ],
+      },
+    };
+    const assembled = AutoMovieGeometryModel.assemblePart({ id: "latched", root: { part: rootPart }, mass: "omit" });
+    assert.ok(assembled.success);
+
+    let unrelatedLawReads: number = 0;
+    let unrelatedLatchReads: number = 0;
+    const tracked: IAutoMovieGeometryPartCompiled = {
+      ...assembled.value,
+      laws: assembled.value.laws.map((law) =>
+        law.id === "other_follow"
+          ? {
+              ...law,
+              terms: law.terms.map((term) =>
+                term.type === "table"
+                  ? { ...term, get table() { ++unrelatedLawReads; return term.table; } }
+                  : term,
+              ),
+            }
+          : law,
+      ),
+      latches: assembled.value.latches.map((latch) =>
+        latch.locked === "other_lead"
+          ? {
+              ...latch,
+              get by() {
+                ++unrelatedLatchReads;
+                return latch.by;
+              },
+            }
+          : latch,
+      ),
+    };
+    const reader = AutoMovieGeometryModel.preparePart(tracked, {
+      ports: [],
+      controls: ["door", "lever"],
+    });
+    assert.ok(reader.success);
+
+    // Uncommanded rest pose `from = {}` has lever=0 -> coupled gate=1 (free), which must unlock `door`
+    // even when `values` moves `lever: 1` (coupled gate=0, locked).
+    const freedByRestFrom = reader.value.pose({ door: 45, lever: 1 }, {});
+    assert.ok(freedByRestFrom.success, "expected coupled rest gate in from={} to unlock door");
+    assert.equal(freedByRestFrom.value.values.door, 45);
+    assert.equal(unrelatedLawReads, 0, `unrelated law read ${unrelatedLawReads} times`);
+    assert.equal(unrelatedLatchReads, 0, `unrelated latch read ${unrelatedLatchReads} times`);
+
+    // Coupled gate locked in both `from` (lever=1 -> gate=0) and `values` (lever=1 -> gate=0) refuses door movement.
+    const lockedBoth = reader.value.pose({ door: 45, lever: 1 }, { door: 0, lever: 1 });
+    assert.ok(!lockedBoth.success);
+    assert.ok(lockedBoth.errors.some((e) => e.kind === "conflict"));
+    assert.equal(unrelatedLawReads, 0);
+    assert.equal(unrelatedLatchReads, 0);
+
+    // Coupled gate freed in `values` (lever=0 -> gate=1) unlocks `door` even when locked in `from` (lever=1 -> gate=0).
+    const freedByValues = reader.value.pose({ door: 45, lever: 0 }, { door: 0, lever: 1 });
+    assert.ok(freedByValues.success);
+    assert.equal(freedByValues.value.values.door, 45);
+    assert.equal(unrelatedLawReads, 0);
+    assert.equal(unrelatedLatchReads, 0);
+
+    // 2. When `finishPartMass(..., "model")` has already placed `compiled.moments` (while retaining `deferredMass`),
+    //    `driveInertia` must reuse `compiled.moments` without reading `compiled.deferredMass`.
+    const modelFinished = AutoMovieGeometryModel.finishPartMass(assembled.value, "model");
+    assert.ok(modelFinished.deferredMass !== undefined && Object.keys(modelFinished.moments).length > 0);
+    let deferredReads: number = 0;
+    const watchedMass: IAutoMovieGeometryPartCompiled = {
+      ...modelFinished,
+      get deferredMass() {
+        ++deferredReads;
+        return modelFinished.deferredMass;
+      },
+    };
+    const loadReader = AutoMovieGeometryModel.preparePart(watchedMass, { ports: [], controls: ["door"] });
+    assert.ok(loadReader.success);
+    const load = loadReader.value.driveInertia("door");
+    assert.ok(load.success && load.value.mass > 0);
+    assert.equal(deferredReads, 0, `expected 0 deferredMass reads when compiled.moments already exists, got ${deferredReads}`);
+  });
 });
