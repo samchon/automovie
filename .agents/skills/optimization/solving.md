@@ -30,7 +30,9 @@
 
 ## Tolerance
 
-- Set the tolerance before optimizing or writing tests. Honor any limit the user or contract specifies. Otherwise derive it from the intended use and scale, such as the detail visible in the closest view, or from an established engine under equivalent conditions. An existing test threshold alone cannot justify a tolerance.
+- Set the tolerance before optimizing or writing tests. Honor any limit the user or contract specifies. Otherwise derive it from the intended use and scale or from an established engine under equivalent conditions.
+- For visual approximations, allow differences viewers cannot discern in the closest view, at rest and in motion.
+- Replace a test threshold that demands unjustified precision with the derived tolerance. Never set a tolerance to fit a failing result.
 - Minimize work within that tolerance. Never demand greater accuracy. Use the same tolerance for solving, checking and time subdivision. If errors accumulate, allocate each stage a share and check the final result against the whole.
 - A miss within the tolerance splits nothing, starts no round and is no finding.
 - Each correction loop must reduce its largest miss. If equal misses keep appearing, repair the method. Never lower the round limit to compensate.

@@ -36,4 +36,4 @@ Check the actual diff for all three conditions.
 - Unrelated regions are unchanged and failed trials are gone.
 - No stage takes longer at fixed detail and accuracy, judged by [matched measurements and run variation](../../../../../.agents/skills/optimization/measurement.md#judge-the-change).
 
-A law that replaces hardcoded values must preserve the accepted features of the reference person. Any other change to the form needs a measured, visible improvement without regression elsewhere. For an optimization alone, require [exact parity](../../../../../.agents/skills/development/testing/unit.md#expectations).
+A law that replaces hardcoded values must preserve the accepted features of the reference person. For an optimization alone, preserve the accepted form under the [comparison rules](../../../../../.agents/skills/development/testing/unit.md#expectations). Any other change to the form needs a measured, visible improvement without regression elsewhere.
