@@ -7,8 +7,8 @@ export function readTableRows(
   reading: IReading,
   table: IAutoMovieNumberTable,
 ): IAutoMovieNumberTable["rows"] {
-  const cache: WeakMap<IAutoMovieNumberTable, IAutoMovieNumberTable["rows"]> =
-    (reading.tableRows ??= new WeakMap());
+  const cache: Map<IAutoMovieNumberTable, IAutoMovieNumberTable["rows"]> =
+    (reading.tableRows ??= new Map());
   let rows: IAutoMovieNumberTable["rows"] | undefined = cache.get(table);
   if (rows === undefined) {
     rows = table.rows;

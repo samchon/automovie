@@ -36,6 +36,7 @@ export function readTrial(
     openSet: undefined,
     resolvedEdges: undefined,
     tableRows: undefined,
+    mannerTargets: undefined,
     manners: [...reading.manners],
     moments: [...reading.moments],
     durations: [...reading.durations],

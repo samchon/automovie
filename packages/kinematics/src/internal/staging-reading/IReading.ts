@@ -105,7 +105,10 @@ export interface IReading {
   resolvedEdges?: Map<IReadingEntry, Map<string, number>>;
 
   /** Cached rows per authored number table for this reading so getters run once. */
-  tableRows?: WeakMap<IAutoMovieNumberTable, IAutoMovieNumberTable["rows"]>;
+  tableRows?: Map<IAutoMovieNumberTable, IAutoMovieNumberTable["rows"]>;
+
+  /** Resolved target entries per manner with `of`, or `null` when `of` is absent. */
+  mannerTargets?: Map<IReadingEntry, readonly IReadingEntry[] | null>;
 
   /** Whether the staging was read before, so that no new moment can be made. */
   readonly closed: boolean;

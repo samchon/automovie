@@ -23,22 +23,37 @@ export function findManners(
   let bodies: ReadonlySet<string> | undefined;
   let silent: IReading | undefined;
   let forceContext: ReturnType<typeof isInForce.prepare> | undefined;
+  const targetsByManner: Map<IReadingEntry, readonly IReadingEntry[] | null> =
+    (reading.mannerTargets ??= new Map());
   const matched: IReadingEntry[] = [];
   for (let i: number = 0; i < reading.manners.length; ++i) {
     const manner: IReadingEntry = reading.manners[i]!;
     if (manner.node.type !== "manner" || gives(manner.node) === false)
       continue;
-    const { of, body }: IAutoMovieStagingManner = manner.node;
-    if (of === undefined) bodies ??= statementBodyIds(entry);
-    // An unknown name is reported where the manner itself is read.
+    let targets: readonly IReadingEntry[] | null | undefined = targetsByManner.get(manner);
+    if (targets === undefined) {
+      const { of }: IAutoMovieStagingManner = manner.node;
+      if (of === undefined) {
+        targets = null;
+      } else {
+        const resolved: IReadingEntry[] = [];
+        for (let j: number = 0; j < of.length; ++j) {
+          silent ??= { ...reading, report: Reading.openReport() };
+          const found = findEntry(silent, [], manner.scope, of[j]!);
+          if (found !== null) resolved.push(found.entry);
+        }
+        targets = resolved;
+      }
+      targetsByManner.set(manner, targets);
+    }
     let bears: boolean;
-    if (of === undefined) bears = bodies!.has(body);
-    else {
+    if (targets === null) {
+      bodies ??= statementBodyIds(entry);
+      bears = bodies.has(manner.node.body);
+    } else {
       bears = false;
-      for (let j: number = 0; j < of.length; ++j) {
-        silent ??= { ...reading, report: Reading.openReport() };
-        const found = findEntry(silent, [], manner.scope, of[j]!);
-        if (found !== null && isWithin(entry, found.entry)) {
+      for (let j: number = 0; j < targets.length; ++j) {
+        if (isWithin(entry, targets[j]!)) {
           bears = true;
           break;
         }
