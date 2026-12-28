@@ -15,6 +15,7 @@ import type { ISourcePositions } from "../../source-position/ISourcePositions";
 import { createSourcePositions } from "../../source-position/createSourcePositions";
 import { loadPositionedSource } from "../../source-position/loadPositionedSource";
 import { awaitProductionLoad } from "./awaitProductionLoad";
+import { createProductionModuleFormats } from "./createProductionModuleFormats";
 import { loadProductionJsx } from "./loadProductionJsx";
 import { resolveProductionImport } from "./resolveProductionImport";
 
@@ -32,7 +33,9 @@ export async function withProductionImports<T>(
   // Node reports each importing file by its real path, so compare it with the
   // production's real path rather than a link, a short name or another alias.
   const directory: string = realpathSync.native(root);
-  const positions: ISourcePositions = createSourcePositions(directory);
+  const positions: ISourcePositions = createSourcePositions(root);
+  const formatOf: ReturnType<typeof createProductionModuleFormats> =
+    createProductionModuleFormats();
   const hooks: ModuleHooks = registerHooks({
     resolve: (
       specifier: string,
@@ -61,7 +64,7 @@ export async function withProductionImports<T>(
       const file: string = fileURLToPath(url);
       return (
         loadProductionJsx(directory, file) ??
-        loadPositionedSource(positions, file, context) ??
+        loadPositionedSource(positions, formatOf, file, context) ??
         next(url, context)
       );
     },

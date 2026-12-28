@@ -9,16 +9,16 @@ import { pathToFileURL } from "node:url";
 
 import type { AutoMovieHostMotionTake } from "../../motionTake/AutoMovieHostMotionTake";
 import type { IAutoMovieHostMotionTakeSource } from "../../motionTake/IAutoMovieHostMotionTakeSource";
-import type { InstalledFileHash } from "../file/InstalledFileHash";
-import { createInstalledFileHash } from "../file/createInstalledFileHash";
 import { hashFile } from "../file/hashFile";
 import { importProductionCheckEntry } from "../production-check/importProductionCheckEntry.mjs";
 import { withProductionImports } from "../production/imports/withProductionImports";
+import type { IMotionTakeDigests } from "./IMotionTakeDigests";
 import type { IMotionTakeGraph } from "./IMotionTakeGraph";
 import type { IMotionTakeSourceRecord } from "./IMotionTakeSourceRecord";
 import { assertMotionTakeBindings } from "./assertMotionTakeBindings";
 import { collectMotionTakeFiles } from "./collectMotionTakeFiles";
 import { compareMotionTakeInputs } from "./compareMotionTakeInputs";
+import { createMotionTakeDigests } from "./createMotionTakeDigests";
 import { identifyMotionTakePackages } from "./identifyMotionTakePackages";
 import { measureRecordedInstall } from "./measureRecordedInstall";
 import { motionTakeConstraint } from "./motionTakeConstraint";
@@ -37,7 +37,7 @@ import { selectMotionTakeExport } from "./selectMotionTakeExport";
  * did it, so it still opens and keeps its form.
  *
  * @param loaded What this process loaded before, to which this source is added.
- * @param hash Digests the installed files, which a branch and its original share.
+ * @param digests Measures the disk, which a branch and its original share.
  * @param signal Stops waiting for the source module.
  */
 export async function readMotionTakeSource(
@@ -45,10 +45,14 @@ export async function readMotionTakeSource(
   module: string,
   loaded: AutoMovieHostMotionTake.ILoaded,
   saved?:Pick<IAutoMovieMotionTake, "source" | "provenance">,
-  hash: InstalledFileHash = createInstalledFileHash(),
+  digests: IMotionTakeDigests = createMotionTakeDigests(),
   signal?: AbortSignal,
 ): Promise<IMotionTakeSourceRecord> {
-  const graph: IMotionTakeGraph = await collectMotionTakeFiles(root, module);
+  const graph: IMotionTakeGraph = await collectMotionTakeFiles(
+    root,
+    module,
+    digests.file,
+  );
   const measured: Map<string, string> = new Map(
     graph.files.map(({ path, sha256 }): [string, string] => [path, sha256]),
   );
@@ -75,7 +79,7 @@ export async function readMotionTakeSource(
   const packages: Map<string, string> = await identifyMotionTakePackages(
     root,
     graph.packages,
-    hash,
+    digests,
   );
   const recorded: IAutoMovieMotionTakeProvenance.IProvider[] =
     saved?.provenance.providers.filter(({ id }): boolean =>

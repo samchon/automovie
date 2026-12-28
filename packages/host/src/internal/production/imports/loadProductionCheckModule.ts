@@ -19,9 +19,9 @@ import { importProductionCheckEntry } from "../../production-check/importProduct
 import type { ISourcePositions } from "../../source-position/ISourcePositions";
 import { createSourcePositions } from "../../source-position/createSourcePositions";
 import { createProductionCheckInputScope } from "../check/createProductionCheckInputScope";
+import { createProductionModuleFormats } from "./createProductionModuleFormats";
 import { isProductionCheckPathWithin } from "./isProductionCheckPathWithin";
 import { loadProductionJsx } from "./loadProductionJsx";
-import { readProductionModuleFormat } from "./readProductionModuleFormat";
 import { resolveProductionImport } from "./resolveProductionImport";
 
 /**
@@ -83,6 +83,8 @@ export async function loadProductionCheckModule(
   const edges: Map<string, Set<string>> = new Map([[entry, new Set()]]);
   const digests: Map<string, string | null> = new Map();
   const positions: ISourcePositions = createSourcePositions(directory);
+  const formatOf: ReturnType<typeof createProductionModuleFormats> =
+    createProductionModuleFormats();
   let entryFormat: LoadFnOutput["format"];
   const trackResolve: ResolveHookSync = (specifier, context, next) => {
     const importer: string | undefined = fromUrl(context.parentURL);
@@ -116,7 +118,7 @@ export async function loadProductionCheckModule(
     // ttsx resolves an extensionless or directory import without naming its
     // format, so the source's own extension and package scope name it.
     const format: typeof context.format =
-      context.format ?? readProductionModuleFormat(file);
+      context.format ?? formatOf(file);
     const compiled: LoadFnOutput | undefined = loadProductionJsx(
       directory,
       file,

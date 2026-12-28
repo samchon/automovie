@@ -12,6 +12,7 @@ import { afterEach, describe, test, vi } from "vitest";
 import type { IStandInChild } from "../test/process/IStandInChild";
 import { createStandInChild } from "../test/process/createStandInChild";
 import { createSkinArchiveFixture } from "../test/skin/createSkinArchiveFixture";
+import type { IBundleStore } from "./IBundleStore";
 import type { IPageArchiveOutcome } from "./IPageArchiveOutcome";
 import type { IPageArchivePluginOptions } from "./IPageArchivePluginOptions";
 import type { IPageArchiveProgram } from "./IPageArchiveProgram";
@@ -1436,7 +1437,7 @@ describe("createPageArchivePlugin", () => {
       fs.writeFileSync(entry, source);
       const identity: string = digestSpec(spec);
       const program: IPageArchiveProgram = await readPageArchiveProgram(
-        root, entry, SDK, createBundleStore().open(SDK, false), true,
+        root, entry, SDK, createBundleStore<IPageArchiveProgram>().open(SDK, false), true,
       );
       return {
         identity,
@@ -1471,6 +1472,26 @@ describe("createPageArchivePlugin", () => {
         } finally {
           await server.close();
         }
+      });
+    });
+
+    test("a revision identifies a program once, and a replacement identifies it anew", async () => {
+      await withRoot(async (root: string): Promise<void> => {
+        const builds: () => number = linkEsbuild(root);
+        const entry: string = path.join(root, "src", "prepare.ts");
+        fs.mkdirSync(path.dirname(entry));
+        fs.writeFileSync(entry, "export const prepareArchive = () => 1;\n");
+        const bundles: IBundleStore<IPageArchiveProgram> = createBundleStore();
+        const read = (replace: boolean): Promise<IPageArchiveProgram> =>
+          readPageArchiveProgram(root, entry, SDK, bundles.open(SDK, replace), replace);
+        const first: IPageArchiveProgram = await read(false);
+        // The program that has its identity answers, so its text is not digested again.
+        assert.equal(await read(false), first);
+        fs.writeFileSync(entry, "export const prepareArchive = () => 2;\n");
+        const replaced: IPageArchiveProgram = await read(true);
+        assert.notEqual(replaced.identity, first.identity);
+        assert.equal(await read(false), replaced);
+        assert.equal(builds(), 2);
       });
     });
 

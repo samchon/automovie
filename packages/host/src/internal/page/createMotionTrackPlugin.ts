@@ -5,7 +5,6 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import * as path from "node:path";
 import type { Plugin } from "vite";
 
-import { hashText } from "../file/hashText";
 import { createProductionSdkReader } from "../production/imports/createProductionSdkReader";
 import { isProductionCheckPathWithin } from "../production/imports/isProductionCheckPathWithin";
 import { loadProductionDependency } from "../production/imports/loadProductionDependency";
@@ -32,6 +31,7 @@ import { writeMotionPageModule } from "./writeMotionPageModule";
  * until the Vite server closes.
  *
  * @param sdkIdentity Reads the present identity of the SDK at each import.
+ * @param positions Writes the positions, which the page of the server shares.
  */
 export function createMotionTrackPlugin(
   root: string,
@@ -40,6 +40,7 @@ export function createMotionTrackPlugin(
     root,
     "process",
   ),
+  positions: ISourcePositions = createSourcePositions(root),
 ): Plugin {
   const folder: string = path.resolve(root);
   const archives: Map<string, IMotionArchive> = new Map();
@@ -54,7 +55,6 @@ export function createMotionTrackPlugin(
   );
   const sources: Map<string, string> = new Map();
   const staged: Map<string, string> = new Map();
-  const positions: ISourcePositions = createSourcePositions(root);
   const compiler: IMotionCompiler = createMotionCompiler({
     root,
     sdkIdentity,
@@ -159,9 +159,9 @@ export function createMotionTrackPlugin(
         const bundle: string = built.outputFiles[0]!.text;
         const archive: IMotionArchive = await loadMotionArchive({
           staged,
-          load: async () => {
+          load: async (digest: string) => {
             if (closed) throw new Error("The motion server has closed");
-            sources.set(entry, hashText(JSON.stringify([entry, bundle])));
+            sources.set(entry, digest);
             return compiler.load();
           },
           program,

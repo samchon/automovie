@@ -1,13 +1,17 @@
-import type { IMotionTakeSourceRecord } from "./IMotionTakeSourceRecord";
 import type { IAutoMovieMotionTake } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import * as fs from "node:fs/promises";
+import fsPromises from "node:fs/promises";
+import { syncBuiltinESMExports } from "node:module";
 import * as os from "node:os";
 import * as path from "node:path";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import type { AutoMovieHostMotionTake } from "../../motionTake/AutoMovieHostMotionTake";
+import type { IMotionTakeDigests } from "./IMotionTakeDigests";
+import type { IMotionTakeSourceRecord } from "./IMotionTakeSourceRecord";
+import { createMotionTakeDigests } from "./createMotionTakeDigests";
 import { readMotionTakeSource } from "./readMotionTakeSource";
 
 /** The cli package's own esbuild, linked into each temporary production. */
@@ -201,6 +205,43 @@ describe("readMotionTakeSource", () => {
           `take-provenance: provenance.providers[npm:@someone/wings].version changed since save from ${identity(WINGS)} to ${identity(wings)}`,
         ],
       );
+    });
+  });
+
+  test("walks each installed package once for a branch and its original", async () => {
+    await withProduction(async (root, loaded): Promise<void> => {
+      await fs.writeFile(path.join(root, "src", "original.mjs"), SOURCE);
+      const list = vi.spyOn(fsPromises, "readdir");
+      syncBuiltinESMExports();
+      /** Read both sources of one command, and count the listings of each package. */
+      async function readBoth(): Promise<readonly [string[], number[]]> {
+        list.mockClear();
+        const digests: IMotionTakeDigests = createMotionTakeDigests();
+        const records: IMotionTakeSourceRecord[] = [];
+        for (const module of ["src/take.mjs", "src/original.mjs"])
+          records.push(await readMotionTakeSource(root, module, nothing(), undefined, digests));
+        const [branch, original] = records.map(({ provenance }): string[] =>
+          provenance.providers.map(({ version }): string => version));
+        assert.deepEqual(branch, original);
+        return [branch!, ["dragon-motions", "wings"].map((name): number =>
+          list.mock.calls.filter(([folder]): boolean =>
+            path.resolve(String(folder)) === path.join(root, "node_modules", "@someone", name)).length)];
+      }
+      try {
+        const [before, walks] = await readBoth();
+        assert.deepEqual(before, [identity(DRAGON), identity(WINGS), "2.0.0"]);
+        assert.deepEqual(walks, [1, 1]);
+        // The next command measures anew, so it sees other bytes of one version.
+        const wings: IPackage = { ...WINGS, "index.js": "module.exports = 2;\n" };
+        await install(root, wings);
+        const [after, again] = await readBoth();
+        assert.deepEqual(after, [identity(DRAGON), identity(wings), "2.0.0"]);
+        assert.deepEqual(again, [1, 1]);
+      } finally {
+        list.mockRestore();
+        syncBuiltinESMExports();
+      }
+      assert.equal(loaded.files.size, 0);
     });
   });
 

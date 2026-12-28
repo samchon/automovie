@@ -90,7 +90,7 @@ export function createPageArchivePlugin(
   const sdkIdentity = options?.sdkIdentity ??
     createProductionSdkReader(resolvedRoot, "process");
   const modulePath: string | undefined = options?.modulePath;
-  const bundles: IBundleStore = createBundleStore();
+  const bundles: IBundleStore<IPageArchiveProgram> = createBundleStore();
   // A lookup names no entry, so the entry comes from the request that prepared the input.
   const entries: Map<string, string> = new Map();
   const stagesDirectory: string =

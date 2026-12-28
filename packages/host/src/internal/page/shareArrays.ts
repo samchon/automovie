@@ -5,14 +5,22 @@
  * in shared memory is copied here alone, and each thread then reads the same
  * bytes. What a message can carry but is neither an array nor a plain object
  * stays as it is, and what stands in several places is laid out once.
+ *
+ * @param laid Receives what this call lays out, by what it was.
+ * @param common What an earlier call laid out and the threads already hold. It
+ *   is taken from there, neither walked nor copied again.
  */
-export function shareArrays(value: unknown): unknown {
-  const laid: Map<object, unknown> = new Map();
+export function shareArrays(
+  value: unknown,
+  laid: Map<object, unknown> = new Map(),
+  common?: ReadonlyMap<object, unknown>,
+): unknown {
   return lay(value);
 
   function lay(one: unknown): unknown {
     if (typeof one !== "object" || one === null) return one;
     if (laid.has(one)) return laid.get(one);
+    if (common?.has(one)) return common.get(one);
     if (ArrayBuffer.isView(one)) {
       const shared: unknown = isShared(one) ? one : share(one as ITypedArray);
       laid.set(one, shared);

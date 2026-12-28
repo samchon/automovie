@@ -13,7 +13,9 @@ import { formatPageFileBase } from "../page/formatPageFileBase";
 import { planProductionPageViteConfig } from "../page/planProductionPageViteConfig";
 import { writeProductionModulePage } from "../page/writeProductionModulePage";
 import { createProductionSdkReader } from "../production/imports/createProductionSdkReader";
+import type { ISourcePositions } from "../source-position/ISourcePositions";
 import { createPositionPagePlugin } from "../source-position/createPositionPagePlugin";
+import { createSourcePositions } from "../source-position/createSourcePositions";
 
 /** Start the production inspector and return its cleanup handle. */
 export async function serveInspectorPage(
@@ -55,6 +57,7 @@ export async function serveInspectorPage(
   try {
     const port: number = props.port ?? (await findAvailableLoopbackPort());
     const sdkIdentity = createProductionSdkReader(props.root, "process");
+    const positions: ISourcePositions = createSourcePositions(props.root);
     const archives: IPageArchivePlugin = createPageArchivePlugin(props.root, port, {
       sdkIdentity,
       modulePath: path.resolve(props.root, props.module),
@@ -69,8 +72,8 @@ export async function serveInspectorPage(
             // deletions, truncations or external rebuilds must take effect
             // immediately; keep disk authoritative instead of caching in RAM.
             archives,
-            createMotionTrackPlugin(props.root, port, sdkIdentity),
-            createPositionPagePlugin(props.root),
+            createMotionTrackPlugin(props.root, port, sdkIdentity, positions),
+            createPositionPagePlugin(props.root, positions),
           ],
           server: { host: "127.0.0.1", port, strictPort: true, open: false },
         }),

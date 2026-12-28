@@ -44,16 +44,24 @@ export function openWorkThreads(
     ) => unknown[]) => {
       const share: number = shares++;
       const own: (item: unknown) => unknown = prepareWork(kinds, kind, shared);
-      let sent: boolean = false;
+      /** The shared part as the threads hold it, once they have it. */
+      let common: Map<object, unknown> | undefined;
       return (items: readonly unknown[]): unknown[] => {
         if (items.length < 2 || count < 1) return items.map(own);
         if (ports.length === 0) start();
-        if (!sent) send({ share, kind, shared: shareArrays(shared) });
-        sent = true;
+        if (common === undefined) {
+          common = new Map();
+          send({ share, kind, shared: shareArrays(shared, common) });
+        }
         // Every call has its own counters, so a thread that comes late takes nothing of a later one.
         const counters: Int32Array = new Int32Array(new SharedArrayBuffer(8));
         const run: number = runs++;
-        send({ share, run, items: shareArrays(items) as readonly unknown[], counters });
+        send({
+          share,
+          run,
+          items: shareArrays(items, undefined, common) as readonly unknown[],
+          counters,
+        });
         Atomics.add(turn, 0, 1);
         Atomics.notify(turn, 0);
         const answers: unknown[] = new Array<unknown>(items.length);

@@ -4,6 +4,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { describe, test, vi } from "vitest";
 
+import { listProductionPackages } from "../production/imports/listProductionPackages";
 import type { ILinkedDrawProgram } from "./ILinkedDrawProgram";
 import { isProductionLinked } from "./isProductionLinked";
 import { writeLinkedDrawProgram } from "./writeLinkedDrawProgram";
@@ -130,7 +131,7 @@ describe("writeLinkedDrawProgram", () => {
   test("tells a linked package of any author from an installed one", () => {
     for (const linked of [true, false])
       withProduction(linked, (production: string): void => {
-        assert.equal(isProductionLinked(production), linked);
+        assert.equal(isProductionLinked(listProductionPackages(production)), linked);
       });
   });
 

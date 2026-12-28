@@ -1,7 +1,4 @@
-import { existsSync, realpathSync } from "node:fs";
-import * as path from "node:path";
-
-import { listPackageFolders } from "./listPackageFolders";
+import { createPackageLocator } from "./createPackageLocator";
 
 /**
  * The real folder of the package a name resolves to from a folder, or null.
@@ -14,10 +11,5 @@ export function locateProductionPackage(
   name: string,
   scope: "process" | "production",
 ): string | null {
-  for (const directory of listPackageFolders(from, scope)) {
-    const folder: string = path.join(directory, ...name.split("/"));
-    if (existsSync(path.join(folder, "package.json")))
-      return realpathSync(folder);
-  }
-  return null;
+  return createPackageLocator(scope)(from)(name);
 }

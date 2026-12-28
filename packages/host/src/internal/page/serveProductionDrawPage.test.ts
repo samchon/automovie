@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
-import * as fs from "node:fs";
+import nodeFs, * as fs from "node:fs";
 import * as http from "node:http";
+import { syncBuiltinESMExports } from "node:module";
 import * as net from "node:net";
 import * as os from "node:os";
 import * as path from "node:path";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { AutoMovieHostPage } from "../../page/AutoMovieHostPage";
 import { readProductionSdkIdentity } from "../production/imports/readProductionSdkIdentity";
@@ -16,6 +17,7 @@ describe("serveProductionDrawPage", () => {
     root: string;
     cacheDir: string;
     optimizeDeps: { entries: string[] };
+    resolve: { dedupe: string[] };
     plugins: {
       name: string;
       configureServer?: (server: IMiddlewareHost) => void;
@@ -167,6 +169,35 @@ describe("serveProductionDrawPage", () => {
       ]);
       assert.equal(fs.existsSync(path.join(folder, entry)), false);
       assert.equal(fs.existsSync(folder), true);
+    });
+  });
+
+  test("reads what the production has installed once for all parts of the server", async () => {
+    await withRoot(async (root: string): Promise<void> => {
+      const folder: string = path.join(root, "node_modules", "dragon-body");
+      fs.mkdirSync(folder);
+      fs.writeFileSync(path.join(root, "package.json"), '{"dependencies":{"dragon-body":"1"}}');
+      fs.writeFileSync(
+        path.join(folder, "package.json"),
+        '{"name":"dragon-body","version":"1.0.0","peerDependencies":{"dragon-body":"1","absent":"1"}}',
+      );
+      const { vite, configs } = recording();
+      const read = vi.spyOn(nodeFs, "readFileSync");
+      syncBuiltinESMExports();
+      try {
+        const page: AutoMovieHostPage.IServeDrawPageHandle =
+          await serveProductionDrawPage({ root, module: path.join("src", "index.ts"), vite });
+        await page.close();
+        const manifests: number = read.mock.calls.filter(
+          ([file]): boolean => path.basename(path.dirname(String(file))) === "dragon-body",
+        ).length;
+        assert.equal(manifests, 1);
+      } finally {
+        read.mockRestore();
+        syncBuiltinESMExports();
+      }
+      // The list still names what a package shares with its host, where it is installed.
+      assert.deepEqual(configs[0]!.resolve, { dedupe: ["dragon-body"] });
     });
   });
 

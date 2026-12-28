@@ -7,7 +7,7 @@ import { createBundleStore } from "./createBundleStore";
 describe("createBundleStore", (): void => {
   /** A build that ends when it is told, and the number of builds that began. */
   function bench(): {
-    readonly store: IBundleStore;
+    readonly store: IBundleStore<string>;
     readonly begun: string[];
     readonly build: (script: string) => () => Promise<string>;
     readonly held: (script: string) => { readonly run: () => Promise<string>; readonly end: () => void };

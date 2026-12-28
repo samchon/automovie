@@ -3,7 +3,11 @@ import * as path from "node:path";
 
 import type { AutoMovieHostPage } from "../../page/AutoMovieHostPage";
 import type { AutoMovieHostProductionPage } from "../../production/AutoMovieHostProductionPage";
+import type { IProductionPackage } from "../production/imports/IProductionPackage";
 import { awaitProductionLoad } from "../production/imports/awaitProductionLoad";
+import { createProductionSdkReader } from "../production/imports/createProductionSdkReader";
+import { listProductionPackages } from "../production/imports/listProductionPackages";
+import type { ISourcePositions } from "../source-position/ISourcePositions";
 import { createPositionBundlePlugin } from "../source-position/createPositionBundlePlugin";
 import { createPositionPagePlugin } from "../source-position/createPositionPagePlugin";
 import { createSourcePositions } from "../source-position/createSourcePositions";
@@ -92,7 +96,14 @@ export async function serveProductionDrawPage(
     return closing;
   }
   try {
-    linked = isProductionLinked(props.root)
+    // The parts of this server share one reading of what is installed.
+    const packages: readonly IProductionPackage[] = listProductionPackages(
+      props.root,
+    );
+    const sdkIdentity: () => Promise<string> =
+      props.sdkIdentity ?? createProductionSdkReader(props.root, "process");
+    const positions: ISourcePositions = createSourcePositions(props.root);
+    linked = isProductionLinked(packages)
       ? writeLinkedDrawProgram(props.root, props.module, writeDrawProgram)
       : undefined;
     page = writeProductionModulePage(
@@ -115,12 +126,12 @@ export async function serveProductionDrawPage(
     transport = frames;
     const archiver: IPageArchivePlugin = createPageArchivePlugin(props.root, port, {
       modulePath: path.resolve(props.root, props.module),
-      ...(props.sdkIdentity === undefined ? {} : { sdkIdentity: props.sdkIdentity }),
+      sdkIdentity,
       ...(archives === undefined ? {} : { archives }),
     });
     archivePlugin = archiver;
     const config: AutoMovieHostProductionPage.IViteConfig =
-      planProductionPageViteConfig(page);
+      planProductionPageViteConfig(page, packages);
     const program: ILinkedDrawProgram | undefined = linked;
     const options: object = {
       ...config,
@@ -133,7 +144,7 @@ export async function serveProductionDrawPage(
               include: [program.name],
               esbuildOptions: {
                 plugins: [
-                  createPositionBundlePlugin(createSourcePositions(props.root)),
+                  createPositionBundlePlugin(positions),
                   createBundleInputPlugin((files): void => {
                     bundled = files;
                   }),
@@ -143,8 +154,8 @@ export async function serveProductionDrawPage(
           }),
       plugins: [
         archiver,
-        createMotionTrackPlugin(props.root, port, props.sdkIdentity),
-        createPositionPagePlugin(props.root),
+        createMotionTrackPlugin(props.root, port, sdkIdentity, positions),
+        createPositionPagePlugin(props.root, positions),
         {
           name: "automovie-frame-transport",
           configureServer(devServer: IViteServerMiddlewareHost): void {
