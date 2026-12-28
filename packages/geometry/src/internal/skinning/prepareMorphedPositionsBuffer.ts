@@ -47,6 +47,11 @@ export function prepareMorphedPositionsBuffer(
     },
   );
   const scratch: Float64Array = new Float64Array(rest.length);
+  // A pose borrows the working buffer until the next weighted pose. Remember
+  // active targets, not vertices, so disconnected rows cost nothing to reset.
+  const previous = new Uint32Array(targets.length);
+  let active = 0;
+  let writes = rest.length;
   return (
     morphWeights: readonly (number | undefined)[] | undefined,
     displacement?: Float64Array,
@@ -59,8 +64,24 @@ export function prepareMorphedPositionsBuffer(
       const { indices, deltas }: ISparseMorphTarget = targets[t]!;
       if (!indices.length) continue;
       if (result === rest) {
-        scratch.set(rest);
+        // Initialise once. For a dense pose a single copy costs no more
+        // writes than restoring every component of every active target.
+        if (writes >= rest.length) scratch.set(rest);
+        else
+          for (let j = 0; j < active; ++j) {
+            const prior = targets[previous[j]!]!.indices;
+            for (let k = 0; k < prior.length; ++k) {
+              const index = prior[k]!;
+              scratch[index] = rest[index]!;
+            }
+          }
+        active = 0;
+        writes = 0;
         result = scratch;
+      }
+      if (result === scratch) {
+        previous[active++] = t;
+        writes += indices.length;
       }
       for (let k: number = 0; k < indices.length; ++k) {
         const idx: number = indices[k]!;

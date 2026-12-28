@@ -25,6 +25,33 @@ const SPARSE: IAutoMovieMesh = {
 };
 
 describe("prepareMorphedPositionsBuffer", () => {
+  test("successive sparse poses copy no disconnected rest rows into the working buffer", () => {
+    for (const extra of [341, 682]) {
+      const rest = [...SPARSE.positions, ...new Array<number>(3 * extra).fill(7)];
+      const read = prepareMorphedPositionsBuffer({ ...SPARSE, positions: rest });
+      const working = read([1]);
+      let copied = 0;
+      const write = working.set.bind(working);
+      Object.defineProperty(working, "set", {
+        value(source: ArrayLike<number>, offset = 0): void {
+          copied += Math.max(0, offset + source.length - 9);
+          write(source, offset);
+        },
+      });
+      for (const weights of [[0, 1], [1], [-0.25, 0.5], [0, 1]]) {
+        const expected = Float64Array.from(rest);
+        expected[0] = 2 * (weights[1] ?? 0);
+        expected[4] = 1 + 3 * weights[0]!;
+        expected[8] = 2 - weights[0]!;
+        const result = read(weights);
+        assert.equal(result, working);
+        assert.deepEqual(result, expected);
+        assert.deepEqual(read(undefined), Float64Array.from(rest));
+      }
+      assert.equal(copied, 0);
+    }
+  });
+
   for (const count of [7, 4097])
     test(`overlapping sparse rows retain target order and clear every previous displacement at ${count} points`, (): void => {
       const last = count - 1;
