@@ -1,6 +1,8 @@
 import {
   AutoMovieGeometryMath,
   AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryTolerance,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
@@ -11,7 +13,6 @@ import type {
   IAutoMovieStagedMotion,
   IAutoMovieTolerance,
   IAutoMovieVector3,
-  IAutoMovieVisualApproximationPolicy,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -20,74 +21,23 @@ import { AutoMovieCompiler } from "../../../AutoMovieCompiler";
 import { createSession } from "../createSession";
 import { productionServices } from "../productionServices";
 
-const POLICY: IAutoMovieVisualApproximationPolicy = {
-  maxRotationDegrees: 0.5,
-  maxRelativePosition: 0.005,
-  maxRelativeSize: 0.005,
-};
-
-function shortestRotationErrorDegrees(
-  actual: IAutoMovieQuaternion,
-  reference: IAutoMovieQuaternion,
-): number {
-  return AutoMovieGeometryMath.degrees(
-    AutoMovieGeometryQuaternion.angleAfterNormalize(actual, reference),
-  );
-}
-
-interface IVerdict {
-  readonly passed: boolean;
-  readonly error: number;
-  readonly limit: number;
-}
-
-function checkVisualRotation(input: { readonly errorDegrees: number }): IVerdict {
-  const { errorDegrees } = input;
-  const limit: number = POLICY.maxRotationDegrees;
-  const valid: boolean = Number.isFinite(errorDegrees) && errorDegrees >= 0 && errorDegrees <= 180;
-  return {
-    passed: valid && errorDegrees <= limit,
-    error: valid ? errorDegrees : NaN,
-    limit,
-  };
-}
-
-function checkVisualPosition(input: {
-  readonly displacement: number;
-  readonly referenceExtent: number;
-}): IVerdict {
-  const { displacement, referenceExtent } = input;
-  const validScale: boolean = Number.isFinite(referenceExtent) && referenceExtent > 0;
-  const validError: boolean = Number.isFinite(displacement) && displacement >= 0;
-  const limit: number = validScale ? POLICY.maxRelativePosition * referenceExtent : NaN;
-  return {
-    passed: validScale && validError && displacement <= limit,
-    error: validError ? displacement : NaN,
-    limit,
-  };
-}
-
-function checkVisualSize(input: {
-  readonly actual: number;
-  readonly reference: number;
-  readonly characteristicExtent?: number;
-}): IVerdict {
-  const { actual, reference, characteristicExtent } = input;
-  const validValues: boolean = Number.isFinite(actual) && Number.isFinite(reference);
-  const error: number = validValues ? Math.abs(actual - reference) : NaN;
-  const magnitude: number = validValues ? Math.abs(reference) : NaN;
-  const scale: number =
-    magnitude > 0
-      ? magnitude
-      : characteristicExtent !== undefined && Number.isFinite(characteristicExtent) && characteristicExtent > 0
-        ? characteristicExtent
-        : NaN;
-  const limit: number = Number.isFinite(scale) ? POLICY.maxRelativeSize * scale : NaN;
-  return {
-    passed: validValues && Number.isFinite(limit) && error <= limit,
-    error,
-    limit,
-  };
+/** Independent closed-form normalized arc fraction for a symmetric constant-jerk `even` pace from rest to rest. */
+function evenPaceFraction(second: number, duration: number, ramp: number): number {
+  if (second <= 0) return 0;
+  if (second >= duration) return 1;
+  if (second > duration / 2) return 1 - evenPaceFraction(duration - second, duration, ramp);
+  const speed: number = 1 / (duration - ramp);
+  const half: number = ramp / 2;
+  const jerk: number = (4 * speed) / (ramp * ramp);
+  if (second <= half) return (jerk * second * second * second) / 6;
+  if (second <= ramp) {
+    const u: number = second - half;
+    const s1: number = (jerk * half * half * half) / 6;
+    const v1: number = (jerk * half * half) / 2;
+    const a1: number = jerk * half;
+    return s1 + v1 * u + (a1 * u * u) / 2 - (jerk * u * u * u) / 6;
+  }
+  return (speed * ramp) / 2 + speed * (second - ramp);
 }
 
 function boxPartModel(id: string, width: number, height: number, depth: number): IAutoMoviePartModel {
@@ -105,6 +55,7 @@ function boxPartModel(id: string, width: number, height: number, depth: number):
         },
         ports: {
           origin: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+          tip: { frame: { xyz: [width / 2, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
         },
       },
     },
@@ -135,41 +86,29 @@ function negateQuaternion(q: IAutoMovieQuaternion): IAutoMovieQuaternion {
   return { x: -q.x, y: -q.y, z: -q.z, w: -q.w };
 }
 
-describe("IAutoMovieVisualApproximationPolicy bounds and stagePartScene visual defaults", () => {
-  test("enforces inclusive 0.5 deg shortest orientation, 0.5% local position, and 0.5% size bounds with zero-reference and translation invariance", () => {
+describe("AutoMovieGeometryTolerance bounds and stagePartScene visual defaults", () => {
+  test("enforces canonical inclusive 0.5 deg shortest orientation, 0.5% local position, and 0.5% size bounds with zero-reference and translation invariance", () => {
+    assert.deepEqual(AutoMovieGeometryTolerance.POLICY, {
+      maxRotationDegrees: 0.5,
+      maxRelativePosition: 0.005,
+      maxRelativeSize: 0.005,
+    });
     // 1. Rotation: below, at (inclusive), above, antipodal double-cover, and composed end result.
     const ref45: IAutoMovieQuaternion = yawQuaternion(45);
-    assert.deepEqual(checkVisualRotation({ errorDegrees: 0.499 }), {
-      passed: true,
-      error: 0.499,
-      limit: 0.5,
-    });
-    assert.deepEqual(checkVisualRotation({ errorDegrees: 0.5 }), {
-      passed: true,
-      error: 0.5,
-      limit: 0.5,
-    });
-    assert.deepEqual(checkVisualRotation({ errorDegrees: 0.5001 }), {
-      passed: false,
-      error: 0.5001,
-      limit: 0.5,
-    });
-    assert.equal(checkVisualRotation({ errorDegrees: -0.01 }).passed, false);
-    assert.equal(checkVisualRotation({ errorDegrees: NaN }).passed, false);
+    assert.equal(AutoMovieGeometryTolerance.withinRotation(yawQuaternion(45.499), ref45), true);
+    assert.equal(AutoMovieGeometryTolerance.withinRotation(yawQuaternion(45.5), ref45), true);
+    assert.equal(AutoMovieGeometryTolerance.withinRotation(yawQuaternion(45.501), ref45), false);
+    assert.equal(AutoMovieGeometryTolerance.withinRotation({ x: 0, y: 0, z: 0, w: 0 }, ref45), false);
 
     // Equivalent orientation (-q vs q) has exact zero shortest orientation error.
-    assert.equal(shortestRotationErrorDegrees(negateQuaternion(ref45), ref45), 0);
-    const antipodalAtLimit: number = shortestRotationErrorDegrees(
-      negateQuaternion(yawQuaternion(45.5)),
-      ref45,
+    assert.equal(AutoMovieGeometryTolerance.rotationErrorDegrees(negateQuaternion(ref45), ref45), 0);
+    const antipodalAtLimit: IAutoMovieQuaternion = negateQuaternion(yawQuaternion(45.5));
+    assert.ok(Math.abs(AutoMovieGeometryTolerance.rotationErrorDegrees(antipodalAtLimit, ref45) - 0.5) < 1e-12);
+    assert.equal(AutoMovieGeometryTolerance.withinRotation(antipodalAtLimit, ref45), true);
+    assert.equal(
+      AutoMovieGeometryTolerance.withinRotation(negateQuaternion(yawQuaternion(45.51)), ref45),
+      false,
     );
-    assert.ok(Math.abs(antipodalAtLimit - 0.5) < 1e-12);
-    assert.equal(checkVisualRotation({ errorDegrees: antipodalAtLimit }).passed, true);
-    const antipodalAbove: number = shortestRotationErrorDegrees(
-      negateQuaternion(yawQuaternion(45.51)),
-      ref45,
-    );
-    assert.equal(checkVisualRotation({ errorDegrees: antipodalAbove }).passed, false);
 
     // Composed end result: two 0.249° steps compose to 0.498° <= 0.5° (pass); two 0.251° steps compose to 0.502° > 0.5° (fail).
     const stepPass = yawQuaternion(0.249);
@@ -177,39 +116,30 @@ describe("IAutoMovieVisualApproximationPolicy bounds and stagePartScene visual d
       AutoMovieGeometryQuaternion.multiply(ref45, stepPass),
       stepPass,
     );
-    assert.equal(
-      checkVisualRotation({ errorDegrees: shortestRotationErrorDegrees(composedPass, ref45) }).passed,
-      true,
-    );
+    assert.equal(AutoMovieGeometryTolerance.withinRotation(composedPass, ref45), true);
     const stepFail = yawQuaternion(0.251);
     const composedFail = AutoMovieGeometryQuaternion.multiply(
       AutoMovieGeometryQuaternion.multiply(ref45, stepFail),
       stepFail,
     );
-    assert.equal(
-      checkVisualRotation({ errorDegrees: shortestRotationErrorDegrees(composedFail, ref45) }).passed,
-      false,
-    );
+    assert.equal(AutoMovieGeometryTolerance.withinRotation(composedFail, ref45), false);
 
     // 2. Local position: below, at (inclusive), above, zero-extent refusal, and world-origin invariance.
     const extent: number = 2.0;
-    assert.deepEqual(checkVisualPosition({ displacement: 0.0099, referenceExtent: extent }), {
-      passed: true,
-      error: 0.0099,
-      limit: 0.01,
-    });
-    assert.deepEqual(checkVisualPosition({ displacement: 0.01, referenceExtent: extent }), {
-      passed: true,
-      error: 0.01,
-      limit: 0.01,
-    });
-    assert.deepEqual(checkVisualPosition({ displacement: 0.0101, referenceExtent: extent }), {
-      passed: false,
-      error: 0.0101,
-      limit: 0.01,
-    });
-    assert.equal(checkVisualPosition({ displacement: 0, referenceExtent: 0 }).passed, false);
-    assert.equal(checkVisualPosition({ displacement: 0, referenceExtent: -1 }).passed, false);
+    const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+    assert.equal(AutoMovieGeometryTolerance.positionTolerance(extent), 0.01);
+    assert.equal(AutoMovieGeometryTolerance.withinPosition({ x: 0.0099, y: 0, z: 0 }, origin, extent), true);
+    assert.equal(AutoMovieGeometryTolerance.withinPosition({ x: 0.01, y: 0, z: 0 }, origin, extent), true);
+    assert.equal(AutoMovieGeometryTolerance.withinPosition({ x: 0.0101, y: 0, z: 0 }, origin, extent), false);
+    assert.equal(AutoMovieGeometryTolerance.withinPosition(origin, origin, 0), false);
+    assert.equal(AutoMovieGeometryTolerance.withinPosition(origin, origin, -1), false);
+    assert.equal(AutoMovieGeometryTolerance.withinPosition(origin, origin, -1, 0.2), false);
+    assert.equal(AutoMovieGeometryTolerance.withinPosition(origin, origin, NaN, 0.2), false);
+    assert.equal(AutoMovieGeometryTolerance.withinPosition({ x: 0.001, y: 0, z: 0 }, origin, 0, 0.2), true);
+    assert.equal(AutoMovieGeometryTolerance.withinPosition({ x: 0.00101, y: 0, z: 0 }, origin, 0, 0.2), false);
+    // Optional overrides can tighten, never relax beyond canonical 0.5 deg / 0.005 bounds.
+    assert.equal(AutoMovieGeometryTolerance.withinRotation(yawQuaternion(45.51), ref45, 5), false);
+    assert.equal(AutoMovieGeometryTolerance.withinPosition({ x: 0.011, y: 0, z: 0 }, origin, extent, undefined, 0.05), false);
 
     // Common world translation by (+10000, -5000, +8000) m leaves local displacement and verdict invariant.
     const shift: IAutoMovieVector3 = { x: 10000, y: -5000, z: 8000 };
@@ -217,35 +147,19 @@ describe("IAutoMovieVisualApproximationPolicy bounds and stagePartScene visual d
     const localAbove: IAutoMovieVector3 = { x: 0.3 + 0.012, y: 0.4, z: -0.2 };
     const shiftedRef: IAutoMovieVector3 = AutoMovieGeometryVector3.add(localRef, shift);
     const shiftedAbove: IAutoMovieVector3 = AutoMovieGeometryVector3.add(localAbove, shift);
-    const localDisp: number = AutoMovieGeometryVector3.distance(localAbove, localRef);
-    const shiftedDisp: number = AutoMovieGeometryVector3.distance(shiftedAbove, shiftedRef);
-    assert.ok(Math.abs(localDisp - shiftedDisp) < 1e-11);
-    assert.equal(checkVisualPosition({ displacement: localDisp, referenceExtent: extent }).passed, false);
-    assert.equal(checkVisualPosition({ displacement: shiftedDisp, referenceExtent: extent }).passed, false);
+    assert.equal(AutoMovieGeometryTolerance.withinPosition(localAbove, localRef, extent), false);
+    assert.equal(AutoMovieGeometryTolerance.withinPosition(shiftedAbove, shiftedRef, extent), false);
 
     // 3. Size: below, at (inclusive), above, negative reference magnitude, and zero reference handling.
-    assert.deepEqual(checkVisualSize({ actual: 1.9901, reference: 2.0 }), {
-      passed: true,
-      error: Math.abs(1.9901 - 2.0),
-      limit: 0.01,
-    });
-    assert.deepEqual(checkVisualSize({ actual: 2.01, reference: 2.0 }), {
-      passed: true,
-      error: Math.abs(2.01 - 2.0),
-      limit: 0.01,
-    });
-    assert.deepEqual(checkVisualSize({ actual: 2.0101, reference: 2.0 }), {
-      passed: false,
-      error: Math.abs(2.0101 - 2.0),
-      limit: 0.01,
-    });
-    assert.equal(checkVisualSize({ actual: -2.01, reference: -2.0 }).passed, true);
-    // Zero reference size fails when no positive characteristic extent is provided.
-    assert.equal(checkVisualSize({ actual: 0, reference: 0 }).passed, false);
-    assert.equal(checkVisualSize({ actual: 0, reference: 0, characteristicExtent: 0 }).passed, false);
-    // Zero reference size with defined positive characteristic extent = 0.2 m -> limit = 0.001 m.
-    assert.equal(checkVisualSize({ actual: 0.001, reference: 0, characteristicExtent: 0.2 }).passed, true);
-    assert.equal(checkVisualSize({ actual: 0.00101, reference: 0, characteristicExtent: 0.2 }).passed, false);
+    assert.equal(AutoMovieGeometryTolerance.sizeTolerance(2.0), 0.01);
+    assert.equal(AutoMovieGeometryTolerance.withinSize(1.9901, 2.0), true);
+    assert.equal(AutoMovieGeometryTolerance.withinSize(2.01, 2.0), true);
+    assert.equal(AutoMovieGeometryTolerance.withinSize(2.0101, 2.0), false);
+    assert.equal(AutoMovieGeometryTolerance.withinSize(-2.01, -2.0), true);
+    assert.equal(AutoMovieGeometryTolerance.withinSize(0, 0), false);
+    assert.equal(AutoMovieGeometryTolerance.withinSize(0, 0, 0), false);
+    assert.equal(AutoMovieGeometryTolerance.withinSize(0.001, 0, 0.2), true);
+    assert.equal(AutoMovieGeometryTolerance.withinSize(0.00101, 0, 0.2), false);
   });
 
   test("derives local-extent visual defaults, uses owner space extent on zero-extent body, and reports missing tolerance when no extent exists", () => {
@@ -432,7 +346,7 @@ describe("IAutoMovieVisualApproximationPolicy bounds and stagePartScene visual d
           seconds: duration,
           bindings: [],
           attachments: [],
-          request: { ports: ["origin"], controls: [] },
+          request: { ports: ["origin", "tip"], controls: [] },
           ...(tolerance !== undefined ? { tolerance } : {}),
           statements: [{
             type: "group",
@@ -474,33 +388,48 @@ describe("IAutoMovieVisualApproximationPolicy bounds and stagePartScene visual d
           const cz: number = shift.z;
           let maxAngleErr: number = 0;
           let maxPosErr: number = 0;
-          const samples: number[] = [0.11, 0.23, 0.37, 0.5, 0.63, 0.77, 0.89];
+          let maxTipErr: number = 0;
+          // Compare exact same-instant position, yaw orientation, and composed tip-port displacement
+          // across endpoints, ramps, cruise, and midpoint against the closed-form S-curve reference.
+          const samples: number[] = [0, 0.11, 0.23, 0.37, 0.5, 0.63, 0.77, 0.89, 1.0];
           for (const second of samples) {
+            const thetaRad: number = Math.PI * evenPaceFraction(second, duration, 0.25);
+            const refPos: IAutoMovieVector3 = {
+              x: cx - radius * Math.cos(thetaRad),
+              y: shift.y,
+              z: cz + radius * Math.sin(thetaRad),
+            };
+            const refQ: IAutoMovieQuaternion = yawQuaternion(AutoMovieGeometryMath.degrees(thetaRad));
+            const refTip: IAutoMovieVector3 = {
+              x: refPos.x + (bodyExtent / 2) * Math.cos(thetaRad),
+              y: refPos.y,
+              z: refPos.z - (bodyExtent / 2) * Math.sin(thetaRad),
+            };
             const world = played.value.world("car", second);
             assert.ok(world.success);
             const [px, py, pz] = world.value.frame.xyz;
-            const dx: number = px - cx;
-            const dz: number = pz - cz;
-            const radialErr: number = AutoMovieGeometryMath.hypot(
-              AutoMovieGeometryMath.hypot(dx, dz) - radius,
-              py - shift.y,
-            );
-            const posErr: number =
-              second === 0.5
-                ? AutoMovieGeometryVector3.distance(
-                    { x: px, y: py, z: pz },
-                    { x: shift.x + radius, y: shift.y, z: shift.z + radius },
-                  )
-                : radialErr;
+            const actualPos: IAutoMovieVector3 = { x: px, y: py, z: pz };
+            const posErr: number = AutoMovieGeometryTolerance.positionError(actualPos, refPos);
             if (posErr > maxPosErr) maxPosErr = posErr;
 
-            const thetaRad: number = second === 0.5 ? Math.PI / 2 : Math.atan2(dz, -dx);
-            const refQ: IAutoMovieQuaternion = yawQuaternion(AutoMovieGeometryMath.degrees(thetaRad));
             const [qx, qy, qz, qw] = world.value.frame.xyzw;
-            const angleErr: number = shortestRotationErrorDegrees({ x: qx, y: qy, z: qz, w: qw }, refQ);
+            const actualQ: IAutoMovieQuaternion = { x: qx, y: qy, z: qz, w: qw };
+            const angleErr: number = AutoMovieGeometryTolerance.rotationErrorDegrees(actualQ, refQ);
             if (angleErr > maxAngleErr) maxAngleErr = angleErr;
+
+            const pose = played.value.sample(second);
+            assert.ok(pose.success);
+            const tipPort = pose.value.ports.tip;
+            assert.ok(tipPort !== undefined);
+            const [lx, ly, lz] = tipPort.xyz;
+            const worldTip: IAutoMovieVector3 = AutoMovieGeometryRigidTransform.preparePoint({
+              position: actualPos,
+              rotation: actualQ,
+            })({ x: lx, y: ly, z: lz });
+            const tipErr: number = AutoMovieGeometryTolerance.positionError(worldTip, refTip);
+            if (tipErr > maxTipErr) maxTipErr = tipErr;
           }
-          return { totalKnots, maxAngleErr, maxPosErr };
+          return { totalKnots, maxAngleErr, maxPosErr, maxTipErr };
         } finally {
           played.value.close();
         }
@@ -519,20 +448,22 @@ describe("IAutoMovieVisualApproximationPolicy bounds and stagePartScene visual d
       visualDefault.totalKnots < legacyTight.totalKnots,
       `expected visual default knots (${visualDefault.totalKnots}) < legacy tight knots (${legacyTight.totalKnots})`,
     );
-    // Nonzero approximation error occurs within the inclusive 0.5 deg / 0.5% policy.
+    // Nonzero approximation error occurs within the inclusive 0.5 deg / 0.5% policy (including composed tip displacement).
     assert.ok(
       visualDefault.maxPosErr > 0 || visualDefault.maxAngleErr > 0,
       `expected nonzero approximation, got pos=${visualDefault.maxPosErr}, angle=${visualDefault.maxAngleErr}`,
     );
-    assert.equal(checkVisualRotation({ errorDegrees: visualDefault.maxAngleErr }).passed, true);
-    assert.equal(
-      checkVisualPosition({ displacement: visualDefault.maxPosErr, referenceExtent: bodyExtent }).passed,
-      true,
+    assert.ok(visualDefault.maxAngleErr <= AutoMovieGeometryTolerance.POLICY.maxRotationDegrees);
+    assert.ok(visualDefault.maxPosErr <= AutoMovieGeometryTolerance.positionTolerance(bodyExtent));
+    assert.ok(
+      visualDefault.maxTipErr <= AutoMovieGeometryTolerance.positionTolerance(bodyExtent),
+      `expected composed tip error (${visualDefault.maxTipErr} m) <= ${AutoMovieGeometryTolerance.positionTolerance(bodyExtent)} m`,
     );
     // Common world translation produces identical knot count and local error.
     assert.equal(shiftedVisual.totalKnots, visualDefault.totalKnots);
     assert.ok(Math.abs(shiftedVisual.maxAngleErr - visualDefault.maxAngleErr) < 1e-9);
     assert.ok(Math.abs(shiftedVisual.maxPosErr - visualDefault.maxPosErr) < 1e-9);
+    assert.ok(Math.abs(shiftedVisual.maxTipErr - visualDefault.maxTipErr) < 1e-9);
     // Explicit tighter caller tolerance is honored verbatim and achieves strictly tighter error.
     assert.ok(
       explicitTighter.maxPosErr <= 0.0005 && explicitTighter.maxAngleErr <= 0.05 &&

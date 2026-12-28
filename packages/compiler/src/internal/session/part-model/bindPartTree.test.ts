@@ -1800,4 +1800,80 @@ describe("bindPartTree, the draw of a part", () => {
       assert.deepEqual(compiler.model.product({ target: "part-model", id: "chain-0" }, { type: "scene" }), cold);
     },
   );
+
+  test("dropped multi-name exports preserve lexical order regardless of source declaration order", (): void => {
+    const makeOrderedLeaf = (names: readonly string[]): IAutoMoviePartModel => ({
+      type: "part-model",
+      id: "multi-leaf",
+      root: {
+        draw: {
+          family: "leaf",
+          units: {},
+          choices: { opt: { value: "off", options: { on: {}, off: {} } } },
+        },
+        part: {
+          type: "leaf",
+          element: {
+            shape: { type: "box", width: 0.2, height: 0.2, depth: 0.2 },
+            color: "#808080",
+            roughness: 0.5,
+            weight: { type: "measured", kg: 1 },
+          },
+          ports: Object.fromEntries([
+            ["base", { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" }],
+            ...names.map((name) => [
+              name,
+              { frame: { xyz: [0, 0.1, 0], xyzw: [0, 0, 0, 1] }, accepts: "both", when: { axis: "opt", option: "on" } },
+            ]),
+          ]),
+          sites: Object.fromEntries(
+            names.map((name) => [
+              `${name}Site`,
+              { frame: { xyz: [0, 0.1, 0], xyzw: [0, 0, 0, 1] }, surface: { type: "point" }, when: { axis: "opt", option: "on" } },
+            ]),
+          ),
+        },
+      },
+    });
+    const parent: IAutoMoviePartModel = {
+      type: "part-model",
+      id: "multi-parent",
+      root: {
+        part: {
+          type: "assembly",
+          base: "child",
+          uses: { child: { part: { type: "reference", target: "part-model", id: "multi-leaf" } } },
+          joins: {},
+          ports: {
+            base: { use: "child", name: "base" },
+            zPort: { use: "child", name: "zPort" },
+            aPort: { use: "child", name: "aPort" },
+            mPort: { use: "child", name: "mPort" },
+          },
+          sites: {
+            zPortSite: { use: "child", name: "zPortSite" },
+            aPortSite: { use: "child", name: "aPortSite" },
+            mPortSite: { use: "child", name: "mPortSite" },
+          },
+        },
+      },
+    };
+    const emptyModels: IPartModelSource = { resolve: () => null, outline: () => ({ cyclic: false, draws: false }) };
+    const reversedLeaf = makeOrderedLeaf(["zPort", "mPort", "aPort"]);
+    const sortedLeaf = makeOrderedLeaf(["aPort", "mPort", "zPort"]);
+    const boundReversed = bindPartTree("multi-leaf", reversedLeaf.root, emptyModels);
+    const boundSorted = bindPartTree("multi-leaf", sortedLeaf.root, emptyModels);
+    assert.deepEqual(boundReversed.dropped?.ports, ["aPort", "mPort", "zPort"]);
+    assert.deepEqual(boundReversed.dropped?.sites, ["aPortSite", "mPortSite", "zPortSite"]);
+    assert.deepEqual(boundReversed.dropped, boundSorted.dropped);
+
+    using c1 = new AutoMovieCompiler({ capacity: 0 });
+    using c2 = new AutoMovieCompiler({ capacity: 0 });
+    assert.ok(c1.parts.replace([reversedLeaf, parent]).success);
+    assert.ok(c2.parts.replace([sortedLeaf, parent]).success);
+    const r1 = c1.model.product({ target: "part-model", id: "multi-parent" }, { type: "scene" });
+    const r2 = c2.model.product({ target: "part-model", id: "multi-parent" }, { type: "scene" });
+    assert.ok(r1.success && r2.success);
+    assert.deepEqual(r1, r2);
+  });
 });

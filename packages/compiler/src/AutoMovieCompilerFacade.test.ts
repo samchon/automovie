@@ -838,45 +838,83 @@ describe("AutoMovieCompiler session lifetime and identity isolation", (): void =
     }
   });
 
-  test("statelessFilm and statelessMotion expose pure operations without opening a session", (): void => {
+  test("statelessFilm and statelessMotion execute real independent operations without installing session families", (): void => {
     const film = AutoMovieCompiler.statelessFilm();
     const motion = AutoMovieCompiler.statelessMotion();
     assert.ok(Object.isFrozen(motion));
     assert.ok(Object.isFrozen(motion.audit.inspection));
-    assert.equal(typeof motion.audit.inspection.continuity, "function");
-    assert.equal(typeof film.clock.rate, "function");
-    assert.equal(typeof film.crop, "function");
-    assert.equal(typeof film.pinhole, "function");
-    assert.equal(typeof film.keypoints, "function");
-    assert.equal(typeof film.occlusion, "function");
-    assert.equal(typeof film.boundary, "function");
-    assert.equal(typeof film.lighting, "function");
-    assert.equal(typeof film.buildup, "function");
-    assert.equal(typeof film.attention, "function");
-    assert.equal(typeof film.playback, "function");
-    assert.equal(typeof film.audioStarts, "function");
-    assert.equal(typeof film.sound, "function");
-    assert.equal(typeof film.schedule, "function");
-    assert.equal(typeof film.events, "function");
 
+    // Real Film clock calculation + invalid rate failure, independently verified.
+    const rate = film.clock.rate(24);
+    assert.ok(rate.success);
+    const count = film.clock.frameCount(2, rate.value);
+    assert.ok(count.success);
+    assert.equal(count.value, 48);
+    const badRate = film.clock.rate(0);
+    assert.equal(badRate.success, false);
+    assert.ok(badRate.errors.length > 0);
+
+    // Real Motion continuity observation (passing step with exact 0.5 m distance, violation, + unsupported failure).
+    const identityRot = { x: 0, y: 0, z: 0, w: 1 };
+    const unitScale = { x: 1, y: 1, z: 1 };
+    const okStep = motion.audit.inspection.continuity({
+      kind: "step",
+      path: "stateless.step",
+      boundary: "continuous",
+      before: { seconds: 0, transform: { translation: { x: 0, y: 0, z: 0 }, rotation: identityRot, scale: unitScale } },
+      after: { seconds: 1, transform: { translation: { x: 0.5, y: 0, z: 0 }, rotation: identityRot, scale: unitScale } },
+      maxDistance: 1.0,
+    });
+    assert.ok(okStep.success);
+    assert.equal(okStep.value.type, "checked");
+    if (okStep.value.type === "checked") {
+      assert.equal(okStep.value.violations.length, 0);
+      assert.equal(okStep.value.motion?.distance, 0.5);
+    }
+
+    const overStep = motion.audit.inspection.continuity({
+      kind: "step",
+      path: "stateless.step",
+      boundary: "continuous",
+      before: { seconds: 0, transform: { translation: { x: 0, y: 0, z: 0 }, rotation: identityRot, scale: unitScale } },
+      after: { seconds: 1, transform: { translation: { x: 2.0, y: 0, z: 0 }, rotation: identityRot, scale: unitScale } },
+      maxDistance: 1.0,
+    });
+    assert.ok(overStep.success && overStep.value.type === "checked");
+    assert.equal(overStep.value.violations.length, 1);
+
+    const unsupportedStep = motion.audit.inspection.continuity({
+      kind: "step",
+      path: "stateless.step",
+      boundary: "unavailable",
+    });
+    assert.equal(unsupportedStep.success, false);
+    assert.equal(unsupportedStep.value.type, "unsupported");
+    assert.ok(unsupportedStep.errors.length > 0);
+
+    // Confirm parity with a fresh compiler and zero unrelated family query installation.
     const compiler = new AutoMovieCompiler({ capacity: 0 });
     try {
-      const rate = film.clock.rate(24);
+      const queries = compiler["session"].database.store.queries;
+      assert.equal(queries.size, 0);
+      assert.deepEqual(
+        okStep,
+        compiler.motion.audit.inspection.continuity({
+          kind: "step",
+          path: "stateless.step",
+          boundary: "continuous",
+          before: { seconds: 0, transform: { translation: { x: 0, y: 0, z: 0 }, rotation: identityRot, scale: unitScale } },
+          after: { seconds: 1, transform: { translation: { x: 0.5, y: 0, z: 0 }, rotation: identityRot, scale: unitScale } },
+          maxDistance: 1.0,
+        }),
+      );
+      // Motion reads no declarations and installs zero session queries.
+      assert.equal(queries.size, 0);
       const compilerRate = compiler.film.clock.rate(24);
-      assert.ok(rate.success && compilerRate.success);
-      assert.deepEqual(rate.value, compilerRate.value);
-      assert.deepEqual(
-        film.clock.frameCount(2, rate.value),
-        compiler.film.clock.frameCount(2, compilerRate.value),
-      );
-      assert.deepEqual(
-        Object.keys(motion.physics).sort(),
-        Object.keys(compiler.motion.physics).sort(),
-      );
-      assert.deepEqual(
-        Object.keys(motion.audit.inspection).sort(),
-        Object.keys(compiler.motion.audit.inspection).sort(),
-      );
+      assert.deepEqual(rate, compilerRate);
+      assert.deepEqual(count, compiler.film.clock.frameCount(2, rate.value));
+      // Accessing film installs only film queries, never model/staging/environment.
+      assert.ok([...queries.keys()].every((name) => name.startsWith("film.")));
     } finally {
       compiler.close();
     }

@@ -456,25 +456,95 @@ describe("Stagings of a session", (): void => {
     }
   });
 
-  test("a refused declaration keeps its accepted version, beside the siblings that came and went", (): void => {
-    const compiler = new AutoMovieCompiler();
+  test("a refused declaration keeps its accepted version, beside the siblings that came and went", async (): Promise<void> => {
+    const unrelated: IAutoMovieStaging = {
+      type: "staging",
+      id: "unrelated",
+      location: { file: "other.ts", line: 1, column: 1 },
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      gravity: { x: 0, y: -9.81, z: 0 },
+      clearance: null,
+      end: { type: "instant", id: "stop" },
+      bodies: [{ id: "inline", rig: ball, start: { in: { type: "world" }, place: { position: { x: 0, y: 2, z: 0 }, rotation: still } } }],
+      statements: [{ type: "instant", id: "stop", location: { file: "other.ts", line: 2, column: 1 }, at: { type: "second", second: 1 } }],
+    };
+    const runs: string[] = [];
+    const identity = () => ({
+      compilerDigest: "v1",
+      productionDigest: "p1",
+      runtime: "node",
+      platform: "win32",
+      architecture: "x64",
+    });
+    const compiler = new AutoMovieCompiler({
+      identity,
+      observe({ type, name }) {
+        if (type === "execute") runs.push(name);
+      },
+    });
     try {
-      assert.ok(compiler.replace([ball, falls("goes")]).success);
-      const refused = {
-        ...ball,
-        location: { file: "bad.ts", line: 7, column: 2 },
-        extra: (): void => {},
-      } as unknown as IAutoMovieRig;
-      const mixed = compiler.replace([refused, falls("comes")]);
-      assert.ok(!mixed.success);
-      assert.equal(mixed.errors[0]?.kind, "function");
-      assert.deepEqual(mixed.errors[0]?.segments, [0, "extra"]);
-      assert.deepEqual(mixed.errors[0]?.sources, [{ file: "bad.ts", line: 7, column: 2 }]);
-      assert.ok(!compiler.staging.compile({ staging: "goes" }).success);
-      assert.deepEqual(
-        compiler.staging.compile({ staging: "comes" }),
-        askNew([ball, falls("comes")], (fresh) => fresh.staging.compile({ staging: "comes" })),
-      );
+      assert.ok(compiler.replace([ball, falls("goes"), falls("stays"), unrelated]).success);
+      const warmStays = compiler.staging.compile({ staging: "stays" });
+      const warmSibling = compiler.staging.compile({ staging: "unrelated" });
+      assert.ok(warmStays.success && warmSibling.success);
+      const pinned = compiler.pin();
+      try {
+        const refused = {
+          ...ball,
+          location: { file: "bad.ts", line: 7, column: 2 },
+          extra: (): void => {},
+        } as unknown as IAutoMovieRig;
+        const mixed = compiler.replace([refused, falls("stays"), falls("comes"), unrelated]);
+        assert.ok(!mixed.success);
+        assert.equal(mixed.errors[0]?.kind, "function");
+        assert.deepEqual(mixed.errors[0]?.segments, [0, "extra"]);
+        assert.deepEqual(mixed.errors[0]?.sources, [{ file: "bad.ts", line: 7, column: 2 }]);
+        assert.ok(!compiler.staging.compile({ staging: "goes" }).success);
+
+        // Dependent staging keeps usable old motion WITH the retained admission error,
+        // matching cold replay of the same acceptance + rejection (never a clean session).
+        const rejectedComes = compiler.staging.compile({ staging: "comes" });
+        assert.equal(rejectedComes.success, false);
+        assert.ok(rejectedComes.value !== null);
+        assert.equal(rejectedComes.errors.length, 1);
+        assert.equal(rejectedComes.errors[0]?.kind, "function");
+        assert.deepEqual(rejectedComes.errors[0]?.sources, [{ file: "bad.ts", line: 7, column: 2 }]);
+        const cleanBaseline = askNew([ball, falls("comes")], (fresh) => fresh.staging.compile({ staging: "comes" }));
+        assert.ok(cleanBaseline.success);
+        assert.deepEqual(rejectedComes.value, cleanBaseline.value);
+
+        const coldReplay = new AutoMovieCompiler();
+        try {
+          assert.ok(coldReplay.replace([ball]).success);
+          assert.equal(coldReplay.replace([refused, falls("comes")]).success, false);
+          assert.deepEqual(rejectedComes, coldReplay.staging.compile({ staging: "comes" }));
+        } finally {
+          coldReplay.close();
+        }
+
+        // Pre-edit pin and unaffected sibling remain clean (`success: true`).
+        assert.deepEqual(pinned.staging.compile({ staging: "stays" }), warmStays);
+        assert.deepEqual(compiler.staging.compile({ staging: "unrelated" }), warmSibling);
+
+        // Keep/restore on the rejected state retains usable motion + admission error cleanly.
+        const storage = createStorage();
+        const keptRefused = await compiler.staging.keep({ staging: "comes" }, storage);
+        assert.equal(keptRefused.success, false);
+        assert.ok(keptRefused.value !== null);
+        assert.deepEqual(keptRefused.value.compilation, cleanBaseline.value);
+        assert.equal(keptRefused.errors.length, 1);
+        assert.equal(keptRefused.errors[0]?.kind, "function");
+        assert.deepEqual(keptRefused.errors[0]?.sources, [{ file: "bad.ts", line: 7, column: 2 }]);
+
+        // Clean repair with identical accepted bytes clears the error with zero motion recomputation.
+        const playedBeforeRepair: number = runs.filter((n) => n === "stagingCompilation.played").length;
+        assert.ok(compiler.replace([ball, falls("stays"), falls("comes"), unrelated]).success);
+        const repairedComes = compiler.staging.compile({ staging: "comes" });
+        assert.deepEqual(repairedComes, cleanBaseline);
+        assert.equal(runs.filter((n) => n === "stagingCompilation.played").length, playedBeforeRepair);
+      } finally {
+        pinned.release();
+      }
     } finally {
       compiler.close();
     }

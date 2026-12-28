@@ -349,11 +349,12 @@ export function stagePartScene(
       })
     : view.staging.compile({ staging: stated.value });
   if (moved.warnings) warnings.push(...moved.warnings);
-  const errors: readonly IAutoMovieError[] = [
+  const errors: readonly IAutoMovieError[] = dedupeErrors([
     ...(stated.success ? [] : stated.errors),
     ...walls.errors,
     ...(moved.success ? [] : moved.errors),
-  ];
+  ]);
+  const uniqueWarnings: readonly IAutoMovieError[] = dedupeErrors(warnings);
   if (moved.value === null) return failed(errors);
   const motion = "motion" in moved.value ? moved.value.motion : moved.value;
   // A missed demand or prior partial error still has drawable motion, but cannot certify a live play.
@@ -379,21 +380,42 @@ export function stagePartScene(
       checkClearance: (asked, bodyIndexById) =>
         (clearance ??= measurePartClearance(motion, playedOpenings(placed, standsFor, walls.fixed), bodyIndexById))(asked),
     }),
-    ...(warnings.length > 0 ? { warnings } : {}),
+    ...(uniqueWarnings.length > 0 ? { warnings: uniqueWarnings } : {}),
   };
 
   function failed(
-    errors: readonly IAutoMovieError[],
+    found: readonly IAutoMovieError[],
     motion?: IAutoMovieStagedMotion,
   ): IAutoMovieCompilerParts.IPlayFailure {
+    const uniqueErrors: readonly IAutoMovieError[] = dedupeErrors(found);
+    const dedupedWarnings: readonly IAutoMovieError[] = dedupeErrors(warnings);
     return {
       success: false,
       value: null,
-      errors,
+      errors: uniqueErrors,
       ...(motion && { motion }),
-      ...(warnings.length > 0 ? { warnings } : {}),
+      ...(dedupedWarnings.length > 0 ? { warnings: dedupedWarnings } : {}),
     };
   }
+}
+
+function dedupeErrors(list: readonly IAutoMovieError[]): readonly IAutoMovieError[] {
+  if (list.length <= 1) return list;
+  const seen: Set<string> = new Set();
+  const out: IAutoMovieError[] = [];
+  for (const error of list) {
+    let key: string;
+    try {
+      key = JSON.stringify(error);
+    } catch {
+      out.push(error);
+      continue;
+    }
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(error);
+  }
+  return out;
 }
 
 /** Resolve a rig's actual root link id (the link not referenced as any joint's child). */

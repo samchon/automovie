@@ -1,7 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryQuaternion,
-  AutoMovieGeometryVector3,
+  AutoMovieGeometryTolerance,
 } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
@@ -901,38 +900,52 @@ test("visual demand.tolerance lowers real curve work within 0.5 deg and shares c
   const loweredKnots: number = loweredMotion.value.curves.reduce((sum, c) => sum + c.times.length, 0);
   assert.ok(loweredKnots < tightKnots, `expected lowered knots (${loweredKnots}) < tight knots (${tightKnots})`);
 
+  const evenFraction = (second: number, duration: number, ramp: number): number => {
+    if (second <= 0) return 0;
+    if (second >= duration) return 1;
+    if (second > duration / 2) return 1 - evenFraction(duration - second, duration, ramp);
+    const speed: number = 1 / (duration - ramp);
+    const half: number = ramp / 2;
+    const jerk: number = (4 * speed) / (ramp * ramp);
+    if (second <= half) return (jerk * second * second * second) / 6;
+    if (second <= ramp) {
+      const u: number = second - half;
+      const s1: number = (jerk * half * half * half) / 6;
+      const v1: number = (jerk * half * half) / 2;
+      const a1: number = jerk * half;
+      return s1 + v1 * u + (a1 * u * u) / 2 - (jerk * u * u * u) / 6;
+    }
+    return (speed * ramp) / 2 + speed * (second - ramp);
+  };
   const player = Playing.prepare({ motion: loweredMotion.value });
   assert.ok(player.success);
   let maxAngleErr: number = 0;
   let maxPosErr: number = 0;
-  for (const second of [0.13, 0.27, 0.41, 0.5, 0.61, 0.77, 0.89]) {
+  for (const second of [0, 0.13, 0.27, 0.41, 0.5, 0.61, 0.77, 0.89, 1.0]) {
+    const thetaRad: number = Math.PI * evenFraction(second, 1, 0.25);
+    const refPos = {
+      x: radius - radius * Math.cos(thetaRad),
+      y: 0,
+      z: radius * Math.sin(thetaRad),
+    };
+    const refQ: IAutoMovieQuaternion = yawQ(AutoMovieGeometryMath.degrees(thetaRad));
     const sample = player.value.read({ second }).bodies[0]!;
     assert.ok(sample.type === "present");
-    const px: number = sample.frames[0]!;
-    const py: number = sample.frames[1]!;
-    const pz: number = sample.frames[2]!;
-    const dx: number = px - radius;
-    const dz: number = pz;
-    const radialErr: number = AutoMovieGeometryMath.hypot(
-      AutoMovieGeometryMath.hypot(dx, dz) - radius,
-      py,
+    const posErr: number = AutoMovieGeometryTolerance.positionError(
+      { x: sample.frames[0]!, y: sample.frames[1]!, z: sample.frames[2]! },
+      refPos,
     );
-    const posErr: number =
-      second === 0.5
-        ? AutoMovieGeometryVector3.distance({ x: px, y: py, z: pz }, { x: radius, y: 0, z: radius })
-        : radialErr;
     if (posErr > maxPosErr) maxPosErr = posErr;
-    const thetaRad: number = second === 0.5 ? Math.PI / 2 : Math.atan2(dz, -dx);
-    const angleErr: number = AutoMovieGeometryMath.degrees(
-      AutoMovieGeometryQuaternion.angleAfterNormalize(
-        { x: sample.frames[3]!, y: sample.frames[4]!, z: sample.frames[5]!, w: sample.frames[6]! },
-        yawQ(AutoMovieGeometryMath.degrees(thetaRad)),
-      ),
+    const angleErr: number = AutoMovieGeometryTolerance.rotationErrorDegrees(
+      { x: sample.frames[3]!, y: sample.frames[4]!, z: sample.frames[5]!, w: sample.frames[6]! },
+      refQ,
     );
     if (angleErr > maxAngleErr) maxAngleErr = angleErr;
   }
   assert.ok(
-    (maxPosErr > 0 || maxAngleErr > 0) && maxAngleErr <= 0.5 && maxPosErr <= 0.005 * bodyExtent,
+    (maxPosErr > 0 || maxAngleErr > 0) &&
+      maxAngleErr <= AutoMovieGeometryTolerance.POLICY.maxRotationDegrees &&
+      maxPosErr <= AutoMovieGeometryTolerance.positionTolerance(bodyExtent),
     `expected nonzero error <= 0.5 deg and <= 0.01 m, got angle=${maxAngleErr} deg, pos=${maxPosErr} m`,
   );
 

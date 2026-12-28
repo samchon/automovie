@@ -2,6 +2,7 @@ import {
   AutoMovieGeometryModel,
   AutoMovieGeometryPhysics,
   AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryTolerance,
   type IAutoMovieGeometryPartCompiled,
   type IAutoMovieGeometryPartSpaceCompiled,
 } from "@automovie/geometry";
@@ -14,17 +15,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieTolerance,
   IAutoMovieVector3,
-  IAutoMovieVisualApproximationPolicy,
 } from "@automovie/interface";
-
-// Typed directly against `@automovie/interface`'s literal policy contract so bounds
-// cannot drift; intended to delegate to `@automovie/geometry`'s `AutoMovieGeometryTolerance`
-// once Engine A commits it.
-const POLICY: IAutoMovieVisualApproximationPolicy = {
-  maxRotationDegrees: 0.5,
-  maxRelativePosition: 0.005,
-  maxRelativeSize: 0.005,
-};
 
 /** Default staging clock tolerance (seconds); time is an unrelated unit not governed by visual spatial bounds. */
 const DEFAULT_CLOCK_TOLERANCE: number = 0.001;
@@ -73,9 +64,11 @@ export function defaultPartSceneTolerance(props: {
     record(spaceLocalExtent(props.space));
   }
   if (minPositive === Infinity) return null;
+  const distance: number = AutoMovieGeometryTolerance.positionTolerance(minPositive);
+  if (!Number.isFinite(distance)) return null;
   return {
-    distance: POLICY.maxRelativePosition * minPositive,
-    angle: POLICY.maxRotationDegrees,
+    distance,
+    angle: AutoMovieGeometryTolerance.POLICY.maxRotationDegrees,
     time: DEFAULT_CLOCK_TOLERANCE,
   };
 }

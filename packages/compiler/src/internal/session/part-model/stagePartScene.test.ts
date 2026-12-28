@@ -640,6 +640,7 @@ describe("stagePartScene request validation without discarded pose-reader builds
 
     const seenDemands: (IAutoMovieStagingDemand | undefined)[] = [];
     const seenUnread: (IAutoMovieStagedMotion["unread"])[] = [];
+    const seenMotions: IAutoMovieStagedMotion[] = [];
     const session = createSession({}, {
       ...productionServices,
       staging(registry, host) {
@@ -651,8 +652,16 @@ describe("stagePartScene request validation without discarded pose-reader builds
             motion(props) {
               seenDemands.push(props.demand);
               const moved = staging.motion(props);
-              if (moved.success) seenUnread.push(moved.value.unread);
+              if (moved.success) {
+                seenUnread.push(moved.value.unread);
+                seenMotions.push(moved.value);
+              }
               return moved;
+            },
+            compile(props) {
+              const compiled = staging.compile(props);
+              if (compiled.value) seenMotions.push(compiled.value.motion);
+              return compiled;
             },
           };
         };
@@ -708,17 +717,24 @@ describe("stagePartScene request validation without discarded pose-reader builds
           },
         ],
       };
+      const baseBodies: IAutoMoviePartScene["bodies"] = [
+        { id: "bench", rig: { type: "reference", target: "part-model", id: model.id }, fixed: true, replaces: { path: ["gym", "bench"], iterations: [] } },
+        { id: "chair", rig: { type: "reference", target: "part-model", id: model.id }, fixed: true, replaces: { path: ["cafe", "chair"], iterations: [] } },
+        { id: "desk", rig: { type: "reference", target: "part-model", id: model.id }, fixed: true, replaces: { path: ["office", "desk"], iterations: [] } },
+        { id: "inlineArm", rig: inlineNonFirst, fixed: true, start: { in: { type: "world" }, place: { position: { x: 4, y: 1, z: 5 }, rotation: still } } },
+        { id: "refArm", rig: { type: "reference", target: "rig", id: refNonFirst.id }, fixed: true, start: { in: { type: "world" }, place: { position: { x: -6, y: 3, z: 2 }, rotation: still } } },
+        { id: "refArm2", rig: { type: "reference", target: "rig", id: refNonFirst.id }, fixed: true, start: { in: { type: "world" }, place: { position: { x: -8, y: 3, z: 2 }, rotation: still } } },
+      ];
+      const unreadCoordsOf = (motion: IAutoMovieStagedMotion, bodyIndices: readonly number[]): number =>
+        (motion.unread ?? [])
+          .filter((u) => bodyIndices.includes(u.body) && !u.root)
+          .reduce((sum, u) => sum + u.coordinates.length, 0);
+
       const play = view.parts.scene({
         space,
         body: "bench",
         seconds: 1,
-        bodies: [
-          { id: "bench", rig: { type: "reference", target: "part-model", id: model.id }, fixed: true, replaces: { path: ["gym", "bench"], iterations: [] } },
-          { id: "chair", rig: { type: "reference", target: "part-model", id: model.id }, fixed: true, replaces: { path: ["cafe", "chair"], iterations: [] } },
-          { id: "desk", rig: { type: "reference", target: "part-model", id: model.id }, fixed: true, replaces: { path: ["office", "desk"], iterations: [] } },
-          { id: "inlineArm", rig: inlineNonFirst, fixed: true, start: { in: { type: "world" }, place: { position: { x: 4, y: 1, z: 5 }, rotation: still } } },
-          { id: "refArm", rig: { type: "reference", target: "rig", id: refNonFirst.id }, fixed: true, start: { in: { type: "world" }, place: { position: { x: -6, y: 3, z: 2 }, rotation: still } } },
-        ],
+        bodies: baseBodies,
         statements: [],
         bindings: [],
         attachments: [],
@@ -726,31 +742,103 @@ describe("stagePartScene request validation without discarded pose-reader builds
       });
       assert.ok(play.success, JSON.stringify(play.success ? [] : play.errors));
       try {
-        // Demand asks for actual roots (`"root"`, `"chassis"`, `"base"`) with `channels: []` for non-target bodies.
+        // Demand asks for actual roots (`"root"`, `"chassis"`, `"base"`) with `channels: []` for non-target bodies,
+        // including repeated occurrences of the same referenced rig.
         assert.deepEqual(seenDemands[0]?.outputs, [
           { body: "bench" },
           { body: "chair", links: ["root"], channels: [] },
           { body: "desk", links: ["root"], channels: [] },
           { body: "inlineArm", links: ["chassis"], channels: [] },
           { body: "refArm", links: ["base"], channels: [] },
+          { body: "refArm2", links: ["base"], channels: [] },
         ]);
-        // Non-target articulated rigs leave their hinge coordinates unread (zero unnecessary channel work).
+        // Non-target articulated rigs leave their hinge coordinates unread (3 skipped coordinates across bodies 3, 4, 5).
         const unread = seenUnread[0] ?? [];
         assert.ok(unread.some((u) => u.body === 3 && !u.root && u.coordinates.includes(0)));
         assert.ok(unread.some((u) => u.body === 4 && !u.root && u.coordinates.includes(0)));
+        assert.ok(unread.some((u) => u.body === 5 && !u.root && u.coordinates.includes(0)));
+        assert.equal(unreadCoordsOf(seenMotions[0]!, [3, 4, 5]), 3);
+
+        // Positive full-demand control (non-bare scene with a statement) prepares all coordinates (0 unread).
+        const fullControl = view.parts.scene({
+          space,
+          body: "bench",
+          seconds: 1,
+          bodies: baseBodies,
+          statements: [{
+            type: "group",
+            id: "mark",
+            statements: [{ type: "instant", id: "t0", at: { type: "second", second: 0 } }],
+          }],
+          bindings: [],
+          attachments: [],
+          request: { ports: ["middle"], controls: [] },
+        });
+        assert.ok(fullControl.success);
+        fullControl.value.close();
+        assert.equal(unreadCoordsOf(seenMotions[seenMotions.length - 1]!, [3, 4, 5]), 0);
 
         // Every body's world() frame matches its exact nested-room / start world position.
-        const worldOf = (id: string) => {
-          const w = play.value.world(id, 0);
+        const worldOf = (targetPlay: typeof play.value, id: string) => {
+          const w = targetPlay.world(id, 0);
           assert.ok(w.success, `${id}: ${JSON.stringify(w.success ? null : w.errors)}`);
           return w.value.frame;
         };
-        assert.deepEqual(worldOf("bench").xyz, [-22, 0, 0]);
-        assert.deepEqual(worldOf("chair").xyz, [4, 2, -0.25]);
-        assert.equal(Math.abs(worldOf("chair").xyzw[1]), 1);
-        assert.deepEqual(worldOf("desk").xyz, [20, 4, 3]);
-        assert.deepEqual(worldOf("inlineArm").xyz, [4, 1, 5]);
-        assert.deepEqual(worldOf("refArm").xyz, [-6, 3, 2]);
+        assert.deepEqual(worldOf(play.value, "bench").xyz, [-22, 0, 0]);
+        assert.deepEqual(worldOf(play.value, "chair").xyz, [4, 2, -0.25]);
+        assert.equal(Math.abs(worldOf(play.value, "chair").xyzw[1]), 1);
+        assert.deepEqual(worldOf(play.value, "desk").xyz, [20, 4, 3]);
+        assert.deepEqual(worldOf(play.value, "inlineArm").xyz, [4, 1, 5]);
+        assert.deepEqual(worldOf(play.value, "refArm").xyz, [-6, 3, 2]);
+        assert.deepEqual(worldOf(play.value, "refArm2").xyz, [-8, 3, 2]);
+
+        // Changing the referenced rig's root (`leaf` becomes root, `base` becomes child) updates demand and world(),
+        // and undoing back to `refNonFirst` restores exact initial demand and world parity.
+        const flippedRig = makeNonFirstRootRig(refNonFirst.id, "base", "leaf");
+        assert.ok(session.database.submit("", [model, flippedRig]).success);
+        const flippedPlay = view.parts.scene({
+          space,
+          body: "bench",
+          seconds: 1,
+          bodies: baseBodies,
+          statements: [],
+          bindings: [],
+          attachments: [],
+          request: { ports: ["middle"], controls: [] },
+        });
+        assert.ok(flippedPlay.success);
+        try {
+          assert.deepEqual(seenDemands[seenDemands.length - 1]?.outputs, [
+            { body: "bench" },
+            { body: "chair", links: ["root"], channels: [] },
+            { body: "desk", links: ["root"], channels: [] },
+            { body: "inlineArm", links: ["chassis"], channels: [] },
+            { body: "refArm", links: ["leaf"], channels: [] },
+            { body: "refArm2", links: ["leaf"], channels: [] },
+          ]);
+          assert.deepEqual(worldOf(flippedPlay.value, "refArm").xyz, [-6, 3, 2]);
+        } finally {
+          flippedPlay.value.close();
+        }
+
+        assert.ok(session.database.submit("", [model, refNonFirst]).success);
+        const undonePlay = view.parts.scene({
+          space,
+          body: "bench",
+          seconds: 1,
+          bodies: baseBodies,
+          statements: [],
+          bindings: [],
+          attachments: [],
+          request: { ports: ["middle"], controls: [] },
+        });
+        assert.ok(undonePlay.success);
+        try {
+          assert.deepEqual(seenDemands[seenDemands.length - 1]?.outputs, seenDemands[0]?.outputs);
+          assert.deepEqual(worldOf(undonePlay.value, "refArm").xyz, [-6, 3, 2]);
+        } finally {
+          undonePlay.value.close();
+        }
       } finally {
         play.value.close();
       }

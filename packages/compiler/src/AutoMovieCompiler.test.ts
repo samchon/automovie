@@ -363,6 +363,18 @@ test("reject detached data and symbols at their source without replacing the acc
     ["unsupported", "$.update[0].payload[2]", [location]],
     ["function", "$.update[0].payload[3]", [location]],
   ]);
+  const retained = compiler.model.product("box", { type: "restExtent" });
+  assert.equal(retained.success, false);
+  assert.ok(retained.value !== null);
+  assert.equal(retained.value.max.x - retained.value.min.x, 1);
+  assert.deepEqual(retained.errors.map((error) => [error.kind, error.sources]), [
+    ["unsupported", [location]],
+    ["unsupported", [location]],
+    ["unsupported", [location]],
+    ["function", [location]],
+  ]);
+  // Clean repair with identical accepted bytes clears the retained admission errors.
+  assert.ok(compiler.update(box(1)).success);
   assert.equal(width(compiler.model), 1);
   compiler.close();
 });
@@ -669,6 +681,58 @@ test("root family instances share one lazy registry and borrow their entry lifet
     assert.ok(!second.add(box()).success);
   } finally {
     root.close();
+  }
+});
+
+test("standalone AutoMovieCompilerMotion evaluates continuity independently and enforces session closure", async (): Promise<void> => {
+  const sdk: typeof import("./index") = await import("./index");
+  const motion = new sdk.AutoMovieCompilerMotion();
+  try {
+    const stillRotation = { x: 0, y: 0, z: 0, w: 1 };
+    const unitScale = { x: 1, y: 1, z: 1 };
+    const pass = motion.audit.inspection.continuity({
+      kind: "step",
+      path: "shot.step",
+      boundary: "continuous",
+      before: { seconds: 0, transform: { translation: { x: 0, y: 0, z: 0 }, rotation: stillRotation, scale: unitScale } },
+      after: { seconds: 1, transform: { translation: { x: 0.5, y: 0, z: 0 }, rotation: stillRotation, scale: unitScale } },
+      maxDistance: 1.0,
+    });
+    assert.ok(pass.success);
+    assert.equal(pass.value.type, "checked");
+    if (pass.value.type === "checked") {
+      assert.equal(pass.value.violations.length, 0);
+      assert.equal(pass.value.motion?.distance, 0.5);
+    }
+
+    const over = motion.audit.inspection.continuity({
+      kind: "step",
+      path: "shot.step",
+      boundary: "continuous",
+      before: { seconds: 0, transform: { translation: { x: 0, y: 0, z: 0 }, rotation: stillRotation, scale: unitScale } },
+      after: { seconds: 1, transform: { translation: { x: 2.0, y: 0, z: 0 }, rotation: stillRotation, scale: unitScale } },
+      maxDistance: 1.0,
+    });
+    assert.ok(over.success && over.value.type === "checked");
+    assert.equal(over.value.violations.length, 1);
+    assert.equal(over.value.motion?.distance, 2.0);
+
+    const unsupported = motion.audit.inspection.continuity({
+      kind: "step",
+      path: "shot.step",
+      boundary: "unavailable",
+    });
+    assert.equal(unsupported.success, false);
+    assert.equal(unsupported.value.type, "unsupported");
+    assert.ok(unsupported.errors.length > 0);
+
+    assert.equal(motion.add(box(2)).value, true);
+    motion.close();
+    const stale = motion.add(box(3));
+    assert.equal(stale.success, false);
+    assert.equal(stale.errors[0]?.kind, "stale");
+  } finally {
+    motion.close();
   }
 });
 
