@@ -6,6 +6,34 @@ import { markReach } from "./markReach.ts";
 import { markWorkload } from "./markWorkload.ts";
 import { reach } from "./reach.ts";
 
+test("looks up each body once per pose and records laid coordinates across repeated bodies", () => {
+  for (const size of [8, 16]) {
+    const { record, read } = countReach();
+    let visits = 0;
+    const bodies = (value: number) => Array.from({ length: size }, (_, body) => ({
+      get body() { ++visits; return body; },
+      values: Float64Array.of(value),
+    }));
+    const open = Array.from({ length: size }, (_, body) => ({
+      body, coordinates: Int32Array.of(0),
+    }));
+    const laid = open.map(({ body }) => ({
+      get body() { ++visits; return body; },
+      coordinates: Int32Array.of(body === 0 ? 1 : 0),
+    }));
+    const near = bodies(0);
+    const pose = bodies(1);
+    record({
+      kind: "target", second: 1, stated: () => true,
+      near: { bodies: near }, pose: { bodies: [...pose, { body: 0, values: Float64Array.of(9) }] },
+      open, laid: [...laid, open[0]!],
+    });
+    assert.deepEqual(read().differences, open.map(({ body }) =>
+      ({ second: 1, body, coordinate: 0, from: 0, solved: 1, laid: true })));
+    assert.ok(visits <= 3 * size, `${visits} body visits for ${size} open poses`);
+  }
+});
+
 test("only actual span solves at a known target count, including retries but excluding rate fits", () => {
   const { record, read } = countReach();
   const pose = (...values: number[]) => ({

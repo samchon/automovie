@@ -6,6 +6,7 @@ import { compareSessions } from "./compareSessions.ts";
 import { compareTrials } from "./compareTrials.ts";
 import { digest } from "./digest.ts";
 import { groupCases } from "./groupCases.ts";
+import { sessionMeasurements } from "./sessionMeasurements.ts";
 import { sessionTrace } from "./sessionTrace.ts";
 
 const input = { scene: "limb" };
@@ -63,6 +64,26 @@ function trial(
     }),
   };
 }
+
+test("session accounting resolves one request label per measurement including unknown requests", () => {
+  const measurements = sessionMeasurements();
+  const row = trial("head", 1, false).rows[1]!;
+  for (const size of [8, 16]) {
+    let labels = 0;
+    for (let i = 0; i < size; ++i) {
+      const invalid = i === 0;
+      const problems = measurements({
+        ...row,
+        get case() {
+          ++labels;
+          return invalid ? "unlisted" : "undo";
+        },
+      });
+      assert.deepEqual(problems, invalid ? ["unknown session request"] : []);
+    }
+    assert.equal(labels, size);
+  }
+});
 
 test("session accounting requires all stage times even when both processes omit the same one", () => {
   for (const mode of ["head", "both", "clean"] as const) {

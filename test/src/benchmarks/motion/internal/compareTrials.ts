@@ -20,6 +20,7 @@ export function compareTrials(
   read: IMotionWorkload.IRead,
   counted: boolean = controls !== undefined,
 ): compareTrials.ICompared[] {
+  let measurements: ReturnType<typeof sessionMeasurements> | undefined;
   const issues = cases.map((found) => [...found.faults]);
   for (const [index, found] of cases.entries()) {
     const faults = issues[index]!;
@@ -36,7 +37,8 @@ export function compareTrials(
         if (found.workload === "formations" && !controls && counted)
           faults.push(at + " has no clean control for a counted formation");
         if (found.workload !== "sessions") continue;
-        for (const problem of sessionMeasurements(row)) faults.push(at + ": " + problem);
+        measurements ??= sessionMeasurements();
+        for (const problem of measurements(row)) faults.push(at + ": " + problem);
         if (!controls && (counted || row.work !== undefined))
           faults.push(at + " has no clean control for a counted session");
         if (reference?.outcome === "measured" && reference.storeState !== row.storeState)
@@ -67,9 +69,11 @@ export function compareTrials(
           faults.push(side + " requires one clean " + label + " control");
           continue;
         }
-        if (!formation)
-          for (const problem of sessionMeasurements(clean))
+        if (!formation) {
+          measurements ??= sessionMeasurements();
+          for (const problem of measurements(clean))
             faults.push(side + " clean control: " + problem);
+        }
         for (const [i, row] of found[side].entries()) {
           if (row.outcome !== "measured" && !formation) continue;
           const at = `${side}, trial ${found.repeats[side][i]} against clean`;
