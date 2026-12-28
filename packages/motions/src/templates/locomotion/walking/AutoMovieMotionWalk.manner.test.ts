@@ -2,6 +2,7 @@ import { describe, test } from "vitest";
 
 import { ZERO } from "../../../internal/statement/ZERO";
 import { during } from "../../../internal/statement/during";
+import { facing } from "../../../internal/statement/facing";
 import { onPart } from "../../../internal/statement/onPart";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
@@ -27,9 +28,11 @@ const holdAfterEnd = (who: checkVaried.Who) => {
     type: "relation" as const,
     id: `${who}-rest-${foot}`,
     during: during(end, null),
-    meet: "surfaces" as const,
+    // Continue the same facing frame as the final step. The walker mounts
+    // its sole by a half turn about Z, with its forward tangent along +Z.
+    meet: "frames" as const,
     a: onPart("ground", "top"),
-    b: onPart(who, foot),
+    b: facing(onPart(who, foot)),
     hold: { x: kept, y: ZERO, z: kept, turnX: ZERO, turnY: ZERO, turnZ: ZERO },
   }));
 };

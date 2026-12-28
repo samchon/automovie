@@ -13,6 +13,10 @@ useStageCompiler();
 
 const { actOf, aside, secondOf, span } = checkVaried;
 
+// The difference between two seed readings has one 1 ms staging budget.
+// Give each reading half, including the untouched body and the table rows.
+const tapSpan = (mean: number, from: string, to: string) => ({ ...span(mean, from, to), error: 0.0005 });
+
 describe("Stance templates under a manner", (): void => {
   test.each(["toes", "sole"] as const)("a manner varies the wait, transfer and return while the %s taps twice", (by) => {
     const last = by === "toes" ? "tap1" : "rested1";
@@ -20,9 +24,9 @@ describe("Stance templates under a manner", (): void => {
       seconds: 2.6,
       body: (who) => aside(who, placeStrider(who)),
       numbers: {
-        still: span(0.3, "begin", "still"),
-        loads: span(0.3, "still", "over"),
-        settles: span(0.5, last, "home"),
+        still: tapSpan(0.3, "begin", "still"),
+        loads: tapSpan(0.3, "still", "over"),
+        settles: tapSpan(0.5, last, "home"),
       },
       act: (who, times) => [AutoMovieMotionStance.tap({
         id: actOf(who), from: STAGE_START, body: who, side: "right", count: 2, cycle: 0.4, ...times,
