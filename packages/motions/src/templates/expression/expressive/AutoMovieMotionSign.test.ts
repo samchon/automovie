@@ -160,6 +160,29 @@ describe("Signs by their names", (): void => {
     assert.deepEqual(findStatement(nods, "way/shows/key2", "instant").bounds?.at(-1)?.after, at("@Sign/leaves"));
   });
 
+  test.each([false, true])("a periodic gesture reads each fixed hand once and preserves a changing tail, both %s", (both) => {
+    const place = { out: 0.2, up: 0.1, ahead: 0.4, fingers: { x: 0, y: 1, z: 0 }, palm: { x: 0, y: 0, z: 1 } } as const;
+    const show = (vary: boolean) => {
+      let reads = 0;
+      const sign: AutoMovieMotionSign.ISign = {
+        near: { lead: { at: place, fingers: { get Index() { ++reads; return [10, 20, 30] as const; } } } },
+        far: { lead: { at: { ...place, out: 0.4 }, ...(vary ? { fingers: { Index: [70, 80, 40] as const } } : {}) } },
+        times: { arrives: 0.3, passes: 3, cycle: 0.4, lasts: 0.2, back: 0.3, ends: "far" },
+      };
+      const group = AutoMovieMotionSign.give({ ...START, id: "sways", sign, both, times: timesOf(sign) });
+      const ids = idsOf(findStatement(group, "way", "group"));
+      assert.ok(ids.includes("tail"));
+      assert.equal(ids.includes("shape"), !vary);
+      assert.equal(ids.includes("fingers"), vary);
+      assert.deepEqual(findStatement(group, "way/sways/way/pass", "cycle").until, { type: "passes", count: 3 });
+      return { group, reads };
+    };
+    const fixed = show(false), changing = show(true), repeat = show(false);
+    assert.deepEqual(repeat.group, fixed.group);
+    const hands = both ? 2 : 1;
+    assert.deepEqual([fixed.reads, changing.reads, repeat.reads], [hands, hands, hands]);
+  });
+
   test("anchors holds after fingers/end on custom finger-only periodic signs without hand places", (): void => {
     const fingerOnly: AutoMovieMotionSign.ISign = {
       near: { lead: { fingers: { Index: [10, 10, 10] } } },

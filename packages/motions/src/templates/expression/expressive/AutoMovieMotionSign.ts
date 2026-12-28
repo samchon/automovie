@@ -451,7 +451,7 @@ function periodicHand({
   const nearBends: readonly IAutoMovieMotionBend[] = roles.flatMap((role) =>
     grip.bends({ body, side: sideOf(role, side) }, near[role]?.fingers ?? {}),
   );
-  const farBends: readonly IAutoMovieMotionBend[] = roles.flatMap((role) =>
+  const farBends: readonly IAutoMovieMotionBend[] = !fingersVary ? [] : roles.flatMap((role) =>
     grip.bends(
       { body, side: sideOf(role, side) },
       far[role]?.fingers ?? near[role]?.fingers ?? {},
