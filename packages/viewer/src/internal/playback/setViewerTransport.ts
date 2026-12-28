@@ -38,16 +38,18 @@ export function setViewerTransport(
     throw new Error(
       `Review interval must remain inside [${state.available.start},${state.available.end}]`,
     );
-  const validated: IAutoMovieCompilerFilm.ITransport = admitViewerClock(
-    state.clock,
-    change,
-  );
-  const beforeSecond: number = state.clock.transport.second;
+  admitViewerClock(state.clock, change);
   tickViewerTransport(state);
-  const next: IAutoMovieCompilerFilm.ITransport =
-    state.clock.transport.second === beforeSecond
-      ? validated
-      : { ...validated, second: state.clock.transport.second };
+  const { placed, ...current }: IAutoMovieCompilerFilm.ITransport =
+    state.clock.transport;
+  const keepPlaced: boolean =
+    placed !== undefined &&
+    change.clock === undefined &&
+    change.grid === undefined &&
+    change.interval === undefined;
+  const next: IAutoMovieCompilerFilm.ITransport = keepPlaced
+    ? { ...current, ...change, placed }
+    : { ...current, ...change };
   const second: number =
     change.interval === undefined
       ? next.second

@@ -36,6 +36,21 @@ describe("setViewerTransport", (): void => {
     assert.deepEqual(driven.placed, [{ second: 0.1, side: undefined }]);
   });
 
+  test("does not revive stopped playback when the rate changes after reaching a non-loop endpoint", async (): Promise<void> => {
+    const driven: IDrivenViewerTransport = driveViewerTransport({
+      settings: { interval: [0, 2.25], mode: "once" },
+    });
+    await playViewerTransport(driven.state);
+    driven.elapse(5);
+    setViewerTransport(driven.state, { rate: 2 });
+    assert.equal(driven.state.snapshot.playing, false);
+    assert.equal(driven.state.snapshot.seconds, 2.25);
+    assert.equal(driven.state.snapshot.side, "left");
+    assert.deepEqual(driven.placed, [{ second: 2.25, side: "left" }]);
+    driven.elapse(1);
+    assert.equal(tickViewerTransport(driven.state), false);
+  });
+
   test("keeps the clock as it was when the film clock refuses a change", (): void => {
     const driven: IDrivenViewerTransport = driveViewerTransport();
     const { snapshot } = driven.state;

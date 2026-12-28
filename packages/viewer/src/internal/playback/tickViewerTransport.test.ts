@@ -85,6 +85,20 @@ describe("tickViewerTransport", (): void => {
     assert.equal(tickViewerTransport(driven.state), false);
   });
 
+  test("places the opposite side when playback stops at the same second as the requested cut", async (): Promise<void> => {
+    const driven: IDrivenViewerTransport = driveViewerTransport({
+      settings: { interval: [0, 2.25], mode: "once" },
+    });
+    seekViewerTransport(driven.state, 2.2);
+    await playViewerTransport(driven.state);
+    setViewerTransport(driven.state, { interval: [0, 2.2] });
+    driven.elapse(0.01);
+    assert.equal(tickViewerTransport(driven.state), true);
+    assert.equal(driven.state.snapshot.playing, false);
+    assert.equal(driven.state.snapshot.side, "left");
+    assert.deepEqual(driven.placed.at(-1), { second: 2.2, side: "left" });
+  });
+
   test("repeats an interval in phase, also after a tick longer than a cycle", async (): Promise<void> => {
     for (const ticks of [[5], [0.7, 1.1, 0.9, 2.3]]) {
       const driven: IDrivenViewerTransport = driveViewerTransport({
