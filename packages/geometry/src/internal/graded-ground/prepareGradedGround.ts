@@ -36,11 +36,21 @@ export function prepareGradedGround(
       let ground: IGroundSlope = relief.at(x, z);
       let fill: IGroundSlope | null = null;
       for (const bed of beds) {
-        if (own === undefined && held === null && bed.distance(x, z) === 0)
-          held = bed;
-        const cut: IGroundSlope = bed.cut.at(x, z, own === null);
+        let cut: IGroundSlope;
+        let raised: IGroundSlope;
+        if (bed.sample !== undefined) {
+          const sampled = bed.sample(x, z, own === null);
+          if (own === undefined && held === null && sampled.inside)
+            held = bed;
+          cut = sampled.cut;
+          raised = sampled.fill;
+        } else {
+          if (own === undefined && held === null && bed.distance(x, z) === 0)
+            held = bed;
+          cut = bed.cut.at(x, z, own === null);
+          raised = bed.fill.at(x, z, own === null);
+        }
         if (cut.value < ground.value) ground = cut;
-        const raised: IGroundSlope = bed.fill.at(x, z, own === null);
         if (fill === null || raised.value > fill.value) fill = raised;
       }
       if (fill !== null && fill.value > ground.value) ground = fill;

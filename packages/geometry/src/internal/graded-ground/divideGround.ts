@@ -5,6 +5,7 @@ import { GROUND_DIVISION_LIMIT } from "./GROUND_DIVISION_LIMIT";
 import { GROUND_LATTICE } from "./GROUND_LATTICE";
 import type { IGroundTriangles } from "./IGroundTriangles";
 import { boundGroundTriangle } from "./boundGroundTriangle";
+import { groundClipDistance } from "./groundClipDistance";
 import { prepareGroundAxes } from "./prepareGroundAxes";
 
 /**
@@ -32,6 +33,7 @@ export function divideGround(
 ): IGroundTriangles {
   const { along, width, depth }: IAutoMovieHeightRule.IExtent = ground.extent;
   const axes = prepareGroundAxes(ground.extent, along);
+  const clip: number = ground.beds.length > 0 ? groundClipDistance(ground.extent) : 0;
   const n: number = GROUND_LATTICE;
   const cell: number = Math.max(width, depth) / n;
   const divided: Set<number> = new Set();
@@ -126,7 +128,7 @@ export function divideGround(
       b.z,
       c.x,
       c.z,
-    ]));
+    ], clip));
   }
 
   // Whether a triangle was left that misses by too much.

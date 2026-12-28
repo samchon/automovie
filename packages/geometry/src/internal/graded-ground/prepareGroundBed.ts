@@ -2,6 +2,7 @@ import type { IAutoMovieHeightRule } from "@automovie/interface";
 
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { IBedEdge } from "./IBedEdge";
+import type { IBedVerge } from "./IBedVerge";
 import type { IGroundBed } from "./IGroundBed";
 import type { IGroundSlope } from "./IGroundSlope";
 import { prepareBedVerge } from "./prepareBedVerge";
@@ -39,17 +40,28 @@ export function prepareGroundBed(bed: IAutoMovieHeightRule.IBed): IGroundBed {
       z: height.slopeZ,
     };
   }
-  const xs: readonly number[] = polygon.map(
-    ({ x }: IAutoMovieHeightRule.IBedCorner): number => x,
-  );
-  const zs: readonly number[] = polygon.map(
-    ({ z }: IAutoMovieHeightRule.IBedCorner): number => z,
-  );
-  const middleX: number = (Math.min(...xs) + Math.max(...xs)) / 2;
-  const middleZ: number = (Math.min(...zs) + Math.max(...zs)) / 2;
-  const heights: readonly number[] = polygon.map(
-    ({ x, z }: IAutoMovieHeightRule.IBedCorner): number => plane(x, z).value,
-  );
+  let minX: number = Infinity;
+  let maxX: number = -Infinity;
+  let minZ: number = Infinity;
+  let maxZ: number = -Infinity;
+  let lowest: number = Infinity;
+  let highest: number = -Infinity;
+  for (const { x, z } of polygon) {
+    minX = Math.min(minX, x);
+    maxX = Math.max(maxX, x);
+    minZ = Math.min(minZ, z);
+    maxZ = Math.max(maxZ, z);
+    const h: number = plane(x, z).value;
+    lowest = Math.min(lowest, h);
+    highest = Math.max(highest, h);
+  }
+  const middleX: number = (minX + maxX) / 2;
+  const middleZ: number = (minZ + maxZ) / 2;
+  let radius: number = 0;
+  for (const { x, z } of polygon)
+    radius = Math.max(radius, hypotBinary64(x - middleX, z - middleZ));
+  const cut: IBedVerge = prepareBedVerge({ margin, plane }, edges, bed.cut, 1);
+  const fill: IBedVerge = prepareBedVerge({ margin, plane }, edges, bed.fill, -1);
   return {
     polygon,
     edges,
@@ -58,13 +70,9 @@ export function prepareGroundBed(bed: IAutoMovieHeightRule.IBed): IGroundBed {
     reach: {
       x: middleX,
       z: middleZ,
-      radius: Math.max(
-        ...polygon.map(({ x, z }: IAutoMovieHeightRule.IBedCorner): number =>
-          hypotBinary64(x - middleX, z - middleZ),
-        ),
-      ),
-      lowest: Math.min(...heights),
-      highest: Math.max(...heights),
+      radius,
+      lowest,
+      highest,
     },
     distance: (x: number, z: number): number => {
       let inside: boolean = true;
@@ -78,7 +86,26 @@ export function prepareGroundBed(bed: IAutoMovieHeightRule.IBed): IGroundBed {
       }
       return inside ? 0 : least;
     },
-    cut: prepareBedVerge({ margin, plane }, edges, bed.cut, 1),
-    fill: prepareBedVerge({ margin, plane }, edges, bed.fill, -1),
+    cut,
+    fill,
+    sample: (x: number, z: number, outer: boolean) => {
+      const offsets: number[] = new Array<number>(edges.length);
+      let farthest: number = -Infinity;
+      let farthestIndex: number = 0;
+      for (let i: number = 0; i < edges.length; ++i) {
+        const edge: IBedEdge = edges[i]!;
+        const h: number = (x - edge.from.x) * edge.nx + (z - edge.from.z) * edge.nz;
+        offsets[i] = h;
+        if (h > farthest) {
+          farthest = h;
+          farthestIndex = i;
+        }
+      }
+      return {
+        inside: farthest <= 0,
+        cut: cut.atWithOffsets!(x, z, offsets, farthest, farthestIndex, outer),
+        fill: fill.atWithOffsets!(x, z, offsets, farthest, farthestIndex, outer),
+      };
+    },
   };
 }

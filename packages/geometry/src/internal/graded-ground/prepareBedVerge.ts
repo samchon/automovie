@@ -72,39 +72,94 @@ export function prepareBedVerge(
       along * edge.tz + away * edge.nz,
     );
   }
+  function atWithOffsets(
+    x: number,
+    z: number,
+    offsets: readonly number[],
+    farthest: number,
+    farthestIndex: number,
+    outer: boolean = false,
+  ): IGroundSlope {
+    if (farthest <= 0 && !outer) return plane(x, z);
+    if (farthest <= 0) {
+      const at: IVergeEdge = sides[farthestIndex]!;
+      return strip(at, foot(at, x, z, 0), 0);
+    }
+    for (let i: number = 0; i < sides.length; ++i) {
+      const at: IVergeEdge = sides[i]!;
+      const h: number = offsets[i]!;
+      if (h <= 0) continue;
+      const u: number = foot(at, x, z, h);
+      if (u >= 0 && u <= at.edge.length) return strip(at, u, h);
+    }
+    let best: IGroundSlope | null = null;
+    for (const at of sides) {
+      const dx: number = x - at.edge.from.x;
+      const dz: number = z - at.edge.from.z;
+      const distance: number = hypotBinary64(dx, dz);
+      const beyond: number = Math.max(0, distance - margin);
+      const height: number = at.height + rate * beyond;
+      if (best !== null && side * best.value <= height) continue;
+      const pull: number = beyond > 0 ? rate / distance : 0;
+      best = slopeOf(height, pull * dx, pull * dz);
+    }
+    return best!;
+  }
   return {
     rate,
+    atWithOffsets,
     at: (x: number, z: number, outer: boolean = false): IGroundSlope => {
-      const offsets: readonly number[] = sides.map(
-        (at: IVergeEdge): number => offset(at, x, z),
-      );
-      const farthest: number = Math.max(...offsets);
-      if (farthest <= 0 && !outer) return plane(x, z);
-      if (farthest <= 0) {
-        const at: IVergeEdge = sides[offsets.indexOf(farthest)]!;
-        return strip(at, foot(at, x, z, 0), 0);
-      }
+      const offsets: number[] = new Array<number>(sides.length);
+      let farthest: number = -Infinity;
+      let farthestIndex: number = 0;
       for (let i: number = 0; i < sides.length; ++i) {
-        const at: IVergeEdge = sides[i]!;
-        const h: number = offsets[i]!;
-        if (h <= 0) continue;
-        const u: number = foot(at, x, z, h);
-        if (u >= 0 && u <= at.edge.length) return strip(at, u, h);
+        const h: number = offset(sides[i]!, x, z);
+        offsets[i] = h;
+        if (h > farthest) {
+          farthest = h;
+          farthestIndex = i;
+        }
       }
-      let best: IGroundSlope | null = null;
-      for (const at of sides) {
-        const dx: number = x - at.edge.from.x;
-        const dz: number = z - at.edge.from.z;
-        const distance: number = hypotBinary64(dx, dz);
-        const beyond: number = Math.max(0, distance - margin);
-        const height: number = at.height + rate * beyond;
-        if (best !== null && side * best.value <= height) continue;
-        const pull: number = beyond > 0 ? rate / distance : 0;
-        best = slopeOf(height, pull * dx, pull * dz);
-      }
-      return best!;
+      return atWithOffsets(x, z, offsets, farthest, farthestIndex, outer);
     },
     plane: (corners: readonly number[]): IGroundSlope | null => {
+      const cornerCount: number = corners.length / 2;
+      const sideCount: number = sides.length;
+      if (margin === 0) {
+        // Precompute signed offsets once for all (edge, corner) pairs: O(E) instead of O(E^2).
+        const hTable: Float64Array = new Float64Array(sideCount * cornerCount);
+        const cornerOutside: Uint8Array = new Uint8Array(cornerCount);
+        for (let s: number = 0; s < sideCount; ++s) {
+          const edge: IBedEdge = sides[s]!.edge;
+          const fx: number = edge.from.x;
+          const fz: number = edge.from.z;
+          const nx: number = edge.nx;
+          const nz: number = edge.nz;
+          const row: number = s * cornerCount;
+          for (let c: number = 0; c < cornerCount; ++c) {
+            const h: number =
+              (corners[2 * c]! - fx) * nx + (corners[2 * c + 1]! - fz) * nz;
+            hTable[row + c] = h;
+            if (h > 0) cornerOutside[c] = 1;
+          }
+        }
+        searchZero: for (let s: number = 0; s < sideCount; ++s) {
+          const at: IVergeEdge = sides[s]!;
+          const row: number = s * cornerCount;
+          let outside: IGroundSlope | null = null;
+          for (let c: number = 0; c < cornerCount; ++c) {
+            const x: number = corners[2 * c]!;
+            const z: number = corners[2 * c + 1]!;
+            const h: number = hTable[row + c]!;
+            const u: number = foot(at, x, z, h);
+            if (u < 0 || u > at.edge.length) continue searchZero;
+            if (h > 0) outside = strip(at, u, h);
+            else if (cornerOutside[c] !== 0) continue searchZero;
+          }
+          if (outside !== null) return outside;
+        }
+        return null;
+      }
       search: for (const at of sides) {
         let outside: IGroundSlope | null = null;
         for (let i: number = 0; i < corners.length; i += 2) {
@@ -114,11 +169,7 @@ export function prepareBedVerge(
           const u: number = foot(at, x, z, h);
           if (u < 0 || u > at.edge.length) continue search;
           if (h > margin) outside = strip(at, u, h);
-          else if (
-            margin > 0 ||
-            sides.some((other: IVergeEdge): boolean => offset(other, x, z) > 0)
-          )
-            continue search;
+          else continue search;
         }
         if (outside !== null) return outside;
       }
