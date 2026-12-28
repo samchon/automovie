@@ -26,6 +26,22 @@ function near(actual: number, expected: number): void {
 }
 
 describe("resolvePartSpace", () => {
+  it("scopes a settled installation like a fresh assembly while sharing its shapes", () => {
+    const root = saloonSpace("plan").openings![0]!.use;
+    const original = AutoMovieGeometryModel.assemblePart({ id: "original", root });
+    assert.ok(original.success);
+    for (const count of [4, 8]) {
+      for (let i = 0; i < count; ++i) {
+        const id = `r${i}/wing/ground/saloon`;
+        const scoped: typeof original.value = AutoMovieGeometryModel.scopePartAssembly(original.value, id);
+        assert.equal(scoped.solids, original.value.solids);
+        assert.equal(scoped.scene.parts, original.value.scene.parts);
+        assert.deepEqual(scoped, AutoMovieGeometryModel.assemblePart({ id, root }).value);
+      }
+    }
+    assert.equal(original.value.id, "original");
+  });
+
   it("passes the distinct space segments to both readers when a name contains a slash", () => {
     const crate = saloonSpace("room").places[0]!;
     const made = assemblePartModel({ id: "crate", root: crate.use });
