@@ -503,6 +503,44 @@ describe("A pose of any rig", (): void => {
     }
   });
 
+  test("twists on non-identity tilted rest joints return exact zero at rest and preserve moved twist", (): void => {
+    const tilt = (ax: number, ay: number, az: number, deg: number): IAutoMovieRigidTransform => {
+      const half: number = (deg * Math.PI) / 360;
+      const s: number = Math.sin(half) / Math.hypot(ax, ay, az);
+      return {
+        position: { x: 0.3, y: -0.2, z: 0.1 },
+        rotation: { x: ax * s, y: ay * s, z: az * s, w: Math.cos(half) },
+      };
+    };
+    const poser = poserOf(
+      {
+        type: "rig",
+        id: "tilted-arm",
+        links: ["ground", "upper", "lower", "twistA", "twistB"].map((id) => ({ id, mass: null, solids: [] })),
+        joints: [
+          { id: "shoulder", parent: "ground", child: "upper", frame: tilt(0.3, 0.7, -0.5, 47), motion: axes(axis("roll", X)) },
+          { id: "elbow", parent: "upper", child: "lower", frame: tilt(-0.4, 0.2, 0.8, 33), motion: axes(axis("roll", X)) },
+          { id: "to-twistA", parent: "upper", child: "twistA", frame: tilt(0.1, -0.6, 0.4, 29), motion: axes(axis("roll", X)) },
+          { id: "to-twistB", parent: "upper", child: "twistB", frame: tilt(-0.5, 0.4, -0.3, 61), motion: axes(axis("roll", X)) },
+        ],
+        channels: [],
+      },
+      {
+        twists: [
+          { follower: { of: "to-twistA" }, segment: "upper", parent: "ground", end: "lower", fraction: 0.5 },
+          { follower: { of: "to-twistB" }, segment: "upper", parent: "ground", end: "lower", fraction: 0.5, carriesEnd: true },
+        ],
+      },
+    );
+    const restPose = poser.pose(ask());
+    assert.ok(Object.is(poser.valueOf({ of: "to-twistA" })!(restPose), 0));
+    assert.ok(Object.is(poser.valueOf({ of: "to-twistB" })!(restPose), 0));
+    assert.deepEqual(restPose.frames, poser.rest.frames);
+    // Moved twist still computes exact non-zero follower roll.
+    const moved = poser.pose(ask(["elbow", 40]));
+    assert.ok(Math.abs(poser.valueOf({ of: "to-twistA" })!(moved)) > 1);
+  });
+
   test("a chain lies down on its floor and keeps its length", (): void => {
     const poser = poserOf(
       rowOf({ root: axes(axis("bend", Z)), tip: axes(axis("bend", Z)) }),
