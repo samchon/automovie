@@ -58,46 +58,104 @@ export function refinePlanarMesh(
     if (!drawn.has(points[v]!)) lines.push([points[v]!, points[v]!]);
 
   const reach: number = CLEARANCE * spacing;
-  const left: number = outline.reduce(
-    (least, [a]) => Math.min(least, a[0]),
-    Infinity,
-  );
-  const right: number = outline.reduce(
-    (most, [a]) => Math.max(most, a[0]),
-    -Infinity,
-  );
-  const low: number = outline.reduce(
-    (least, [a]) => Math.min(least, a[1]),
-    Infinity,
-  );
-  const high: number = outline.reduce(
-    (most, [a]) => Math.max(most, a[1]),
-    -Infinity,
-  );
+  const reach2: number = reach * reach;
+  let left: number = Infinity;
+  let right: number = -Infinity;
+  let low: number = Infinity;
+  let high: number = -Infinity;
+  for (let i: number = 0; i < outline.length; ++i) {
+    const a: AutoMovieVector2Tuple = outline[i]![0];
+    if (a[0] < left) left = a[0];
+    if (a[0] > right) right = a[0];
+    if (a[1] < low) low = a[1];
+    if (a[1] > high) high = a[1];
+  }
+  // Sort lines and outline edges once by lower y so each lattice row sweeps only active edges.
+  const sortedLines = lines
+    .map(([a, b]) => ({
+      a,
+      b,
+      minX: Math.min(a[0], b[0]) - reach,
+      maxX: Math.max(a[0], b[0]) + reach,
+      minY: Math.min(a[1], b[1]),
+      maxY: Math.max(a[1], b[1]),
+    }))
+    .sort((u, v) => u.minY - v.minY);
+  const sortedOutline = outline
+    .map(([a, b]) => ({
+      a,
+      b,
+      minY: Math.min(a[1], b[1]),
+      maxY: Math.max(a[1], b[1]),
+    }))
+    .filter((e) => e.minY < e.maxY)
+    .sort((u, v) => u.minY - v.minY);
+  const activeLines: typeof sortedLines = [];
+  const activeOutline: typeof sortedOutline = [];
+  let lineCursor: number = 0;
+  let outlineCursor: number = 0;
   const rise: number = spacing * Math.sqrt(0.75);
+  const crossings: number[] = [];
+
   for (let row: number = 1; low + row * rise < high; ++row) {
     const y: number = low + row * rise;
-    const near = lines.filter(
-      ([a, b]) => Math.min(a[1], b[1]) <= y + reach && Math.max(a[1], b[1]) >= y - reach,
-    );
-    const crossings: number[] = outline
-      .filter(([a, b]) => a[1] > y !== b[1] > y)
-      .map(([a, b]) => a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]))
-      .sort((p, q) => p - q);
+    const yPlusReach: number = y + reach;
+    const yMinusReach: number = y - reach;
+    while (lineCursor < sortedLines.length && sortedLines[lineCursor]!.minY <= yPlusReach) {
+      const e = sortedLines[lineCursor++]!;
+      if (e.maxY >= yMinusReach) activeLines.push(e);
+    }
+    let writeLine: number = 0;
+    for (let i: number = 0; i < activeLines.length; ++i) {
+      const e = activeLines[i]!;
+      if (e.maxY >= yMinusReach) activeLines[writeLine++] = e;
+    }
+    activeLines.length = writeLine;
+
+    while (outlineCursor < sortedOutline.length && sortedOutline[outlineCursor]!.minY < y) {
+      const e = sortedOutline[outlineCursor++]!;
+      if (e.maxY >= y) activeOutline.push(e);
+    }
+    let writeOut: number = 0;
+    crossings.length = 0;
+    for (let i: number = 0; i < activeOutline.length; ++i) {
+      const e = activeOutline[i]!;
+      if (e.maxY < y) continue;
+      activeOutline[writeOut++] = e;
+      if ((e.a[1] > y) !== (e.b[1] > y))
+        crossings.push(e.a[0] + ((e.b[0] - e.a[0]) * (y - e.a[1])) / (e.b[1] - e.a[1]));
+    }
+    activeOutline.length = writeOut;
+    crossings.sort((p, q) => p - q);
+
     let passed: number = 0;
     for (
       let column: number = 1;
-      left + (column -
-      0.5) * spacing < right;
+      left + (column - 0.5) * spacing < right;
       ++column
     ) {
-      const p: AutoMovieVector2Tuple = [
-        left + (column - (row % 2) / 2) * spacing,
-        y,
-      ];
-      while (passed < crossings.length && crossings[passed]! <= p[0]) ++passed;
-      if (passed % 2 === 1 && near.every(([a, b]) => gap(p, a, b) >= reach)) {
-        points.push(p);
+      const px: number = left + (column - (row % 2) / 2) * spacing;
+      while (passed < crossings.length && crossings[passed]! <= px) ++passed;
+      if (passed % 2 !== 1) continue;
+      let clear: boolean = true;
+      for (let i: number = 0; i < activeLines.length; ++i) {
+        const line = activeLines[i]!;
+        if (px < line.minX || px > line.maxX) continue;
+        const dx: number = line.b[0] - line.a[0];
+        const dy: number = line.b[1] - line.a[1];
+        const len2: number = dx * dx + dy * dy;
+        const t: number = len2 > 0
+          ? Math.min(1, Math.max(0, ((px - line.a[0]) * dx + (y - line.a[1]) * dy) / len2))
+          : 0;
+        const gx: number = line.a[0] + t * dx - px;
+        const gy: number = line.a[1] + t * dy - y;
+        if (gx * gx + gy * gy < reach2 && hypotBinary64(gx, gy) < reach) {
+          clear = false;
+          break;
+        }
+      }
+      if (clear) {
+        points.push([px, y]);
         if (!mesh.insert(points.length - 1)) points.pop();
       }
     }
@@ -112,21 +170,3 @@ export function refinePlanarMesh(
 
 /** Least distance of a lattice point from a drawn line or point, as a share of the spacing. The source's value. */
 const CLEARANCE: number = 0.56;
-
-/** Distance from a point to a segment. */
-function gap(
-  p: AutoMovieVector2Tuple,
-  a: AutoMovieVector2Tuple,
-  b: AutoMovieVector2Tuple,
-): number {
-  const x: number = b[0] - a[0];
-  const y: number = b[1] - a[1];
-  const along: number = ((p[0] -
-    a[0]) * x +
-    (p[1] -
-    a[1]) * y) /
-    (x * x + y * y ||
-    1);
-  const t: number = Math.min(1, Math.max(0, along));
-  return hypotBinary64(a[0] + t * x - p[0], a[1] + t * y - p[1]);
-}

@@ -6,6 +6,7 @@ import type {
   IAutoMovieVector2,
 } from "@automovie/interface";
 
+import type { IRegionCorner } from "./IRegionCorner";
 import { boundCoveredRegions } from "./boundCoveredRegions";
 import { planarRegionFailure } from "./planarRegionFailure";
 
@@ -26,20 +27,26 @@ export function combinePlanarRegions(
   first: readonly IAutoMoviePlanarRegion[],
   second: readonly IAutoMoviePlanarRegion[],
   rule: AutoMoviePlanarRegionRule,
+  options?: {
+    readonly skipInputAdmission?: boolean;
+    readonly outAdmitted?: IRegionCorner[][][];
+  },
 ): IAutoMovieResult<
   IAutoMoviePlanarRegion[],
   IAutoMovieGeometryError,
   IAutoMoviePlanarRegion[] | null
 > {
   const errors: IAutoMovieGeometryError[] = [];
-  for (const [name, group] of [
-    ["first", first],
-    ["second", second],
-  ] as const)
-    for (const [index, region] of group.entries()) {
-      const failure = planarRegionFailure(region, `${name}[${index}]`);
-      if (failure !== null) errors.push(...failure.errors);
-    }
+  if (!options?.skipInputAdmission) {
+    for (const [name, group] of [
+      ["first", first],
+      ["second", second],
+    ] as const)
+      for (const [index, region] of group.entries()) {
+        const failure = planarRegionFailure(region, `${name}[${index}]`);
+        if (failure !== null) errors.push(...failure.errors);
+      }
+  }
   const regions: readonly IAutoMoviePlanarRegion[] = [...first, ...second];
   /** Where the rings of each region begin, the outer one first. */
   const starts: number[] = [];
@@ -69,6 +76,7 @@ export function combinePlanarRegions(
           ? one && two
           : one && !two;
     },
+    options?.outAdmitted,
   );
   if (!bounded.success) errors.push(...bounded.errors);
   return bounded.success && errors.length === 0

@@ -10,33 +10,84 @@ export function polygonInside(
   outer: readonly IAutoMovieVector2[],
 ): boolean {
   const rounding: number = planarRounding([...inner, ...outer], "x", "y");
-  if (
-    inner.some(
-      (point: IAutoMovieVector2): boolean =>
-        placeInRing(point, outer, rounding) < 0,
+  const slack: number = 3 * rounding;
+  let oMinX: number = Infinity;
+  let oMaxX: number = -Infinity;
+  let oMinY: number = Infinity;
+  let oMaxY: number = -Infinity;
+  for (let i: number = 0; i < outer.length; ++i) {
+    const p: IAutoMovieVector2 = outer[i]!;
+    if (p.x < oMinX) oMinX = p.x;
+    if (p.x > oMaxX) oMaxX = p.x;
+    if (p.y < oMinY) oMinY = p.y;
+    if (p.y > oMaxY) oMaxY = p.y;
+  }
+  for (let i: number = 0; i < inner.length; ++i) {
+    const point: IAutoMovieVector2 = inner[i]!;
+    if (
+      point.x < oMinX - slack ||
+      point.x > oMaxX + slack ||
+      point.y < oMinY - slack ||
+      point.y > oMaxY + slack ||
+      placeInRing(point, outer, rounding) < 0
     )
-  )
-    return false;
+      return false;
+  }
+  const outerEdges = outer
+    .map((from, idx) => {
+      const to: IAutoMovieVector2 = outer[(idx + 1) % outer.length]!;
+      return {
+        from,
+        to,
+        left: Math.min(from.x, to.x),
+        right: Math.max(from.x, to.x),
+        low: Math.min(from.y, to.y),
+        high: Math.max(from.y, to.y),
+      };
+    })
+    .sort((a, b) => a.left - b.left);
+  const outerMaxRight: Float64Array = new Float64Array(outerEdges.length);
+  let runRight: number = -Infinity;
+  for (let i: number = 0; i < outerEdges.length; ++i) {
+    const r: number = outerEdges[i]!.right;
+    if (r > runRight) runRight = r;
+    outerMaxRight[i] = runRight;
+  }
+
   for (let index: number = 0; index < inner.length; ++index) {
     const from: IAutoMovieVector2 = inner[index]!;
     const to: IAutoMovieVector2 = inner[(index + 1) % inner.length]!;
+    const eLeft: number = Math.min(from.x, to.x) - slack;
+    const eRight: number = Math.max(from.x, to.x) + slack;
+    const eLow: number = Math.min(from.y, to.y) - slack;
+    const eHigh: number = Math.max(from.y, to.y) + slack;
     const axis: "x" | "y" =
       Math.abs(to.x - from.x) >= Math.abs(to.y - from.y) ? "x" : "y";
     const delta: number = to[axis] - from[axis];
     const contacts: number[] = [0, 1];
-    for (let other: number = 0; other < outer.length; ++other) {
-      if (
-        segmentsMeet(
-          from,
-          to,
-          outer[other]!,
-          outer[(other + 1) % outer.length]!,
-          rounding,
-        ) === "cross"
-      )
+    // Binary-search upper bound on left <= eRight; walk downward while prefix max right >= eLeft.
+    let lo: number = 0;
+    let hi: number = outerEdges.length;
+    while (lo < hi) {
+      const mid: number = (lo + hi) >> 1;
+      if (outerEdges[mid]!.left <= eRight) lo = mid + 1;
+      else hi = mid;
+    }
+    for (let k: number = lo - 1; k >= 0; --k) {
+      if (outerMaxRight[k]! < eLeft) break;
+      const oe = outerEdges[k]!;
+      if (oe.right < eLeft || oe.low > eHigh || oe.high < eLow) continue;
+      if (segmentsMeet(from, to, oe.from, oe.to, rounding) === "cross")
         return false;
-      const point: IAutoMovieVector2 = outer[other]!;
-      if (delta !== 0 && pointOnSegment(point, from, to, rounding)) {
+      const point: IAutoMovieVector2 = oe.from;
+      if (
+        delta !== 0 &&
+        point.x >= eLeft &&
+        point.x <= eRight &&
+        point.y >= eLow &&
+        point.y <= eHigh &&
+        pointOnSegment(point, from, to, rounding)
+      ) {
         const parameter: number = (point[axis] - from[axis]) / delta;
         if (parameter > 0 && parameter < 1) contacts.push(parameter);
       }

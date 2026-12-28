@@ -12,17 +12,27 @@ export function prepareBlockSlots<Args extends unknown[], Value>(
     block: IAutoMoviePopulationBlock,
   ) => (slot: number, ...args: Args) => Value,
 ): (slot: number, ...args: Args) => Value {
-  const rows = blocks.map((block) => ({
-    count: block.count,
-    read: prepare(block),
-  }));
+  const readers: ((slot: number, ...args: Args) => Value)[] = new Array(
+    blocks.length,
+  );
+  const ends: Float64Array = new Float64Array(blocks.length);
+  let total: number = 0;
+  for (let i: number = 0; i < blocks.length; ++i) {
+    const block: IAutoMoviePopulationBlock = blocks[i]!;
+    readers[i] = prepare(block);
+    total += block.count;
+    ends[i] = total;
+  }
+  const last: number = blocks.length - 1;
   return (slot, ...args) => {
-    let within: number = slot;
-    let at: number = 0;
-    while (at + 1 < rows.length && within >= rows[at]!.count) {
-      within -= rows[at]!.count;
-      ++at;
+    let lo: number = 0;
+    let hi: number = last;
+    while (lo < hi) {
+      const mid: number = (lo + hi) >> 1;
+      if (slot >= ends[mid]!) lo = mid + 1;
+      else hi = mid;
     }
-    return rows[at]!.read(within, ...args);
+    const base: number = lo === 0 ? 0 : ends[lo - 1]!;
+    return readers[lo]!(slot - base, ...args);
   };
 }

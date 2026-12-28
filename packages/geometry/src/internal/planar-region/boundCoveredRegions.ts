@@ -13,10 +13,11 @@ import { flatDoubledArea } from "../planar-area/flatDoubledArea";
 import { measureDoubledPlanarArea } from "../planar-area/measureDoubledPlanarArea";
 import { planarRounding } from "../planar-area/planarRounding";
 import { placeInRing } from "../planar-outline/placeInRing";
+import type { IRegionCorner } from "./IRegionCorner";
 import type { IRegionEdge } from "./IRegionEdge";
 import type { IRegionPoint } from "./IRegionPoint";
+import { admitRegionRings } from "./admitRegionRings";
 import { joinCloseCorners } from "./joinCloseCorners";
-import { planarRegionFailure } from "./planarRegionFailure";
 import { regionPoint } from "./regionPoint";
 import { regionTurn } from "./regionTurn";
 import { selectRegionEdges } from "./selectRegionEdges";
@@ -42,6 +43,7 @@ export function boundCoveredRegions(
   owners: readonly number[],
   regions: number,
   covered: (windings: readonly number[]) => boolean,
+  outAdmitted?: IRegionCorner[][][],
 ): IAutoMovieResult<IAutoMoviePlanarRegion[], IAutoMovieGeometryError, null> {
   const edges: IRegionEdge[] = joinCloseCorners(rings).flatMap(
     (ring: IAutoMovieVector2[], index: number): IRegionEdge[] => {
@@ -116,8 +118,9 @@ export function boundCoveredRegions(
     }),
   );
   for (const [index, region] of value.entries()) {
-    const failure = planarRegionFailure(region, `combined[${index}]`);
-    if (failure !== null) return failure;
+    const admitted = admitRegionRings(region, `combined[${index}]`);
+    if (!admitted.success) return admitted;
+    outAdmitted?.push(admitted.value);
   }
   return { success: true, value };
 }

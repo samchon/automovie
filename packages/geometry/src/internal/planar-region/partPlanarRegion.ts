@@ -4,6 +4,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import type { IRegionCorner } from "./IRegionCorner";
 import { combinePlanarRegions } from "./combinePlanarRegions";
 import { planarRegionFailure } from "./planarRegionFailure";
 import { planarRingCrossingFailure } from "./planarRingCrossingFailure";
@@ -21,20 +22,25 @@ import { planarRingCrossingFailure } from "./planarRingCrossingFailure";
 export function partPlanarRegion(
   region: IAutoMoviePlanarRegion,
   label: string,
+  priorFailure?: IAutoMovieResult.IFailure<null, IAutoMovieGeometryError>,
+  outAdmitted?: IRegionCorner[][][],
 ): IAutoMovieResult<IAutoMoviePlanarRegion[], IAutoMovieGeometryError> {
-  const failure: ReturnType<typeof planarRegionFailure> = planarRegionFailure(
-    region,
-    label,
-  );
+  const failure: ReturnType<typeof planarRegionFailure> =
+    priorFailure ?? planarRegionFailure(region, label);
   if (failure === null) return { success: true, value: [region] };
   const value: IAutoMoviePlanarRegion[] =
-    combinePlanarRegions([region], [], "union").value ?? [];
+    combinePlanarRegions([region], [], "union", {
+      skipInputAdmission: true,
+      outAdmitted,
+    }).value ?? [];
   if (value.length === 0)
     return { success: false, value, errors: failure.errors };
   const fault: IAutoMovieGeometryError = failure.errors[0]!;
   // Loops that cancel out in the sum of the area have one all the same, so the crossing is the fault.
-  const reason: string =
-    planarRingCrossingFailure(region.outer, `${label} outer ring`) ??
+  // Skip re-scanning the outer ring when the original admission fault already named its self-crossing.
+  const reason: string = fault.reason.includes("crosses itself")
+    ? fault.reason
+    : planarRingCrossingFailure(region.outer, `${label} outer ring`) ??
       fault.reason;
   return {
     success: false,

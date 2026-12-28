@@ -31,18 +31,15 @@ import { admitRegionRings } from "./admitRegionRings";
  * Parameter label: Name of the region in diagnostics.
  * Returns: The canonical layout and its enclosed area.
  */
-export function canonicalRegion(
-  outer: readonly IAutoMovieVector2[],
-  holes: ReadonlyArray<readonly IAutoMovieVector2[]>,
-  label: string,
-): IAutoMovieResult<Omit<IAutoMovieRegionTriangulation, "triangles">, IAutoMovieGeometryError, null> {
-  const admitted = admitRegionRings({ outer, holes }, label);
-  if (!admitted.success) return admitted;
+/** Lay out already-admitted region rings canonically without re-running ring admission. */
+export function layoutAdmittedRegion(
+  admittedRings: IRegionCorner[][],
+): Omit<IAutoMovieRegionTriangulation, "triangles"> {
   const points: IAutoMovieVector2[] = [];
   const sourceIndices: number[] = [];
   const rings: IAutoMovieRegionRing[] = [];
   let area: number = 0;
-  admitted.value.forEach(
+  admittedRings.forEach(
     (ring: IRegionCorner[], index: number): void => {
       // Reversal maps corner k to corner size - 1 - k. A loft refuses sections
       // whose rings disagree in winding, so every section is reversed or none
@@ -56,5 +53,15 @@ export function canonicalRegion(
       area += measurePlanarArea(ring);
     },
   );
-  return { success: true, value: { points, sourceIndices, rings, area } };
+  return { points, sourceIndices, rings, area };
+}
+
+export function canonicalRegion(
+  outer: readonly IAutoMovieVector2[],
+  holes: ReadonlyArray<readonly IAutoMovieVector2[]>,
+  label: string,
+): IAutoMovieResult<Omit<IAutoMovieRegionTriangulation, "triangles">, IAutoMovieGeometryError, null> {
+  const admitted = admitRegionRings({ outer, holes }, label);
+  if (!admitted.success) return admitted;
+  return { success: true, value: layoutAdmittedRegion(admitted.value) };
 }

@@ -42,3 +42,34 @@ test("an open run ends square to its first and last side", (): void => {
   close(offsetOutline(points([[0, 0], [2, 0]]), 0.5, true), [[0, 0.5], [2, 0.5]]);
   assert.equal(offsetOutline(points([[0.3, 3], [0, 3], [0, 0], [2, 0]]), 0.5, true), null);
 });
+
+test("removing vanishing edges updates only neighbour corners instead of all corners", (): void => {
+  const measure = (arcSteps: number): { readonly reads: number; readonly result: IAutoMovieVector2[] | null } => {
+    let reads: number = 0;
+    const rounded: IAutoMovieVector2[] = [[3.8, 0.2, 3], [3.8, 2.8, 0], [0.2, 2.8, 1], [0.2, 0.2, 2]].flatMap(
+      ([cx, cy, quarter]) =>
+        Array.from({ length: arcSteps }, (_, i): IAutoMovieVector2 => {
+          const x: number = cx! + 0.2 * Math.cos((quarter! + i / (arcSteps - 1)) * Math.PI / 2);
+          const y: number = cy! + 0.2 * Math.sin((quarter! + i / (arcSteps - 1)) * Math.PI / 2);
+          return {
+            get x(): number {
+              ++reads;
+              return x;
+            },
+            y,
+          };
+        }),
+    );
+    const result = offsetOutline(rounded, 0.5, false);
+    return { reads, result };
+  };
+  const small = measure(12);
+  const large = measure(36);
+  assert.equal(small.result?.length, 4);
+  assert.equal(large.result?.length, 4);
+  // 3x vanishing edges: priority-queue neighbour update scales <= 4x, not ~9x.
+  assert.ok(
+    large.reads <= small.reads * 4.5,
+    `expected sub-quadratic x reads across 48 (${small.reads}) vs 144 (${large.reads}) corners`,
+  );
+});

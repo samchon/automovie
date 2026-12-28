@@ -62,4 +62,27 @@ describe("partPlanarRegion", () => {
     assert.equal(cut.value.length, 2);
     assert.ok(Math.abs(cut.value.reduce((sum, { area }) => sum + area, 0) - 2.6) < 1e-12);
   });
+
+  test("does not re-admit a faulty region across triangulatePlanarParts, partPlanarRegion, and combinePlanarRegions", () => {
+    let outerReads: number = 0;
+    const raw: readonly IAutoMovieVector2[] = [p(0, 0), p(2, 2), p(2, 0), p(0, 3)];
+    const tracked: IAutoMovieVector2[] = raw.map((pt, idx) =>
+      idx === 0
+        ? {
+            get x(): number {
+              ++outerReads;
+              return pt.x;
+            },
+            y: pt.y,
+          }
+        : pt,
+    );
+    const cut = triangulatePlanarParts(tracked, [], "plate");
+    assert.ok(!cut.success);
+    assert.equal(cut.value.length, 2);
+    assert.equal(cut.errors.length, 1);
+    assert.match(cut.errors[0]!.reason, /^plate outer ring crosses itself between edge 0 and edge 2/u);
+    // Single admission + crossing reason + one union pass reads outer[0].x strictly fewer times than 3 full admissions.
+    assert.ok(outerReads <= 30, `expected <= 30 outer[0].x reads (no triple admission), got ${outerReads}`);
+  });
 });
