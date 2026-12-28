@@ -8,9 +8,8 @@ import { selectCaptureCells } from "./selectCaptureCells";
 /** Name each still that a capture check depends on, once and in record order. */
 export function listCaptureStills(
   props: AutoMovieCompilerCheckJudging.ICaptureRequest,
+  selected: ICaptureSelection | ICaptureSettled = selectCaptureCells(props),
 ): readonly string[] {
-  const selected: ICaptureSelection | ICaptureSettled =
-    selectCaptureCells(props);
   return selected.type === "settled"
     ? []
     : [

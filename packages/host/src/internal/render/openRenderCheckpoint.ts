@@ -7,7 +7,6 @@ import type {
 import { createHash, type Hash } from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { types } from "node:util";
 
 import type { AutoMovieHostRender } from "../../render/AutoMovieHostRender";
 import { hashBytes } from "../file/hashBytes";
@@ -59,7 +58,6 @@ export async function openRenderCheckpoint(
   const staging: string = await fs.mkdtemp(path.join(directory, ".render-"));
   const lock: string = path.join(directory, ".render-checkpoint");
   let ticket: string | undefined;
-  let compiler: AutoMovieCompiler | undefined;
   // The draw session's open, once begun.
   let opening: Promise<AutoMovieHostRender.IRenderVideoSession> | undefined;
   async function close(): Promise<void> {
@@ -70,7 +68,6 @@ export async function openRenderCheckpoint(
         await opening?.catch((): undefined => undefined);
       await session?.close();
     } finally {
-      compiler?.close();
       try {
         if (ticket !== undefined) await releaseRenderOutput(lock, ticket);
       } finally {
@@ -150,8 +147,7 @@ export async function openRenderCheckpoint(
       await touchFile(manifestFile);
     }
     const { subject, backend }: IManifest = manifest;
-    compiler = new AutoMovieCompiler({ brands: types });
-    const clock = compiler.film.clock;
+    const clock = AutoMovieCompiler.statelessFilm().clock;
     const rate = subject.schedule?.rate ?? clock.rate(subject.fps).value;
     if (!rate) throw new Error("Invalid checkpoint frame rate");
     const frameIdentity: string = hashBytes(

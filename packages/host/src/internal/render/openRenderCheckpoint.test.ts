@@ -1,3 +1,4 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieDrawFlowCall,
   IAutoMovieDrawnPass,
@@ -18,6 +19,21 @@ describe("openRenderCheckpoint", () => {
     IAutoMovieRenderSpec,
     "frameFormat"
   >;
+
+  test.each([2, 4])("uses the stateless film clock across %i checkpoint openings", async (count) => {
+    await withRoot(async (root) => {
+      const clock = vi.spyOn(AutoMovieCompiler, "statelessFilm");
+      try {
+        for (let i = 0; i < count; ++i) {
+          const opened = await open(root, "1", drawSession().open);
+          await opened.session.close();
+        }
+        assert.equal(clock.mock.calls.length, count);
+      } finally {
+        clock.mockRestore();
+      }
+    });
+  });
 
   test("retains drawn frames and replays them later without opening the draw session", async () => {
     await withRoot(async (root: string): Promise<void> => {

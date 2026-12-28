@@ -13,10 +13,9 @@ import { selectCaptureCells } from "./selectCaptureCells";
 /** Judge a capture check by the cells whose stills still have their recorded bytes. */
 export function judgeCapture(
   props: AutoMovieCompilerCheckJudging.ICaptureProps,
+  selected: ICaptureSelection | ICaptureSettled = selectCaptureCells(props),
 ): AutoMovieCompilerCheckJudging.IVerdict {
   const { check, digests }: AutoMovieCompilerCheckJudging.ICaptureProps = props;
-  const selected: ICaptureSelection | ICaptureSettled =
-    selectCaptureCells(props);
   if (selected.type === "settled") return selected.verdict;
   const { capture, cells }: ICaptureSelection = selected;
   const at: IAutoMovieProductionCheck.ICaptureTime = check.at;

@@ -14,6 +14,7 @@ import { judgeMeasurement } from "../internal/check-judging/judgeMeasurement";
 import { judgeReceipt } from "../internal/check-judging/judgeReceipt";
 import { judgeReview } from "../internal/check-judging/judgeReview";
 import { listCaptureStills } from "../internal/check-judging/listCaptureStills";
+import { prepareCapture as prepare } from "../internal/check-judging/prepareCapture";
 
 /**
  * Judge the checks of a production by records and digests that the caller has read.
@@ -52,6 +53,17 @@ export namespace AutoMovieCompilerCheckJudging {
    */
   export function stills(props: ICaptureRequest): readonly string[] {
     return listCaptureStills(props);
+  }
+
+  /** A selection and the verdict that the bytes of that same selection decide. */
+  export interface IPreparedCapture {
+    readonly stills: readonly string[];
+    judge(digests: ReadonlyMap<string, string | null>): IVerdict;
+  }
+
+  /** Select once when reading the stills and judging the same immutable capture. */
+  export function prepareCapture(props: ICaptureRequest): IPreparedCapture {
+    return prepare(props);
   }
 
   /**

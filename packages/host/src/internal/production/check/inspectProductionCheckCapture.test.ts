@@ -103,6 +103,16 @@ describe("inspectProductionCheckCapture", () => {
     return (await inspectProductionCheckCapture(check, record, root)).state;
   }
 
+  test.each([2, 4])("reads the capture rows once for each of %i independent checks", async (count) => {
+    await withStills(async (root, recorded) => {
+      let reads = 0;
+      const counted = { ...recorded, get rows() { ++reads; return recorded.rows; } };
+      for (let i = 0; i < count; ++i)
+        assert.equal(await state(i % 2 ? interval : still, counted, root), "passed");
+      assert.equal(reads, count);
+    });
+  });
+
   test("passes stills only with their retained bytes, under their own names beside the record", async () => {
     await withStills(async (root: string, record: IRecord): Promise<void> => {
       assert.deepEqual(await inspectProductionCheckCapture(interval, record, root), {

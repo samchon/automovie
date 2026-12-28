@@ -22,9 +22,10 @@ export async function inspectProductionCheckCapture(
 ): Promise<AutoMovieCompilerCheckJudging.IVerdict> {
   const directory: string = path.resolve(root, path.dirname(check.record));
   const digests: Map<string, string | null> = new Map();
-  for (const still of AutoMovieCompilerCheckJudging.stills({ check, record }))
+  const selection = AutoMovieCompilerCheckJudging.prepareCapture({ check, record });
+  for (const still of selection.stills)
     digests.set(still, await digestStill(still, directory, hashMedia));
-  return AutoMovieCompilerCheckJudging.capture({ check, record, digests });
+  return selection.judge(digests);
 }
 
 /**
