@@ -41,16 +41,19 @@ export function poseBody(
   side: AutoMovieCompilerSide,
   seen: Map<number, IBody>,
   asked?: ReadonlyMap<number, ReadonlySet<number>>,
+  byBody?: ReadonlyMap<number, readonly IAutoMovieResolvedPieces[]>,
+  sweeps?: Map<number, Map<number, ISweptLink>>,
 ): IBody | string {
   const known: IBody | undefined = seen.get(body);
   if (known !== undefined) return known;
   const { id, rig, start } = staging.bodies[body]!;
-  const covering: readonly IAutoMovieResolvedPieces[] = pieces.filter(
-    (one: IAutoMovieResolvedPieces): boolean => one.body === body && one.interval.start <= second && second <= one.interval.end,
+  const own: IAutoMovieResolvedPieces | undefined = findCoveringPiece(
+    pieces,
+    body,
+    second,
+    side,
+    byBody,
   );
-  const own: IAutoMovieResolvedPieces | undefined = side === "left"
-    ? covering[0]
-    : covering.at(-1);
   const values: Float64Array = Float64Array.from(
     own?.still ?? start?.values ?? rig.coordinates.map(({ rest }): number => rest),
   );
@@ -77,6 +80,8 @@ export function poseBody(
     side,
     seen,
     asked,
+    byBody,
+    sweeps,
   );
   if (typeof root === "string")
     return `${root} ${id} has no place at ${second} s.`;
@@ -96,6 +101,47 @@ export function poseBody(
 
 type IBody = IAutoMovieResolvedPose.IBody;
 
+interface ISweptLink {
+  readonly position: IAutoMovieVector3;
+  readonly turn: IAutoMovieQuaternion;
+  readonly linear: IAutoMovieVector3;
+  readonly spin: IAutoMovieVector3;
+}
+
+function findCoveringPiece(
+  pieces: readonly IAutoMovieResolvedPieces[],
+  body: number,
+  second: number,
+  side: AutoMovieCompilerSide,
+  byBody?: ReadonlyMap<number, readonly IAutoMovieResolvedPieces[]>,
+): IAutoMovieResolvedPieces | undefined {
+  const list: readonly IAutoMovieResolvedPieces[] = byBody !== undefined
+    ? (byBody.get(body) ?? [])
+    : pieces;
+  if (side === "left") {
+    for (let i: number = 0; i < list.length; ++i) {
+      const one: IAutoMovieResolvedPieces = list[i]!;
+      if (
+        (byBody !== undefined || one.body === body) &&
+        one.interval.start <= second &&
+        second <= one.interval.end
+      )
+        return one;
+    }
+    return undefined;
+  }
+  for (let i: number = list.length - 1; i >= 0; --i) {
+    const one: IAutoMovieResolvedPieces = list[i]!;
+    if (
+      (byBody !== undefined || one.body === body) &&
+      one.interval.start <= second &&
+      second <= one.interval.end
+    )
+      return one;
+  }
+  return undefined;
+}
+
 function placeRoot(
   staging: IAutoMovieResolvedStaging,
   pieces: readonly IAutoMovieResolvedPieces[],
@@ -105,6 +151,8 @@ function placeRoot(
   side: AutoMovieCompilerSide,
   seen: Map<number, IBody>,
   asked: ReadonlyMap<number, ReadonlySet<number>> | undefined,
+  byBody: ReadonlyMap<number, readonly IAutoMovieResolvedPieces[]> | undefined,
+  sweeps: Map<number, Map<number, ISweptLink>> | undefined,
 ): Pick<IBody, "root" | "velocity"> | string {
   const nothing: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   if (own === undefined || own.place === null || own.attitude === null) {
@@ -147,27 +195,38 @@ function placeRoot(
     side,
     seen,
     asked,
+    byBody,
+    sweeps,
   );
   if (typeof holder === "string") return holder;
-  const swept = AutoMovieKinematicsTreeSweep.sweep({
-    rig: staging.bodies[frame.body]!.rig,
-    pose: holder,
-    want: { links: Int32Array.of(frame.link), velocities: true },
-  });
-  if (!swept.success) return swept.errors[0]!.reason;
-  const at: readonly number[] = Array.from(
-    swept.value.frames.subarray(7 * frame.link, 7 * frame.link + 7),
-  );
-  const moves: readonly number[] = Array.from(
-    swept.value.velocities!.subarray(6 * frame.link, 6 * frame.link + 6),
-  );
-  const vector = ([x, y, z]: readonly number[]): IAutoMovieVector3 => ({
-    x: x!,
-    y: y!,
-    z: z!,
-  });
-  const turn: IAutoMovieQuaternion = { ...vector(at.slice(3)), w: at[6]! };
-  const spin: IAutoMovieVector3 = vector(moves.slice(3));
+  let linkState: ISweptLink | undefined = sweeps?.get(frame.body)?.get(frame.link);
+  if (linkState === undefined) {
+    const swept = AutoMovieKinematicsTreeSweep.sweep({
+      rig: staging.bodies[frame.body]!.rig,
+      pose: holder,
+      want: { links: Int32Array.of(frame.link), velocities: true },
+    });
+    if (!swept.success) return swept.errors[0]!.reason;
+    const fBase: number = 7 * frame.link;
+    const vBase: number = 6 * frame.link;
+    const frames: Float64Array = swept.value.frames;
+    const vels: Float64Array = swept.value.velocities!;
+    linkState = {
+      position: { x: frames[fBase]!, y: frames[fBase + 1]!, z: frames[fBase + 2]! },
+      turn: { x: frames[fBase + 3]!, y: frames[fBase + 4]!, z: frames[fBase + 5]!, w: frames[fBase + 6]! },
+      linear: { x: vels[vBase]!, y: vels[vBase + 1]!, z: vels[vBase + 2]! },
+      spin: { x: vels[vBase + 3]!, y: vels[vBase + 4]!, z: vels[vBase + 5]! },
+    };
+    if (sweeps !== undefined) {
+      let byLink: Map<number, ISweptLink> | undefined = sweeps.get(frame.body);
+      if (byLink === undefined) {
+        byLink = new Map();
+        sweeps.set(frame.body, byLink);
+      }
+      byLink.set(frame.link, linkState);
+    }
+  }
+  const { position, turn, linear, spin }: ISweptLink = linkState;
   const { add, cross, scale } = AutoMovieGeometryVector3;
   const away: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
     turn,
@@ -175,13 +234,13 @@ function placeRoot(
   );
   return {
     root: {
-      position: add(vector(at), away),
+      position: add(position, away),
       rotation: AutoMovieGeometryQuaternion.multiply(turn, root.rotation),
     },
     velocity: {
       linear: add(
         add(
-          vector(moves),
+          linear,
           scale(cross(spin, away), AutoMovieGeometryMath.radians(1)),
         ),
         AutoMovieGeometryQuaternion.rotateVector(turn, local.linear),

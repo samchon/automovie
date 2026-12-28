@@ -7,6 +7,7 @@ import type {
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import { judgeWithin } from "../condition-judging/judgeWithin";
 import type { IMeasureBound } from "../motion-measuring/IMeasureBound";
+import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import { createContext } from "../motion-measuring/createContext";
 import { resolveMeasures } from "../motion-measuring/resolveMeasures";
 import type { IFault } from "./IFault";
@@ -22,19 +23,23 @@ import { joinFaults } from "./joinFaults";
  * decide counts as a fault, so it can cost a solve and never hides a miss.
  *
  * @param draft Writes that motion, once for all goals of a look.
+ * @param context Builds the measure context once for all measure goals of a look.
  */
 export function measureFaults(
   props: Pick<AutoMovieKinematicsBaseChecking.IProps, "staging" | "schedule" | "tracks">,
   number: number,
   interval: IAutoMovieMotionInterval,
   draft: () => IAutoMovieStagedMotion,
+  context?: () => IMeasureContext,
 ): IFaults {
   const { staging, schedule, tracks = [] } = props;
   const one: IAutoMovieResolvedStatement = staging.statements[number]!;
   const { readers, aim } = resolveMeasures(one, schedule.seconds);
   const { stated, tolerance, ...bounds } = aim!;
   const judged = judgeWithin(
-    createContext({ staging, schedule, motion: draft(), tracks }, null),
+    context !== undefined
+      ? context()
+      : createContext({ staging, schedule, motion: draft(), tracks }, null),
     readers,
     { type: "within", measure: 0, bounds, stated, tolerance, holds: true },
     interval,

@@ -12,8 +12,10 @@ import { trackKnots } from "../frame-reading/trackKnots";
 import { changesDuring } from "../mass-movement/changesDuring";
 import type { IMeasureBounds } from "../motion-measuring/IMeasureBounds";
 import type { IMovementPart } from "./IMovementPart";
+import { carryingFrame } from "./carryingFrame";
 import { carriedRelations } from "./carriedRelations";
 import { cutSeconds } from "./cutSeconds";
+import { indexPiecesByBody } from "./indexPiecesByBody";
 import { prepareWayCurves } from "./prepareWayCurves";
 import { readsMass } from "./readsMass";
 
@@ -42,12 +44,18 @@ export function movementParts(
     moments,
     (moment: number): number => schedule.seconds[moment]!,
   );
+  const byBody: ReadonlyMap<number, readonly IAutoMovieResolvedPieces[]> =
+    indexPiecesByBody(pieces);
+  const hasMass: boolean = frames.some(readsMass);
+  const relevantPieces: readonly IAutoMovieResolvedPieces[] = hasMass
+    ? pieces
+    : collectRelevantPieces(staging, frames, byBody);
   const others: readonly number[] = trackKnots(tracks, frames);
   const seams: readonly number[] = cutSeconds(followed, interval, [
-    ...pieces.flatMap((piece: IAutoMovieResolvedPieces): number[] => [piece.interval.start, piece.interval.end]),
+    ...relevantPieces.flatMap((piece: IAutoMovieResolvedPieces): number[] => [piece.interval.start, piece.interval.end]),
     ...secondsOf(one),
     ...others,
-    ...(frames.some(readsMass)
+    ...(hasMass
       ? [
           ...schedule.phases.flatMap((
             phase: IAutoMovieResolvedPhase,
@@ -64,10 +72,14 @@ export function movementParts(
     staging,
     pieces,
     frames,
+    byBody,
   );
   return seams.slice(1).flatMap((end: number, index: number) => {
     const part: IAutoMovieMotionInterval = { start: seams[index]!, end };
-    const curves = curvesOver(carriedRelations(props, frames, (part.start + part.end) / 2), part);
+    const curves = curvesOver(
+      hasMass ? carriedRelations(props, frames, (part.start + part.end) / 2) : [],
+      part,
+    );
     if (typeof curves === "string") return [{ ...part, still: false }];
     const moving: readonly IAutoMovieStagedCurve[] = [...curves, ...followed].flatMap((
       curve,
@@ -86,4 +98,44 @@ export function movementParts(
     }
     return found;
   });
+}
+
+function collectRelevantPieces(
+  staging: AutoMovieKinematicsBaseChecking.IProps["staging"],
+  frames: readonly IAutoMovieResolvedFrame[],
+  byBody: ReadonlyMap<number, readonly IAutoMovieResolvedPieces[]>,
+): readonly IAutoMovieResolvedPieces[] {
+  const bodies: Set<number> = new Set();
+  const stack: IAutoMovieResolvedFrame[] = [...frames];
+  while (stack.length > 0) {
+    const frame: IAutoMovieResolvedFrame = stack.pop()!;
+    if (frame.type === "fixed") {
+      if (frame.body >= 0) bodies.add(frame.body);
+      continue;
+    }
+    if (
+      frame.type === "loose" ||
+      frame.rule.type === "held" ||
+      frame.rule.type === "delayed" ||
+      frame.rule.type === "base"
+    )
+      continue;
+    if (frame.rule.type === "projected")
+      for (const body of frame.bodies) if (body >= 0) bodies.add(body);
+    for (const child of frame.of) stack.push(child);
+  }
+  const relevant: IAutoMovieResolvedPieces[] = [];
+  for (const body of bodies) {
+    const own: readonly IAutoMovieResolvedPieces[] | undefined = byBody.get(body);
+    if (own === undefined) continue;
+    for (let i: number = 0; i < own.length; ++i) {
+      const piece: IAutoMovieResolvedPieces = own[i]!;
+      relevant.push(piece);
+      if (piece.holder >= 0) {
+        const holder = carryingFrame(staging, piece.holder, body);
+        if (holder !== null && holder.body >= 0) bodies.add(holder.body);
+      }
+    }
+  }
+  return relevant;
 }

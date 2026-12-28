@@ -33,6 +33,7 @@ export function statementFaults(
   interval: IAutoMovieMotionInterval,
   kept: KeptPart = () => null,
   rolled: IStatementLook["rolled"] = followRound(props, number),
+  readPose: ReturnType<typeof prepareStatementPose> = prepareStatementPose(props, number),
 ): IFaults {
   const { staging, schedule } = props;
   const one: IAutoMovieResolvedStatement = staging.statements[number]!;
@@ -42,7 +43,6 @@ export function statementFaults(
     bounds: statementBounds(one, schedule.seconds),
     rolled,
   };
-  const readPose = prepareStatementPose(props, number);
   return searchFaults({
     held: one.statement.type === "relation",
     ...(wanted === null && rolled === null && one.statement.type === "goal" && one.statement.aim.type === "frame"

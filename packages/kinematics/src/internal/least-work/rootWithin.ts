@@ -108,8 +108,18 @@ export function rootWithin(
 
   function pieceOf(curve: IAutoMovieStagedCurve): number {
     if (curve.repeats) return -1;
-    return curve.times.findIndex(
-      (t, i) => t <= part.start && curve.times[i + 1]! >= part.end,
-    );
+    const { times } = curve;
+    const count: number = times.length - 1;
+    if (count <= 0) return -1;
+    let low: number = 0;
+    let high: number = count;
+    while (low < high) {
+      const mid: number = (low + high) >>> 1;
+      if (times[mid]! <= part.start) low = mid + 1;
+      else high = mid;
+    }
+    const piece: number = low - 1;
+    if (piece < 0) return -1;
+    return times[piece + 1]! >= part.end ? piece : -1;
   }
 }

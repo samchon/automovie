@@ -20,18 +20,31 @@ export function heldSlip(samples: readonly ISampled[]): ISampled | null {
   const low: number[] = [];
   const high: number[] = [];
   const radii: Float64Array = new Float64Array(samples.length);
+  const sampleValues: (readonly number[] | null)[] = new Array(samples.length);
+  const sampleIndices: (readonly number[] | null)[] = new Array(samples.length);
   for (let i: number = 0; i < samples.length; ++i) {
     const { rows } = samples[i]!;
     let squared: number = 0;
+    let vals: number[] | null = null;
+    let idxs: number[] | null = null;
     for (let k: number = 0; k < rows.length; ++k) {
       const row: ISampledRow = rows[k]!;
       if (!fixed(row)) continue;
-      const x: number = (row.value - row.least) / row.tolerance;
+      const v: number = row.value;
+      const x: number = (v - row.least) / row.tolerance;
       low[k] = Math.min(low[k] ?? x, x);
       high[k] = Math.max(high[k] ?? x, x);
       squared += x * x;
+      if (vals === null) {
+        vals = [];
+        idxs = [];
+      }
+      vals.push(v);
+      idxs!.push(k);
     }
     radii[i] = Math.sqrt(squared);
+    sampleValues[i] = vals;
+    sampleIndices[i] = idxs;
   }
   let diagonal: number = 0;
   for (let k: number = 0; k < low.length; ++k) {
@@ -43,16 +56,54 @@ export function heldSlip(samples: readonly ISampled[]): ISampled | null {
 
   // Repeated positions have the same distance to every other sample.
   // Keep the first occurrence so a tied diameter still names the same second.
-  const seen = new Set<string>();
+  const buckets: Map<number, number[]> = new Map();
   const distinct: number[] = [];
-  for (const [i, { rows }] of samples.entries()) {
-    let key: string = "";
-    for (const [k, row] of rows.entries())
-      if (fixed(row))
-        key +=
-          `/${k}:${row.part}:${row.pair}:${row.least}:${row.tolerance}:${row.value}`;
-    if (key === "" || seen.has(key)) continue;
-    seen.add(key);
+  for (let i: number = 0; i < samples.length; ++i) {
+    const vals = sampleValues[i];
+    const idxs = sampleIndices[i];
+    if (vals === null || idxs === null) continue;
+    const rows = samples[i]!.rows;
+    const key: number = vals[0]!;
+    let list: number[] | undefined = buckets.get(key);
+    let duplicate: boolean = false;
+    if (list !== undefined) {
+      for (let b: number = 0; b < list.length; ++b) {
+        const other: number = list[b]!;
+        const oVals = sampleValues[other]!;
+        const oIdxs = sampleIndices[other]!;
+        if (oVals.length !== vals.length) continue;
+        const otherRows = samples[other]!.rows;
+        let match: boolean = true;
+        for (let m: number = 0; m < vals.length; ++m) {
+          const k: number = idxs[m]!;
+          if (k !== oIdxs[m] || vals[m] !== oVals[m]) {
+            match = false;
+            break;
+          }
+          const a: ISampledRow = rows[k]!;
+          const c: ISampledRow = otherRows[k]!;
+          if (
+            a.part !== c.part ||
+            a.pair !== c.pair ||
+            a.least !== c.least ||
+            a.tolerance !== c.tolerance
+          ) {
+            match = false;
+            break;
+          }
+        }
+        if (match) {
+          duplicate = true;
+          break;
+        }
+      }
+    }
+    if (duplicate) continue;
+    if (list === undefined) {
+      list = [];
+      buckets.set(key, list);
+    }
+    list.push(i);
     distinct.push(i);
   }
 
@@ -64,11 +115,13 @@ export function heldSlip(samples: readonly ISampled[]): ISampled | null {
   for (let left: number = 0; left + 1 < distinct.length; ++left) {
     const i: number = distinct[left]!;
     const a = samples[i]!.rows;
+    const aVals = sampleValues[i]!;
+    const aIdxs = sampleIndices[i]!;
     let limit: number = 0;
-    for (let k: number = 0; k < a.length; ++k) {
+    for (let m: number = 0; m < aIdxs.length; ++m) {
+      const k: number = aIdxs[m]!;
       const row: ISampledRow = a[k]!;
-      if (!fixed(row)) continue;
-      const x: number = (row.value - row.least) / row.tolerance;
+      const x: number = (aVals[m]! - row.least) / row.tolerance;
       const span: number = Math.max(high[k]! - x, x - low[k]!);
       limit += span * span;
     }
@@ -78,11 +131,26 @@ export function heldSlip(samples: readonly ISampled[]): ISampled | null {
       const reach: number = radii[i]! + radii[j]!;
       if (reach * reach <= best) continue;
       const b = samples[j]!.rows;
+      const bVals = sampleValues[j]!;
+      const bIdxs = sampleIndices[j]!;
       let squared: number = 0;
-      for (let k: number = 0; k < a.length && k < b.length; ++k) {
-        if (!same(a[k]!, b[k]!)) continue;
-        const d: number = (a[k]!.value - b[k]!.value) / a[k]!.tolerance;
-        squared += d * d;
+      let pa: number = 0;
+      let pb: number = 0;
+      while (pa < aIdxs.length && pb < bIdxs.length) {
+        const ka: number = aIdxs[pa]!;
+        const kb: number = bIdxs[pb]!;
+        if (ka < kb) {
+          ++pa;
+        } else if (kb < ka) {
+          ++pb;
+        } else {
+          if (same(a[ka]!, b[kb]!)) {
+            const d: number = (aVals[pa]! - bVals[pb]!) / a[ka]!.tolerance;
+            squared += d * d;
+          }
+          ++pa;
+          ++pb;
+        }
       }
       if (squared <= best) continue;
       best = squared;

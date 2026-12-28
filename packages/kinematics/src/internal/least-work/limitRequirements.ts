@@ -35,15 +35,23 @@ export function limitRequirements(
   { staging, schedule }: Pick<AutoMovieKinematicsBaseChecking.IProps, "staging" | "schedule">,
   body: number,
   interval: IAutoMovieMotionInterval,
+  shared?: {
+    readonly allowance: ReturnType<typeof prepareRateAllowance>;
+    readonly rateCuts: ReadonlySet<number>;
+  },
 ): IRigRequirement[] {
   const { id, rig } = staging.bodies[body]!;
-  const allowance = prepareRateAllowance(schedule.phases, staging.staging.tolerance.time);
+  const allowance =
+    shared?.allowance ??
+    prepareRateAllowance(schedule.phases, staging.staging.tolerance.time);
   // Keep rate-limit faults separate across phase and scheduled-moment boundaries so a
   // certain excess in a short handoff phase never bleeds into an adjacent movement phase.
-  const rateCuts: ReadonlySet<number> = new Set([
-    ...schedule.phases.flatMap(({ interval: { start, end } }) => [start, end]),
-    ...schedule.seconds.filter((second) => second < Infinity),
-  ]);
+  const rateCuts: ReadonlySet<number> =
+    shared?.rateCuts ??
+    new Set([
+      ...schedule.phases.flatMap(({ interval: { start, end } }) => [start, end]),
+      ...schedule.seconds.filter((second) => second < Infinity),
+    ]);
   return rig.coordinates.flatMap((
     { least, most, unit, by },
     number,

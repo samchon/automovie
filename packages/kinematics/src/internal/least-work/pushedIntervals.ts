@@ -17,13 +17,23 @@ export function pushedIntervals(
   { staging, schedule }: Pick<AutoMovieKinematicsBaseChecking.IProps, "staging" | "schedule">,
   bodies: Int32Array,
 ): readonly IAutoMovieMotionInterval[] {
-  return staging.statements
-    .filter((one: IAutoMovieResolvedStatement): boolean => pushedBodies(one).some((
-      body: number,
-    ): boolean => bodies.includes(body)))
-    .map((one: IAutoMovieResolvedStatement): IAutoMovieMotionInterval | null => statementInterval(one, schedule))
-    .filter((
-      one: IAutoMovieMotionInterval | null,
-    ): one is IAutoMovieMotionInterval => one !== null && one.start < one.end)
-    .sort((a: IAutoMovieMotionInterval, b: IAutoMovieMotionInterval): number => a.start - b.start);
+  const wanted: Set<number> = new Set(bodies);
+  const intervals: IAutoMovieMotionInterval[] = [];
+  const { statements } = staging;
+  for (let i: number = 0; i < statements.length; ++i) {
+    const one: IAutoMovieResolvedStatement = statements[i]!;
+    if (one.statement.type !== "influence") continue;
+    const pushed: readonly number[] = pushedBodies(one);
+    let hits: boolean = false;
+    for (let j: number = 0; j < pushed.length; ++j) {
+      if (wanted.has(pushed[j]!)) {
+        hits = true;
+        break;
+      }
+    }
+    if (!hits) continue;
+    const interval: IAutoMovieMotionInterval | null = statementInterval(one, schedule);
+    if (interval !== null && interval.start < interval.end) intervals.push(interval);
+  }
+  return intervals.sort((a: IAutoMovieMotionInterval, b: IAutoMovieMotionInterval): number => a.start - b.start);
 }

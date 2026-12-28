@@ -4,10 +4,12 @@ import type { IAutoMovieResolvedPieces } from "@automovie/interface";
 export function firstLaid(
   pieces: readonly IAutoMovieResolvedPieces[],
 ): (body: number) => number {
-  return (body) => {
-    const begins: readonly number[] = pieces
-      .filter((one) => one.body === body)
-      .map(({ interval: { start } }) => start);
-    return begins.length === 0 ? -Infinity : Math.min(...begins);
-  };
+  const earliest: Map<number, number> = new Map();
+  for (let i: number = 0; i < pieces.length; ++i) {
+    const one: IAutoMovieResolvedPieces = pieces[i]!;
+    const prev: number | undefined = earliest.get(one.body);
+    if (prev === undefined || one.interval.start < prev)
+      earliest.set(one.body, one.interval.start);
+  }
+  return (body: number): number => earliest.get(body) ?? -Infinity;
 }

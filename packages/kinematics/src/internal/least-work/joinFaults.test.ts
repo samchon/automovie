@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { watchHost } from "../test/watchHost";
 import type { IFault } from "./IFault";
 import { joinFaults } from "./joinFaults";
 
@@ -29,4 +30,24 @@ test("fixed endpoint acceleration preserves signed neighbours and unresolved clo
     const mixed = [rows[0]!, unresolved, unresolved, rows[0]!];
     assert.deepEqual(joinFaults(mixed), mixed);
   }
+});
+
+test("merges a long consecutive run of faults in linear cell operations instead of quadratic joinCells copies", (): void => {
+  const count: number = 64;
+  const faults: readonly IFault[] = Array.from({ length: count }, (_, i): IFault => ({
+    interval: { start: i, end: i + 1 },
+    worst: i + 0.5,
+    remains: { value: 2 + i * 0.01, unit: "m" },
+    weight: 2 + i * 0.01,
+    cells: { first: i, weights: Float64Array.of(2 + i * 0.01) },
+  }));
+  const { value: merged, calls } = watchHost(Math, "max", () => joinFaults(faults));
+  assert.equal(merged.length, 1);
+  assert.deepEqual(merged[0]!.interval, { start: 0, end: count });
+  assert.equal(merged[0]!.cells.first, 0);
+  assert.equal(merged[0]!.cells.weights.length, count);
+  for (let i: number = 0; i < count; ++i)
+    assert.equal(merged[0]!.cells.weights[i], 2 + i * 0.01);
+  // Linear run merge makes <= 300 Math.max calls; pairwise joinCells makes > 2000.
+  assert.ok(calls.length <= 300, `expected <= 300 Math.max calls for ${count}-fault run, got ${calls.length}`);
 });

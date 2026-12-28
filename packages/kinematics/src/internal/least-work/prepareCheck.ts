@@ -19,6 +19,7 @@ import { nameRequirements } from "./nameRequirements";
 import { prepareGraph } from "./prepareGraph";
 import { prepareJumpReasons } from "./prepareJumpReasons";
 import { prepareParts } from "./prepareParts";
+import { prepareRateAllowance } from "./prepareRateAllowance";
 import { statementInterval } from "./statementInterval";
 import { statementMoments } from "./statementMoments";
 
@@ -40,6 +41,16 @@ export function prepareCheck(
     staging,
     schedule,
   });
+  const sharedLimits = {
+    allowance: prepareRateAllowance(
+      schedule.phases,
+      staging.staging.tolerance.time,
+    ),
+    rateCuts: new Set<number>([
+      ...schedule.phases.flatMap(({ interval: { start, end } }) => [start, end]),
+      ...schedule.seconds.filter((second) => second < Infinity),
+    ]),
+  };
   let graph: IPreparedCheck.IGraph | undefined;
   let distances: ReturnType<IPreparedCheck["distances"]> | undefined;
   let held: ReturnType<IPreparedCheck["holders"]> | undefined;
@@ -66,7 +77,7 @@ export function prepareCheck(
       body: number,
     ): readonly IPreparedCheck.IRig[] =>
       [
-        ...limitRequirements({ staging, schedule }, body, time),
+        ...limitRequirements({ staging, schedule }, body, time, sharedLimits),
         ...ballRequirements({ staging }, body, time),
         ...couplingRequirements({ staging, reads }, body, time),
         ...jumpRequirements({ staging, schedule }, body, time, joined[body]!, reasons),

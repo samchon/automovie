@@ -20,13 +20,32 @@ export function prepareJoints(
   coordinates: readonly number[],
   interval: IAutoMovieMotionInterval,
 ) => readonly IJointPart[] {
-  const known: Map<string, readonly IJointPart[]> = new Map();
+  interface ICoordinateNode {
+    readonly next: Map<number, ICoordinateNode>;
+    readonly intervals: Map<number, Map<number, readonly IJointPart[]>>;
+  }
+  const root: ICoordinateNode = { next: new Map(), intervals: new Map() };
   return (coordinates, interval) => {
-    const key: string = `${coordinates.join()}/${interval.start}/${interval.end}`;
-    let parts: readonly IJointPart[] | undefined = known.get(key);
+    let node: ICoordinateNode = root;
+    for (let i: number = 0; i < coordinates.length; ++i) {
+      const coordinate: number = coordinates[i]!;
+      let child: ICoordinateNode | undefined = node.next.get(coordinate);
+      if (child === undefined) {
+        child = { next: new Map(), intervals: new Map() };
+        node.next.set(coordinate, child);
+      }
+      node = child;
+    }
+    let byEnd: Map<number, readonly IJointPart[]> | undefined =
+      node.intervals.get(interval.start);
+    if (byEnd === undefined) {
+      byEnd = new Map();
+      node.intervals.set(interval.start, byEnd);
+    }
+    let parts: readonly IJointPart[] | undefined = byEnd.get(interval.end);
     if (parts === undefined) {
       parts = cutJoints(own(), body, coordinates, interval);
-      known.set(key, parts);
+      byEnd.set(interval.end, parts);
     }
     return parts;
   };
