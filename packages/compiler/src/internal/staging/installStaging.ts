@@ -29,6 +29,7 @@ import { WORN_RELATIONS } from "../session/WORN_RELATIONS";
 import { createPartModelDrawnReader } from "../session/part-model/createPartModelDrawnReader";
 import { resolveStagedControls } from "../session/part-model/resolveStagedControls";
 import { resolveStagedReport } from "../session/part-model/resolveStagedReport";
+import { projectStagingReport } from "../staging-compilation/projectStagingReport";
 import { registerPasses } from "../staging-compilation/registerPasses";
 import { registerStaging } from "../staging-compilation/registerStaging";
 import { tellWorn } from "../staging-compilation/tellWorn";
@@ -48,7 +49,7 @@ export function installStaging(
 ): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerStaging {
   const records = AutoMovieCompilerRecording.create({ registry });
   const passes = registerPasses(records);
-  const { compile, motion, report, loads, prepareLoads } = registerStaging(
+  const { compile, motion, loads, prepareLoads } = registerStaging(
     {
       records,
       rig: AutoMovieCompilerRigReading.install({
@@ -90,7 +91,7 @@ export function installStaging(
   const askLocatedReport = recordLocated(records, {
     name: "stagingCompilation.reportResult",
     database,
-    ask: (context, input) => report(context, withReport(input)),
+    ask: (context, input) => projectStagingReport(recorded, context, withReport(input)),
     locate: locateReport,
   });
   const askMotion = records.record<

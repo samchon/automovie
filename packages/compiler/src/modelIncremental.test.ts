@@ -1269,13 +1269,41 @@ describe("compiler.model incremental compilation and cache guards", (): void => 
             [[target, { type: "scene" }], [target, { type: "solids" }], [target, { type: "restExtent" }]],
         ),
         [{ target: "part-model", id: "water-tank" }, { type: "fills" }],
+        [{ target: "part-model", id: "water-tank" }, { type: "freedoms" }],
         [{ target: "part-model", id: "water-tank" }, { type: "sites" }],
+        [{ target: "part-model", id: "water-tank" }, { type: "masses" }],
       ];
       for (const request of requests) {
         const made = view.model.product(...request);
         assert.ok(made.success, JSON.stringify(request));
         assert.deepEqual(made, fresh.model.product(...request));
       }
+      // Exercise settled `partModel.rigMass` through a staged part-model rig read.
+      const stagedRigInput = {
+        space: { type: "space" as const, id: "empty", places: [] },
+        bodies: [{
+          id: "crate",
+          rig: { type: "reference" as const, target: "part-model" as const, id: "crate" },
+          fixed: true,
+          start: {
+            in: { type: "world" as const },
+            place: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+          },
+        }],
+        body: "crate",
+        seconds: 1,
+        request: { ports: ["middle"], controls: [] },
+        statements: [],
+        bindings: [],
+        attachments: [],
+      };
+      const stagedRig = view.parts.scene(stagedRigInput);
+      const freshStagedRig = fresh.parts.scene(stagedRigInput);
+      assert.ok(stagedRig.success, JSON.stringify(stagedRig.success ? null : stagedRig.errors));
+      assert.ok(freshStagedRig.success, JSON.stringify(freshStagedRig.success ? null : freshStagedRig.errors));
+      assert.deepEqual(stagedRig.value.world("crate", 0), freshStagedRig.value.world("crate", 0));
+      stagedRig.value.close();
+      freshStagedRig.value.close();
       // Exercise settled space, spaceSolids and openingBlockers queries through an existing opening with a blocker.
       const openingPath: readonly string[] = ["r1", ...SALOON];
       const space: IAutoMoviePartSpace = saloonRooms({

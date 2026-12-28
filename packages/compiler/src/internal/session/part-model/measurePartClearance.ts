@@ -19,7 +19,7 @@ import {
 
 import { finding } from "../../diagnostics/finding";
 import type { IPlayedOpening } from "./IPlayedOpening";
-import type { IPlayedOpenings } from "./playedOpenings";
+import type { IPlayedOpenings } from "./IPlayedOpenings";
 import { provePairs } from "./provePairs";
 import { tellOpenings } from "./tellOpenings";
 

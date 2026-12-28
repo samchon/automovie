@@ -294,39 +294,39 @@ export function registerPasses(
   const simulateLoose = keep("loose", AutoMoviePhysicsLooseSimulation.simulate);
   const followLoose = keep("lag", AutoMoviePhysicsLooseFollowing.follow);
   const writeMotion = keep("motion", AutoMovieKinematicsMotionWriting.write);
-  interface IReportEdition {
-    readonly report: IAutoMovieStagingReport;
-    readonly corrections?: AutoMovieKinematicsStagingReporting.ICorrectionFacts;
-  }
+  const reportCorrections = new WeakMap<
+    IAutoMovieStagingReport,
+    AutoMovieKinematicsStagingReporting.ICorrectionFacts
+  >();
+  let lastReportCorrections: AutoMovieKinematicsStagingReporting.ICorrectionFacts | undefined;
   const reportStaging = records.record<
     { readonly unit: string; readonly props: Omit<AutoMovieKinematicsStagingReporting.IProps, "onCorrections"> },
-    IReportEdition,
+    IAutoMovieStagingReport,
     AutoMovieStagingFindingKind,
     null
   >({
     name: "stagingCompilation.report",
-    opaque: true,
+    settled: true,
     identity: ({ unit }) => unit,
     compute: (context, { props }, before) => {
       let captured: AutoMovieKinematicsStagingReporting.ICorrectionFacts | undefined;
+      const prior = before ? reportCorrections.get(before) : undefined;
       const answer = AutoMovieKinematicsStagingReporting.report({
         ...staged(context, props),
         motion: surfaces(context)(props.motion),
-        ...(props.previousCorrections === undefined && before?.corrections !== undefined
-          ? { previousCorrections: before.corrections }
+        ...(props.previousCorrections === undefined && prior !== undefined
+          ? { previousCorrections: prior }
           : {}),
         onCorrections: (facts) => {
           captured = facts;
         },
       });
       if (!answer.success) return { ...answer, value: null };
-      return {
-        ...answer,
-        value: {
-          report: answer.value,
-          ...(captured !== undefined ? { corrections: captured } : {}),
-        },
-      };
+      if (captured !== undefined) {
+        reportCorrections.set(answer.value, captured);
+        lastReportCorrections = captured;
+      }
+      return answer;
     },
   });
 
@@ -425,10 +425,18 @@ export function registerPasses(
       writeMotion: writeMotion(context),
       reportStaging: (unit, props) => {
         const { onCorrections, ...plainProps } = props;
-        const answer = reportStaging(context, { unit, props: plainProps });
-        if (!answer.success) return { ...answer, value: null };
-        if (answer.value.corrections !== undefined) onCorrections?.(answer.value.corrections);
-        return { ...answer, value: answer.value.report };
+        const previousCaptured = lastReportCorrections;
+        lastReportCorrections = undefined;
+        try {
+          const answer = reportStaging(context, { unit, props: plainProps });
+          if (answer.success) {
+            const facts = lastReportCorrections ?? reportCorrections.get(answer.value);
+            if (facts !== undefined) onCorrections?.(facts);
+          }
+          return answer;
+        } finally {
+          lastReportCorrections = previousCaptured;
+        }
       },
       cutPhases: AutoMovieKinematicsPhaseCut.cut,
       readHolders: AutoMovieKinematicsHolderReading.read,

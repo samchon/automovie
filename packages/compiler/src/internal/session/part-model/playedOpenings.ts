@@ -13,19 +13,11 @@ import { AutoMovieKinematicsRigMaking } from "@automovie/kinematics";
 import type { IBoundedSolid } from "./IBoundedSolid";
 import type { IPlayedOpening } from "./IPlayedOpening";
 import type { IPlayedOpeningRest } from "./IPlayedOpeningRest";
+import type { IPlayedOpenings } from "./IPlayedOpenings";
 import { placedSolids } from "./placedSolids";
 import { reachesOpening } from "./reachesOpening";
 import { visitRestingSolids } from "./visitRestingSolids";
 import { wallSolids } from "./wallSolids";
-
-/** Lazy lookup of per-opening clearance obstacles keyed by JSON-encoded opening path. */
-export interface IPlayedOpenings {
-  /** Every opening path installed by the space, in declared order. */
-  readonly paths: readonly (readonly string[])[];
-
-  /** Resolve and cache obstacles for the requested opening path, or return undefined if absent. */
-  get(key: string): IPlayedOpening | undefined;
-}
 
 /**
  * Bind path metadata for each opening of a scene and resolve obstacles lazily per queried opening.
@@ -50,7 +42,7 @@ export function playedOpenings(
 
   const preparedFixed: Map<string, readonly IBoundedSolid<IAutoMovieRigSolid>[]> = new Map();
   const fixedForSpace = (spaceKey: string): readonly IBoundedSolid<IAutoMovieRigSolid>[] => {
-    let items: readonly IBoundedSolid<IAutoMovieRigSolid>[] | undefined = preparedFixed.get(spaceKey);
+    const items: readonly IBoundedSolid<IAutoMovieRigSolid>[] | undefined = preparedFixed.get(spaceKey);
     if (items !== undefined) return items;
     const shapes = fixed.get(spaceKey);
     if (shapes === undefined || shapes.length === 0) {

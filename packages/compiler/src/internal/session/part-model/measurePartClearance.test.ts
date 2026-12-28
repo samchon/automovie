@@ -189,7 +189,7 @@ describe("parts.scene AC26 openings and clearance", () => {
       }],
     };
     const answers = [];
-    // The two buildings contribute twenty hulls even with no track in either room.
+    // Only the queried room contributes its ten wall hulls; the unrelated room is never prepared.
     const hulls = () => bounds.mock.calls.filter(([shape]) => shape.kind === "hull").length;
     const baseline = play(compiler, scene({ space: street }));
     const initial = hulls();
@@ -200,7 +200,7 @@ describe("parts.scene AC26 openings and clearance", () => {
       baseline.close();
     }
     const walls = hulls() - initial;
-    assert.equal(walls, 20);
+    assert.equal(walls, 10);
     for (const x of [16, 22, 16]) {
       const space: IAutoMoviePartSpace = {
         ...street,

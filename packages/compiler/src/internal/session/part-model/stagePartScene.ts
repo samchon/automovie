@@ -249,7 +249,7 @@ export function stagePartScene(
   const moved = barePose
     ? view.staging.motion({
         staging: stated.value,
-        ...(placed.openings.length === 0 && input.clearance == null
+        ...(placed.openings.length === 0 && (input.clearance === null || input.clearance === undefined)
           ? { demand: { outputs: [{ body: target }] } }
           : {}),
       })

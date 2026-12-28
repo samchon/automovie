@@ -202,7 +202,7 @@ describe("What is asked of a staging", (): void => {
     }
   });
 
-  test("STG-2 staging.report skips full compilation wrapping while sharing played and report records", (): void => {
+  test("STG-2 staging.report shares played, report and compilation records while motion skips report", (): void => {
     const runs: string[] = [];
     using compiler = new AutoMovieCompiler({
       observe({ type, name }) {
@@ -219,23 +219,24 @@ describe("What is asked of a staging", (): void => {
     assert.equal(count("stagingCompilation.compilation"), 0);
     assert.equal(count("stagingCompilation.report"), 0);
 
-    // Asking for the standalone report reuses `played` and never wraps/freezes `motion` in `compilation`.
+    // Asking for the standalone report reuses `played` and records one shared `compilation` + `report`.
     const standalone = compiler.staging.report({ staging: base.id });
     assert.ok(standalone.success);
     assert.equal(count("stagingCompilation.played"), 1);
     assert.equal(count("stagingCompilation.report"), 1);
-    assert.equal(count("stagingCompilation.compilation"), 0);
+    assert.equal(count("stagingCompilation.compilation"), 1);
 
     // Warm repeat of report executes zero queries.
     const beforeWarm = runs.length;
     assert.deepEqual(compiler.staging.report({ staging: base.id }), standalone);
     assert.equal(runs.length, beforeWarm);
 
-    // Subsequent compile reuses both `played` and `stagingCompilation.report` and agrees bit-for-bit.
+    // Subsequent compile reuses `played`, `stagingCompilation.report`, and `stagingCompilation.compilation`.
     const full = compiler.staging.compile({ staging: base.id });
     assert.ok(full.success);
     assert.equal(count("stagingCompilation.played"), 1);
     assert.equal(count("stagingCompilation.report"), 1);
+    assert.equal(count("stagingCompilation.compilation"), 1);
     assert.deepEqual(full.value.report, standalone.value);
 
     // Fresh session parity and missing-staging attribution to `staging.report`.
