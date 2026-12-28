@@ -77,3 +77,33 @@ test("lash anchor queries prune distant lateral lid triangles via z-bins", (): v
   }
   assert.equal(farReads, 0, `expected z-bin pruning to skip far lid half, got ${farReads} reads`);
 });
+
+test("a closer lash seat wins within the first bin and across its edge", (): void => {
+  // A 16 mm interval makes millimetre bins. The first seat lies 0.8 mm
+  // forward. The next is 0.4 mm forward and at most 0.3 mm to the side.
+  for (const z of [0.00075, 0.00105])
+    for (const count of [32, 64]) {
+      const positions: number[] = [0, 0, 0];
+      const indices: number[] = [];
+      function seat(x: number, lateral: number): void {
+        const v: number = positions.length / 3;
+        positions.push(x, 0, lateral, x, 0.0001, lateral, x, 0, lateral + 0.0001);
+        indices.push(v, v + 1, v + 2);
+      }
+      seat(0.0008, 0.00075);
+      seat(0.0004, z);
+      const first: number = positions.length;
+      for (let i: number = 0; i < count; ++i) seat(0.006, i % 2 ? 0.00075 : 0.006);
+      let reads: number = 0;
+      for (let i: number = first; i < positions.length; ++i) {
+        const value: number = positions[i]!;
+        Object.defineProperty(positions, i, { get: (): number => { ++reads; return value; } });
+      }
+      const anchor = prepareHumanLashAnchor({ positions, indices }, [0], 0.008);
+      reads = 0;
+      assert.deepEqual(anchor([0, 0, 0.00075]), {
+        corners: [4, 5, 6], weights: [1, 0, 0], point: [0.0004, 0, z],
+      });
+      assert.equal(reads, 0);
+    }
+});
