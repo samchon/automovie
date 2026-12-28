@@ -4,6 +4,7 @@ import { test } from "vitest";
 
 import { assembleTestModel } from "../test/model/assembleTestModel";
 import type { IModelRecord } from "./IModelRecord";
+import { modelReader } from "./modelReader";
 import { poseModel } from "./poseModel";
 
 const NAMES: readonly string[] = ["drive", "near", "far"];
@@ -47,6 +48,48 @@ test("a model at rest gives its own parts", (): void => {
   const posed = poseModel(record)({ drive: [0], near: [0], far: [0] });
   assert.equal(posed.parts, record.model.parts);
   assert.equal(posed.affordances, record.model.affordances);
+});
+
+test("a posed channel resolves a sparse target once, only for drawing reads, and refuses unknown targets", () => {
+  const original = slides();
+  for (const count of [4, 8]) {
+    let reads = 0;
+    const record: IModelRecord = {
+      ...original,
+      statedRig: { channels: [{ id: "grow", unit: "share", rest: 0, range: null }] },
+      model: {
+        ...original.model,
+        parts: original.model.parts.map((part, i) => ({
+          ...part,
+          geometry: {
+            type: "mesh" as const,
+            mesh: {
+              skin: null, uvs: null, normals: null, indices: null,
+              positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
+              targets: [{
+                name: i === 0 ? "grow" : "missing", indices: [1], normals: null,
+                get positions() { ++reads; return [2, 0, 0]; },
+              }],
+            },
+          },
+        })),
+      },
+    };
+    const posed = poseModel(record)({ drive: [0], near: [0], far: [0], grow: [0.25] });
+    const first = posed.part!(0);
+    assert.equal(first.transform, record.model.parts[0]!.transform);
+    assert.equal(reads, 0);
+    for (let i = 0; i < count; ++i) {
+      const { geometry } = posed.parts[0]!;
+      assert.equal(geometry.type, "mesh");
+      assert.deepEqual(geometry.mesh.positions, [0, 0, 0, 1.5, 0, 0, 0, 1, 0]);
+    }
+    assert.equal(reads, 1);
+    const result = modelReader(record, { tables: ["mesh"], sites: [] }).read({
+      type: "mesh", part: record.model.parts[1]!.id, state: { grow: [0.5] },
+    });
+    assert.ok(!result.success && result.errors.some(({ reason }) => reason.includes("deformation")));
+  }
 });
 
 test("repeated joint queries within one pose reuse the composed joint frame", (): void => {

@@ -81,6 +81,7 @@ export function bindPartPayload<T>(
 /** Shape and contact declarations share their units with the model reader. */
 const PART_FIELDS: IModelField.Fields = {
   shape: MODEL_SHAPE_FIELD,
+  rows: { list: { fields: { sites: { entries: { list: MODEL_PLACE.metres } } } } },
   surface: MODEL_SURFACE_FIELD,
   xyz: { list: MODEL_PLACE.metres },
   interval: { list: MODEL_PLACE.metres },

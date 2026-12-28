@@ -17,6 +17,7 @@ import type { IModelRecord } from "./IModelRecord";
 import { ModelIssues } from "./ModelIssues";
 import { assembleModel } from "./assembleModel";
 import { formMesh } from "./formMesh";
+import { modelFormings } from "./modelFormings";
 
 const PLAIN: IModelInput = {
   id: "formed",
@@ -50,6 +51,26 @@ function deformedPositions(
 }
 
 describe("formedForms and formMesh", (): void => {
+  test("forming tables read a bounded number of coordinates per target", () => {
+    for (const count of [16, 32]) {
+      let reads = 0;
+      const rows = Array.from({ length: count }, (_, i) => ({
+        get at() { ++reads; return i; },
+        ...(i && { shape: { type: "sphere" as const, radius: i } }),
+      }));
+      const { couplings } = modelFormings([{ id: "grow", by: { of: "size" }, part: "ball", rows }]);
+      assert.equal(couplings.length, count - 1);
+      for (const [index, coupling] of couplings.entries()) {
+        assert.equal(coupling.type, "table");
+        assert.equal(coupling.rows[0]!.leader, 0);
+        assert.equal(coupling.rows.at(-1)!.leader, count - 1);
+        assert.deepEqual(coupling.rows.filter(({ follower }) => follower !== 0),
+          [{ leader: index + 1, follower: 1 }]);
+      }
+      assert.ok(reads <= 5 * (count - 1), `${reads} row reads for ${count - 1} targets`);
+    }
+  });
+
   test("hollow tube with omitted segments morphs cleanly across large radius changes", (): void => {
     const roll = (outer: number): IAutoMovieModelShape => ({
       type: "tube",

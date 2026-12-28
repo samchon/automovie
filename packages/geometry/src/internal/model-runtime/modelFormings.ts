@@ -3,7 +3,6 @@ import type {
   IAutoMovieModelProducts,
 } from "@automovie/interface";
 
-import { fewerRows } from "./fewerRows";
 import { formingTarget } from "./formingTarget";
 
 /**
@@ -32,9 +31,15 @@ export function modelFormings(
       id: `${id}#follows`,
       leader: by,
       follower: { of: id },
-      rows: fewerRows(
-        rows.map(({ at }, i) => ({ leader: at, follower: i === k ? 1 : 0 })),
-      ),
+      // Outside its neighbours a target is zero. Retain the domain ends
+      // so a pose anywhere in the declared range has a table interval.
+      rows: [
+        ...(k > 1 ? [{ leader: rows[0]!.at, follower: 0 }] : []),
+        ...(k > 0 ? [{ leader: rows[k - 1]!.at, follower: 0 }] : []),
+        { leader: rows[k]!.at, follower: 1 },
+        ...(k + 1 < rows.length ? [{ leader: rows[k + 1]!.at, follower: 0 }] : []),
+        ...(k + 2 < rows.length ? [{ leader: rows.at(-1)!.at, follower: 0 }] : []),
+      ],
     })),
   };
 }

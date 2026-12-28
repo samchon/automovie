@@ -7,6 +7,7 @@ import type {
   IAutoMovieModel,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDrawing,
+  IAutoMovieModelForming,
   IAutoMovieModelFragment,
   IAutoMovieModelLight,
   IAutoMovieModelOutput,
@@ -61,6 +62,7 @@ import { joinStatedRigs } from "../model-runtime/joinStatedRigs";
 import { mirrorFrame } from "../model-runtime/mirrorFrame";
 import { mirrorHolds } from "../model-runtime/mirrorHolds";
 import { modelDrag } from "../model-runtime/modelDrag";
+import { modelFormings } from "../model-runtime/modelFormings";
 import { modelFragments } from "../model-runtime/modelFragments";
 import { modelOutcome } from "../model-runtime/modelOutcome";
 import { modelRestitution } from "../model-runtime/modelRestitution";
@@ -68,6 +70,7 @@ import { modelResult } from "../model-runtime/modelResult";
 import { nestStatedRig } from "../model-runtime/nestStatedRig";
 import { nestedMaterials } from "../model-runtime/nestedMaterials";
 import { placeLight } from "../model-runtime/placeLight";
+import { reshapeModelForms } from "../model-runtime/reshapeModelForms";
 import { suppliedModel } from "../model-runtime/suppliedModel";
 import { srgbHexToLinearColor } from "../color-transfer/srgbColor/srgbHexToLinearColor";
 import { UNSTATED_LOOK } from "../physical-material/UNSTATED_LOOK";
@@ -87,6 +90,7 @@ import type { IPartMassContribution } from "./IPartMassContribution";
 import { aggregatePartMass } from "./aggregatePartMass";
 import { balanceAllocated } from "./balanceAllocated";
 import { bindPartPayload } from "./bindPartPayload";
+import { buildPartFollowChain } from "./buildPartFollowChain";
 import { buildPartTravelChain } from "./buildPartTravelChain";
 import { checkPartFit } from "./checkPartFit";
 import { compilePartLine } from "./compilePartLine";
@@ -94,6 +98,7 @@ import { divideAllocated } from "./divideAllocated";
 import { evaluatePartExpression } from "./evaluatePartExpression";
 import { expandPartCourse } from "./expandPartCourse";
 import { finalizePartLine } from "./finalizePartLine";
+import { fitPartDrawings } from "./fitPartDrawings";
 import { mirrorPartGeometry } from "./mirrorPartGeometry";
 import { partFrameToTransform } from "./partFrameToTransform";
 import { partLook } from "./partLook";
@@ -139,6 +144,7 @@ export function assemblePartModel(
       readonly form: IAutoMovieModelDrawing["form"];
     }>();
     const formsCache: Map<string, readonly IModelForm[]> = new Map();
+    const formedCache = new Map<string, readonly IModelForm[]>();
     const unstatedLooks: Map<"color" | "roughness", IUnstatedLook> = new Map();
     const baseValues: Readonly<Record<string, number>> = input.bindings ?? {};
     const baseUnits: Readonly<Record<string, string>> = input.units ?? {};
@@ -944,6 +950,7 @@ export function assemblePartModel(
       const leafName: string = occPath.at(-1)!;
       // The shape, drawing and mounts often share the very same size expressions.
       const scope = {};
+      let formControl: IAutoMoviePartForm | undefined;
       if (leaf.form !== undefined) {
         const boundForm: IAutoMoviePartForm | undefined = issues.attempt(
           "model.bind",
@@ -996,6 +1003,7 @@ export function assemblePartModel(
             );
           }
           if (issues.errors.length === beforeFormErrors) {
+            formControl = boundForm;
             const range: readonly [number, number] = [
               boundForm.rows[0]!.at,
               boundForm.rows[boundForm.rows.length - 1]!.at,
@@ -1018,7 +1026,6 @@ export function assemblePartModel(
             });
           }
         }
-        leaveOut("form", `"${leafName}" keeps its own shape, because the shapes of its control are not read yet.`);
       }
       const boundElement: IAutoMoviePartLeaf.IElement | undefined = issues.attempt(
         "model.bind",
@@ -1186,20 +1193,10 @@ export function assemblePartModel(
           if (row) row.names.push(partName);
           else unstatedLooks.set(field, { path: [...elementPath, field], names: [partName] });
         }
-        const formsKey: string = JSON.stringify([drawnOnly, boundElement.shape]);
-        let forms: readonly IModelForm[] | undefined = formsCache.get(formsKey);
-        if (!forms) {
-          const formsResult = (input.formsOf ?? modelForms)({
-            shape: boundElement.shape,
-            physical: !drawnOnly,
-          });
-          const shapePath = [...elementPath, "shape"];
-          forms = issues.attempt("model.form", shapePath, () =>
-            issues.take(formsResult, shapePath),
-          ) ?? [];
-          if (formsResult.success && !formsResult.warnings?.length)
-            formsCache.set(formsKey, forms);
-        }
+        const forms = buildForms(boundElement.shape, [...elementPath, "shape"], !drawnOnly);
+        const drawn = formControl && forms.length
+          ? formLeaf(formControl, boundElement.shape, forms)
+          : forms;
 
         const { hollow } = boundElement;
         if (drawnOnly && hollow !== undefined)
@@ -1227,15 +1224,14 @@ export function assemblePartModel(
         let totalVolume: number = 0;
 
         for (const [index, form] of forms.entries()) {
+          const geometry = drawn[index]!.geometry;
           const partId: string =
             forms.length === 1 ? partName : JSON.stringify([partName, index]);
           partIds.push(partId);
           if (form.loose) (tree.looseParts ??= []).push(partId);
           if (
-            form.geometry.type === "mesh" &&
-            (form.geometry.mesh.skin ||
-              form.geometry.mesh.targets?.length ||
-              form.geometry.mesh.contact)
+            geometry.type === "mesh" &&
+            (geometry.mesh.skin || geometry.mesh.targets?.length || geometry.mesh.contact)
           )
             deforming = true;
           const solidList: IAutoMoviePhysicalShape[] =
@@ -1257,7 +1253,7 @@ export function assemblePartModel(
             name: partName,
             link: tree.rootLink,
             frameInLink: form.frame,
-            geometry: form.geometry,
+            geometry,
             material,
             surface,
             cell: !drawnOnly ? (form.cell ?? null) : null,
@@ -1525,16 +1521,93 @@ export function assemblePartModel(
 
       return tree;
 
-      /** Tell a stated field that the compiled part does not follow. */
-      function leaveOut(field: "form", reason: string): void {
-        issues.warn(
-          "model.assembly",
-          "unsupported",
-          [...sourcePath, field],
-          reason,
-          leafName,
-          `Leave out \`${field}\`, or take the part as it stands without it.`,
-        );
+      function buildForms(
+        shape: Parameters<typeof modelForms>[0]["shape"],
+        path: readonly (string | number)[],
+        physical: boolean,
+      ): readonly IModelForm[] {
+        const key = JSON.stringify([physical, shape]);
+        const cached = formsCache.get(key);
+        if (cached) return cached;
+        const result = (input.formsOf ?? modelForms)({ shape, physical });
+        const forms = issues.attempt("model.form", path, () => issues.take(result, path)) ?? [];
+        if (result.success && !result.warnings?.length) formsCache.set(key, forms);
+        return forms;
+      }
+
+      /** The same row coordinates drive the drawing and each moving site, never the solid. */
+      function formLeaf(
+        form: IAutoMoviePartForm,
+        shape: IAutoMoviePartLeaf.Shape,
+        forms: readonly IModelForm[],
+      ): readonly IModelForm[] {
+        const path = [...sourcePath, "form"];
+        const forming: IAutoMovieModelForming = {
+          id: form.control,
+          part: leafName,
+          by: { of: form.control },
+          rows: form.rows.map(({ at, shape }) => shape ? { at, shape } : { at }),
+        };
+        const key = JSON.stringify([drawnOnly, shape, form.control, forming.rows]);
+        let drawn = formedCache.get(key);
+        if (!drawn) {
+          const errors = issues.errors.length;
+          const warnings = issues.warnings.length;
+          drawn = issues.attempt("model.assembly", [...path, "rows"], () =>
+            fitPartDrawings(forms, reshapeModelForms(
+              forming, shape, forms, path, issues, (other) => other,
+              (other, at) => buildForms(other, at, false),
+            )),
+          ) ?? forms;
+          if (errors === issues.errors.length && warnings === issues.warnings.length)
+            formedCache.set(key, drawn);
+        }
+        const rig = modelFormings([forming]);
+        for (const { id } of rig.channels)
+          tree.channels.set(id, { id, unit: "share", range: [0, 1], rest: 0 });
+        for (const row of rig.couplings) tree.couplings.push({ row, path });
+
+        const used = new Set([tree.rootLink, ...tree.channels.keys(), ...tree.sites.keys()]);
+        const moved = new Set<string>();
+        for (const [index, row] of form.rows.entries()) {
+          for (const name of Object.keys(row.sites ?? {})) {
+            if (tree.sites.has(name)) moved.add(name);
+            else issues.tell("model.assembly", "reference", [...path, "rows", index, "sites", name],
+              "The leaf has no site of this name.", name);
+          }
+        }
+        const still = form.rows.findIndex(({ shape }) => !shape);
+        for (const name of moved) {
+          const site = tree.sites.get(name)!;
+          const places = form.rows.map(({ at, sites }) => {
+            const xyz = sites && Object.hasOwn(sites, name) ? sites[name] : undefined;
+            const frame = xyz
+              ? { ...site.frame, translation: { x: xyz[0], y: xyz[1], z: xyz[2] } }
+              : site.frame;
+            return { leader: at, frame };
+          });
+          const chain = buildPartFollowChain(
+            `${form.control}-${name}`, tree.rootLink, places, still, form.control, false,
+            path, (id) => allocateId(used, id),
+            (reason) => issues.tell("model.assembly", "unsupported", path, reason, name),
+          );
+          for (const joint of chain.joints) {
+            const { linkId, parent, restInParent, kind, unit, range, rows } = joint;
+            tree.links.set(linkId, {
+              parent, restInParent,
+              joint: { id: linkId, kind, unit, range, home: 0, drive: "follower", path },
+            });
+            tree.couplings.push({
+              row: {
+                type: "table", id: allocateId(used, `${linkId}#follows`),
+                leader: forming.by, follower: { of: linkId }, rows,
+              },
+              path,
+            });
+          }
+          tree.sites.set(name, { ...site, link: chain.mountLink, frame: chain.rootToMount });
+        }
+        return drawn;
       }
     }
 
@@ -2717,6 +2790,7 @@ export function assemblePartModel(
           rotation: placedChild.rootToMount.rotation,
         });
         const partIdMap: Map<string, string> = new Map();
+        const targeted: number[] = [];
         for (const p of sub.parts) {
           const newId: string = allocateId(usedNames, `${placedChild.child.label}:${p.id}`);
           partIdMap.set(p.id, newId);
@@ -2732,6 +2806,8 @@ export function assemblePartModel(
                 ...s,
                 id: p.solids.length === 1 ? newId : allocateId(usedNames, `${newId}#s`),
               }));
+          if (p.geometry.type === "mesh" && p.geometry.mesh.targets?.length)
+            targeted.push(tree.parts.length);
           tree.parts.push({
             ...p,
             id: newId,
@@ -2823,6 +2899,16 @@ export function assemblePartModel(
           );
           channelMap.set(chId, newChId);
           tree.channels.set(newChId, { ...ch, id: newChId });
+        }
+        // Targets and their drivers must receive the same occurrence name, including collisions.
+        for (const index of targeted) {
+          const part = tree.parts[index]!;
+          if (part.geometry.type !== "mesh") continue;
+          const mesh = part.geometry.mesh;
+          const targets = mesh.targets!.map((target) => ({
+            ...target, name: channelMap.get(target.name) ?? target.name,
+          }));
+          tree.parts[index] = { ...part, geometry: { type: "mesh", mesh: { ...mesh, targets } } };
         }
 
         const { useName, label } = placedChild.child;

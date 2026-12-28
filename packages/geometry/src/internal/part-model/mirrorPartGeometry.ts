@@ -52,9 +52,18 @@ export function mirrorPartGeometry(
         ? { x: -q.x, y: q.y, z: -q.z, w: q.w }
         : { x: -q.x, y: -q.y, z: q.z, w: q.w };
 
+  // Deltas are directions, so reflection changes one component without any translation.
+  const axis = across === "x" ? 0 : across === "y" ? 1 : 2;
+  const reflect = (values: ArrayLike<number>): number[] =>
+    Array.from(values, (value, i) => i % 3 === axis ? -value : value);
+  const targets = geometry.type === "mesh" && geometry.mesh.targets?.map((target) => ({
+    ...target,
+    positions: reflect(target.positions),
+    normals: target.normals && reflect(target.normals),
+  }));
   const reflectedGeometry: IAutoMovieModelPart["geometry"] =
     geometry.type === "mesh"
-      ? { type: "mesh", mesh: transformMesh(geometry.mesh, { scale }) }
+      ? { type: "mesh", mesh: { ...transformMesh(geometry.mesh, { scale }), ...(targets && { targets }) } }
       : geometry;
 
   let reflectedCell: IAutoMovieCompiledModel.ICell | null = null;

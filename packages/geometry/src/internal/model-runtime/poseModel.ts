@@ -14,6 +14,7 @@ import { scale } from "../vectors/vector3";
 import type { IModelPose } from "./IModelPose";
 import type { IModelRecord } from "./IModelRecord";
 import { invertFrame } from "./invertFrame";
+import { poseFormedMesh } from "./poseFormedMesh";
 
 /**
  * Prepare the poses of a model.
@@ -27,6 +28,11 @@ export function poseModel(
   state: IAutoMovieModelReader.IState,
 ) => IModelPose {
   const model = record.model;
+  const channels = new Map<string, string>();
+  for (const { id } of record.statedRig?.channels ?? []) {
+    channels.set(id, id);
+    if (!channels.has(id.toLowerCase())) channels.set(id.toLowerCase(), id);
+  }
   const lines = model.spans.length
     ? prepareLines(
         model.spans,
@@ -62,6 +68,7 @@ export function poseModel(
   });
   return (state: IAutoMovieModelReader.IState): IModelPose => {
     if (
+      !channels.size &&
       record.joints.every(({ id, axes }) => axes.every(({ home = 0 }, i) => state[id]![i] === home))
     )
       return atRest;
@@ -79,6 +86,7 @@ export function poseModel(
       }
       return frame;
     };
+    const formed = channels.size ? new Map<IAutoMovieModelPart, IAutoMovieModelPart>() : undefined;
     // The tables of a pose with lines are read when they are asked, so its object is kept.
     if (lines) return Object.assign(lines(movePart, moveBase, moveSite), { joint });
     let parts: IAutoMovieModelPart[] | undefined;
@@ -130,10 +138,25 @@ export function poseModel(
     }
 
     function movePart(part: IAutoMovieModelPart): IAutoMovieModelPart {
+      const known = formed?.get(part);
+      if (known) return known;
       const delta: IAutoMovieTransform | null = deltaOf(record.links[part.id]);
-      return delta
+      const placed = delta
         ? { ...part, transform: compose(delta, part.transform ?? identity()) }
         : part;
+      const { geometry } = part;
+      if (!formed || geometry.type !== "mesh" || !geometry.mesh.targets?.length ||
+        part.attachedBone !== null) return placed;
+      // A question about the solids or a link needs no drawing coordinates.
+      let drawing: IAutoMovieModelPart["geometry"] | undefined;
+      const posed: IAutoMovieModelPart = {
+        ...placed,
+        get geometry() {
+          return drawing ??= { type: "mesh", mesh: poseFormedMesh(geometry.mesh, state, channels) };
+        },
+      };
+      formed.set(part, posed);
+      return posed;
     }
 
     function moveSite(site: IAutoMovieModelPlace): IAutoMovieModelPlace {

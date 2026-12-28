@@ -24,7 +24,7 @@ export function posedPartSolids(
     ? record.solids[part.id]!
     : [];
   const rest: IAutoMovieModelPart = record.model.parts[index]!;
-  if (part === rest || shapes.length === 0) return shapes;
+  if (part.transform === rest.transform || shapes.length === 0) return shapes;
   const delta = compose(
     part.transform ?? identity(),
     invertFrame(rest.transform ?? identity()),

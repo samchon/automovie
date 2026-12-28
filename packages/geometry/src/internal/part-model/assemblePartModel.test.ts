@@ -9,6 +9,8 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieGeometryModel } from "../../model/AutoMovieGeometryModel";
+import { modelReader } from "../model-runtime/modelReader";
+import { identity } from "../rigid-transforms/transform/identity";
 
 const port = (x: number, y: number, z: number): IAutoMoviePartPort => ({
   frame: { xyz: [x, y, z], xyzw: [0, 0, 0, 1] },
@@ -809,9 +811,11 @@ test("tells each field of a part that the compiled model does not follow", (): v
   assert.ok(made.success, JSON.stringify(made));
   assert.deepEqual(
     made.warnings!.map(({ kind, segments }) => [kind, segments]),
-    [["webs", "band"], ["uses", "strap", "form"]]
-      .map((at) => ["unsupported", ["root", ...at]]),
+    [["unsupported", ["root", "webs", "band"]]],
   );
+  const { geometry } = made.value.model.parts[0]!;
+  assert.equal(geometry.type, "mesh");
+  assert.deepEqual(geometry.mesh.targets?.map(({ name }) => name), ["strap:press#1"]);
   assert.equal(AutoMovieGeometryModel.assemblePart({ id: "roller", root: root(block({})) }).warnings, undefined);
 });
 
@@ -965,7 +969,8 @@ test("registers a leaf form control for forwarding and coupling, and validates i
     home: 0,
     occurrence: ["wheel", "clay"],
   });
-  assert.ok(made.warnings?.some(({ kind, segments }) => kind === "unsupported" && segments.at(-1) === "form"));
+  assert.ok(!made.warnings?.some(({ kind, segments }) => kind === "unsupported" && segments.at(-1) === "form"));
+  assert.equal(made.value.occurrences[0]!.deforming, true);
 
   const reader = AutoMovieGeometryModel.preparePart(made.value, { ports: [], controls: ["worked"] });
   assert.ok(reader.success);
@@ -988,6 +993,112 @@ test("registers a leaf form control for forwarding and coupling, and validates i
     assert.ok(bad.errors.some(({ kind }) => kind === expectedKind), JSON.stringify(bad.errors));
     assert.equal(bad.value?.controls["worked"], undefined);
   }
+});
+
+test("leaf form interpolates adjacent rows and omitted sites without rebuilding shapes or moving matter", () => {
+  const own = block({ base: port(0, 0, 0) });
+  const shape = (height: number) => ({ type: "box" as const, height, width: 0.2, depth: 0.2 });
+  const leaf: IAutoMoviePartLeaf = {
+    ...own,
+    sites: { top: { frame: { xyz: [0, 0.1, 0], xyzw: [0, 0, 0, 1] }, surface: { type: "point" } } },
+    form: {
+      control: "press",
+      rows: [
+        { at: -1, shape: shape(0.4), sites: { top: [0, 0.2, 0] } },
+        { at: 0 },
+        { at: 1, shape: shape(0.1), sites: { top: [0.04, 0.05, -0.02] } },
+        { at: 2, shape: shape(0.4) },
+      ],
+    },
+  };
+  let builds = 0;
+  const made = AutoMovieGeometryModel.assemblePart({
+    id: "pad", root: { part: leaf },
+    formsOf: (input) => {
+      ++builds;
+      return AutoMovieGeometryModel.buildForms(input);
+    },
+  });
+  const fixed = AutoMovieGeometryModel.assemblePart({ id: "pad", root: { part: own } });
+  assert.ok(made.success && fixed.success, JSON.stringify(made));
+  const compiled = made.value;
+  assert.deepEqual(compiled.solids, fixed.value.solids);
+  assert.deepEqual(compiled.moments, fixed.value.moments);
+  assert.deepEqual(compiled.ports, fixed.value.ports);
+  const reader = modelReader(
+    { ...compiled, sites: [], laws: [], statedRig: compiled.statedRig! },
+    { tables: ["site", "mesh"], sites: ["top"] },
+  );
+  for (const [press, height, x, y, z] of [
+    [-0.5, 0.3, 0, 0.15, 0],
+    [1, 0.1, 0.04, 0.05, -0.02],
+    [1.5, 0.25, 0.02, 0.075, -0.01],
+    [2, 0.4, 0, 0.1, 0],
+    [0, 0.2, 0, 0.1, 0],
+  ] as const) {
+    const state = { press: [press] };
+    const [drawing, site] = reader.batch([
+      { type: "mesh", part: compiled.model.parts[0]!.id, state },
+      { type: "site", id: "top", state, placement: identity() },
+    ]);
+    assert.ok(drawing.success && site.success, JSON.stringify([drawing, site]));
+    const ys = Array.from(drawing.value.mesh.positions).filter((_, i) => i % 3 === 1);
+    assert.ok(nclose(Math.max(...ys) - Math.min(...ys), height, 1e-12));
+    const at = site.value.frame.translation;
+    assert.ok(nclose(at.x, x, 1e-12));
+    assert.ok(nclose(at.y, y, 1e-12));
+    assert.ok(nclose(at.z, z, 1e-12));
+  }
+  assert.equal(builds, 3);
+  const beyond = reader.read({ type: "mesh", part: compiled.model.parts[0]!.id, state: { press: [3] } });
+  assert.ok(!beyond.success && beyond.value);
+  const ys = Array.from(beyond.value.mesh.positions).filter((_, i) => i % 3 === 1);
+  assert.ok(nclose(Math.max(...ys) - Math.min(...ys), 0.4, 1e-12));
+});
+
+test("a mirrored leaf form resolves its own channel without a moving site or joint", () => {
+  const leaf: IAutoMoviePartLeaf = {
+    ...block({}),
+    form: { control: "grow", rows: [
+      { at: 0 }, { at: 1, shape: { type: "box", width: 0.4, height: 0.2, depth: 0.2 } },
+    ] },
+  };
+  const made = AutoMovieGeometryModel.assemblePart({
+    id: "case", root: { part: {
+      type: "assembly", base: "pad", joins: {}, uses: { pad: { part: leaf, mirror: "x" } },
+    } },
+  });
+  assert.ok(made.success);
+  const compiled = made.value;
+  assert.equal(compiled.joints.length, 0);
+  const reader = modelReader(
+    { ...compiled, sites: [], laws: [], statedRig: compiled.statedRig! },
+    { tables: ["mesh"], sites: [] },
+  );
+  for (const value of [1, 0, 0.5]) {
+    const result = reader.read({
+      type: "mesh", part: compiled.model.parts[0]!.id, state: { "pad:grow": [value] },
+    });
+    assert.ok(result.success);
+    const xs = Array.from(result.value.mesh.positions).filter((_, i) => i % 3 === 0);
+    assert.ok(nclose(Math.max(...xs) - Math.min(...xs), 0.2 * (1 + value), 1e-12));
+  }
+});
+
+test("leaf form rejects mismatched shapes and unknown site rows at their source", () => {
+  const made = AutoMovieGeometryModel.assemblePart({
+    id: "pad",
+    root: { part: {
+      ...block({}),
+      form: { control: "press", rows: [
+        { at: 0 },
+        { at: 1, shape: { type: "sphere", radius: 1 }, sites: { ghost: [0, 0, 0] } },
+      ] },
+    } },
+  });
+  assert.ok(!made.success);
+  for (const suffix of ["form.rows.1.shape", "form.rows.1.sites.ghost"])
+    assert.ok(made.errors.some(({ segments }) => segments.join(".").endsWith(suffix)), suffix);
 });
 
 test("warns when high detail is requested on a leaf without a drawing while keeping physical products identical", (): void => {
