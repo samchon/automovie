@@ -14,9 +14,9 @@ The builder passes the shapes, cues and `change` into a `tracks` declaration of 
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionSignal.test.ts` plays `speak` through the public SDK covering holding, short cues, shares, pauses, end timing, `rank` precedence, a second body kind (excavator), a cue beginning before half a change, and an out-of-range coordinate value reporting a finding beside the clamped nearest motion. `AutoMovieMotionSignal.manner.test.ts` verifies under a manner that one seed repeats, another seed differs, required events hold and statements outside `of` stay unchanged.
+`AutoMovieMotionSignal.test.ts` plays `speak` through the public SDK covering holding, short cues, shares, pauses, end timing, `rank` precedence, a second body kind (excavator), a cue beginning before half a change, and an out-of-range coordinate value reporting a finding beside the clamped nearest motion. `AutoMovieMotionSignal.manner.test.ts` verifies under a manner that one seed repeats, another seed differs, required events hold and statements outside `of` stay unchanged. No case states a coordinate `axis`, in `shapes` or in `owns`, so the effect of naming one axis of a joint with several, or of a ball, is not observed.
 
-- satisfied: true
+- satisfied: false
 
 # src/primitives/pose/AutoMovieMotionSignal.ts#AutoMovieMotionSignal.measure
 
@@ -34,6 +34,6 @@ The builder evaluates no table; samples and rows pass into the declaration and n
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionSignal.test.ts` plays `measure` through the public SDK covering owned and added coordinates at sample seconds, exact table-row crossings between samples, `rank` precedence, nonzero `ramp` fade-in/fade-out, and an out-of-range coordinate value reporting a finding beside the clamped nearest motion. `AutoMovieMotionSignal.manner.test.ts` verifies under a manner that one seed repeats, another seed differs, required events hold and statements outside `of` stay unchanged.
+`AutoMovieMotionSignal.test.ts` plays `measure` through the public SDK covering owned and added coordinates at sample seconds, exact table-row crossings between samples, `rank` precedence, nonzero `ramp` fade-in/fade-out, and an out-of-range coordinate value reporting a finding beside the clamped nearest motion. `AutoMovieMotionSignal.manner.test.ts` verifies under a manner that one seed repeats, another seed differs, required events hold and statements outside `of` stay unchanged. No case states the `axis` of a read coordinate.
 
-- satisfied: true
+- satisfied: false

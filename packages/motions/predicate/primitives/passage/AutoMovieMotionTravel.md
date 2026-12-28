@@ -14,9 +14,9 @@ States the way, attitude, rolling treads, turning rates, keyed joints with their
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionTravel.test.ts` plays `go` through the public SDK covering `marks`, `faces`, `tolerance`, `lasts: null` up to the last mark, `turns`, `keys` with authored `pace`, `beats` with `trails`, `ahead`, `ramp`, `from` and `to`, an unmovable body reporting a finding for a way that cannot be followed, and a manner drawing `rate`, `flap`, `size` and `lasts` for the named act alone.
+`AutoMovieMotionTravel.test.ts` plays `go` through the public SDK covering `marks`, `faces`, `tolerance`, `lasts: null` up to the last mark, `turns`, `keys` with authored `pace`, `beats` with `trails`, `ahead`, `ramp`, `from` and `to`, an unmovable body reporting a finding for a way that cannot be followed, and a manner drawing `rate`, `flap`, `size` and `lasts` for the named act alone. Some inputs are not observed: no mark states `yaw`, `pitch` or `roll`, no joint states an `axis`, nothing reads the attitude under `faces: "along"`, the `eased` pace of `keys` is read only at its stated times, and neither the `ramp` of a beat nor `tolerance` changes an asserted value.
 
-- satisfied: true
+- satisfied: false
 
 # src/primitives/passage/AutoMovieMotionTravel.ts#AutoMovieMotionTravel.follow
 
@@ -54,6 +54,6 @@ It assembles one relation and one roll per authored tread; no trailer geometry i
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionTravel.test.ts` plays `tow` through the public SDK covering finite `lasts`, an authored `hold`, a sledge towed without `rolls`, and an anchored towed body reporting a finding for a hitch it cannot keep. `AutoMovieMotionTravel.manner.test.ts` verifies under a manner that one seed repeats, another seed differs, required events hold and statements outside `of` stay unchanged.
+`AutoMovieMotionTravel.test.ts` plays `tow` through the public SDK covering finite `lasts`, an authored `hold`, a sledge towed without `rolls`, a rolling tow that releases its cart, and an anchored towed body reporting a finding for a hitch it cannot keep. `AutoMovieMotionTravel.manner.test.ts` verifies under a manner that one seed repeats, another seed differs, required events hold and statements outside `of` stay unchanged. The effect of `hold` is not observed: every tow that states it is pulled along a straight line, where an open and a held `turnY` give the same places.
 
-- satisfied: true
+- satisfied: false

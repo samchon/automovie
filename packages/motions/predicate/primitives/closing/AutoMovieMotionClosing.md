@@ -14,9 +14,9 @@ Members, joints, seconds, depth and spread are inputs, and a closed angle is sta
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionClosing.test.ts` plays `close` through the public SDK covering two sliding jaws stopping on blocks of different widths, `later` offsets, parting before the end, a member too short to reach (asserting the finding and unmet member goal in the report beside the nearest motion), a multi-joint turning-joint member (`placeReacher`), and early `until` cancellation. `AutoMovieMotionClosing.stands.test.ts` plays two joints that come to stated closed values together, stay there and stand open at the end of the hold. `AutoMovieMotionClosing.manner.test.ts` verifies under a manner that one seed repeats, another seed differs, required events hold and statements outside `of` stay unchanged.
+`AutoMovieMotionClosing.test.ts` plays `close` through the public SDK covering two sliding jaws stopping on blocks of different widths, `later` offsets, parting before the end, a member too short to reach (asserting the finding and unmet member goal in the report beside the nearest motion), a multi-joint turning-joint member (`placeReacher`), and early `until` cancellation. `AutoMovieMotionClosing.stands.test.ts` plays two joints that come to stated closed values together, stay there and stand open at the end of the hold. `AutoMovieMotionClosing.manner.test.ts` verifies under a manner that one seed repeats, another seed differs, required events hold and statements outside `of` stay unchanged. No case observes the effect of the length of `parts.solid`: `test.each([0, 0.2])` asserts the same results for both, and the declaration case reads only the law of `way/apart`, not its interval. No case observes the effect of a member's `spread`.
 
-- satisfied: true
+- satisfied: false
 
 # src/primitives/closing/AutoMovieMotionClosing.ts#AutoMovieMotionClosing.thread
 

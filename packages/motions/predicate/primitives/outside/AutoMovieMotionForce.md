@@ -54,9 +54,9 @@ One declared tie with the authored values; absent options stay absent. `act` put
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionForce.test.ts` plays `pull` through the public SDK covering inextensible ties, finite elastic `stretch`, `damping`, `breaks` under overload, finite `lasts`, and redirected tension `over` a pulley frame. `AutoMovieMotionForce.manner.test.ts` verifies impossible short-line findings and manner play (seed repeat, distinct seeds, required events, outside-`of` preservation).
+`AutoMovieMotionForce.test.ts` plays `pull` through the public SDK covering inextensible ties, finite elastic `stretch`, `damping`, `breaks` under overload, finite `lasts`, and redirected tension `over` a pulley frame. `AutoMovieMotionForce.manner.test.ts` verifies impossible short-line findings and manner play (seed repeat, distinct seeds, required events, outside-`of` preservation). Two options are passed but their effect is not observed: the `bungee` assertions bound only the depth at 0.9 s and do not depend on `damping`, and the pulley assertion `x < 1.9` at 1.1 s also holds for a direct line of the same length without `over`, which turns taut at x = 1.73.
 
-- satisfied: true
+- satisfied: false
 
 # src/primitives/outside/AutoMovieMotionForce.ts#AutoMovieMotionForce.immerse
 
@@ -74,9 +74,9 @@ The fluid is spread into one declared law; nothing is computed. `act` puts the m
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionForce.test.ts` plays `immerse` through the public SDK covering buoyancy at matching density, Gerstner `waves`, `shear`, `gusts`, `size`, `viscosity`, finite `lasts`, and fluid drag deflecting a hanging loose cord. `AutoMovieMotionForce.manner.test.ts` verifies impossible fixed-body findings and manner play (seed repeat, distinct seeds, required events, outside-`of` preservation).
+`AutoMovieMotionForce.test.ts` plays `immerse` through the public SDK covering buoyancy at matching density, Gerstner `waves`, `shear`, `gusts`, `size`, `viscosity`, finite `lasts`, and fluid drag deflecting a hanging loose cord. `AutoMovieMotionForce.manner.test.ts` verifies impossible fixed-body findings and manner play (seed repeat, distinct seeds, required events, outside-`of` preservation). The wind case asserts only that the leaf moved and the cord was deflected, so no case observes the effect of `shear`, `gusts` or `viscosity`.
 
-- satisfied: true
+- satisfied: false
 
 # src/primitives/outside/AutoMovieMotionForce.ts#AutoMovieMotionForce.draw
 

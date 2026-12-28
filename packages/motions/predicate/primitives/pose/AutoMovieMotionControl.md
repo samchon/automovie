@@ -14,9 +14,9 @@ Passes authored ids, body, control, degrees, start reference or second, and dura
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionControl.test.ts` plays sequenced turns across scopes through the public SDK, checks midpoint and endpoint values and untouched sibling controls, checks relative starts from another scope, and verifies rejection of zero duration and missing body or control roles.
+`AutoMovieMotionControl.test.ts` plays sequenced turns across scopes through the public SDK, checks midpoint and endpoint values and untouched sibling controls, checks relative starts from another scope, and verifies rejection of zero duration and missing body or control roles. All three rejections are compile failures. No case asks for a value beyond the range of the control and observes the finding beside the nearest motion, and no case plays `turn` under a manner.
 
-- satisfied: true
+- satisfied: false
 
 # src/primitives/pose/AutoMovieMotionControl.ts#AutoMovieMotionControl.attach
 
@@ -34,6 +34,6 @@ Passes authored endpoints, instants, and optional location directly into one `IA
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionControl.test.ts` checks JSON round-trip serializability, half-open bounded and open-ended (`to: null`) intervals, and plays a hub-and-wheel pair attached across `[spin/begin, spin/end)` and released under gravity with single ownership.
+`src/executable/cases/staged/composedPanel.test.ts:636-663` plays `attach` through `compiler.parts.scene`: the tyre is carried by the hub while attached and has no support after `to`. `AutoMovieMotionControl.test.ts` checks JSON round-trip serializability and the open-ended (`to: null`) declaration; its hub-and-wheel play builds its own `relation` from `attached.during` and does not give the attachment to the compiler. No case plays `to: null`, asks for an impossible attachment such as a missing port and reads the finding, or plays one under a manner.
 
-- satisfied: true
+- satisfied: false

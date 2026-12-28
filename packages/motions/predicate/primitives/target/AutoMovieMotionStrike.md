@@ -34,9 +34,9 @@ Each grip becomes one declared join during the authored window (`AutoMovieMotion
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionStrike.test.ts` observes `holds: null` and finite `holds`, `hold`, `approach`, `speed: null` and a stated `speed`, a second body/thing (excavator swinging a held mass), and the finding for a grip that cannot be kept. `AutoMovieMotionStrike.manner.test.ts` verifies under a manner that one seed repeats, another seed differs, required events hold and statements outside `of` stay unchanged.
+`AutoMovieMotionStrike.test.ts` observes `holds: null` and finite `holds`, `hold`, `approach`, `speed: null` and a stated `speed`, a second body/thing (excavator swinging a held mass), and the finding for a grip that cannot be kept. `AutoMovieMotionStrike.manner.test.ts` verifies under a manner that one seed repeats, another seed differs, required events hold and statements outside `of` stay unchanged. Every `swing` case states `bearings: []` and `balanced: []` and none states `speed.reflect`, so those inherited inputs of `swing` are not observed.
 
-- satisfied: true
+- satisfied: false
 
 # src/primitives/target/AutoMovieMotionStrike.ts#AutoMovieMotionStrike.launch
 
@@ -54,9 +54,9 @@ A speed leaving is a goal on the velocity and a place leaving a goal at the arri
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionStrike.test.ts` observes throwing to a place with `hold`, `leaves` with a speed and its tolerances, a `windup` of place, `release`, empty `grips`, and the finding for a throw that cannot be made. `AutoMovieMotionStrike.manner.test.ts` verifies under a manner that one seed repeats, another seed differs, required events hold and statements outside `of` stay unchanged.
+`AutoMovieMotionStrike.test.ts` observes throwing to a place with `hold`, `leaves` with a speed and its tolerances, a `windup` of place, `release`, empty `grips`, and the finding for a throw that cannot be made. `AutoMovieMotionStrike.manner.test.ts` verifies under a manner that one seed repeats, another seed differs, required events hold and statements outside `of` stay unchanged. Every `launch` case states `bearings: []` and `balanced: []`, so neither input of the stance is observed for a throw.
 
-- satisfied: true
+- satisfied: false
 
 # src/primitives/target/AutoMovieMotionStrike.ts#AutoMovieMotionStrike.send
 
