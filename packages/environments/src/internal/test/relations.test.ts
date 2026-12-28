@@ -58,7 +58,7 @@ interface IOffice {
     readonly seat: string;
   };
 
-  /** Where the desk stands in the first room, metres. */
+  /** Where the desk stands from the middle of the first room, metres. */
   readonly at: { readonly x: number; readonly z: number };
 
   /** Clear distance of the chair from the front of the desk, metres. */
@@ -122,15 +122,15 @@ const PROPS: IOffice = {
     table: "desk",
     seat: "chair",
   },
-  at: { x: 3, z: 3 },
+  at: { x: -2, z: -1 },
   gap: 0.5,
   desk: DESK,
   chair: CHAIR,
   lamp: LAMP,
   stools: [
-    { key: "oak", x: 1 },
-    { key: "elm", x: 2.5 },
-    { key: "ash", x: 4 },
+    { key: "oak", x: -4 },
+    { key: "elm", x: -2.5 },
+    { key: "ash", x: -1 },
   ],
   stool: STOOL,
   doors: [
@@ -152,7 +152,7 @@ function piecesOf(props: IOffice): IAutoMovieEnvironmentPiece[] {
       ({ key, x }): IAutoMovieEnvironmentPiece => ({
         id: key,
         model: "draw" in stool ? { ...stool, seed: seedOf(key) } : stool,
-        relation: { type: "at", at: { x, z: 6.5 } },
+        relation: { type: "at", at: { x, z: 2.5 } },
       }),
     ),
     {
@@ -303,10 +303,12 @@ const withPiece = (
 ): IAutoMovieEnvironmentPiece[] =>
   piecesOf(props).map((piece) => (piece.id === id ? { ...piece, ...change } : piece));
 
-describe("relations of a changed place", (): void => {
-  const plain: IPlaceReading = stand(office(PROPS));
+/** The office as it is asked for, which the first case checks to be sound. */
+const plain: IPlaceReading = read(office(PROPS));
 
+describe("relations of a changed place", (): void => {
   test("measures what the numbers of the request state", (): void => {
+    assert.deepEqual(listPlaceDifferences(plain, stand(office(PROPS))), []);
     const room = (id: string): string[] => ["house", "ground", id];
     near(measure(plain, relateDistance(["suite", "chair"], ["suite", "desk"])), [0.5]);
     // The chair looks back at the desk.
@@ -340,7 +342,11 @@ describe("relations of a changed place", (): void => {
 
     // Two names change places, so a branch on either would show.
     const names = { house: "villa", desk: "chair", chair: "desk", hall: "salon", east: "north" };
-    const renamed: IOffice = renameMembers(PROPS, names);
+    const renamed: IOffice = {
+      ...PROPS,
+      names: renameMembers(PROPS.names, names),
+      doors: renameMembers(PROPS.doors, names),
+    };
     assert.deepEqual(
       renameMembers(office(PROPS), names),
       office(renamed),
@@ -360,7 +366,7 @@ describe("relations of a changed place", (): void => {
     );
 
     assert.deepEqual(broken(turnPlace(office(PROPS), 37, { x: 12, y: 1, z: -5 })), []);
-    assert.deepEqual(broken(office({ ...PROPS, at: { x: 6, z: 3.5 } })), []);
+    assert.deepEqual(broken(office({ ...PROPS, at: { x: 1, z: -0.5 } })), []);
 
     const leant = leanPlace(office(PROPS));
     assert.ok(leant);
@@ -458,7 +464,7 @@ describe("relations of a changed place", (): void => {
       ...["", "/foot", "/top"].map((site) => `anchor suite/lamp${site}: is gone`),
     ]);
     for (const count of [0, 1, 5]) {
-      const stools = Array.from({ length: count }, (_, i) => ({ key: `s${i}`, x: 1 + 1.5 * i }));
+      const stools = Array.from({ length: count }, (_, i) => ({ key: `s${i}`, x: 1.5 * i - 4 }));
       const place: IPlaceReading = stand(office({ ...PROPS, stools }));
       assert.deepEqual(
         place.environment!.placements.map(({ path }) => path.join("/")).filter((id) => /\/s\d$/u.test(id)),
@@ -522,9 +528,15 @@ describe("relations of a changed place", (): void => {
     assert.deepEqual(show(met).errors.map(describeFinding), []);
     for (const { use, kind, demand, value } of broken) {
       const place: IPlaceReading = show(use);
+      // The place tells it at its slot and names the finding of the filling as the cause.
       assert.deepEqual(
-        place.errors.map((one) => [one.kind, one.path.split(".slot.demand.")[1]]),
-        [[kind, demand]],
+        place.errors.map(({ kind, path, causes }) => [
+          kind,
+          path.startsWith("$.entries.door.content.model."),
+          path.split(".slot.demand.")[1],
+          causes?.map((cause) => cause.kind),
+        ]),
+        [["dependency", true, demand, [kind]]],
       );
       const told: unknown = place.errors[0]!.value;
       assert.ok(
@@ -537,19 +549,17 @@ describe("relations of a changed place", (): void => {
 });
 
 describe("controls of the relation kit", (): void => {
-  const plain: IPlaceReading = stand(office(PROPS));
-
   test("rejects a coordinate that repeats a relation", (): void => {
-    // 0.35 m of the desk, the gap and 0.25 m of the chair lie before (3, 3).
+    // 0.35 m of the desk, the gap and 0.25 m of the chair lie before (-2, -1).
     const wrong = (props: IOffice): IAutoMovieEnvironmentDeclaration =>
       office(
         props,
         withPiece(props, "chair", {
-          relation: { type: "at", at: { x: 3, z: 4.1 }, heading: 180 },
+          relation: { type: "at", at: { x: -2, z: 0.1 }, heading: 180 },
         }),
       );
     const relations: IPlaceRelation[] = [relateDistance(["suite", "chair"], ["suite", "desk"])];
-    const moved: IOffice = { ...PROPS, at: { x: 6, z: 3 } };
+    const moved: IOffice = { ...PROPS, at: { x: 1, z: -1 } };
     assert.deepEqual(listPlaceDifferences(plain, stand(wrong(PROPS))), []);
     assert.deepEqual(listBrokenRelations(plain, stand(office(moved)), relations), []);
     // The chair ends 2.05 m beside the desk and stays 0.5 m before it.
@@ -561,7 +571,10 @@ describe("controls of the relation kit", (): void => {
   test("rejects a branch on a name", (): void => {
     const wrong = (props: IOffice): IAutoMovieEnvironmentDeclaration =>
       office({ ...props, gap: props.names.table === "desk" ? props.gap : 0.8 });
-    const renamed: IOffice = renameMembers(PROPS, { desk: "table" });
+    const renamed: IOffice = {
+      ...PROPS,
+      names: renameMembers(PROPS.names, { desk: "table" }),
+    };
     assert.deepEqual(
       listBrokenRelations(plain, stand(wrong(renamed)), rigidRelations(PROPS).slice(0, 2), {
         kept: rigidRelations(renamed).slice(0, 2),
@@ -584,7 +597,7 @@ describe("controls of the relation kit", (): void => {
         }),
       );
     const relations: IPlaceRelation[] = [relateDistance(["suite", "chair"], ["suite", "desk"])];
-    const moved: IOffice = { ...PROPS, at: { x: 6, z: 3 } };
+    const moved: IOffice = { ...PROPS, at: { x: 1, z: -1 } };
     assert.deepEqual(listBrokenRelations(plain, stand(wrong(moved)), relations), []);
     const deep: IOffice = { ...PROPS, desk: { part: plainBox([1.4, 0.74, 1]) } };
     assert.deepEqual(listBrokenRelations(plain, stand(office(deep)), relations), []);
@@ -620,7 +633,7 @@ describe("controls of the relation kit", (): void => {
   test("rejects an input without an effect", (): void => {
     const choices: Partial<IOffice> = {
       gap: 0.8,
-      at: { x: 4, z: 3 },
+      at: { x: -1, z: -1 },
       chair: { part: plainBox([0.6, 0.8, 0.5]) },
     };
     const idle = (template: (props: IOffice) => IAutoMovieEnvironmentDeclaration): string[] =>
@@ -703,18 +716,22 @@ describe("controls of the relation kit", (): void => {
   };
   const { lamp: _, ...BARE } = PROPS;
 
+  /** What a finding at a piece quotes: the piece as it was asked for. */
+  const asked = (props: IOffice, id: string): IAutoMovieEnvironmentPiece =>
+    piecesOf(props).find((piece) => piece.id === id)!;
+
   test("rejects a finding of another kind at the same path", (): void => {
     const props: IOffice = { ...BARE, desk: ABSENT };
     const sound: IPlaceReading = stand(office(BARE));
     // It sets the chair on a stool where the desk is missing.
     const wrong: IAutoMovieEnvironmentDeclaration = office(
       props,
-      withPiece(props, "chair", { relation: { type: "at", at: { x: 1, z: 6.5 } } }),
+      withPiece(props, "chair", { relation: { type: "at", at: { x: -4, z: 2.5 } } }),
     );
     const expected = {
       errors: [
         ["reference", "$.entries.suite.content", "absent"],
-        ["dependency", AT, null],
+        ["dependency", AT, asked(props, "chair")],
       ],
       gone: ["suite/desk", "suite/chair"],
     } as const;
@@ -725,13 +742,16 @@ describe("controls of the relation kit", (): void => {
     });
     assert.equal(lines.length, 1);
     assert.ok(lines[0]!.startsWith(`wrong value: tells [["reference",`), lines[0]);
-    assert.ok(lines[0]!.includes(`["placement","${AT}",null]] instead of`), lines[0]);
+    const [told] = lines[0]!.split(" instead of ");
+    assert.ok(told!.includes(`["placement","${AT}",`), lines[0]);
+    assert.ok(!told!.includes(`["dependency",`), lines[0]);
   });
 
   test("rejects a declaration that throws or leaves a piece out for a wrong value", (): void => {
     // The chair stands 0.2 m in the desk, is told and stays.
     const props: IOffice = { ...PROPS, gap: -0.2 };
-    const expected = { errors: [["placement", AT, null]] } as const;
+    const errors = [["placement", AT, asked(props, "chair")]] as const;
+    const expected = { errors };
     assert.deepEqual(listValueFaults(() => read(office(props)), plain, expected), []);
 
     const thrown: string[] = listValueFaults(
@@ -747,7 +767,7 @@ describe("controls of the relation kit", (): void => {
     const omitted: IAutoMovieEnvironmentPiece[] = piecesOf(props).filter(({ id }) => id !== "chair");
     assert.deepEqual(listValueFaults(() => read(office(props, omitted)), plain, expected), [
       "wrong value: leaves out suite/chair instead of nothing",
-      `wrong value: tells [] instead of [["placement","${AT}",null]]`,
+      `wrong value: tells [] instead of ${JSON.stringify(errors)}`,
     ]);
   });
 
@@ -784,7 +804,7 @@ describe("controls of the relation kit", (): void => {
     assert.equal(row.length, 2);
     assert.deepEqual(
       listValueFaults(() => read(changeCount(declaration, "bench", 0)), sound, {
-        errors: [["placement", "$.entries.floor.content.rows.bench.count", null]],
+        errors: [["placement", "$.entries.floor.content.rows.bench.count", 0]],
         gone: row,
       }),
       [],
@@ -796,16 +816,26 @@ describe("controls of the relation kit", (): void => {
     const props: IOffice = {
       ...PROPS,
       desk: ABSENT,
-      stools: [...PROPS.stools.slice(0, 2), { key: "ash", x: 9.9 }],
+      stools: [...PROPS.stools.slice(0, 2), { key: "ash", x: 4.9 }],
     };
     const place: IPlaceReading = read(office(props));
     const missing = ["reference", "$.entries.suite.content", "absent"];
-    const blocked = (piece: string) => ["dependency", `$.entries.suite.content.pieces.${piece}`, null];
+    const blocked = (piece: string) => [
+      "dependency",
+      `$.entries.suite.content.pieces.${piece}`,
+      asked(props, piece),
+    ];
     assert.deepEqual(
       place.errors.map(({ kind, path, value }) => [kind, path, value]),
-      [missing, blocked("chair"), blocked("lamp"), ["placement", "$.entries.suite.content.pieces.ash.at.x", null]],
+      // The findings of a layout come by their paths, after those of its things.
+      [
+        missing,
+        ["placement", "$.entries.suite.content.pieces.ash.at.x", null],
+        blocked("chair"),
+        blocked("lamp"),
+      ],
     );
-    for (const error of place.errors.slice(1, 3)) {
+    for (const error of place.errors.slice(2)) {
       assert.match(error.reason, /"desk" is left out/u);
       assert.equal(error.causes?.length, 1);
     }
@@ -1069,8 +1099,11 @@ describe("relations of a nested space", (): void => {
     const session = createWorkCounter();
     try {
       register(session.compiler, "bureau");
-      const scene = (path: readonly [string, ...string[]]): IAutoMoviePartScene => ({
-        space: street("bureau"),
+      const scene = (
+        path: readonly [string, ...string[]],
+        places: IAutoMoviePartSpace["places"] = [],
+      ): IAutoMoviePartScene => ({
+        space: { ...street("bureau"), places },
         bodies: [
           {
             id: "table",
@@ -1089,17 +1122,31 @@ describe("relations of a nested space", (): void => {
       const sound = session.compiler.parts.scene(scene(["far", "table"]));
       assert.ok(sound.success, JSON.stringify(!sound.success && sound.errors));
       sound.value.close();
-      const failed = session.compiler.parts.scene(scene(["far", "desk"]));
-      const again = session.compiler.parts.scene(scene(["far", "desk"]));
+      // A lamp that nobody registered fails the scene and leaves its table to move.
+      const lamp = {
+        name: "lamp",
+        frame: REST,
+        use: { part: { type: "reference", target: "part-model", id: "absent" } },
+      } as const;
+      const failed = session.compiler.parts.scene(scene(["far", "table"], [lamp]));
+      const again = session.compiler.parts.scene(scene(["far", "table"], [lamp]));
       assert.ok(!failed.success && !again.success);
       assert.equal(failed.value, null);
       assert.deepEqual(
         failed.errors.map(({ kind, value }) => [kind, value]),
-        [["reference", "far/desk"]],
+        [["reference", "absent"]],
       );
       assert.ok(failed.motion);
       assert.equal(failed.motion.bodies.length, 1);
       assert.deepEqual(again.motion, failed.motion);
+
+      // A body that stands for nothing in the space has no motion to keep.
+      const lost = session.compiler.parts.scene(scene(["far", "desk"]));
+      assert.ok(!lost.success && lost.value === null && !lost.motion);
+      assert.deepEqual(
+        lost.errors.map(({ kind, value }) => [kind, value]),
+        [["reference", "far/desk"]],
+      );
     } finally {
       session.compiler.close();
     }

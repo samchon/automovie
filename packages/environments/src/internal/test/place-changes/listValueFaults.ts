@@ -1,3 +1,5 @@
+import { isDeepStrictEqual } from "node:util";
+
 import type { IPlaceReading } from "./IPlaceReading";
 
 /**
@@ -33,10 +35,10 @@ export function listValueFaults(
   const admitted: string = (expected.gone ?? []).join(", ");
   if (lost !== admitted)
     lines.push(`wrong value: leaves out ${lost || "nothing"} instead of ${admitted || "nothing"}`);
-  const told: string = JSON.stringify(
-    place.errors.map(({ kind, path, value }) => [kind, path, value]),
-  );
-  const wanted: string = JSON.stringify(expected.errors);
-  if (told !== wanted) lines.push(`wrong value: tells ${told} instead of ${wanted}`);
+  const told = place.errors.map(({ kind, path, value }) => [kind, path, value]);
+  if (!isDeepStrictEqual(told, expected.errors))
+    lines.push(
+      `wrong value: tells ${JSON.stringify(told)} instead of ${JSON.stringify(expected.errors)}`,
+    );
   return lines;
 }
