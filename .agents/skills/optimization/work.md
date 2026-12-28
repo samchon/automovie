@@ -2,7 +2,7 @@
 
 ## Method
 
-Calculate only what the picture needs. Choose the first sufficient method.
+Calculate only what the picture needs. Start with [demand](#demand) and choose the first sufficient method.
 
 1. Skip work that changes no picture, sound, required output, effect or check.
 
@@ -28,7 +28,9 @@ For the work that remains, compare all applicable methods by [total work](measur
 
 ## Demand
 
-- Before preparing inputs, identify the outputs each reader needs, including witnesses and findings. Distinguish an unrequested value from a requested value that is missing.
+- Identify the outputs each reader needs, including witnesses and findings. Distinguish an unrequested value from a requested value that is missing.
+- Use the request, declaration, model and context to choose the least costly sufficient method before preparing inputs specific to any method. If the choice needs more information, compute only what decides it. Count that work too.
+- Prepare only what the chosen method and required checks use. Preserve required diagnostics even for alternatives ruled out before execution.
 - Describe costly work as data before execution so planners can skip or share it. Never invoke a callback to discover its needs.
 - Solve demands, bodies and time spans together only where they constrain one another. Order a dependent calculation after its inputs and leave independent work unordered. Never propose, test or use JavaScript workers to parallelize a calculation.
 - Answer each distinct question once per request, even in recursion. Send the answer and findings directly to every reachable consumer.

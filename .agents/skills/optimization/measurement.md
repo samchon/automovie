@@ -28,4 +28,8 @@ Reject even correct results over the consumer's time or memory budget.
 
 A benchmark covers only the revisions measured. Later changes can restore unnecessary work without changing the result. Keep a deterministic [work-count guard](../development/testing/unit.md#work-count-guards) in a unit test that bounds work per request and allows cheaper algorithms.
 
+On the first call through the consumer, count the work of choosing a method and the preparation for each alternative separately. Require zero preparation specific to an unselected method. Change the request, model or context so the work becomes necessary and verify it occurs, including for a required check.
+
 For example, request one of two independent payloads from a fresh source. Require a read of the requested payload and none of the other. If the reader promises reuse, repeat the request and require no reload. Replace the payload at the source and require a fresh read and the new value.
+
+A work budget sets an upper bound. Claim minimal work only when a lower bound shows why no sufficient method can do less.
