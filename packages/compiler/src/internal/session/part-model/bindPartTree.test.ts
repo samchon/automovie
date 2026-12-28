@@ -1876,4 +1876,512 @@ describe("bindPartTree, the draw of a part", () => {
     assert.ok(r1.success && r2.success);
     assert.deepEqual(r1, r2);
   });
+
+  test("forwards a control that only an active variant states", (): void => {
+    const unitLeaf = (
+      ports: Readonly<Record<string, IAutoMoviePartLeaf["ports"][string]>>,
+      extra?: Partial<Pick<IAutoMoviePartLeaf, "sites" | "boundaries">>,
+    ): IAutoMoviePartLeaf => ({
+      type: "leaf",
+      element: {
+        shape: { type: "box", width: 0.2, height: 0.2, depth: 0.2 },
+        weight: { type: "measured", kg: 1 },
+        color: "#808080",
+        roughness: 0.5,
+      },
+      ports,
+      ...extra,
+    });
+    const pt = (x: number, y: number = 0, z: number = 0) => ({
+      frame: { xyz: [x, y, z] as const, xyzw: [0, 0, 0, 1] as const },
+      accepts: "both" as const,
+    });
+    const sitePt = (x: number, y: number = 0, z: number = 0, when?: { readonly axis: string; readonly option: string }) => ({
+      frame: { xyz: [x, y, z] as const, xyzw: [0, 0, 0, 1] as const },
+      surface: { type: "point" as const },
+      ...(when ? { when } : {}),
+    });
+
+    // 1. Table 1: control declared ONLY inside a variant (never in base), forwarded through parent,
+    //    plus variant-only control referenced in own rig.landmarks (with joint staying alive),
+    //    plus never-declared control control case.
+    const makeTrapdoor = (mode: "hinged" | "fixed"): IAutoMoviePartModel => ({
+      type: "part-model",
+      id: "trapdoor",
+      root: {
+        draw: {
+          family: "trapdoor",
+          units: {},
+          choices: { kind: { value: mode, options: { hinged: {}, fixed: {} } } },
+        },
+        part: {
+          type: "assembly",
+          base: "frame",
+          uses: {
+            frame: { part: unitLeaf({ origin: pt(0), pivot: pt(0.5, 0, 0) }) },
+            leaf: { part: unitLeaf({ hinge: pt(0), tip: pt(0.5, 0, 0) }) },
+          },
+          joins: {},
+          ports: {
+            origin: { use: "frame", name: "origin" },
+            end: { use: "leaf", name: "tip" },
+          },
+          variants: [
+            {
+              when: { axis: "kind", option: "fixed" },
+              joins: {
+                hinge: { type: "fixed", from: { use: "frame", name: "pivot" }, to: { use: "leaf", name: "hinge" } },
+              },
+            },
+            {
+              when: { axis: "kind", option: "hinged" },
+              joins: {
+                hinge: {
+                  type: "hinge",
+                  from: { use: "frame", name: "pivot" },
+                  to: { use: "leaf", name: "hinge" },
+                  range: [0, 90],
+                },
+              },
+              controls: {
+                open: { joint: "hinge" },
+              },
+            },
+          ],
+        },
+      },
+    });
+    const wrapper = (controlName: string = "open"): IAutoMoviePartModel => ({
+      type: "part-model",
+      id: "hatch-frame",
+      root: {
+        part: {
+          type: "assembly",
+          base: "door",
+          uses: { door: { part: { type: "reference", target: "part-model", id: "trapdoor" } } },
+          joins: {},
+          ports: {
+            origin: { use: "door", name: "origin" },
+            end: { use: "door", name: "end" },
+          },
+          controls: {
+            open: { use: "door", name: controlName },
+          },
+        },
+      },
+    });
+
+    // Active variant: variant-only control `open` is reachable outside and moves `end`.
+    using c1 = new AutoMovieCompiler();
+    assert.ok(c1.parts.replace([makeTrapdoor("hinged"), wrapper()]).success);
+    const activePrep = c1.parts.prepare("hatch-frame", { ports: ["end"], controls: ["open"] });
+    assert.ok(activePrep.success, JSON.stringify(activePrep.success ? null : activePrep.errors));
+    const atRest = activePrep.value.pose({ open: 0 });
+    const atOpen = activePrep.value.pose({ open: 90 });
+    activePrep.value.close();
+    assert.ok(atRest.success && atOpen.success);
+    assert.ok(Math.abs(atRest.value.ports["end"]!.xyz[0] - 1) < 1e-6);
+    assert.ok(Math.abs(atOpen.value.ports["end"]!.xyz[0] - 0.5) < 1e-6);
+    assert.ok(Math.abs(atOpen.value.ports["end"]!.xyz[2] - (-0.5)) < 1e-6);
+
+    // Inactive variant: variant-only control `open` is gone without a finding.
+    assert.ok(c1.parts.replace([makeTrapdoor("fixed"), wrapper()]).success);
+    const inactivePrep = c1.parts.prepare("hatch-frame", { ports: ["end"], controls: [] });
+    assert.ok(inactivePrep.success, JSON.stringify(inactivePrep.success ? null : inactivePrep.errors));
+    inactivePrep.value.close();
+    const inactiveAskOpen = c1.parts.prepare("hatch-frame", { ports: ["end"], controls: ["open"] });
+    assert.equal(inactiveAskOpen.success, false);
+
+    // Variant-only control with an always-alive joint referenced in own `rig.landmarks`:
+    // when variant is inactive, `droppedExportControls` alone must trigger pruning so no error leaks.
+    const controlOnlyVariant: IAutoMoviePartModel = {
+      type: "part-model",
+      id: "control-only-variant",
+      root: {
+        draw: {
+          family: "ctrl-only",
+          units: {},
+          choices: { expose: { value: "no", options: { yes: {}, no: {} } } },
+        },
+        part: {
+          type: "assembly",
+          base: "body",
+          uses: {
+            body: { part: unitLeaf({ base: pt(0), pivot: pt(0.2) }) },
+            arm: { part: unitLeaf({ hub: pt(0), tip: pt(0.2) }) },
+          },
+          joins: {
+            swing: {
+              type: "hinge",
+              from: { use: "body", name: "pivot" },
+              to: { use: "arm", name: "hub" },
+              range: [0, 90],
+            },
+          },
+          ports: { tip: { use: "arm", name: "tip" } },
+          variants: [
+            {
+              when: { axis: "expose", option: "yes" },
+              controls: { drive: { joint: "swing" } },
+            },
+          ],
+          rig: {
+            landmarks: [
+              {
+                id: "drive-mark",
+                label: "Drive",
+                layers: [],
+                points: [{ id: "p0", source: [{ type: "joint", joint: "drive", offset: { x: 0, y: 0, z: 0 }, weight: 1 }] }],
+              },
+            ],
+          },
+        },
+      },
+    };
+    const emptyModels: IPartModelSource = { resolve: () => null, outline: () => ({ cyclic: false, draws: false }) };
+    const boundCtrlOnly = bindPartTree("control-only-variant", controlOnlyVariant.root, emptyModels);
+    assert.deepEqual(boundCtrlOnly.errors, []);
+    assert.ok(boundCtrlOnly.root.part.type === "assembly");
+    assert.deepEqual((boundCtrlOnly.root.part.rig as { landmarks?: readonly unknown[] } | undefined)?.landmarks ?? [], []);
+
+    // Control that was NEVER declared must still be reported as a reference error.
+    assert.ok(c1.parts.replace([makeTrapdoor("fixed"), wrapper("neverDeclared")]).success);
+    const undeclared = c1.parts.prepare("hatch-frame", { ports: ["end"], controls: [] });
+    assert.equal(undeclared.success, false);
+    assert.ok(undeclared.errors.some((e) => e.reason.includes("neverDeclared") || e.value === "neverDeclared"));
+
+    // 2. Regression row 1: seam of two sheets where a size removes one edge -> seam drops without finding;
+    //    seam naming an edge nobody declared -> reported.
+    const loftBoundary = {
+      feature: "drawing",
+      profile: {
+        loops: [{ id: "rim", points: [{ x: 0, y: 0 }, { x: 0.1, y: 0 }, { x: 0.1, y: 0.1 }] }],
+        stations: [{ at: 0, loop: "rim" }, { at: 0.2, loop: "rim" }],
+      },
+      loop: "rim",
+      end: "last" as const,
+      strip: 0.01,
+      cap: "keep" as const,
+      material: "mat",
+      uv: "split" as const,
+    };
+    const makeSheetEdgeModel = (keepEdge: boolean, seamEdgeName: string): IAutoMoviePartUse => ({
+      draw: {
+        family: "seam-test",
+        units: {},
+        choices: { trim: { value: keepEdge ? "full" : "cut", options: { full: {}, cut: {} } } },
+      },
+      part: {
+        type: "assembly",
+        base: "a",
+        uses: {
+          a: {
+            part: unitLeaf(
+              { base: pt(0) },
+              {
+                boundaries: { right: loftBoundary as never },
+              },
+            ),
+          },
+          b: {
+            part: {
+              type: "assembly",
+              base: "panel",
+              uses: {
+                panel: {
+                  part: unitLeaf(
+                    { base: pt(0) },
+                    {
+                      boundaries: { left: loftBoundary as never },
+                    },
+                  ),
+                },
+              },
+              joins: {},
+              ports: { base: { use: "panel", name: "base" } },
+              boundaries: {
+                left: { use: "panel", name: "left", when: { axis: "trim", option: "full" } },
+              },
+            },
+          },
+        },
+        joins: { j: { type: "fixed", from: { use: "a", name: "base" }, to: { use: "b", name: "base" } } },
+        seams: [{ a: { use: "a", name: "right" }, b: { use: "b", name: seamEdgeName }, continuity: "G0" } as never],
+      },
+    });
+    const boundDroppedSeam = bindPartTree("seam-drop", makeSheetEdgeModel(false, "left"), emptyModels);
+    assert.deepEqual(boundDroppedSeam.errors, []);
+    assert.ok(boundDroppedSeam.root.part.type === "assembly");
+    assert.deepEqual(boundDroppedSeam.root.part.seams ?? [], []);
+    const boundBadSeam = bindPartTree("seam-bad", makeSheetEdgeModel(false, "phantomEdge"), emptyModels);
+    assert.ok(boundBadSeam.root.part.type === "assembly");
+    assert.equal(boundBadSeam.root.part.seams?.length, 1);
+
+    // 3. Regression row 2: copies of which some lose a joint and others keep it -> each copy forwards its own names.
+    const keyedJointCopies: IAutoMoviePartUse = {
+      part: {
+        type: "assembly",
+        base: "floor",
+        uses: {
+          floor: { part: { type: "frame", ports: { foot: pt(0) } } },
+          doors: {
+            draw: {
+              family: "door",
+              units: { travel: "m" },
+              choices: {
+                kind: {
+                  options: {
+                    hinged: { bands: { travel: band(0.01, 2) } },
+                    fixed: { figures: { travel: 0 } },
+                  },
+                },
+              },
+            },
+            copies: [
+              { key: "left", frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, values: { travel: 1 } },
+              { key: "right", frame: { xyz: [1, 0, 0], xyzw: [0, 0, 0, 1] }, values: { travel: 0 } },
+            ],
+            part: {
+              type: "assembly",
+              base: "frame",
+              uses: {
+                frame: { part: unitLeaf({ origin: pt(0), pivot: pt(0.5, 0, 0) }) },
+                leaf: { part: unitLeaf({ hinge: pt(0), tip: pt(0.5, 0, 0) }) },
+              },
+              joins: {
+                hinge: {
+                  type: "hinge",
+                  from: { use: "frame", name: "pivot" },
+                  to: { use: "leaf", name: "hinge" },
+                  range: [0, 90],
+                  when: { axis: "kind", option: "hinged" },
+                },
+                weld: {
+                  type: "fixed",
+                  from: { use: "frame", name: "pivot" },
+                  to: { use: "leaf", name: "hinge" },
+                  when: { axis: "kind", option: "fixed" },
+                },
+              },
+              ports: {
+                origin: { use: "frame", name: "origin" },
+                end: { use: "leaf", name: "tip" },
+              },
+              controls: {
+                open: { joint: "hinge" },
+              },
+            },
+          },
+        },
+        joins: {},
+        ports: {
+          leftEnd: { use: "doors", key: "left", name: "end" },
+          rightEnd: { use: "doors", key: "right", name: "end" },
+        },
+        controls: {
+          leftOpen: { use: "doors", key: "left", name: "open" },
+          rightOpen: { use: "doors", key: "right", name: "open" },
+        },
+      },
+    };
+    const boundCopies = bindPartTree("two-doors", keyedJointCopies, emptyModels);
+    assert.deepEqual(boundCopies.errors, []);
+    assert.ok(boundCopies.root.part.type === "assembly");
+    assert.deepEqual(Object.keys(boundCopies.root.part.controls ?? {}), ["leftOpen"]);
+
+    // 4. Regression row 3: a course and a reference to a registered part that lost a site -> site is gone for user too.
+    const siteHolder = (hasSite: boolean): IAutoMoviePartModel => ({
+      type: "part-model",
+      id: "site-holder",
+      root: {
+        draw: {
+          family: "site-holder",
+          units: {},
+          choices: { cap: { value: hasSite ? "on" : "off", options: { on: {}, off: {} } } },
+        },
+        part: unitLeaf(
+          { base: pt(0) },
+          { sites: { mount: sitePt(0, 0.1, 0, { axis: "cap", option: "on" }) } },
+        ),
+      },
+    });
+    const courseUser: IAutoMoviePartModel = {
+      type: "part-model",
+      id: "course-user",
+      root: {
+        part: {
+          type: "assembly",
+          base: "rail",
+          uses: {
+            rail: { part: { type: "frame", ports: { base: pt(0) } } },
+            posts: {
+              part: { type: "reference", target: "part-model", id: "site-holder" },
+              course: {
+                shape: { type: "line", along: "y", align: "min", length: 0.6 },
+                count: 2,
+              },
+            },
+          },
+          joins: {},
+          sites: {
+            topMount: { use: "posts", each: "copy", name: "mount" },
+          },
+        },
+      },
+    };
+    assert.ok(c1.parts.replace([siteHolder(false), courseUser]).success);
+    const courseRes = c1.model.product({ target: "part-model", id: "course-user" }, { type: "sites" });
+    assert.ok(courseRes.success, JSON.stringify(courseRes.success ? null : courseRes.errors));
+    assert.deepEqual(courseRes.value, []);
+
+    // 5. Regression row 4: `when` on a reference -> the use and what names it come and go together.
+    const makeConditionalRef = (present: boolean): IAutoMoviePartModel => ({
+      type: "part-model",
+      id: "cond-ref",
+      root: {
+        draw: {
+          family: "cond-ref",
+          units: {},
+          choices: { opt: { value: present ? "yes" : "no", options: { yes: {}, no: {} } } },
+        },
+        part: {
+          type: "assembly",
+          base: "base",
+          uses: {
+            base: { part: unitLeaf({ origin: pt(0) }) },
+            extra: {
+              part: { type: "reference", target: "part-model", id: "trapdoor" },
+              when: { axis: "opt", option: "yes" },
+            },
+          },
+          joins: {
+            attach: { type: "fixed", from: { use: "base", name: "origin" }, to: { use: "extra", name: "origin" } },
+          },
+          ports: {
+            base: { use: "base", name: "origin" },
+            extraEnd: { use: "extra", name: "end" },
+          },
+        },
+      },
+    });
+    assert.ok(c1.parts.replace([makeTrapdoor("fixed"), makeConditionalRef(false)]).success);
+    const refGone = c1.parts.prepare("cond-ref", { ports: ["base"], controls: [] });
+    assert.ok(refGone.success, JSON.stringify(refGone.success ? null : refGone.errors));
+    refGone.value.close();
+    assert.ok(c1.parts.replace([makeTrapdoor("fixed"), makeConditionalRef(true)]).success);
+    const refBack = c1.parts.prepare("cond-ref", { ports: ["base", "extraEnd"], controls: [] });
+    assert.ok(refBack.success, JSON.stringify(refBack.success ? null : refBack.errors));
+    refBack.value.close();
+
+    // 6. Regression row 5: two active variants stating different `balance` -> one conflict finding with both.
+    const conflictingBalances: IAutoMoviePartUse = {
+      draw: { family: "bal", units: {}, choices: { mode: { value: "both", options: { both: {} } } } },
+      part: {
+        type: "assembly",
+        base: "a",
+        uses: {
+          a: { part: unitLeaf({ origin: pt(0) }) },
+          b: { part: unitLeaf({ origin: pt(0) }) },
+        },
+        joins: { j: { type: "fixed", from: { use: "a", name: "origin" }, to: { use: "b", name: "origin" } } },
+        variants: [
+          { when: { axis: "mode", option: "both" }, balance: { at: { use: "a", name: "origin" }, against: ["b"] } },
+          { when: { axis: "mode", option: "both" }, balance: { at: { use: "b", name: "origin" }, against: ["a"] } },
+        ],
+      },
+    };
+    const boundBalConflict = bindPartTree("bal-conflict", conflictingBalances, emptyModels);
+    assert.equal(boundBalConflict.errors.length, 1);
+    assert.equal(boundBalConflict.errors[0]!.kind, "conflict");
+    assert.deepEqual(boundBalConflict.errors[0]!.segments, ["root", "part", "variants", 1, "balance"]);
+
+    // 7. Regression row 6: balance whose `at` or whose `against` names an absent use -> balance goes in either case.
+    const makeAbsentBalance = (dropWhich: "at" | "against"): IAutoMoviePartUse => ({
+      draw: { family: "bal-drop", units: {}, choices: { opt: { value: "off", options: { on: {}, off: {} } } } },
+      part: {
+        type: "assembly",
+        base: "root",
+        uses: {
+          root: { part: unitLeaf({ origin: pt(0) }) },
+          fulcrum: {
+            part: unitLeaf({ origin: pt(0) }),
+            ...(dropWhich === "at" ? { when: { axis: "opt", option: "on" } } : {}),
+          },
+          load: {
+            part: unitLeaf({ origin: pt(0) }),
+            ...(dropWhich === "against" ? { when: { axis: "opt", option: "on" } } : {}),
+          },
+        },
+        joins: {
+          j1: { type: "fixed", from: { use: "root", name: "origin" }, to: { use: "fulcrum", name: "origin" } },
+          j2: { type: "fixed", from: { use: "root", name: "origin" }, to: { use: "load", name: "origin" } },
+        },
+        balance: { at: { use: "fulcrum", name: "origin" }, against: ["load"] },
+      },
+    });
+    for (const which of ["at", "against"] as const) {
+      const boundBalDrop = bindPartTree(`bal-${which}`, makeAbsentBalance(which), emptyModels);
+      assert.deepEqual(boundBalDrop.errors, []);
+      assert.ok(boundBalDrop.root.part.type === "assembly");
+      assert.equal(boundBalDrop.root.part.balance, undefined);
+    }
+
+    // 8. Regression row 7: size/choice changed there and back -> products & ordered findings match a fresh session.
+    const hingedDecl = makeTrapdoor("hinged");
+    const fixedDecl = makeTrapdoor("fixed");
+    const wrapDecl = wrapper();
+    assert.ok(c1.parts.replace([hingedDecl, wrapDecl]).success);
+    const before = c1.model.product({ target: "part-model", id: "hatch-frame" }, { type: "scene" });
+    assert.ok(c1.parts.replace([fixedDecl, wrapDecl]).success);
+    const during = c1.model.product({ target: "part-model", id: "hatch-frame" }, { type: "scene" });
+    assert.ok(c1.parts.replace([hingedDecl, wrapDecl]).success);
+    const afterBack = c1.model.product({ target: "part-model", id: "hatch-frame" }, { type: "scene" });
+    using freshHinged = new AutoMovieCompiler({ capacity: 0 });
+    assert.ok(freshHinged.parts.replace([hingedDecl, wrapDecl]).success);
+    const oracleHinged = freshHinged.model.product({ target: "part-model", id: "hatch-frame" }, { type: "scene" });
+    using freshFixed = new AutoMovieCompiler({ capacity: 0 });
+    assert.ok(freshFixed.parts.replace([fixedDecl, wrapDecl]).success);
+    const oracleFixed = freshFixed.model.product({ target: "part-model", id: "hatch-frame" }, { type: "scene" });
+    assert.deepEqual(before, oracleHinged);
+    assert.deepEqual(during, oracleFixed);
+    assert.deepEqual(afterBack, before);
+
+    // 9. Work proof: 8 and 16 uses with one set of sizes decide the shared referenced part ONCE.
+    for (const count of [8, 16]) {
+      const bindIds: string[] = [];
+      using workCompiler = new AutoMovieCompiler({
+        observe({ type, name }) {
+          if (type === "execute" && name === "partModel.bind") bindIds.push(name);
+        },
+      });
+      const sharedDoor = makeTrapdoor("hinged");
+      const useEntries: Record<string, IAutoMoviePartUse> = {
+        floor: { part: { type: "frame", ports: { foot: pt(0) } } },
+      };
+      const joins: Record<string, { readonly type: "fixed"; readonly from: { readonly use: string; readonly name: string }; readonly to: { readonly use: string; readonly name: string } }> = {};
+      for (let i: number = 0; i < count; ++i) {
+        const name: string = `d${i}`;
+        useEntries[name] = { part: { type: "reference", target: "part-model", id: "trapdoor" } };
+        joins[name] = { type: "fixed", from: { use: "floor", name: "foot" }, to: { use: name, name: "origin" } };
+      }
+      const wall: IAutoMoviePartModel = {
+        type: "part-model",
+        id: `wall-${count}`,
+        root: {
+          part: {
+            type: "assembly",
+            base: "floor",
+            uses: useEntries,
+            joins,
+            ports: { first: { use: "d0", name: "end" } },
+          },
+        },
+      };
+      assert.ok(workCompiler.parts.replace([sharedDoor, wall]).success);
+      const res = workCompiler.model.product({ target: "part-model", id: `wall-${count}` }, { type: "scene" });
+      assert.ok(res.success, JSON.stringify(res.success ? null : res.errors));
+      // Exactly 2 binds total: 1 for `wall-N` and 1 for the shared `trapdoor` across all N uses!
+      assert.equal(bindIds.length, 2, `Expected 2 binds for N=${count}, got ${bindIds.length}`);
+    }
+  });
 });

@@ -661,6 +661,7 @@ function bindTreeInternal(
       absent.size > 0 ||
       droppedJoints.size > 0 ||
       droppedSites.size > 0 ||
+      droppedExportControls.size > 0 ||
       droppedChannels.size > 0 ||
       droppedShares.size > 0 ||
       droppedEnds.size > 0 ||
