@@ -60,9 +60,9 @@ Steps, grips, `keeps` and `arrival` are the author's; `null` omits the statement
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionCarrying.test.ts` plays `carry` with `arrival: null` and stated `arrival`, `keeps` and `keeps: null`, and one or several holders through the SDK (verified passing locally on HEAD including `"carry covers stated arrival, keeps: null, and several holders"`). `AutoMovieMotionCarrying.manner.test.ts` plays `carry` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required load grip and kept attitude met.
+`AutoMovieMotionCarrying.test.ts` plays `carry` with `arrival: null` and stated `arrival`, `keeps` and `keeps: null`, and one or several holders through the SDK (verified passing locally on HEAD including `"carry covers stated arrival, keeps: null, and several holders"`). `AutoMovieMotionCarrying.manner.test.ts` plays `carry` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required load grip and kept attitude met. Every `carry` case states `stance: UNSTATED`, so the effect of `stance` is unobserved.
 
-- satisfied: true
+- satisfied: false
 
 # src/templates/interaction/carrying/AutoMovieMotionCarrying.ts#AutoMovieMotionCarrying.carryHang
 
@@ -82,6 +82,6 @@ Every grip, place, limb and movement is an input; a `null` omits its statement.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionCarrying.test.ts` plays `carryHang` with both `moves` variants, places, limbs, and `grip: null` (externally held load) through the SDK. `AutoMovieMotionCarrying.manner.test.ts` plays `carryHang` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required load placement and grip met.
+`AutoMovieMotionCarrying.test.ts` plays `carryHang` with both `moves` variants, places, limbs, and `grip: null` (externally held load) through the SDK. `AutoMovieMotionCarrying.manner.test.ts` plays `carryHang` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required load placement and grip met. No `carryHang` case states a `stance`, so its effect is unobserved.
 
-- satisfied: true
+- satisfied: false

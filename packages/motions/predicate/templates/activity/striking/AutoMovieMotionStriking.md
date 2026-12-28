@@ -60,9 +60,9 @@ The times, the answers and the returns are the author's, and the act changes nei
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionStriking.test.ts` plays `defend` with `goes: null`, a `goes` course, and a stated `stance` through the SDK. `AutoMovieMotionStriking.manner.test.ts` plays `defend` under a manner with two seeds, two skill table values, outside-id preservation, and contact/return checks.
+`AutoMovieMotionStriking.test.ts` plays `defend` with `goes: null`, a `goes` course, and a `stance` with `bearings` through the SDK. `AutoMovieMotionStriking.manner.test.ts` plays `defend` under a manner with two seeds, two skill table values, outside-id preservation, and contact/return checks. No assertion reads what the `bearings` hold, so the effect of `stance` is unobserved.
 
-- satisfied: true
+- satisfied: false
 
 # src/templates/activity/striking/AutoMovieMotionStriking.ts#AutoMovieMotionStriking.exchange
 
@@ -82,6 +82,6 @@ The order of the blows and their delays are the author's.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionStriking.test.ts:116-137` checks the moments of two blows and an answer against the authored delays and the places of the ends at them. It is green in CI on `34c2cd1e2b1`. `AutoMovieMotionStriking.manner.test.ts` plays `exchange` under a manner with two seeds, two skill table values, outside-id preservation, and contact/target checks.
+`AutoMovieMotionStriking.test.ts:116-137` checks the moments of two blows and an answer against the authored delays and the places of the ends at them. It is green in CI on `34c2cd1e2b1`. `AutoMovieMotionStriking.manner.test.ts` plays `exchange` under a manner with two seeds, two skill table values, outside-id preservation, and contact/target checks. No assertion reads an effect of `stance`, so it is unobserved.
 
-- satisfied: true
+- satisfied: false

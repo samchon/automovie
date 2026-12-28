@@ -38,6 +38,6 @@ Holds, times, give and stance are inputs, and where the thing flies is left to w
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionThrowing.test.ts` plays `catchObject` with `goes: null` and a `goes` course, `lasts: null` and finite `lasts`, `closes: null` and closing members, `gives` and `gives: null`, and stated stance through the SDK. `AutoMovieMotionFlying.manner.test.ts` plays `catchObject` under a manner with two seeds, two skill table values, outside-id preservation, and contact/hold checks.
+`AutoMovieMotionThrowing.test.ts` plays `catchObject` with `goes: null` and a `goes` course, `lasts: null` and finite `lasts`, `closes: null` and closing members, `gives` and `gives: null`, and a `stance` with `bearings` through the SDK. `AutoMovieMotionFlying.manner.test.ts` plays `catchObject` under a manner with two seeds, two skill table values, outside-id preservation, and contact/hold checks. No assertion reads what the `bearings` hold, so the effect of `stance` is unobserved.
 
-- satisfied: true
+- satisfied: false

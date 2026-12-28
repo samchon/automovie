@@ -16,9 +16,9 @@ Places, aims, works, waits and durations are the author's.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionFace.test.ts` plays `present` with `presses`, `slides`, `drives`, `repeats`, `placed` and `laid` shows, and stated `stance` through the SDK. `AutoMovieMotionFace.manner.test.ts` plays `present` under a manner with two seeds, two skill table values, outside-id preservation, and hold/return checks.
+`AutoMovieMotionFace.test.ts` plays `present` with `presses`, `slides`, `drives`, `repeats`, `placed` and `laid` shows, and a `stance` with `bearings` through the SDK. `AutoMovieMotionFace.manner.test.ts` plays `present` under a manner with two seeds, two skill table values, outside-id preservation, and hold/return checks. No assertion reads what the `bearings` hold, so the effect of `stance` is unobserved.
 
-- satisfied: true
+- satisfied: false
 
 # src/templates/everyday/tasks/AutoMovieMotionFace.ts#AutoMovieMotionFace.strikeMatch
 
@@ -38,6 +38,6 @@ Times, places and the shake are inputs; a `null` shake adds no time.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionFace.test.ts` plays `strikeMatch` with an authored shake, `shakes: null` (verifying zero added shake time), and stated `stance` through the SDK. `AutoMovieMotionFace.manner.test.ts` plays `strikeMatch` under a manner with two seeds, two skill table values, outside-id preservation, and slide/lit/return checks.
+`AutoMovieMotionFace.test.ts` plays `strikeMatch` with an authored shake, `shakes: null` (verifying zero added shake time), and a `stance` with `bearings` through the SDK. `AutoMovieMotionFace.manner.test.ts` plays `strikeMatch` under a manner with two seeds, two skill table values, outside-id preservation, and slide/lit/return checks. No assertion reads what the `bearings` hold, so the effect of `stance` is unobserved.
 
-- satisfied: true
+- satisfied: false

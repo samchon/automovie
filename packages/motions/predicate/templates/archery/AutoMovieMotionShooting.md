@@ -38,6 +38,6 @@ Trigger, times, drives, shots, kicks, springs and recovers are inputs.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionShooting.test.ts` plays `shoot` with `keeps`, `leaves` of type `speed`, `place`, and `null`, `grip` and `grip: null`, trigger, kicks, springs, recovers, and stated `stance` through the SDK. `AutoMovieMotionShooting.manner.test.ts` plays `shoot` under a manner with two seeds, two skill table values, outside-id preservation, and launch/flight checks.
+`AutoMovieMotionShooting.test.ts` plays `shoot` with `keeps`, `leaves` of type `speed`, `place`, and `null`, `grip` and `grip: null`, trigger, kicks, springs, recovers, and a `stance` with `bearings` through the SDK. `AutoMovieMotionShooting.manner.test.ts` plays `shoot` under a manner with two seeds, two skill table values, outside-id preservation, and launch/flight checks. No assertion reads what the `bearings` hold, so the effect of `stance` is unobserved.
 
-- satisfied: true
+- satisfied: false

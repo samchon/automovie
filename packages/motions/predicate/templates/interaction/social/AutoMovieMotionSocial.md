@@ -16,9 +16,9 @@ The function assembles the author's grips, shake, stamp and returns into primiti
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionSocial.test.ts` plays `pinkyPromise` covering hooking, stamping, `shake`, non-empty `closes`, `bearings`/`balanced`, returns, and join continuity through the SDK. `AutoMovieMotionSocial.manner.test.ts` plays `pinkyPromise` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required hook, stamp and return met.
+`AutoMovieMotionSocial.test.ts` plays `pinkyPromise` covering hooking, stamping, `shake`, non-empty `closes`, returns, and join continuity through the SDK. `AutoMovieMotionSocial.manner.test.ts` plays `pinkyPromise` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required hook, stamp and return met. No assertion reads what `bearings` hold, and every case states `balanced: []`, so their effects are unobserved.
 
-- satisfied: true
+- satisfied: false
 
 # src/templates/interaction/social/AutoMovieMotionSocial.ts#AutoMovieMotionSocial.rockPaperScissors
 
@@ -38,9 +38,9 @@ The number of beats, the signs and the places are the author's; the function onl
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionSocial.test.ts` plays `rockPaperScissors` covering two and three beats, unequal signs, stated `stance`, and `returns` through the SDK. `AutoMovieMotionSocial.manner.test.ts` plays `rockPaperScissors` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required beats, sign opening and return met.
+`AutoMovieMotionSocial.test.ts` plays `rockPaperScissors` covering two and three beats, unequal signs, and `returns` through the SDK. `AutoMovieMotionSocial.manner.test.ts` plays `rockPaperScissors` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required beats, sign opening and return met. A case states `bearings`, but no assertion reads what they hold, so the effect of `stance` is unobserved.
 
-- satisfied: true
+- satisfied: false
 
 # src/templates/interaction/social/AutoMovieMotionSocial.ts#AutoMovieMotionSocial.secretHandshake
 
@@ -60,9 +60,9 @@ Every contact, its pose and its way back are inputs; the function adds no value 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionSocial.test.ts` plays `secretHandshake` covering draws, returns, a posed and gripping contact (`closes`), `loads`, and continuity between contacts through the SDK. `AutoMovieMotionSocial.manner.test.ts` plays `secretHandshake` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required clasp and return met.
+`AutoMovieMotionSocial.test.ts` plays `secretHandshake` covering draws, returns, a posed and gripping contact (`closes`), `loads`, and continuity between contacts through the SDK. `AutoMovieMotionSocial.manner.test.ts` plays `secretHandshake` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required clasp and return met. Every case states an empty `stance`, so its effect is unobserved.
 
-- satisfied: true
+- satisfied: false
 
 # src/templates/interaction/social/AutoMovieMotionSocial.ts#AutoMovieMotionSocial.chestBump
 
@@ -170,6 +170,6 @@ The lean, the edge, the looks and the times are inputs with no default in the fu
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionSocial.test.ts` plays `peek` with `rests`/`returns` as well as with stated `stance` and empty `rests`/`returns` through the SDK. `AutoMovieMotionSocial.manner.test.ts` plays `peek` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required lean, gaze and return met.
+`AutoMovieMotionSocial.test.ts` plays `peek` with `rests`/`returns` as well as with empty `rests`/`returns` through the SDK. `AutoMovieMotionSocial.manner.test.ts` plays `peek` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required lean, gaze and return met. A case states `bearings`, but no assertion reads what they hold, so the effect of `stance` is unobserved.
 
-- satisfied: true
+- satisfied: false

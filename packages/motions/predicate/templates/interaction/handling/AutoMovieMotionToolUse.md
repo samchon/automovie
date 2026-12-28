@@ -16,6 +16,6 @@ The stroke, its period and count and the places are inputs.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionToolUse.test.ts` plays `useTool` with `returns` and `returns: null`, empty and non-empty `touches`, and stated `bearings` through the SDK. `AutoMovieMotionToolUse.manner.test.ts` plays `useTool` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required stroke places and return met.
+`AutoMovieMotionToolUse.test.ts` plays `useTool` with `returns` and `returns: null`, and empty and non-empty `touches` through the SDK. `AutoMovieMotionToolUse.manner.test.ts` plays `useTool` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required stroke places and return met. Every case states `bearings: []` and `balanced: []`, so their effects are unobserved.
 
-- satisfied: true
+- satisfied: false

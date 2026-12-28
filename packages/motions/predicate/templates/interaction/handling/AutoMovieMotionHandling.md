@@ -38,9 +38,9 @@ It states `pickUp` without support or way and adds no value.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionHandling.test.ts` plays `takeFromCarrier` with `closes: null` and closing members as well as `holds: null` and finite `holds` through the SDK. `AutoMovieMotionHandling.manner.test.ts` plays `takeFromCarrier` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required grip met.
+`AutoMovieMotionHandling.test.ts` plays `takeFromCarrier` with `closes: null` and closing members as well as `holds: null` and finite `holds` through the SDK. `AutoMovieMotionHandling.manner.test.ts` plays `takeFromCarrier` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required grip met. Every `takeFromCarrier` case states `stance: UNSTATED`, so the effect of `stance` is unobserved.
 
-- satisfied: true
+- satisfied: false
 
 # src/templates/interaction/handling/AutoMovieMotionHandling.ts#AutoMovieMotionHandling.putDown
 
@@ -60,9 +60,9 @@ The approach over the authored `clear` and the other values are the author's.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionHandling.test.ts` plays `putDown` with `opens: null` and opening members as well as `stays: null` and finite `stays` through the SDK. `AutoMovieMotionHandling.manner.test.ts` plays `putDown` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required rest and return met.
+`AutoMovieMotionHandling.test.ts` plays `putDown` with `opens: null` and opening members as well as `stays: null` and finite `stays` through the SDK. `AutoMovieMotionHandling.manner.test.ts` plays `putDown` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required rest and return met. No case observes the effect of a stated `stance` of `putDown`.
 
-- satisfied: true
+- satisfied: false
 
 # src/templates/interaction/handling/AutoMovieMotionHandling.ts#AutoMovieMotionHandling.putDownAperture
 
@@ -82,9 +82,9 @@ The places on the way and the times are the author's.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionHandling.test.ts` plays `putDownAperture` with single and multiple `through` places, `opens`, and `returns` through the SDK. `AutoMovieMotionHandling.manner.test.ts` plays `putDownAperture` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required aperture passage and rest met.
+`AutoMovieMotionHandling.test.ts` plays `putDownAperture` with single and multiple `through` places, `opens`, and `returns` through the SDK. `AutoMovieMotionHandling.manner.test.ts` plays `putDownAperture` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required aperture passage and rest met. Every `putDownAperture` case states `stance: UNSTATED`, so the effect of `stance` is unobserved.
 
-- satisfied: true
+- satisfied: false
 
 # src/templates/interaction/handling/AutoMovieMotionHandling.ts#AutoMovieMotionHandling.drawFromCarrier
 
@@ -192,9 +192,9 @@ Gap, attitudes and times are the author's.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionHandling.test.ts` plays `pour` with `stance: UNSTATED` and with a stated bearing `stance` through the SDK. `AutoMovieMotionHandling.manner.test.ts` plays `pour` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required lip position and tilt angles met.
+`AutoMovieMotionHandling.test.ts` plays `pour` with `stance: UNSTATED` through the SDK. `AutoMovieMotionHandling.manner.test.ts` plays `pour` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required lip position and tilt angles met. No case states another `stance`, so its effect is unobserved.
 
-- satisfied: true
+- satisfied: false
 
 # src/templates/interaction/handling/AutoMovieMotionHandling.ts#AutoMovieMotionHandling.play
 
@@ -214,6 +214,6 @@ The score and the supports are inputs.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionHandling.test.ts` plays `play` with empty and non-empty `supports` (borne instrument) and with a stated `stance` through the SDK. `AutoMovieMotionHandling.manner.test.ts` plays `play` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required key contact met.
+`AutoMovieMotionHandling.test.ts` plays `play` with empty and non-empty `supports` (borne instrument) through the SDK. `AutoMovieMotionHandling.manner.test.ts` plays `play` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required key contact met. Every case states `stance: UNSTATED`, so the effect of `stance` is unobserved.
 
-- satisfied: true
+- satisfied: false

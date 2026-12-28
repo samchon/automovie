@@ -16,9 +16,9 @@ The release time, the recovery and the grip are the author's, and no flight is c
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionPropActs.test.ts` plays `release` at `0` and `2` m/s with `opens: null`, opening members (`opens`), and stated `stance` through the SDK. `AutoMovieMotionPropActs.manner.test.ts` plays `release` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required free-fall motion met.
+`AutoMovieMotionPropActs.test.ts` plays `release` at `0` and `2` m/s with `opens: null`, and opening members (`opens`) through the SDK. `AutoMovieMotionPropActs.manner.test.ts` plays `release` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required free-fall motion met. Every case states `stance: UNSTATED`, so the effect of `stance` is unobserved.
 
-- satisfied: true
+- satisfied: false
 
 # src/templates/interaction/handling/AutoMovieMotionPropActs.ts#AutoMovieMotionPropActs.pushPull
 
@@ -38,6 +38,6 @@ Handles, load way, steps and times are inputs and no force is computed for a mov
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionPropActs.test.ts` plays `pushPull` for pressing and travelling loads with stated `stance`, single and multiple `handles`, and `returns` after a travelling load through the SDK. `AutoMovieMotionPropActs.manner.test.ts` plays `pushPull` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required press contact and return met.
+`AutoMovieMotionPropActs.test.ts` plays `pushPull` for pressing and travelling loads, single and multiple `handles`, and `returns` after a travelling load through the SDK. `AutoMovieMotionPropActs.manner.test.ts` plays `pushPull` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required press contact and return met. Every `pushPull` case states `stance: UNSTATED`, so the effect of `stance` is unobserved.
 
-- satisfied: true
+- satisfied: false

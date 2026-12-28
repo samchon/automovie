@@ -16,6 +16,6 @@ The function orders the steps from the authored line and takes every place, time
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionCollaboration.test.ts` checks that a waiting item remains at its source with either body order and plays both the single-pass and two-change relay transfers through the SDK (both verified passing locally on HEAD). `AutoMovieMotionCollaboration.manner.test.ts` plays `bucketBrigadePass` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required grip continuity and placement met.
+`AutoMovieMotionCollaboration.test.ts` checks that a waiting item remains at its source with either body order and plays both the single-pass and two-change relay transfers through the SDK (both verified passing locally on HEAD). `AutoMovieMotionCollaboration.manner.test.ts` plays `bucketBrigadePass` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required grip continuity and placement met. No assertion reads what `bearings` hold, and every case states `balanced: []`, so their effects are unobserved.
 
-- satisfied: true
+- satisfied: false
