@@ -4,8 +4,40 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { test } from "vitest";
 
+import type { ISdkManifest } from "../surface/ISdkManifest";
+import { readSdkPackage } from "../surface/readSdkPackage.ts";
 import { readMemberPatterns } from "./readMemberPatterns.ts";
 import { readWorkspaceMembers } from "./readWorkspaceMembers.ts";
+
+test("retains each published manifest from one workspace read and sees the next edit", () => {
+  for (const size of [8, 16]) {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "published-"));
+    try {
+      fs.writeFileSync(path.join(root, "pnpm-workspace.yaml"), "packages:\n  - 'packages/*'\n");
+      for (let i = 0; i <= size; ++i) {
+        const dir = path.join(root, "packages", String(i));
+        fs.mkdirSync(dir, { recursive: true });
+        fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify({
+          name: String(i), private: i === size, files: ["lib"],
+          publishConfig: { exports: { ".": { types: "./lib/index.d.ts" } } },
+        }));
+      }
+      for (const name of ["0", "edited"]) {
+        const published = new Map<string, ISdkManifest>();
+        const members = readWorkspaceMembers(root, published);
+        assert.equal(members.length, size + 1);
+        assert.equal(published.size, size);
+        assert.ok(!published.has(`packages/${size}`));
+        const manifest = published.get("packages/0")!;
+        assert.equal(readSdkPackage(false, manifest).name, name);
+        fs.writeFileSync(path.join(root, "packages/0/package.json"),
+          JSON.stringify({ ...manifest, name: "edited" }));
+      }
+    } finally {
+      fs.rmSync(root, { recursive: true });
+    }
+  }
+});
 
 test("lists each folder with a manifest and says which is never published", (): void => {
   const root: string = fs.mkdtempSync(path.join(os.tmpdir(), "members-"));

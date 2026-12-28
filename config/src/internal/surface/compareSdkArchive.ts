@@ -1,4 +1,4 @@
-import { minimatch } from "minimatch";
+import { Minimatch } from "minimatch";
 
 import { SOURCE_ENDINGS } from "../workspace/SOURCE_ENDINGS.ts";
 import type { ExportTarget } from "./ExportTarget";
@@ -26,6 +26,7 @@ export function compareSdkArchive(
     ): string[] =>
       exportTargets(target as ExportTarget | undefined),
   );
+  const targets = new Set(promised);
   const shipped: (file: string) => boolean = prepareSdkShipped(files);
   const expected: Set<string> = new Set(disk.filter(shipped));
   // Per-file module emission runs when the manifest promises a CommonJS target
@@ -41,7 +42,7 @@ export function compareSdkArchive(
       (file: string): boolean =>
         file.startsWith("lib/") &&
         file.endsWith(".mjs") &&
-        !promised.includes(file),
+        !targets.has(file),
     );
   const compiled: boolean = emitsCommonJs || emitsPerFileEsm;
   for (const file of disk) {
@@ -73,17 +74,28 @@ export function compareSdkArchive(
     if (
       /^(?:src|lib)\//u.test(file) &&
       !expected.has(file) &&
-      !promised.includes(file)
+      !targets.has(file)
     )
       errors.push(`Unexpected packed file ${file}`);
   }
   // The root's own source is published beside its declaration.
-  for (const file of ["src/index.ts", ...promised]) {
-    if (!file.includes("*")) expected.add(file);
-    else if (
-      !archive.some((name: string): boolean => minimatch(name, file.replace("*", "**/*"), { dot: true }))
-    )
-      errors.push(`No packed file matches ${file}`);
+  expected.add("src/index.ts");
+  const matches = new Map<string, boolean>();
+  for (const file of promised) {
+    if (!file.includes("*")) {
+      expected.add(file);
+      continue;
+    }
+    let found = matches.get(file);
+    if (found === undefined) {
+      let pattern: Minimatch | undefined;
+      found = archive.some((name) => {
+        pattern ??= new Minimatch(file.replace("*", "**/*"), { dot: true });
+        return pattern.match(name);
+      });
+      matches.set(file, found);
+    }
+    if (!found) errors.push(`No packed file matches ${file}`);
   }
   for (const file of expected)
     if (!actual.has(file)) errors.push(`Missing packed file ${file}`);

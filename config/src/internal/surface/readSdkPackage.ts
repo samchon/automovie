@@ -13,8 +13,11 @@ import type { ISdkPackage } from "./ISdkPackage";
  * later pattern of `files` overrides an earlier one, and one that begins with
  * `!` takes files out.
  */
-export function readSdkPackage(built: boolean, source: string): ISdkPackage {
-  const manifest: ISdkManifest = JSON.parse(source);
+export function readSdkPackage(
+  built: boolean,
+  source: string | ISdkManifest,
+): ISdkPackage {
+  const manifest: ISdkManifest = typeof source === "string" ? JSON.parse(source) : source;
   assert.ok(
     manifest.publishConfig.exports["."],
     `${manifest.name} has no root export`,

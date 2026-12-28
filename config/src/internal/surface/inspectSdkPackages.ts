@@ -3,9 +3,9 @@ import path from "node:path";
 import type { SourceFile } from "typescript/ast";
 import type { Project } from "typescript/sync";
 
-import type { IWorkspaceMember } from "../workspace/IWorkspaceMember";
 import { readWorkspaceMembers } from "../workspace/readWorkspaceMembers.ts";
 import type { ISdkInventory } from "./ISdkInventory";
+import type { ISdkManifest } from "./ISdkManifest";
 import type { ISdkPackage } from "./ISdkPackage";
 import { crossPackageImports } from "./crossPackageImports.ts";
 import { inspectSdk } from "./inspectSdk.ts";
@@ -19,17 +19,12 @@ export function inspectSdkPackages(
   inventory: boolean,
 ): string[] {
   const problems: string[] = [];
-  for (
-    const { folder } of
-    readWorkspaceMembers(root).filter(
-      (member: IWorkspaceMember): boolean => !member.private,
-    )
-  ) {
+  const published = new Map<string, ISdkManifest>();
+  for (const member of readWorkspaceMembers(root, published)) {
+    if (member.private) continue;
+    const { folder } = member;
     const directory: string = path.join(root, folder);
-    const manifest: ISdkPackage = readSdkPackage(
-      built,
-      fs.readFileSync(path.join(directory, "package.json"), "utf8"),
-    );
+    const manifest: ISdkPackage = readSdkPackage(built, published.get(folder)!);
     for (const file of manifest.data)
       if (
         fs.globSync(file.replace("*", "**/*"), { cwd: directory }).length ===

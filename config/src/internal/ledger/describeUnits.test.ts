@@ -4,6 +4,23 @@ import { test } from "vitest";
 import type { IUnitRow } from "./IUnitRow";
 import { describeUnits } from "./describeUnits.ts";
 
+test("reads each final test verdict once for the totals, file and failure list", () => {
+  for (const size of [8, 16]) {
+    let reads = 0;
+    const tests = Array.from({ length: size }, (_, i): IUnitRow => ({
+      file: "a", test: String(i),
+      get state() {
+        ++reads;
+        return i === 0 ? "failed" as const : "passed" as const;
+      },
+    }));
+    const { lines } = describeUnits([{ file: "a", test: "0", state: "passed" }, ...tests]);
+    assert.equal(lines[2], `not run: a, ${size - 1} of ${size} tests passed, heap unknown`);
+    assert.deepEqual(lines.slice(3), ["failed: a > 0"]);
+    assert.equal(reads, size);
+  }
+});
+
 test("the job recap keeps the final file and case totals when the log loses its opening lines", () => {
   const file = "suite.test.ts";
   const rows: IUnitRow[] = [

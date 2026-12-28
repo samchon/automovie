@@ -18,36 +18,44 @@ export function describeUnits(rows: readonly IUnitRow[]): { lines: string[]; rec
     if (row.test === undefined) entry.row = row;
     else entry.tests.set(row.id ?? row.test, row);
   }
-  const all: IFileVerdicts[] = [...files.values()];
-  const tests: IUnitRow[] = all.flatMap((entry: IFileVerdicts): IUnitRow[] => [
-    ...entry.tests.values(),
-  ]);
-  const fileCounts = countVerdicts(all.map((entry: IFileVerdicts): IUnitRow => entry.row));
-  const testCounts = countVerdicts(tests);
-  const suiteErrors = all.flatMap(({ row }: IFileVerdicts): string[] =>
-    row.reason && row.state === "failed"
-      ? row.reason.split("\n").map((cause) => `Suite failure: ${row.file} > ${cause}`)
-      : [],
-  );
-  const lines = [
-    `Test files: ${fileCounts}.`,
-    `Tests: ${testCounts}. A file that never loaded has no test names.`,
-    ...all.map(({ row, tests: own }: IFileVerdicts): string => {
-      const passed: number = [...own.values()].filter((
-        { state }: IUnitRow,
-      ): boolean => state === "passed").length;
-      const heap: string = row.heap === undefined
-        ? "heap unknown"
-        : `heap peak ${mebibytes(row.heap.peak)}, kept ${mebibytes(row.heap.kept)}`;
-      return `${row.state}: ${row.file}, ${passed} of ${own.size} tests passed, ${heap}`;
-    }),
-    ...tests
-      .filter(({ state }: IUnitRow): boolean => state !== "passed")
-      .map(({ state, file, test }: IUnitRow): string => `${state}: ${file} > ${test}`),
-    ...suiteErrors,
-  ];
+  const details: string[] = [];
+  const failures: string[] = [];
+  const suiteErrors: string[] = [];
+  let total = 0;
+  const fileCounts = countVerdicts(fileStates());
+  const testCounts = countVerdicts(testStates());
   return {
-    lines,
-    recap: `${all.length} files (${fileCounts}) | ${tests.length} tests (${testCounts}) | ${suiteErrors.length} suite errors`,
+    lines: [
+      `Test files: ${fileCounts}.`,
+      `Tests: ${testCounts}. A file that never loaded has no test names.`,
+      ...details,
+      ...failures,
+      ...suiteErrors,
+    ],
+    recap: `${files.size} files (${fileCounts}) | ${total} tests (${testCounts}) | ${suiteErrors.length} suite errors`,
   };
+
+  function* fileStates() {
+    for (const { row } of files.values()) yield row.state;
+  }
+
+  function* testStates() {
+    for (const { row, tests } of files.values()) {
+      let passed = 0;
+      total += tests.size;
+      for (const { state, file, test } of tests.values()) {
+        if (state === "passed") ++passed;
+        else failures.push(`${state}: ${file} > ${test}`);
+        yield state;
+      }
+      const { state, file, heap, reason } = row;
+      const memory = heap === undefined
+        ? "heap unknown"
+        : `heap peak ${mebibytes(heap.peak)}, kept ${mebibytes(heap.kept)}`;
+      details.push(`${state}: ${file}, ${passed} of ${tests.size} tests passed, ${memory}`);
+      if (reason && state === "failed")
+        for (const cause of reason.split("\n"))
+          suiteErrors.push(`Suite failure: ${file} > ${cause}`);
+    }
+  }
 }
