@@ -6,9 +6,7 @@ import type {
   IAutoMovieModelReader,
   IAutoMovieModelRig,
   IAutoMoviePartAssembly,
-  IAutoMoviePartAxis,
   IAutoMoviePartCopy,
-  IAutoMoviePartFixed,
   IAutoMoviePartFrameOnly,
   IAutoMoviePartImport,
   IAutoMoviePartLeaf,
@@ -793,7 +791,7 @@ function bindTreeInternal(
     let baseVariantIndex: number | undefined;
     let balance: IAutoMoviePartAssembly["balance"] = base.balance;
     let balanceVariantIndex: number | undefined;
-    let joins: Record<string, IAutoMoviePartFixed | IAutoMoviePartAxis> = { ...base.joins };
+    let joins: Record<string, IAutoMoviePartAssembly["joins"][string]> = { ...base.joins };
     let ports = base.ports ? { ...base.ports } : undefined;
     let controls = base.controls ? { ...base.controls } : undefined;
     let sites = base.sites ? { ...base.sites } : undefined;
