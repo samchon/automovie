@@ -5,6 +5,9 @@ import { test, vi } from "vitest";
 import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { AutoMovieArchetypePart as A } from "../../../models/core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeBowlingPin as Pin } from "../../../models/sport/equipment/AutoMovieArchetypeBowlingPin";
+import { declareStandingBodies } from "../../part-templates/declareStandingBodies";
+import { passedOn } from "../../part-templates/mechanism/passedOn";
+import { zeroOrMore } from "../../part-templates/zeroOrMore";
 import { assertObjectPart } from "../parts/assertObjectPart";
 import { assertHighDetailKeeps } from "./assertHighDetailKeeps";
 import { assertPartDetail } from "./assertPartDetail";
@@ -119,6 +122,58 @@ function component(height: number): IAutoMoviePartAssembly {
 test("rejects a taller drawing even when the physical extent is unchanged", () => {
   assertHighDetailKeeps({ fitted: component(0.1) });
   assert.throws(() => assertHighDetailKeeps({ stretched: component(0.2) }), /drawn .* min y/);
+});
+
+/** A slab with a grip only while its lid is open and a hook only while it has a rail. */
+function bracket(lid: number, rail: number): IAutoMoviePartAssembly {
+  const point = { type: "point" } as const;
+  return passedOn(
+    declareStandingBodies({
+      base: "body",
+      bodies: {
+        body: {
+          solids: {
+            slab: {
+              shape: { type: "box", width: 0.2, height: 0.1, depth: 0.2 },
+              material: "wood",
+              color: "#997733",
+              weight: { type: "measured", kg: 1 },
+            },
+          },
+          sites: {
+            top: { at: [0, 0.05, 0], surface: point },
+            grip: { at: [0.1, 0, 0], surface: point, when: { axis: "lid", option: "open" } },
+            hook: { at: [-0.1, 0, 0], surface: point, when: { axis: "rail", option: "fitted" } },
+          },
+        },
+      },
+    }),
+    {
+      bindings: { lidOpening: lid, railLength: rail },
+      draw: {
+        family: "bracket",
+        units: { lidOpening: "m", railLength: "m" },
+        unseeded: "midpoint",
+        choices: {
+          lid: zeroOrMore("lidOpening", "m", { zero: "shut", more: "open" }, "A test lid."),
+          rail: zeroOrMore("railLength", "m", { zero: "bare", more: "fitted" }, "A test rail."),
+        },
+      },
+    },
+  );
+}
+
+test("rejects a missing port unless the test names it, beside a choice that leaves out another", () => {
+  const absent = { bracket: ["grip"] };
+  const keeps = (lid: number, rail: number, left?: Readonly<Record<string, readonly string[]>>) =>
+    () => assertHighDetailKeeps({ bracket: bracket(lid, rail) }, undefined, left);
+  keeps(1, 1)();
+  keeps(0, 1, absent)();
+  assert.throws(keeps(0, 1), /Unknown public port "grip"/);
+  // Both details lack the hook alike, and the lid is a choice of the same use.
+  assert.throws(keeps(0, 0, absent), /Unknown public port "hook"/);
+  assert.throws(keeps(1, 1, absent), /bracket has a port that its inputs leave out/);
+  assert.throws(keeps(0, 1, { bracket: ["grip", "handle"] }), /bracket declares no port handle/);
 });
 
 test("rejects identical root leaves with different low and high model ids", () => {

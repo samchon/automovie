@@ -67,6 +67,7 @@ describe("AutoMovieArchetypeResistanceBand", (): void => {
     } finally {
       fixture.close();
     }
-    assertPartDualDetail(parts);
+    // The runs of the first band lie on each other, so its bends have no eyes.
+    assertPartDualDetail(parts, undefined, { loop: ["nearLoop", "farLoop"] });
   });
 });

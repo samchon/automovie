@@ -11,10 +11,13 @@ import { requireArchetypeFixture } from "./requireArchetypeFixture";
  * - mass, center of mass, ports, sites and extent match across `low` and `high`, with no grey piece;
  * - every part not listed in `plain` changes at least one drawn surface in `high`, and every
  *   changed mesh is a closed surface with outward normals and positive volume.
+ *
+ * @param absent The public ports that the inputs of each part leave out, by its name.
  */
 export function assertPartDualDetail(
   parts: Readonly<Record<string, IAutoMoviePartAssembly>>,
   plain: ReadonlySet<string> = new Set(),
+  absent: Readonly<Record<string, readonly string[]>> = {},
 ): void {
   assertHighDetailKeeps(parts, (fixture, name, appearance) => {
     const lowParts = requireArchetypeFixture(fixture.compiler.parts.appearance(name)).parts;
@@ -35,5 +38,5 @@ export function assertPartDualDetail(
     } else {
       assert.equal(changed, true, `${name} must change surface in high detail`);
     }
-  });
+  }, absent);
 }

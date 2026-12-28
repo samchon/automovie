@@ -11,12 +11,19 @@ import { tallyPartColors } from "./tallyPartColors";
 /**
  * Draw each part plain and in high detail: its weight and places are the same, it is drawn as
  * large to within 3 percent of its size, and every plain piece states its color.
+ *
+ * @param absent The public ports that the inputs of each part leave out, by its name, as the test
+ *   works them out. Neither detail may have one of them, and both must have every other port.
  */
 export function assertHighDetailKeeps(
   parts: Readonly<Record<string, IAutoMoviePartAssembly>>,
   inspect?: (fixture: IPartFixture, name: string, appearance: IAutoMovieModel) => void,
+  absent: Readonly<Record<string, readonly string[]>> = {},
 ): void {
   const entries = Object.entries(parts);
+  for (const [name, left] of Object.entries(absent))
+    for (const port of left)
+      assert.ok(Object.hasOwn(parts[name]?.ports ?? {}, port), `${name} declares no port ${port}`);
   const fixture: IPartFixture = openPartFixture(
     Object.fromEntries(
       entries.flatMap(([name, part]) => [
@@ -31,11 +38,19 @@ export function assertHighDetailKeeps(
       assert.deepEqual(fixture.weigh(`${name}/high`), fixture.weigh(name), name);
       const sites = fixture.sites(name);
       assert.deepEqual(fixture.sites(`${name}/high`), sites, `${name} sites`);
-      // Only a choice of the part may leave out a place that it declares.
-      const chooses = Object.values(part.uses).some(({ draw }) => draw?.choices !== undefined);
+      const left = absent[name] ?? [];
+      if (left.length)
+        for (const id of [name, `${name}/high`]) {
+          const refused = fixture.compiler.parts.prepare(id, { ports: left, controls: [] });
+          assert.deepEqual(
+            refused.success ? [] : refused.errors.map(({ reason }) => reason),
+            left.map((port) => `Unknown public port "${port}" on model "${id}".`),
+            `${id} has a port that its inputs leave out`,
+          );
+        }
       const ports = Object.entries(part.ports ?? {}).flatMap(([port, ref]) => {
-        if (!("each" in ref) || ref.each !== "copy")
-          return chooses && Object.hasOwn(part.sites ?? {}, port) && !sites.includes(port) ? [] : [port];
+        if (left.includes(port)) return [];
+        if (!("each" in ref) || ref.each !== "copy") return [port];
         const copies = sites.filter((site) => site.startsWith(port));
         assert.ok(copies.length, `${name} lacks copies of ${port}`);
         return copies;
