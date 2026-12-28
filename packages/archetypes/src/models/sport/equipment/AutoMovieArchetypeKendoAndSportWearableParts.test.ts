@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { assertHighDetailKeeps } from "../../../internal/test/archetypes/assertHighDetailKeeps";
+import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { AutoMovieArchetypeFootballFlag as FootballFlag } from "./AutoMovieArchetypeFootballFlag";
 import { AutoMovieArchetypeGlove as Glove } from "./AutoMovieArchetypeGlove";
@@ -50,6 +51,34 @@ test("declares all four kendo armour pieces with struck targets and articulated 
     tare.refuses({ hangMiddle: -5 });
   });
 });
+
+for (const [kind, hand] of [["fielder", "left"], ["catcher", "right"]] as const) {
+  const size = Glove.REFERENCE[kind];
+  test(`keeps the stalls flat between the two faces of the open ${kind} glove`, () => {
+    const fixture = openPartFixture({ glove: Glove.part({ kind, hand }) });
+    try {
+      const { min, max } = fixture.extent("glove");
+      near(min.y, 0, "back");
+      near(max.y, size.thickness! / 2, "palm");
+    } finally {
+      fixture.close();
+    }
+  });
+
+  test(`the ${kind} glove leans its thumb along the widening web`, () => {
+    const fixture = openPartFixture({ glove: Glove.part({ kind, hand }) });
+    try {
+      const { min, max } = fixture.extent("glove");
+      const angle = Math.atan2(size.webTop! - size.webBottom!, size.webDepth!);
+      const run = size.thumbLength! - size.heelLength! - size.tipLength!;
+      const root = size.width! / 2 + size.webBottom!;
+      const edge = root + size.thumbWidth! * Math.cos(angle) + run * Math.sin(angle);
+      near(hand === "left" ? max.x : -min.x, edge, "outside of thumb before the tip");
+    } finally {
+      fixture.close();
+    }
+  });
+}
 
 test("declares baseball glove, ice skate, flag, landing mat, lariat, pogo stick and transition rack", () => {
   readPart(Glove.part({ kind: "fielder" }), (fielder) => {

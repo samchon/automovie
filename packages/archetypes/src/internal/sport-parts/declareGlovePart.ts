@@ -127,6 +127,7 @@ export function declareGlovePart(
     run: Measure,
     at: IStandingBodies.Point,
     turn: IStandingBodies.Turn,
+    origin?: IStandingBodies.Point,
   ): void => {
     const half: Measure = M.times(0.5, across);
     const inH: Measure = M.less(middle, wall);
@@ -139,16 +140,17 @@ export function declareGlovePart(
         type: "loft",
         closed: true,
         outer: [
-          chamferedSection<string>("xz", 0, middle, half, corner),
-          chamferedSection<string>("xz", run, middle, half, corner),
+          chamferedSection<string>("xz", 0, half, middle, corner),
+          chamferedSection<string>("xz", run, half, middle, corner),
         ],
         inner: [
-          chamferedSection<string>("xz", 0, inH, inW, corner),
-          chamferedSection<string>("xz", run, inH, inW, corner),
+          chamferedSection<string>("xz", 0, inW, inH, corner),
+          chamferedSection<string>("xz", run, inW, inH, corner),
         ],
       },
       at,
       turn,
+      origin,
     };
     target[`${id}Tip`] = {
       material: "leather",
@@ -157,18 +159,19 @@ export function declareGlovePart(
       shape: {
         type: "loft",
         outer: [
-          chamferedSection<string>("xz", run, middle, half, corner),
+          chamferedSection<string>("xz", run, half, middle, corner),
           chamferedSection<string>(
             "xz",
             M.plus(run, tip),
-            M.times(tipShare, middle),
             M.times(tipShare, half),
+            M.times(tipShare, middle),
             M.times(tipShare, corner),
           ),
         ],
       },
       at,
       turn,
+      origin,
     };
   };
 
@@ -228,31 +231,58 @@ export function declareGlovePart(
     },
   };
 
+  // The inside edge of the thumb starts at the crotch. Its long axis follows
+  // the change in web width, with the same lean on the other hand reflected.
+  const lean: Measure = M.arctangent(M.over(M.less(webTop, webBottom), webDepth));
+  const halfLean: Measure = M.times(0.5 * side, lean);
+  const c: Measure = M.times(Math.SQRT1_2, M.cosine(halfLean));
+  const s: Measure = M.times(Math.SQRT1_2, M.sine(halfLean));
+  const thumbRoot: Measure = M.plus(edge, webBottom);
   addStall(
     thumbSolids,
     "thumb",
     thumbWidth,
     M.less(M.less(thumbLength, heel), tip),
-    [M.times(side, M.plus(edge, M.plus(webBottom, M.times(0.5, thumbWidth)))), middle, ahead(heel)],
-    PART_FRAMES.Y_TO_POS_Z,
+    [M.times(side, thumbRoot), middle, ahead(heel)],
+    [c, s, M.times(-1, s), c],
+    [M.times(-0.5 * side, thumbWidth), 0, 0],
   );
 
-  const webGapHalf: Measure = M.times(0.5, webGap);
+  // Each strap ends on the bevel of the thumb at both its near and far corners.
+  const sine: Measure = M.sine(lean);
+  const cosine: Measure = M.cosine(lean);
+  const gap: Measure = M.times(0.5, webGap);
+  const palmEdge = (reach: Measure, y: Measure) => ({
+    x: M.times(side, edge),
+    y,
+    z: ahead(M.plus(heel, reach)),
+  });
+  const thumbEdge = (reach: Measure, y: Measure, inset: Measure) => ({
+    x: M.times(side, M.plus(thumbRoot, M.times(reach, sine), M.times(inset, cosine))),
+    y,
+    z: ahead(M.less(M.plus(heel, M.times(reach, cosine)), M.times(inset, sine))),
+  });
   for (let i: number = 0; i < webStraps; i += 1) {
-    const strapDepth: Measure = M.less(M.times(1 / webStraps, webDepth), webGap);
-    const zPos: Measure = ahead(
-      M.plus(heel, M.plus(M.times((i + 0.5) / webStraps, webDepth), webGapHalf)),
-    );
-    const span: Measure = M.plus(
-      webBottom,
-      M.times((i + 0.5) / webStraps, M.less(webTop, webBottom)),
-    );
+    const near: Measure = M.plus(M.times(i / webStraps, webDepth), gap);
+    const far: Measure = M.less(M.times((i + 1) / webStraps, webDepth), gap);
     thumbSolids[`web${i}`] = {
       material: "leather",
       color: colors.web,
       weight: { type: "allocated" },
-      shape: { type: "box", width: span, height: webThickness, depth: strapDepth },
-      at: [M.times(side, M.plus(edge, M.times(0.5, span))), M.less(layer, M.times(0.5, webThickness)), zPos],
+      shape: {
+        type: "loft",
+        outer: [webThickness, 0].map((depth) => {
+          const y: Measure = M.less(layer, depth);
+          const inset: Measure = M.most(0, M.less(corner, depth));
+          return [
+            palmEdge(near, y),
+            thumbEdge(near, y, inset),
+            thumbEdge(far, y, inset),
+            palmEdge(far, y),
+          ];
+        }),
+      },
+      at: [0, 0, 0],
     };
   }
 
