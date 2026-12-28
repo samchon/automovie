@@ -20,7 +20,7 @@ import { humanSurfaceOwners } from "./humanSurfaceOwners";
 import { registerHumanEye } from "./registerHumanEye";
 import type { registerHumanSkinFace } from "./registerHumanSkinFace";
 import { registerHumanSkinFrames } from "./registerHumanSkinFrames";
-import { settleHumanOpenings } from "./settleHumanOpenings";
+import { settleHumanOpeningRows } from "./settleHumanOpeningRows";
 
 /**
  * Turn a finished skin into the construction that the rig binds.
@@ -29,7 +29,7 @@ import { settleHumanOpenings } from "./settleHumanOpenings";
  * surface keeps every position and triangle.
  */
 export function registerHumanSurface(input: {
-  readonly surface: IHumanSurface;
+  readonly surface: Omit<IHumanSurface, "normals">;
   /** Arches prepared before binding when the crowns affect the lip opening. */
   readonly preparedMouth?: {
     readonly pieces: NonNullable<IPrepareHumanSkinOptions["mouthPieces"]>;
@@ -58,18 +58,19 @@ export function registerHumanSurface(input: {
     drawn[3 * v + 2] = 2 * Math.PI * charts[2 * v + 1]!;
   }
   const notes: IAutoMovieConstructionDiagnostic[] = [...surface.notes];
+  const { coordinates, incident } = settleHumanOpeningRows(
+    { positions, indices, owners, coordinates: drawn },
+    [
+      ...POCKETS.map(({ pocket }) => [pocket]),
+      [...HUMAN_MOUTH_LINING_OWNERS],
+    ],
+    notes,
+  );
   const mesh: IRegisteredHumanConstruction.IPacked["mesh"] = {
     positions,
     indices,
     owners,
-    coordinates: settleHumanOpenings(
-      { positions, indices, owners, coordinates: drawn },
-      [
-        ...POCKETS.map(({ pocket }) => [pocket]),
-        [...HUMAN_MOUTH_LINING_OWNERS],
-      ],
-      notes,
-    ),
+    coordinates,
   };
 
   const { frames, leftFrames } = registerHumanSkinFrames(bind, {
@@ -91,12 +92,12 @@ export function registerHumanSurface(input: {
     patch.rows.set(i / 3, patch.points.length);
     patch.points.push([positions[i]!, positions[i + 1]!, positions[i + 2]!]);
   }
-  for (let t = 0; t < indices.length; t += 3) {
-    const a = indices[t]!;
+  for (let t = 0; t < incident.length; t += 3) {
+    const a = incident[t]!;
     const patch = byOwner[mesh.coordinates[3 * a]!];
     if (!patch) continue;
-    const b = patch.rows.get(indices[t + 1]!);
-    const c = patch.rows.get(indices[t + 2]!);
+    const b = patch.rows.get(incident[t + 1]!);
+    const c = patch.rows.get(incident[t + 2]!);
     if (b !== undefined && c !== undefined)
       patch.faces.push(patch.rows.get(a)!, b, c);
   }

@@ -1,5 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type { AutoMovieVector3Tuple, IAutoMovieModelProducts } from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic, IAutoMovieModelProducts } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -9,8 +9,10 @@ import type { IHumanFace } from "../profile-loft/face/IHumanFace";
 import { createRegisteredHumanSurvey } from "../test/people/createRegisteredHumanSurvey";
 import { createHumanClosedGrid } from "../test/skin-rig/createHumanClosedGrid";
 import { HUMAN_MOUTH_LINING_OWNERS } from "./HUMAN_MOUTH_LINING_OWNERS";
+import { HUMAN_SKIN_ACCURACY } from "./HUMAN_SKIN_ACCURACY";
 import type { IRegisteredHumanConstruction } from "./IRegisteredHumanConstruction";
 import { humanSurfaceOwners } from "./humanSurfaceOwners";
+import { registerHumanEye } from "./registerHumanEye";
 import { registerHumanSkinFace } from "./registerHumanSkinFace";
 import { registerHumanSurface } from "./registerHumanSurface";
 
@@ -55,7 +57,7 @@ test("every part of a whole body has an owner", (): void => {
   );
 });
 
-test("a finished surface keeps its geometry and seats one globe in each pocket", (): void => {
+function gridRegistration(size: number) {
   const survey: IAutoMovieModelProducts.ISkinPreparation = createRegisteredHumanSurvey();
   // Millimetres left, up and forward.
   const joint = (name: string): AutoMovieVector3Tuple => {
@@ -78,7 +80,6 @@ test("a finished surface keeps its geometry and seats one globe in each pocket",
     upper: [mark(-25, -65, 12), mark(0, -57, 27), mark(25, -65, 12)], lower: [mark(-25, -65, 12), mark(0, -74, 25), mark(25, -65, 12)],
   };
 
-  const size: number = 24;
   const { positions, indices } = createHumanClosedGrid(size);
   const parts: string[] = ["head", "globe", "globe.right", "lipSlit", "mouth.sac"];
   const owners: Int32Array = new Int32Array(size * size);
@@ -94,7 +95,7 @@ test("a finished surface keeps its geometry and seats one globe in each pocket",
     positions[3 * v + 2] = (-x + 12.5 * AutoMovieGeometryMath.sin(yaw) * AutoMovieGeometryMath.cos(pitch)) / 1000;
   }
   const registration: Parameters<typeof registerHumanSurface>[0] = {
-    surface: { positions, indices, owners, parts, normals: new Float64Array(positions.length), charts: new Float64Array(2 * owners.length).fill(0.25), notes: [] },
+    surface: { positions, indices, owners, parts, charts: new Float64Array(2 * owners.length).fill(0.25), notes: [] },
     face: registerHumanSkinFace(
       { landmarks, right, vermilion, mouth: { middle: () => landmarks.stomion[1] } },
       { ...joints, jaw: joint("jaw") }, "female", 1e-4,
@@ -102,6 +103,68 @@ test("a finished surface keeps its geometry and seats one globe in each pocket",
     skeleton: survey.skeleton, bind: survey.bind!, sex: "female",
     options: { revision: "synthetic", contact: false },
   };
+  return { survey, registration, landmarks, joints, up, forward };
+}
+
+test.each([16, 32])("registration visits only one grid of corners with %i extra strips", (extra) => {
+  const size = 24 + extra;
+  const { registration, joints } = gridRegistration(size);
+  const { indices, owners, charts, positions } = registration.surface;
+  const [left, up, forward] = joints.leftEye!;
+  const centre: AutoMovieVector3Tuple = [forward / 1000, up / 1000, -left / 1000];
+  // Only this triangle penetrates to the axis. All three of its vertices
+  // clear the globe and all lie inside the island when it is repainted.
+  const triangle: AutoMovieVector3Tuple[] = [
+    [centre[0] + 0.005, centre[1] - 0.02, centre[2] - 0.02],
+    [centre[0] + 0.005, centre[1] + 0.02, centre[2] - 0.02],
+    [centre[0] + 0.005, centre[1], centre[2] + 0.02],
+  ];
+  for (let v = 0; v < owners.length; ++v)
+    if (owners[v] === 1 || owners[v] === 2) positions[3 * v] = centre[0] + 0.05;
+  const a = 4 * size + 5;
+  [a, a + 1, a + size + 1].forEach((v, i) => positions.set(triangle[i]!, 3 * v));
+  const notes: IAutoMovieConstructionDiagnostic[] = [];
+  const globe = registerHumanEye(HUMAN_SKIN_ACCURACY)(centre, triangle, notes, [0, 1, 2]);
+  assert.equal(notes.length, 1);
+  assert.match(notes[0]!.detail, /mm through/u);
+
+  const draws: number[] = [];
+  const original = owners.slice();
+  const sourceCharts = charts.slice();
+  for (const island of [false, true, false]) {
+    owners.set(original);
+    if (island)
+      for (let row = 3; row <= 5; ++row)
+        owners.fill(0, row * size + 4, row * size + 7);
+    const sourceOwners = owners.slice();
+    let reads = 0;
+    const counted = new Proxy(indices, {
+      get(target, key) {
+        if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+        return Reflect.get(target, key, target);
+      },
+    });
+    const built = registerHumanSurface({
+      ...registration,
+      surface: { ...registration.surface, indices: counted },
+      preparedMouth: { pieces: [], notes: [] },
+    });
+    assert.equal(built.mesh.indices, counted);
+    assert.equal(built.mesh.positions, positions);
+    assert.deepEqual(owners, sourceOwners);
+    assert.deepEqual(charts, sourceCharts);
+    assert.deepEqual(Int32Array.from(owners, (_, v) => built.mesh.coordinates[3 * v]!), original);
+    assert.deepEqual(built.options.diagnostics, notes);
+    assert.deepEqual(built.options.eyePieces![0]!.positions, globe.positions);
+    if (!island) draws.push(reads);
+  }
+  assert.ok(draws.every((reads) => reads <= indices.length), JSON.stringify({ draws, corners: indices.length }));
+});
+
+test("a finished surface keeps its geometry and seats one globe in each pocket", (): void => {
+  const size = 24;
+  const { survey, registration, landmarks, joints, up, forward } = gridRegistration(size);
+  const { positions, indices } = registration.surface;
   const built: IRegisteredHumanConstruction.IPacked = registerHumanSurface(registration);
   assert.equal(built.mesh.positions, positions);
   // The arms hang in the posture of the surface and stand out in the T posture of the skeleton,

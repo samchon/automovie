@@ -54,6 +54,52 @@ test("the globe keeps the person's size, and one too large for its pocket is nam
   }
 });
 
+test.each([16, 32])("a centre hit ends pocket clearance before %i later triangles", (count) => {
+  const place = registerHumanEye(HUMAN_SKIN_ACCURACY);
+  const centre: AutoMovieVector3Tuple = [0, 0, 0];
+  const clear = place(centre, []);
+  const points: AutoMovieVector3Tuple[] = [];
+  for (let i = 0; i < count; ++i) {
+    // Every vertex clears. The last triangle cuts deepest.
+    const x = i + 1 === count ? 0.005 : 0.009;
+    points.push([x, -0.02, -0.02], [x, 0.02, -0.02], [x, 0, 0.02]);
+  }
+  const deepest: IAutoMovieConstructionDiagnostic[] = [];
+  place(centre, points.slice(-3), deepest, [0, 1, 2]);
+  assert.equal(deepest.length, 1);
+  assert.match(deepest[0]!.detail, /mm through/u);
+  const hit = [{
+    node: "eye.pocket",
+    contract: "the eyeball lies inside its pocket",
+    detail: "The pocket passes through the centre of the left eye.",
+  }];
+  const work: number[] = [];
+  for (const mode of ["point", "interior", "edge", "point"]) {
+    const edge: AutoMovieVector3Tuple[] = [[0, -1 / 64, 0], [0, 1 / 64, 0], [0, 0, 1 / 64]];
+    const pocket = mode === "edge" ? [...edge, ...points] : mode === "point" ? [centre, ...points] : points;
+    const start = mode === "point" ? 1 : 0;
+    let visits = 0;
+    const faces = new Proxy(Array.from({ length: pocket.length - start }, (_, i) => i + start), {
+      get(target, key) {
+        if (typeof key === "string" && /^\d+$/u.test(key)) ++visits;
+        return Reflect.get(target, key);
+      },
+    });
+    const notes: IAutoMovieConstructionDiagnostic[] = [];
+    const mesh = place(centre, pocket, notes, faces);
+    assert.deepEqual(notes, mode === "interior" ? deepest : hit);
+    assert.deepEqual(mesh, clear);
+    assert.notEqual(mesh.positions, clear.positions);
+    assert.notEqual(mesh.indices, clear.indices);
+    if (mode === "interior") assert.ok(visits > 0);
+    work.push(visits);
+  }
+  assert.equal(work[0], 0, JSON.stringify(work));
+  assert.ok(work[1]! <= 3 * count);
+  assert.ok(work[2]! <= 3);
+  assert.equal(work[3], 0);
+});
+
 test("a pocket face crosses the globe between clear corners", () => {
   const place = registerHumanEye(HUMAN_SKIN_ACCURACY);
   const centre: AutoMovieVector3Tuple = [0, 0, 0];

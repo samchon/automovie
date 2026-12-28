@@ -7,6 +7,7 @@ import { deriveHumanLidMargins } from "../eye-rig/deriveHumanLidMargins";
 import { createHumanClosedGrid } from "../test/skin-rig/createHumanClosedGrid";
 import { keepHumanOpeningPatches } from "./keepHumanOpeningPatches";
 import { readHumanMouthRimSides } from "./readHumanMouthRimSides";
+import { settleHumanOpeningRows } from "./settleHumanOpeningRows";
 import { settleHumanOpenings } from "./settleHumanOpenings";
 import { splitHumanOpeningRim } from "./splitHumanOpeningRim";
 import { traceHumanOpeningRim } from "./traceHumanOpeningRim";
@@ -31,6 +32,52 @@ function rows(labels: Int32Array): Float64Array {
 }
 
 describe("openings of a closed skin", (): void => {
+  test.each([16, 32])("registration reuses owned rows and ordered opening corners beside %i remote strips", (extra) => {
+    const size = SIZE + extra;
+    const grid = createHumanClosedGrid(size);
+    const labels = Int32Array.from({ length: size * size }, (_, v) =>
+      Number(block(Math.floor(v / size), v % size)));
+    const complete = rows(labels);
+    const expected: number[] = [];
+    for (let i = 0; i < grid.indices.length; i += 3) {
+      const corners = grid.indices.subarray(i, i + 3);
+      if (corners.some((v) => labels[v] === 1)) expected.push(...corners);
+    }
+    let copiedBytes = 0;
+    const counts: number[] = [];
+    for (const island of [false, true, false]) {
+      const drawn = labels.slice();
+      if (island)
+        for (let row = 8; row <= 10; ++row)
+          drawn.fill(0, row * size + 8, row * size + 11);
+      const source = rows(drawn);
+      const notes: IAutoMovieConstructionDiagnostic[] = [];
+      const settled = settleHumanOpeningRows(
+        { ...grid, coordinates: source, owners: ["trunk", "eye.pocket"] },
+        [["eye.pocket"], ["mouth.sac"]], notes,
+      );
+      assert.deepEqual(notes, [{
+        node: "mouth.sac",
+        contract: "the skin has each of its openings",
+        detail: "No vertex of the skin belongs to mouth.sac. The skin is drawn closed there.",
+      }]);
+      assert.deepEqual(Int32Array.from(labels, (_, v) => settled.coordinates[3 * v]!), labels);
+      if (!island) assert.deepEqual(settled.coordinates, complete);
+      if (settled.coordinates.buffer !== source.buffer) copiedBytes += settled.coordinates.byteLength;
+      // Include both boundary triangles and the faces wholly inside the former island.
+      counts.push(settled.incident.length);
+      const retained: number[] = [];
+      for (let i = 0; i < settled.incident.length; i += 3) {
+        const a = settled.incident[i]!;
+        const b = settled.incident[i + 1]!;
+        const c = settled.incident[i + 2]!;
+        if (labels[a] || labels[b] || labels[c]) retained.push(a, b, c);
+      }
+      assert.deepEqual(retained, expected);
+    }
+    assert.deepEqual({ counts, copiedBytes }, { counts: Array(3).fill(expected.length), copiedBytes: 0 });
+  });
+
   for (const size of [SIZE, 2 * SIZE])
     test(`a clean opening reads at most one pass over a grid of side ${size}`, (): void => {
       const grid = createHumanClosedGrid(size);
@@ -52,6 +99,33 @@ describe("openings of a closed skin", (): void => {
       assert.deepEqual(notes, []);
       assert.ok(reads <= grid.indices.length, `${reads} reads for ${grid.indices.length} corners`);
     });
+
+  test("a lost pocket with only two skin rows keeps the address finding after the opening finding", () => {
+    const indices = [0, 1, 2, 0, 3, 1, 1, 3, 2, 2, 3, 0];
+    const positions = [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1];
+    const coordinates = Float64Array.of(0, 2, 0, 0, 3, 0.25, 1, 4, 0, 1, 5, 0);
+    const mesh = { positions, indices, coordinates, owners: ["head.mass", "eye.pocket"] };
+    const notes: IAutoMovieConstructionDiagnostic[] = [];
+    const isolated = settleHumanOpenings(mesh, [["eye.pocket"]], notes);
+    // Both dropped vertices first meet vertex zero. Neither can continue
+    // the chart from a whole triangle of unchanged skin.
+    assert.deepEqual([...isolated], [0, 2, 0, 0, 3, 0.25, 0, 2, 0, 0, 2, 0]);
+    assert.deepEqual([...coordinates.slice(6)], [1, 4, 0, 1, 5, 0]);
+    assert.deepEqual(notes, [{
+      node: "eye.pocket",
+      contract: "the skin has each of its openings",
+      detail: "No vertex of the skin belongs to eye.pocket. The skin is drawn closed there.",
+    }, {
+      node: "skin",
+      contract: "an address names one vertex",
+      detail: "2 vertices at the openings, the first of them vertex 2, have no whole triangle of their new part beside them. They share the address of the nearest vertex, so what is attached there can land on either.",
+    }]);
+    const direct: IAutoMovieConstructionDiagnostic[] = [];
+    const settled = settleHumanOpeningRows(mesh, [["eye.pocket"]], direct);
+    assert.deepEqual(settled.coordinates, isolated);
+    assert.deepEqual(direct, notes);
+    assert.deepEqual(settled.incident, indices);
+  });
 
   test("a lost pocket takes the projected sketch row and carries the missing opening finding", () => {
     const indices = [0, 1, 2, 0, 3, 1, 1, 3, 2, 2, 3, 0];
