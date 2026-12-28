@@ -425,11 +425,12 @@ describe.each(PEOPLE)("layHumanTrunk of %s", (name, params): void => {
   });
 
   test("has its shoulder on the stated acromion, where the arm goes on", (): void => {
-    const { whole, trunk: { form } } = lay();
+    const { whole, trunk: { form, tube } } = lay();
     const depths = form.shoulder?.depths;
     assert.ok(depths && depths.length >= 2);
     const sidePoint = form.stations.find(({ level, also }) => level === "sideNeck" || also === "sideNeck")!;
-    assert.equal(depths.at(-1)![1], whole.at(sidePoint.place, 0)[2]);
+    // The arm reads the skin that the trunk has, and not one that is fitted once more.
+    assert.equal(depths.at(-1)![1], tube.at(sidePoint.place, 0)[2]);
     for (let i = 1; i < depths.length; ++i) assert.ok(depths[i - 1]![0] < depths[i]![0]);
     const { biacromialBreadth, acromialHeight, sideNeckPointHeight } = body;
     // The skin lies over the bone at the stated breadth. Above it the shoulder has fallen from the neck in one line.
