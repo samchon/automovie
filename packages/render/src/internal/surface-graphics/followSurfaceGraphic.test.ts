@@ -58,6 +58,26 @@ function assertBent({ sheet }: IPrint, uv: readonly number[]): void {
 }
 
 describe("followSurfaceGraphic", (): void => {
+  test("follows a rigid carrier and a replacement attribute at the same version", (): void => {
+    const { geometry, bent } = cloth();
+    const mesh: THREE.Mesh = new THREE.Mesh(geometry);
+    const made: IPrint = print(mesh);
+    const position: THREE.BufferAttribute = made.sheet.getAttribute("position") as THREE.BufferAttribute;
+    assert.equal(position.version, 0);
+    mesh.position.y = 0.25;
+    made.source.updateMatrixWorld();
+    for (let i: number = 0; i < position.count; ++i)
+      assert.ok(Math.abs(position.getY(i) - 0.25) < 1e-6);
+    assert.equal(position.version, 1);
+    made.source.updateMatrixWorld();
+    assert.equal(position.version, 1);
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(bent, 3));
+    made.source.updateMatrixWorld();
+    for (let i: number = 0; i < position.count; ++i)
+      assert.ok(Math.abs(position.getY(i) - position.getX(i) - 1.25) < 1e-5);
+    assert.equal(position.version, 2);
+  });
+
   test("keeps a print on a cloth that a shape bends, and brings it back", (): void => {
     const { geometry, bent } = cloth();
     geometry.morphAttributes.position = [new THREE.Float32BufferAttribute(bent, 3)];

@@ -76,21 +76,22 @@ export function followSurfaceGraphic(
       places.set(key, place);
       return place;
     });
-    const flat: THREE.Vector3 = spanOf(
-      [cell.a, cell.b, cell.c].map(
-        (corner: THREE.Vector2, k: number): THREE.Vector3 =>
-          new THREE.Vector3(corner.x, heights[k]!, corner.y),
-      ),
+    const corners: THREE.Vector2[] = [cell.a, cell.b, cell.c];
+    const points: THREE.Vector3[] = body.vertices.map(
+      (vertex: number, k: number): THREE.Vector3 => {
+        const saved: THREE.Vector3 | undefined = vertices.get(vertex);
+        if (saved !== undefined) return saved;
+        const corner: THREE.Vector2 = corners[k]!;
+        const point: THREE.Vector3 = new THREE.Vector3(corner.x, heights[k]!, corner.y);
+        vertices.set(vertex, point);
+        return point;
+      },
     );
+    const flat: THREE.Vector3 = spanOf(points);
     for (const { rest } of around) rest.add(flat);
     triangles.set(cell, {
       cell,
-      points: body.vertices.map((vertex: number): THREE.Vector3 => {
-        const point: THREE.Vector3 =
-          vertices.get(vertex) ?? new THREE.Vector3();
-        vertices.set(vertex, point);
-        return point;
-      }),
+      points,
       places: around,
       normals: normals.map((normal: THREE.Vector3): THREE.Vector3 =>
         normal.clone(),
@@ -102,6 +103,7 @@ export function followSurfaceGraphic(
 
   interface IMeshPoseState {
     initialized: boolean;
+    position: THREE.BufferAttribute | THREE.InterleavedBufferAttribute;
     version: number;
     readonly relative: Float64Array;
     morphWeights: Float64Array;
@@ -109,20 +111,23 @@ export function followSurfaceGraphic(
     boneMatrices: Float32Array;
     readonly bindMatrix: Float64Array;
   }
-  const meshStates: Map<THREE.Mesh, IMeshPoseState> = new Map(
-    [...meshes.keys()].map((mesh: THREE.Mesh): [THREE.Mesh, IMeshPoseState] => [
-      mesh,
-      {
-        initialized: false,
-        version: versionOf(mesh),
-        relative: new Float64Array(16),
-        morphWeights: new Float64Array(0),
-        boneTextureVersion: -1,
-        boneMatrices: new Float32Array(0),
-        bindMatrix: new Float64Array(16),
-      },
-    ]),
-  );
+  const reading: THREE.Matrix4 = root.matrixWorld.clone().invert();
+  const place: THREE.Matrix4 = new THREE.Matrix4();
+  const meshStates: Map<THREE.Mesh, IMeshPoseState> = new Map();
+  for (const mesh of meshes.keys()) {
+    const position = mesh.geometry.getAttribute("position");
+    // The clipped sheet already contains these rest corners in the root frame.
+    meshStates.set(mesh, {
+      initialized: !isPosedMesh(mesh),
+      position,
+      version: versionOf(position),
+      relative: Float64Array.from(place.multiplyMatrices(reading, mesh.matrixWorld).elements),
+      morphWeights: new Float64Array(0),
+      boneTextureVersion: -1,
+      boneMatrices: new Float32Array(0),
+      bindMatrix: new Float64Array(16),
+    });
+  }
   const morphTrackers: Map<
     THREE.SkinnedMesh,
     { weights: number[]; vertices: Map<number, THREE.Vector3>; revision: number }
@@ -144,8 +149,6 @@ export function followSurfaceGraphic(
           tracker.vertices.set(vertex, new THREE.Vector3());
   }
 
-  const reading: THREE.Matrix4 = new THREE.Matrix4();
-  const place: THREE.Matrix4 = new THREE.Matrix4();
   const point: THREE.Vector3 = new THREE.Vector3();
   const normal: THREE.Vector3 = new THREE.Vector3();
 
@@ -172,9 +175,8 @@ export function followSurfaceGraphic(
     let inverted: boolean = false;
     for (const [mesh, vertices] of meshes) {
       const state: IMeshPoseState = meshStates.get(mesh)!;
-      const nowVersion: number = versionOf(mesh);
-      const posed: boolean = isPosedMesh(mesh);
-      if (state.initialized && !posed && nowVersion === state.version) continue;
+      const position = mesh.geometry.getAttribute("position");
+      const nowVersion: number = versionOf(position);
       if (!inverted) {
         reading.copy(root.matrixWorld).invert();
         inverted = true;
@@ -182,6 +184,7 @@ export function followSurfaceGraphic(
       place.multiplyMatrices(reading, mesh.matrixWorld);
       if (
         state.initialized &&
+        position === state.position &&
         nowVersion === state.version &&
         sameMatrix(state.relative, place.elements) &&
         sameMorphs(state, mesh) &&
@@ -189,6 +192,7 @@ export function followSurfaceGraphic(
       )
         continue;
       state.initialized = true;
+      state.position = position;
       state.version = nowVersion;
       for (let i: number = 0; i < 16; ++i) state.relative[i] = place.elements[i]!;
       snapshotMorphs(state, mesh);
@@ -327,9 +331,9 @@ export function followSurfaceGraphic(
 }
 
 /** How often the rest vertices of a mesh were rewritten. */
-function versionOf({ geometry }: THREE.Mesh): number {
-  const position: THREE.BufferAttribute | THREE.InterleavedBufferAttribute =
-    geometry.getAttribute("position");
+function versionOf(
+  position: THREE.BufferAttribute | THREE.InterleavedBufferAttribute,
+): number {
   return "data" in position ? position.data.version : position.version;
 }
 
