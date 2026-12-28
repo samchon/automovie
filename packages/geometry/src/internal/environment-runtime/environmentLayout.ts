@@ -32,6 +32,7 @@ import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import type { IModelBoxes } from "./IModelBoxes";
+import { appendSpaceLayout } from "./appendSpaceLayout";
 import { environmentCouplings } from "./environmentCouplings";
 import { environmentFaults } from "./environmentFaults";
 import { environmentFrame } from "./environmentFrame";
@@ -58,11 +59,12 @@ import { prepareModelBoxes } from "./prepareModelBoxes";
  * frames before their poses
  */
 export function environmentLayout(
-  { source, scope, models, unavailable }: IEnvironmentInput, digest: (
+  { source, scope, models, unavailable, layouts, parts }: IEnvironmentInput, digest: (
     value: unknown,
   ) => string,
   tell: (fault: EnvironmentFault) => void,
   framesOnly: boolean = false,
+  namespace?: { readonly id: string; readonly path: readonly string[] },
 ): IEnvironmentState {
   type Frame = IAutoMovieRigidTransform;
   type Path = IAutoMovieEnvironmentAnchor["path"];
@@ -144,6 +146,52 @@ export function environmentLayout(
     }
     entries.set(data.id, detachModelData<IAutoMovieEnvironmentEntry>(data));
   }
+  // A space is explicit. An entry with the same name never stands in
+  // for its model. Only exact path collisions are ambiguous.
+  const children: IEnvironmentState[] = [];
+  const anchors: IAutoMovieEnvironmentAnchor[] = [];
+  if (layouts?.length || parts?.length) {
+    const world = prepareCompose(root);
+    const located = new Set<string>();
+    const duplicate = (path: Path): void =>
+      report(new EnvironmentFault(["space", ...path], "Duplicate environment path " + JSON.stringify(path)));
+    const expose = (path: Path, frame: Frame): void => {
+      const node = pathNode(frames, path);
+      if (node.value || (path.length === 1 && entries.has(path[0]))) return duplicate(path);
+      node.value = frame;
+      anchors.push({ path, frame });
+    };
+    for (const { path, input } of layouts ?? []) {
+      const child = environmentLayout({
+        ...input, source: { ...input.source, frame: world(input.source.frame ?? environmentFrame()) },
+      }, digest, (fault) => report(new EnvironmentFault(
+        ["space", ...path, "layout", ...fault.segments], fault.message, fault.feasible, fault.fix,
+        fault.measured, fault.origin, fault.told,
+      )), false, { id: source.id, path });
+      children.push(child);
+      for (const anchor of child.anchors) {
+        const full: Path = path.length ? [path[0]!, ...path.slice(1), ...anchor.path] : anchor.path;
+        const node = pathNode(frames, full);
+        if (node.value || (full.length === 1 && entries.has(full[0]))) duplicate(full);
+        else node.value = anchor.frame;
+      }
+      for (const placement of child.layout.placements) located.add(placement.id);
+    }
+    for (const { path, frame, model, opening } of parts ?? []) {
+      if (located.has(qualify(path)) || (!opening && (pathValue(frames, path) ||
+        (path.length === 1 && entries.has(path[0]))))) {
+        duplicate(path);
+        continue;
+      }
+      const placed = world(frame);
+      // An opening's own anchor is the wall mount, not the model origin.
+      if (!opening) expose(path, placed);
+      const compose = prepareCompose(placed);
+      for (const [name, own] of modelSites(model)) expose([...path, name], compose(own));
+      located.add(qualify(path));
+      place(path, placed, model, undefined, [], false, true);
+    }
+  }
   for (const id of entries.keys()) resolve(id);
   for (const id of entries.keys()) {
     if (failures.has(id)) continue;
@@ -155,9 +203,13 @@ export function environmentLayout(
   builder.couplings.push(...detachModelData<IAutoMovieEnvironmentCoupling[]>(source.couplings ?? [])
     .map((coupling, i) => ({ coupling, segments: ["couplings", i] })));
   environmentCouplings(builder, things);
+  environmentLights(source, state, report, namespace ? (id) => qualify([id]) : undefined);
+  if (namespace) return state;
+  for (const [index, child] of children.entries())
+    appendSpaceLayout(state, placements, spaces, layouts![index]!.path, child);
+  state.anchors.push(...anchors);
   if (state.props.length)
     attempt(["entries"], () => environmentProps(state, report));
-  environmentLights(source, state, report);
   const worldKey: string = digest(state.collisions);
   return {
     ...state,
@@ -224,7 +276,8 @@ export function environmentLayout(
   }
 
   function qualify(path: Path): string {
-    return [source.id, ...path].map((s: string): string => s.replaceAll("%", "%25").replaceAll("/", "%2F")).join(
+    const full = namespace ? [namespace.id, ...namespace.path, ...path] : [source.id, ...path];
+    return full.map((s: string): string => s.replaceAll("%", "%25").replaceAll("/", "%2F")).join(
       "/",
     );
   }
@@ -431,7 +484,7 @@ export function environmentLayout(
 
   function place(
     path: Path, frame: Frame, model: IEnvironmentInput.IModel, prop?: IAutoMovieEnvironmentObject["prop"],
-    iterations: readonly number[] = [], moving: boolean = false,
+    iterations: readonly number[] = [], moving: boolean = false, part: boolean = false,
   ): void {
     const id: string = qualify(path);
     things.set(id, { path, model });
@@ -446,7 +499,7 @@ export function environmentLayout(
     if (
       extent &&
       bounds &&
-      environmentKind(entries.get(path[0])!.content.type).obstacle
+      (part || environmentKind(entries.get(path[0])!.content.type).obstacle)
     ) {
       const { min, max } = extent;
       const center = {

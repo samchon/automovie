@@ -1,11 +1,13 @@
 import type {
   IAutoMovieCompilerOwner,
   IAutoMovieCompilerQueryContext,
+  IAutoMovieEnvironmentAnchor,
   IAutoMovieEnvironmentDeclaration,
   IAutoMovieModel,
   IAutoMovieModelProducts,
   IAutoMovieModelPublication,
   IAutoMovieModelReader,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import type { IJointLaw } from "../articulated-rig/IJointLaw";
@@ -20,9 +22,24 @@ export interface IEnvironmentInput {
   readonly models: IPathTree<string, IEnvironmentInput.IModel>;
   /** Entries of which a model is missing whose finding is in the answer already. */
   readonly unavailable?: readonly string[];
+  /** Resolved part placements and cut layouts, relative to the environment frame. */
+  readonly parts?: readonly IEnvironmentInput.IPart[];
+  readonly layouts?: readonly IEnvironmentInput.ILayout[];
 }
 
 export namespace IEnvironmentInput {
+  export interface IPart {
+    readonly path: IAutoMovieEnvironmentAnchor["path"];
+    readonly frame: IAutoMovieRigidTransform;
+    readonly model: IModel;
+    readonly opening: boolean;
+  }
+
+  export interface ILayout {
+    readonly path: readonly string[];
+    readonly input: IEnvironmentInput;
+  }
+
   export interface IModel {
     readonly publication: IAutoMovieModelPublication;
     readonly scene: IAutoMovieModel;

@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerRegistry,
   IAutoMovieCompilerRequest,
   IAutoMovieEnvironmentEntry,
+  IAutoMoviePartSpace,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -21,7 +22,7 @@ const entries = [
  * A yard of a block on a slope whose layout is kept by its key, as a session keeps it. It counts how
  * often the placements of the kept layout and the borders of its patches are read.
  */
-function yard() {
+function yard(space?: IAutoMoviePartSpace) {
   let current = entries;
   const counts = { sources: 0, snapshots: 0, borders: 0, solids: 0 };
   const watched = (state: IEnvironmentState): IEnvironmentState => {
@@ -34,7 +35,8 @@ function yard() {
   };
   const context = {
     digest: digestTestContent,
-    member: () => ({ id: "yard", field: (name: string) => name === "entries" ? { value: (++counts.sources, current) } : undefined }),
+    member: () => ({ id: "yard", field: (name: string) => name === "entries" ? { value: (++counts.sources, current) }
+      : name === "space" && space ? { value: space } : undefined }),
   };
   const kept: Map<string, unknown> = new Map();
   type Definition = { name: string; key?: (input: unknown) => unknown; execute: (context: unknown, asked: { input: unknown }) => { value: unknown } };
@@ -58,6 +60,14 @@ function yard() {
     for (const key of kept.keys()) if (key.startsWith("environment.source")) kept.delete(key);
   } };
 }
+
+test("an environment reports a missing space resolver and still lays its ordinary entries", () => {
+  const { environment } = yard({ type: "space", id: "annex", places: [] });
+  const result = environment.compile("yard");
+  assert.ok(!result.success && result.value);
+  assert.deepEqual(result.errors.map(({ kind, segments }) => [kind, ...segments]), [["unsupported", "space"]]);
+  assert.ok(result.value.placements.some(({ path }) => path[0] === "block"));
+});
 
 test("a question reads the kept layout, and only a compile copies it into a snapshot", (): void => {
   const { counts, environment } = yard();

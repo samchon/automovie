@@ -7,7 +7,8 @@ export namespace AutoMovieGeometryEnvironment {
   /** Install the environment family in the owning compiler's registry. */
   export function install(
     registry: IAutoMovieCompilerRegistry,
+    resolveSpace?: Parameters<typeof installEnvironment>[1],
   ): ReturnType<typeof installEnvironment> {
-    return installEnvironment(registry);
+    return installEnvironment(registry, resolveSpace);
   }
 }

@@ -372,7 +372,16 @@ function layOwn(space: IAutoMoviePartSpace): IOwn {
     cuts.set(i, measurePlanarArea(outer) < 0 ? outer.reverse() : outer);
   }
   if (space.layout) {
-    const laid: ILaidPartSpace = layPartSpace(space.layout, openings, cuts);
+    let layout = space.layout;
+    if (layout.space) {
+      const { space: nested, ...ordinary } = layout;
+      faults.push({
+        kind: "unsupported", segments: ["layout", "space"], value: nested.id,
+        reason: "A layout inside a part space cannot start another space. Use the containing space's children.",
+      });
+      layout = ordinary;
+    }
+    const laid: ILaidPartSpace = layPartSpace(layout, openings, cuts);
     return { cuts, laid, faults: [...faults, ...laid.faults] };
   }
   for (const i of cuts.keys())

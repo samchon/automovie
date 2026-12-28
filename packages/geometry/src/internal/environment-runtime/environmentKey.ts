@@ -9,9 +9,12 @@ import type { IEnvironmentInput } from "./IEnvironmentInput";
  * its meshes is read.
  */
 export function environmentKey(
-  { source, scope, models, unavailable }: IEnvironmentInput,
+  { source, scope, models, unavailable, parts, layouts }: IEnvironmentInput,
 ): object {
-  return { source, scope, unavailable, models: nameTree(models) };
+  return { source, scope, unavailable, models: nameTree(models),
+    ...(parts && { parts: parts.map(({ model, ...rest }) => ({ ...rest, model: nameModel(model) })) }),
+    ...(layouts && { layouts: layouts.map(({ path, input }) => ({ path, input: input.key ?? environmentKey(input) })) }),
+  };
 }
 
 interface INamed {

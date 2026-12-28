@@ -277,6 +277,19 @@ describe("resolvePartSpace", () => {
     assert.deepEqual(told(bare), [["reference", at("path")]]);
   });
 
+  it("reports a space inside a layout at its source while preserving the cut and placements", () => {
+    const original = saloonSpace("pub");
+    const nested = { ...original, layout: { ...original.layout!, space: original } };
+    const result = resolvePartSpace({ space: row([nested]) });
+    assert.ok(!result.success && result.value);
+    assert.deepEqual(result.errors.map(({ kind, segments }) => [kind, ...segments]), [
+      ["unsupported", "children", 0, "space", "layout", "space"],
+    ]);
+    assert.equal(result.value.layouts[0]!.layout.space, undefined);
+    assert.equal(result.value.openings.length, 1);
+    assert.equal(result.value.occurrences.length, 1);
+  });
+
   it("tells of a second statement for one opening and of a space within itself", () => {
     const plan = saloonSpace("plan");
     const twice = resolvePartSpace({

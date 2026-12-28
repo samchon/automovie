@@ -2,11 +2,13 @@ import type {
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
   IAutoMovieCompilerSelection,
+  IAutoMoviePartSpace,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import { familyFinding } from "../family/familyFinding";
 import { holdsChoice } from "../family/holdsChoice";
+import { detachModelData } from "../model-runtime/detachModelData";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
 import type { IEnvironmentKind } from "./IEnvironmentKind";
 import { environmentKey } from "./environmentKey";
@@ -53,10 +55,12 @@ export function readEnvironmentSource(
     const uses = kind.models?.(content) ?? [];
     return uses.length ? [{ id, type, still: kind.still, uses }] : [];
   });
+  const space = node.field("space")?.value;
   const value: readEnvironmentSource.IPlan = {
     source,
     placed,
-    key: placed.length ? undefined : context.digest(environmentKey({
+    ...(space && { space: detachModelData<IAutoMoviePartSpace>(space) }),
+    key: placed.length || space ? undefined : context.digest(environmentKey({
       source, scope, models: { next: new Map() }, ...(faults.length && { unavailable: [] }),
     })),
   };
@@ -66,6 +70,7 @@ export function readEnvironmentSource(
 export namespace readEnvironmentSource {
   export type Kind = "reference" | "unsupported" | "duplicate";
   export interface IPlan {
+    readonly space?: IAutoMoviePartSpace;
     readonly source: IEnvironmentInput["source"];
     readonly placed: readonly {
       readonly id: string;

@@ -55,6 +55,7 @@ import { jointClearances } from "./jointClearances";
 import { layGround } from "./layGround";
 import { mechanismMoves } from "./mechanismMoves";
 import { readEnvironmentSource } from "./readEnvironmentSource";
+import type { readEnvironmentSpace } from "./readEnvironmentSpace";
 import { roomFaces } from "./roomFaces";
 import { roomViews } from "./roomViews";
 import { sameImage } from "./sameImage";
@@ -63,6 +64,7 @@ import { walkableRegions } from "./walkableRegions";
 
 export function installEnvironment(
   registry: IAutoMovieCompilerRegistry,
+  resolveSpace?: readEnvironmentSpace.Resolve,
 ): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerEnvironment {
   type Key = IAutoMovieCompilerEnvironment.IKey;
   type Told = IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">;
@@ -113,6 +115,9 @@ export function installEnvironment(
       const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieEnvironmentFindingKind>[] = [];
       const tell = (fault: EnvironmentFault): void => { errors.push(environmentFinding("environment.layout", fault)); };
       const warnings = environmentLooks(input.source);
+      for (const { path, input: child } of input.layouts ?? [])
+        for (const warning of environmentLooks(child.source))
+          warnings.push({ ...warning, segments: ["space", ...path, "layout", ...warning.segments] });
       const heard = warnings.length ? { warnings } : {};
       try {
         const value: IEnvironmentState = environmentLayout(input,
@@ -431,7 +436,7 @@ export function installEnvironment(
         : "target" in key
           ? key
           : { target: "environment", id: key.id };
-      const data = environmentInput(bound, selection, source);
+      const data = environmentInput(bound, selection, source, resolveSpace);
       if (data.value === null)
         return { success: false, value: null, errors: data.success ? [] : data.errors };
       const input = data.value;
@@ -452,13 +457,17 @@ export function installEnvironment(
         modelOf: (kept) => {
           if (!models) {
             models = { next: new Map() };
-            for (const { publication } of pathValues(input.models))
+            for (const member of [input, ...(input.layouts ?? []).map((layout) => layout.input)])
+              for (const { publication } of pathValues(member.models))
+                pathNode(models, handleOf(publication)).value = publication;
+            for (const { model: { publication } } of input.parts ?? [])
               pathNode(models, handleOf(publication)).value = publication;
           }
           return pathValue(models, handleOf(kept))!;
         },
       };
-      const heard = result.warnings && { warnings: result.warnings };
+      const warnings = [...(data.warnings ?? []), ...(result.warnings ?? [])];
+      const heard = warnings.length ? { warnings } : {};
       return errors.length
         ? { success: false, value, errors, ...heard }
         : { success: true, value, ...heard };

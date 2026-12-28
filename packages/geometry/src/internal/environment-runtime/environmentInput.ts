@@ -26,6 +26,7 @@ import { environmentPose } from "./environmentPose";
 import { placedModelPath } from "./placedModelPath";
 import { prepareModelAddress } from "./prepareModelAddress";
 import { readEnvironmentSource } from "./readEnvironmentSource";
+import { readEnvironmentSpace } from "./readEnvironmentSpace";
 
 /**
  * Read an environment with every model that it places. A model that comes with findings
@@ -35,6 +36,7 @@ export function environmentInput(
   request: IAutoMovieCompilerRequest,
   selection: IAutoMovieCompilerSelection<"environment">,
   read: typeof readEnvironmentSource = readEnvironmentSource,
+  resolveSpace?: readEnvironmentSpace.Resolve,
 ): IAutoMovieResult<IEnvironmentInput, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, IEnvironmentInput | null> {
   type Reference = IAutoMovieCompilerQueryContext.IData<IAutoMovieEnvironmentModelSource>;
   type Binding = IAutoMovieCompilerModel & {
@@ -313,9 +315,17 @@ export function environmentInput(
     }
     if (missing) unavailable.push(entry.id);
   }
+  const warnings: readEnvironmentSpace.Finding[] = [...(root.warnings ?? [])];
+  const space = root.value.space && readEnvironmentSpace(
+    request, selection, root.value.space, resolveSpace,
+    (layout) => environmentInput(request.with(layout), { target: "environment", id: layout.id }, read),
+    errors, warnings,
+  );
+  const value = { key, source, scope, models, ...space, ...(errors.length && { unavailable }) };
+  const heard = warnings.length ? { warnings } : {};
   return errors.length
-    ? { success: false, value: { key, source, scope, models, unavailable }, errors }
-    : { success: true, value: { key, source, scope, models } };
+    ? { success: false, value, errors, ...heard }
+    : { success: true, value, ...heard };
 
   function bound(model: IAutoMovieCompilerModel): model is Binding {
     return ENVIRONMENT_MODEL in model;

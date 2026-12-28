@@ -46,6 +46,7 @@ import type { IModelTables } from "./IModelTables";
 import { LENT_PRODUCT } from "./LENT_PRODUCT";
 import { MODEL_CONTENTS } from "./MODEL_CONTENTS";
 import { MODEL_TABLES } from "./MODEL_TABLES";
+import { PUBLISH_PART } from "./PUBLISH_PART";
 import { admitModelAsset } from "./admitModelAsset";
 import { assembleModel } from "./assembleModel";
 import { bindModel } from "./bindModel";
@@ -472,6 +473,13 @@ export function installModel(
       input: { type: demand.type, content, demand, digest: context.digest(content) } as Computation,
     });
   }
+  function keep(record: IModelRecord): Published {
+    const frozen = freezeDrawings({
+      parts: record.model.parts, cells: record.model.cells, solids: record.solids,
+    });
+    let key: string | undefined;
+    return { record, frozen: () => frozen, key: () => (key ??= modelKey(record)) };
+  }
   // A publication holds the kept record itself, so content projections compute
   // lazily on demand without duplicating the full record in the cache. It belongs to what
   // was bound, so two seeds that give a model the same sizes share it with its key.
@@ -486,21 +494,7 @@ export function installModel(
           value: input,
         });
         if (result.value === null) return unanswered(result);
-        const record: IModelRecord = result.value;
-        const frozen: ReturnType<typeof freezeDrawings> = freezeDrawings({
-          parts: record.model.parts,
-          cells: record.model.cells,
-          solids: record.solids,
-        });
-        let key: string | undefined;
-        const value: Published = {
-          record,
-          frozen: () => frozen,
-          key: () => {
-            key ??= modelKey(record);
-            return key;
-          },
-        };
+        const value = keep(result.value);
         return result.success ? { ...result, value } : { ...result, value };
       },
     },
@@ -531,8 +525,18 @@ export function installModel(
   function isSameRecord(before: Published, after: Published): boolean {
     return before.record === after.record;
   }
+  function expose(published: Published): IAutoMovieModelPublication {
+    const { record, frozen, key } = published;
+    const publication: IAutoMovieModelPublication = {
+      get key(): string { return key(); },
+      model: detachParts(record.model, frozen()),
+    };
+    Object.defineProperty(publication, publicationSlot, { value: published });
+    return publication;
+  }
   return (request: IAutoMovieCompilerRequest): IAutoMovieCompilerModel => {
     const view: IAutoMovieCompilerModel & {
+      [PUBLISH_PART]: (record: IModelRecord) => IAutoMovieModelPublication;
       [ENVIRONMENT_MODEL]: (
         source: Source,
         seed?: number,
@@ -540,6 +544,7 @@ export function installModel(
       [LENT_PRODUCT]: typeof product;
     } = {
       compile: (source) => view[ENVIRONMENT_MODEL](source),
+      [PUBLISH_PART]: (record) => expose(keep(record)),
       [ENVIRONMENT_MODEL](
         source: Source,
         seed?: number,
@@ -548,17 +553,7 @@ export function installModel(
         // An opaque answer comes back uncopied; detach the public model so caller mutations
         // cannot corrupt the cached compiler record.
         if (result.value === null) return unanswered(result);
-        const { record, frozen, key }: Published = result.value;
-        const publication: IAutoMovieModelPublication = {
-          get key(): string { return key(); },
-          model: detachParts(record.model, frozen()),
-        };
-        Object.defineProperty(publication, publicationSlot, {
-          value: result.value,
-          enumerable: false,
-          configurable: false,
-          writable: false,
-        });
+        const publication = expose(result.value);
         const warnings = result.warnings && { warnings: [...result.warnings] };
         return result.success ? { success: true, value: publication, ...warnings }
           : { success: false, value: publication, errors: [...result.errors], ...warnings };

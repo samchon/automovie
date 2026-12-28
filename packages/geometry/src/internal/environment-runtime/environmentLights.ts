@@ -21,6 +21,7 @@ export function environmentLights(
   source: IEnvironmentInput["source"], state: IEnvironmentState, report: (
     fault: EnvironmentFault,
   ) => void,
+  name: (id: string) => string = (id) => id,
 ): void {
   const entries: Map<string, IAutoMovieEnvironmentLightSet.IEmitter> = new Map();
   const anchors: IPathTree<string, IAutoMovieEnvironmentAnchor["frame"]> = {
@@ -40,7 +41,7 @@ export function environmentLights(
     if (!frame) continue;
     const light: IAutoMovieLight = {
       ...detachModelData<IAutoMovieEnvironmentEmitter["light"]>(content.light),
-      id: entry.id,
+      id: name(entry.id),
       transform: of(frame.position, frame.rotation),
     };
     const channels: IAutoMovieEnvironmentLightSet.IChannel[] = [];
@@ -78,12 +79,12 @@ export function environmentLights(
   for (const [index, set] of (source.lightSets ?? []).entries()) {
     const at = ["lightSets", index];
     const members = new Set(set.entries);
-    const repeated: boolean = state.sets.some((s) => s.id === set.id);
+    const repeated: boolean = state.sets.some((s) => s.id === name(set.id));
     if (repeated || members.size !== set.entries.length)
       report(new EnvironmentFault(at, `Repeated light selection ${set.id}`));
     if (repeated) continue;
     state.sets.push({
-      id: set.id,
+      id: name(set.id),
       image: set.image,
       lights: [...members].flatMap((id: string) => {
         const light = entries.get(id);
