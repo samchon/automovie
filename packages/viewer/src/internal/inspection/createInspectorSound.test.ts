@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { AutoMovieRenderAudio } from "@automovie/render";
 import { afterEach, describe, test, vi } from "vitest";
 
 import { AutoMovieViewerInspectorPlayhead } from "../../inspector/AutoMovieViewerInspectorPlayhead";
@@ -285,7 +286,9 @@ describe("createInspectorSound", (): void => {
     assert.equal(result.sampleRate, 48_000);
     assert.equal(result.channels, 2);
     assert.equal(result.pcm.length, 48_000 * 0.25 * 2);
-    assert.equal(result.notice, null);
+    // An empty soundtrack emits the loudness-gate warning, now preserved on notice.
+    assert.equal(typeof result.notice, "string");
+    assert.ok(result.notice!.includes("loudness gate"));
 
     let decodes: number = 0;
     const { device, sound, states } = mount(() => Promise.resolve(result));
@@ -327,5 +330,59 @@ describe("createInspectorSound", (): void => {
     assert.equal(typeof missing.notice, "string");
     assert.ok(missing.notice!.includes("missing.wav"));
     assert.ok(missing.pcm instanceof Float32Array);
+
+    // Authentic typed base PCM + finding from real mixFilmPcm (no casts or partial mocks).
+    const baseMixed = await AutoMovieRenderAudio.mixFilmPcm({
+      sound: { lines: [], cues: [], speakers: [] },
+      frameRate: { numerator: 24, denominator: 1 },
+      totalFrames: 6,
+      read: () => Promise.reject(new Error("unused")),
+    });
+    assert.ok(baseMixed.success && baseMixed.warnings && baseMixed.warnings.length > 0);
+    const sampleFinding = baseMixed.warnings[0]!;
+
+    // Clean mix (no errors, no warnings) yields null notice.
+    const clean = await mixInspectorSound({
+      instance: { fps: 24, durationSeconds: 0.25 },
+      mix: async () => ({
+        success: true,
+        value: baseMixed.value,
+      }),
+    });
+    assert.strictEqual(clean.pcm, baseMixed.value.pcm);
+    assert.equal(clean.notice, null);
+
+    // Warning-only mix preserves PCM and reports each warning reason once.
+    const warnOnly = await mixInspectorSound({
+      instance: { fps: 24, durationSeconds: 0.25 },
+      mix: async () => ({
+        success: true,
+        value: baseMixed.value,
+        warnings: [
+          { ...sampleFinding, reason: "clipped loud cue" },
+          { ...sampleFinding, reason: "clipped loud cue" },
+        ],
+      }),
+    });
+    assert.strictEqual(warnOnly.pcm, baseMixed.value.pcm);
+    assert.equal(warnOnly.notice, "clipped loud cue");
+
+    // Usable-error mix preserves PCM and reports both errors and warnings once.
+    const errAndWarn = await mixInspectorSound({
+      instance: { fps: 24, durationSeconds: 0.25 },
+      mix: async () => ({
+        success: false,
+        value: baseMixed.value,
+        errors: [
+          { ...sampleFinding, severity: "error", reason: "missing dialogue file" },
+        ],
+        warnings: [
+          { ...sampleFinding, reason: "gain clamped" },
+          { ...sampleFinding, reason: "missing dialogue file" },
+        ],
+      }),
+    });
+    assert.strictEqual(errAndWarn.pcm, baseMixed.value.pcm);
+    assert.equal(errAndWarn.notice, "missing dialogue file\ngain clamped");
   });
 });

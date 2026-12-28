@@ -1876,6 +1876,45 @@ describe("scene mount film collision", () => {
     assert.equal(film.pictures.length, 1);
   });
 
+  test("clears prior collision diagnostics, closes open episodes and resets unfinished on a gap and reverse seeks", async (): Promise<void> => {
+    const gapSecond: number = 2 / FPS;
+    // Production runs at 24 fps: 1/8s = frame 3, 4/24s = frame 4 (both penetrating -> 2-sample episode),
+    // 2/8s = frame 6 (gap -> closes episode + publishes empty gap packet), 3/8s = frame 9 (clean),
+    // then reverse seeks back to frame 6 (gap) and frame 3 (penetration).
+    const secondSequence: readonly number[] = [1 / FPS, 4 / 24, gapSecond, 3 / FPS, gapSecond, 1 / FPS];
+    const film: ICollisionRecording = await record(
+      true,
+      async ({ clock, playhead }): Promise<void> => {
+        await clock.run(16);
+        for (const [idx, sec] of secondSequence.entries()) {
+          playhead.seek(sec);
+          await clock.run(16 * (idx + 2));
+        }
+      },
+      undefined,
+      undefined,
+      gapSecond,
+    );
+    assert.equal(film.packets.length, 7);
+    assert.deepEqual(
+      film.packets.map((packet) => packet.findings.filter((f) => f.check === "collision").length),
+      [0, 1, 1, 0, 0, 0, 1],
+    );
+    assert.deepEqual(
+      film.packets.map((packet) => packet.time.filmTime),
+      [0, ...secondSequence],
+    );
+    assert.deepEqual(
+      film.packets.map((packet) => packet.time.outputFrame),
+      [0, 3, 4, 6, 9, 6, 3],
+    );
+    assert.equal(film.packets[3]!.scope, "gap");
+    assert.equal(film.packets[5]!.scope, "gap");
+    // Multi-sample penetration episode (frames 3..4) closes when entering the gap at frame 6.
+    assert.ok(film.incidents.some((entry) => entry.kind === "first"));
+    assert.ok(film.incidents.some((entry) => entry.kind === "episode"));
+  });
+
   test("draws the film observer's collision witness at the measured time, after backward seeks too", async (): Promise<void> => {
     const films: readonly ICollisionRecording[] = [await record(false), await record(true)];
     const [baseline, film] = films as readonly [ICollisionRecording, ICollisionRecording];
@@ -1988,6 +2027,7 @@ describe("scene mount film collision", () => {
     visit: (stage: ICollisionStage) => Promise<void> = visitAll,
     open?: string,
     budget?: () => number | undefined,
+    gapSecond?: number,
   ): Promise<ICollisionRecording> {
     const scene: THREE.Scene = new THREE.Scene();
     const geometry: THREE.BoxGeometry = new THREE.BoxGeometry();
@@ -2063,7 +2103,7 @@ describe("scene mount film collision", () => {
             dispose: production.dispose,
           };
       const baseInspectPlaced = rawInstance.inspectPlaced;
-      const instance: IAutoMovieRenderDrawScene =
+      const withBudget: IAutoMovieRenderDrawScene =
         budget === undefined || baseInspectPlaced === undefined
           ? rawInstance
           : {
@@ -2076,6 +2116,40 @@ describe("scene mount film collision", () => {
                     : { ...sample, inspectionBudget },
                 );
               },
+            };
+      const baseProduction =
+        gapSecond === undefined ? undefined : createCutRecording(null).subject.production!;
+      const instance: IAutoMovieRenderDrawScene =
+        baseProduction === undefined
+          ? withBudget
+          : {
+              ...withBudget,
+              production: new Proxy(baseProduction, {
+                get(target, prop, receiver): unknown {
+                  if (prop === "plan") {
+                    return (
+                      seconds: number,
+                      side?: Parameters<typeof baseProduction.plan>[1],
+                    ) =>
+                      seconds === gapSecond
+                        ? {
+                            success: true,
+                            value: {
+                              productionSecond: seconds,
+                              picture: {
+                                type: "gap" as const,
+                                filler: { r: 0, g: 0, b: 0, a: 1, hex: null },
+                              },
+                              live: null,
+                              shown: null,
+                            },
+                          }
+                        : target.plan(seconds, side);
+                  }
+                  const value: unknown = Reflect.get(target, prop, receiver);
+                  return typeof value === "function" ? value.bind(target) : value;
+                },
+              }),
             };
       mounted = mountInspectorScene({
         name: FILM,

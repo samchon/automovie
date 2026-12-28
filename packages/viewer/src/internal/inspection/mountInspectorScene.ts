@@ -725,6 +725,26 @@ export function mountInspectorScene(
           report.labels({ labels: [], dropped: 0, droppedLabels: [] });
           now.labelled = false;
         }
+        // Reset active diagnostic episodes and replace stale packets on a gap.
+        if (diagnosticLog.previous !== undefined || unfinished) {
+          const gapFps: number =
+            instance.production !== undefined
+              ? instance.production.rate.numerator /
+                instance.production.rate.denominator
+              : instance.fps;
+          tellChecks(
+            {
+              scope: "gap",
+              time: {
+                filmTime: snapshot.seconds,
+                outputFrame: Math.round(snapshot.seconds * gapFps),
+              },
+              findings: [],
+              coverage: [],
+            },
+            snapshot,
+          );
+        }
         if (now.error !== null) {
           now.error = null;
           report.error(null);
