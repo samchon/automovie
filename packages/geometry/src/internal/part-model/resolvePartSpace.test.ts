@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
 import { AutoMovieGeometryModel } from "../../model/AutoMovieGeometryModel";
+import type { IAutoMovieGeometryPartCompiled } from "../../model/IAutoMovieGeometryPartCompiled";
 import { saloonSpace } from "../test/part-model/saloonSpace";
 import { assemblePartModel } from "./assemblePartModel";
 import { resolvePartSpace } from "./resolvePartSpace";
@@ -33,7 +34,7 @@ describe("resolvePartSpace", () => {
     for (const count of [4, 8]) {
       for (let i = 0; i < count; ++i) {
         const id = `r${i}/wing/ground/saloon`;
-        const scoped: typeof original.value = AutoMovieGeometryModel.scopePartAssembly(original.value, id);
+        const scoped: IAutoMovieGeometryPartCompiled = AutoMovieGeometryModel.scopePartAssembly(original.value, id);
         assert.equal(scoped.solids, original.value.solids);
         assert.equal(scoped.scene.parts, original.value.scene.parts);
         assert.deepEqual(scoped, AutoMovieGeometryModel.assemblePart({ id, root }).value);
