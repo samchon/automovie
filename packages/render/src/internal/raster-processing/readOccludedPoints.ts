@@ -147,6 +147,7 @@ export function readOccludedPoints(
       (tolerance ??
         AutoMovieGeometrySingleRounding.reach(point.x, point.y, point.z, eye.x, eye.y, eye.z));
     if (before <= 0) return false;
-    return (cast ??= prepareCast())(point, index, distance, before);
+    cast ??= prepareCast();
+    return cast(point, index, distance, before);
   });
 }
