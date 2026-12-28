@@ -142,10 +142,57 @@ function widthOf(head: IHumanSkinSketch): number {
   return radius.share * head.half!;
 }
 
+/**
+ * Sagittal intervals of the closed part, in millimetres. A horizontal
+ * cut of a leaning rim can meet only one upright column. Its other
+ * intersection lies on the triangle fan between the rim and its pole.
+ * Read each edge once for all levels and retain only median crossings.
+ */
+function neckIntervals(
+  { rows, start, end }: Pick<IHumanSkinSketch, "rows" | "start" | "end">,
+  levels: readonly number[],
+): readonly (readonly [back: number, front: number] | undefined)[] {
+  const spans: ([number, number] | undefined)[] = Array.from({ length: levels.length });
+  const edge = (from: AutoMovieVector3Tuple, to: AutoMovieVector3Tuple): void => {
+    if (Math.min(from[0], to[0]) >= MEDIAN || Math.max(from[0], to[0]) <= -MEDIAN) return;
+    for (let i = 0; i < levels.length; ++i) {
+      const y = levels[i]!;
+      if ((from[1] < y) === (to[1] < y)) continue;
+      const share = (y - from[1]) / (to[1] - from[1]);
+      if (Math.abs(from[0] + share * (to[0] - from[0])) >= MEDIAN) continue;
+      const z = from[2] + share * (to[2] - from[2]);
+      const span = spans[i];
+      if (!span) spans[i] = [z, z];
+      else {
+        span[0] = Math.min(span[0], z);
+        span[1] = Math.max(span[1], z);
+      }
+    }
+  };
+  if (start) for (const point of rows[0]!) edge(start, point);
+  for (let i = 1; i < rows.length; ++i)
+    rows[i]!.forEach((to, j) => edge(rows[i - 1]![j]!, to));
+  if (end) for (const point of rows.at(-1)!) edge(point, end);
+  return spans;
+}
+
+/** Lateral coordinate identifying a median column, in millimetres. */
+const MEDIAN: number = 1e-6;
+
+test("a tilted neck ring closes across its pole as well as along the upright columns", () => {
+  const rim: AutoMovieVector3Tuple[] = [[0, 2, -4], [4, 1, 0], [0, 0, 4], [-4, 1, 0]];
+  const level: AutoMovieVector3Tuple[] = rim.map(([x, , z]) => [x, 4, z]);
+  const start: AutoMovieVector3Tuple = [0, 1, 0];
+  const levels = [-1, 0.5, 1.5, 2.5];
+  const expected = [undefined, [2, 4], [-2, 4], [-4, 4]];
+  assert.deepEqual(neckIntervals({ rows: [rim, level], start }, levels), expected);
+  assert.deepEqual(neckIntervals({ rows: [level, rim], end: start }, levels), expected);
+});
+
 /** How far a section of one part lies to the left, and behind and before on the median line. */
 function extentOf(cut: readonly (readonly [side: number, forward: number])[]): IExtent | null {
   // Each part has a row of points on the median line. The first ring of the head leans, and a level through its rim alone meets that line nowhere.
-  const depths: number[] = cut.filter(([x]) => Math.abs(x) < 1e-6).map(([, z]) => z);
+  const depths: number[] = cut.filter(([x]) => Math.abs(x) < MEDIAN).map(([, z]) => z);
   if (!depths.length) return null;
   return { side: Math.max(...cut.map(([x]) => x)), back: Math.min(...depths), front: Math.max(...depths) };
 }
@@ -274,12 +321,15 @@ describe.each(PEOPLE)("the neck of %s", (_, stated): void => {
     const neck: INeck = drawOnce();
     const { joints: { neck: root, atlas }, trunk, head } = neck;
     // Between half a neck below its root and the root's upper end the skins of both parts meet.
-    const gaps: string[] = levelsOf(-0.5, 0.15, 26).flatMap((share) => {
-      const level: number = root![1] + share * (atlas![1] - root![1]);
-      const [below, above] = [trunk, head].map(({ rows }) => extentOf(sliceHumanSkin(level, [rows], [])));
+    const levels = levelsOf(-0.5, 0.15, 26).map((share) => root![1] + share * (atlas![1] - root![1]));
+    const lower = neckIntervals(trunk, levels);
+    const upper = neckIntervals(head, levels);
+    const gaps: string[] = levels.flatMap((level, i) => {
+      const below = lower[i];
+      const above = upper[i];
       if (!below || !above) return [];
-      const gap: number = Math.max(above.back - below.front, below.back - above.front);
-      return gap > 0 ? [`${gap.toFixed(2)} mm of air at ${level.toFixed(1)}`] : [];
+      const gap = Math.max(above[0] - below[1], below[0] - above[1]);
+      return gap > 0 ? [`${gap} mm of air at ${level} between [${below}] and [${above}]`] : [];
     });
     assert.deepEqual(gaps, [], gaps.length ? tell(neck) : undefined);
   });

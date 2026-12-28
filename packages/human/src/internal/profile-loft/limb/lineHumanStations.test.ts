@@ -63,6 +63,102 @@ describe("lineHumanStations", (): void => {
       }
   });
 
+  test("an upper shoulder still narrowing at its next station rounds by the whole fall", () => {
+    // On equal spans the natural cubic has tangents 8, -16, -34,
+    // -28. The upper parabola ending at -34 must start at -26.
+    const line = lineHumanStations([0, 1, 2, 3], [100, 100, 70, 40], undefined, undefined, undefined, 1);
+    const upper = (t: number) => 100 - 26 * t - 4 * t * t;
+    assert.equal(line(1), 100);
+    assert.ok(Math.abs(line(1.25) - (upper(0.25) - 30 / 32)) < 1e-9);
+    for (const t of [0.5, 0.75, 1])
+      assert.ok(Math.abs(line(1 + t) - upper(t)) < 1e-9);
+  });
+
+  test("the knee can narrow past its tape without moving the ankle or turning early", () => {
+    // Equal spans with secants -20 and 4 give natural slopes -26,
+    // -8 and 10. At the midpoint a cubic adds (left - right) / 8
+    // to the mean width. The ordinary minimum instead has slope zero.
+    const sizes = [90, 70, 74];
+    const usual = lineHumanStations([0, 1, 2], sizes);
+    const through = lineHumanStations([0, 1, 2], sizes, undefined, undefined, undefined, undefined, 1);
+    const after = lineHumanStations([-1, 0, 1, 2], [80, ...sizes], 1, undefined, undefined, undefined, 2);
+    const before = lineHumanStations([0, 1, 2, 3], [...sizes, 80], 2, undefined, undefined, undefined, 1);
+    for (const line of [through, after, before]) {
+      assert.deepEqual([0, 1, 2].map(line), sizes);
+      assert.equal(line(0.5), 77.75);
+      assert.equal(line(1.5), 69.75);
+    }
+    assert.equal(usual(1.5), 70.75);
+    const ankle = lineHumanStations([0, 1, 2], sizes, undefined, [2, 0], undefined, undefined, 1);
+    assert.equal(ankle(1.5), 71);
+    // Reversing the sizes makes the natural slope positive. The
+    // incoming span must still fall all the way to the joint.
+    const reversed = lineHumanStations([0, 1, 2], [74, 70, 90], undefined, undefined, undefined, undefined, 1);
+    assert.equal(reversed(0.5), 70.75);
+  });
+
+  test("the hollow below the knee disappears as the calf flattens", () => {
+    // The hollow must also vanish continuously as the calf
+    // flattens and the joint ceases to be a local minimum.
+    for (const change of [-1 / 16, -1 / 32, 0, 1 / 32, 1 / 16]) {
+      const flat = lineHumanStations([0, 1, 2], [90, 70, 70 + change], undefined, undefined, undefined, undefined, 1);
+      assert.equal(flat(1), 70);
+      assert.ok(Math.abs(flat(1.5) - 70) <= Math.abs(change), String(flat(1.5)));
+    }
+  });
+
+  test("a longer calf span keeps the knee tangent within the shorter span's displacement", () => {
+    // Double only the calf span at unchanged secants. The natural
+    // slopes are -24, -12 and 12. A shared slope of -6 keeps the
+    // calf's tangent displacement within the shorter span's range.
+    const longer = lineHumanStations([0, 1, 3], [90, 70, 78], undefined, undefined, undefined, undefined, 1);
+    assert.equal(longer(0.5), 77.75);
+    assert.equal(longer(2), 69.5);
+  });
+
+  test("repeated and scattered cuts locate one span without scanning from the hip", () => {
+    for (const count of [32, 64]) {
+      const knots = Array.from({ length: count + 3 }, (_, i) => i * (i + 1));
+      const sizes: number[] = knots.map((_, i) => i % 2 ? 90 : 70);
+      for (const shift of [0, 3, 0]) {
+        const widths = sizes.slice();
+        widths[4] = sizes[4]! + shift;
+        let reads = 0;
+        const places = knots.slice();
+        knots.forEach((place, i) => Object.defineProperty(places, i, {
+          get: () => {
+            ++reads;
+            return place;
+          },
+        }));
+        const line = lineHumanStations(places, widths);
+        // Two neighbour reads per rise, four per interior spline row,
+        // the tangent pass and the two end searches.
+        const setup = reads;
+        const depth = 32 - Math.clz32(knots.length - 1);
+        const faults = [];
+        for (let i = 0; i < count; ++i) {
+          const span = 1 + (i * 17) % count;
+          const a = knots[span]!;
+          const b = knots[span + 1]!;
+          const start = reads;
+          const cut = line(a + (b - a) / 4);
+          const once = reads - start;
+          // Both ends are extrema, so their tangents vanish.
+          assert.equal(cut, (27 * widths[span]! + 5 * widths[span + 1]!) / 32);
+          const again = reads;
+          assert.equal(line(a + (b - a) / 4), cut);
+          assert.equal(line((a + b) / 2), (widths[span]! + widths[span + 1]!) / 2);
+          assert.equal(line(b), widths[span + 1]);
+          if (once > depth + 2 || reads !== again)
+            faults.push({ once, repeat: reads - again });
+        }
+        assert.ok(setup <= 9 * knots.length + 24, String(setup));
+        assert.deepEqual(faults.slice(0, 2), []);
+      }
+    }
+  });
+
   test("goes straight on beyond both ends", (): void => {
     const line: (place: number) => number = lineHumanStations(PLACES, SIZES);
     for (const [end, beyond] of [[PLACES[0]!, -0.2], [PLACES[3]!, 0.2]] as const) {

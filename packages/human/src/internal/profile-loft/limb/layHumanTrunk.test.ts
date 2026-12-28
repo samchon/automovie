@@ -30,6 +30,99 @@ const CALLIPER: number = 0.1;
 const BUDGET: number = 2;
 const TURNS: readonly number[] = [-90, -45, 0, 45, 90];
 
+test.each(["averageWoman", "averageMan", "luiza", "karim"] as const)(
+  "the exposed shaft of %s stays round before head sampling and seating",
+  (name) => {
+    const params = name === "averageMan" || name === "averageWoman"
+      ? HUMAN_TEST_PEOPLE[name].params : HUMAN_CAST[name]!.parameters;
+    const body = humanBodyAnatomyResolve(params);
+    const joints = humanCanonicalJointsOf(params);
+    const floor = floorHumanChin(joints.leftEye!, body, humanHeadAnatomyResolve(params, body));
+    const { tube } = layHumanTrunk(joints, body, [], undefined, floor);
+    const { tip, to } = tube.reach;
+    assert.ok(tip !== undefined && tip < to);
+    // Follow the actual section bearings between the measured base and
+    // the atlas. No head rows, projected rays or seating weights enter.
+    const intervals = Math.ceil((to - tip) / 0.001);
+    const place = (i: number) => tip + (to - tip) * i / intervals;
+    const faults = [];
+    // Adjacent strips share their boundary. Keep three meridians so
+    // that neither neighbour is redrawn for every normal comparison.
+    const line = (turn: number) => Array.from({ length: intervals + 1 }, (_, i) => tube.at(place(i), turn));
+    let prior = line(-48);
+    let points = line(-42);
+    for (let turn = -42; turn <= 6; turn += 6) {
+      const nextLine = line(turn + 6);
+      // Each strip here faces out along +x. In the yz projection the
+      // four corner signs cover both ways of triangulating a cell.
+      if (turn > -42) {
+        let least = Infinity;
+        let cell = 0;
+        for (let i = 1; i <= intervals; ++i) {
+          const a = prior[i - 1]!;
+          const b = prior[i]!;
+          const c = points[i]!;
+          const d = points[i - 1]!;
+          const up = V.sub(b, a);
+          const next = V.sub(c, d);
+          const lower = V.sub(d, a);
+          const upper = V.sub(c, b);
+          const sign = Math.min(
+            V.cross(up, lower)[0], V.cross(up, upper)[0],
+            V.cross(next, lower)[0], V.cross(next, upper)[0],
+          );
+          if (sign < least) {
+            least = sign;
+            cell = i;
+          }
+        }
+        if (!(least > 0)) faults.push({ turn, least, place: place(cell) });
+      }
+      const arc = [0];
+      for (let i = 1; i <= intervals; ++i)
+        arc.push(arc[i - 1]! + V.norm(V.sub(points[i]!, points[i - 1]!)));
+      let start = 0;
+      let end = 1;
+      const at = (i: number, distance: number) => {
+        const part = (distance - arc[i]!) / (arc[i + 1]! - arc[i]!);
+        return V.combine([[1 - part, points[i]!], [part, points[i + 1]!]]);
+      };
+      let peak = 0;
+      let where = 0;
+      let samples = 0;
+      for (let i = 1; i < intervals; ++i) {
+        const d = arc[i]!;
+        if (d < 2 || d > arc[intervals]! - 2) continue;
+        while (arc[start + 1]! < d - 1) ++start;
+        while (arc[end + 1]! < d + 1) ++end;
+        const p = points[i]!;
+        const before = V.sub(p, at(start, d - 1));
+        const after = V.sub(at(end, d + 1), p);
+        const rise = (before[1] + after[1]) / 2;
+        assert.ok(rise > 0);
+        for (const side of [prior, nextLine]) {
+          const across = V.sub(p, side[i]!);
+          const a = V.cross(across, before);
+          const b = V.cross(across, after);
+          assert.ok(V.norm(a) > 0 && V.norm(b) > 0);
+          const change = AutoMovieGeometryMath.atan2(V.norm(V.cross(a, b)), V.dot(a, b)) * 180 / (Math.PI * rise);
+          if (change > peak) {
+            peak = change;
+            where = place(i);
+          }
+        }
+        ++samples;
+      }
+      assert.ok(samples > 0);
+      // Keep the same 4 mm minimum round as the exposed head strips.
+      if (peak >= 15) faults.push({ turn, peak, where, point: tube.at(where, turn) });
+      prior = points;
+      points = nextLine;
+    }
+    assert.deepEqual(faults, []);
+  },
+);
+
 test("Keep measurable chest trials ahead of missing requested measurements", () => {
   const { params } = HUMAN_TEST_PEOPLE.averageMan;
   const body = humanBodyAnatomyResolve(params);

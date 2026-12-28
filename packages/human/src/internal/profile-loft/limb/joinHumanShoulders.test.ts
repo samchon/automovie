@@ -442,7 +442,13 @@ test("the acromial section leaves the shoulder smoothly and meets the quadratic 
     );
     for (const turn of [0, 180]) {
       const at = (part: number) => skin.radius(4 + part, turn);
-      // A tangent shared with the plateau gives quadratic departure.
+      // The ridge passes through the measured joint with one tangent.
+      // Below it, halfway along the buried quarter span, the tangent
+      // contributes half of 80 * 1/8 mm. Above, at a quarter, the
+      // 82.5 mm parabola lies 80/64 mm outside the rounded ridge.
+      assert.ok(Math.abs(at(-0.25) - 100) < 0.1);
+      assert.ok(Math.abs(at(-0.125) - 105) < 0.1);
+      assert.ok(Math.abs(at(0.25) - 81.25) < 0.1);
       const change = (h: number) => Math.abs(at(h) + at(-h) - 2 * at(0));
       assert.ok(Math.abs(at(0) - 100) < 1e-9 && Math.abs(at(1) - 60) < 1e-9);
       assert.ok(change(0.001) < change(0.002) / 3);
@@ -566,6 +572,39 @@ test.each(["averageMan", "averageWoman", "luiza", "karim"] as const)(
     const faults = [];
     const edge = source.form.stations.find((station) => station.alone === "side" && station.beside !== undefined);
     assert.ok(edge && torso.places);
+    // The arm can hide a kink in the bare trunk silhouette. Across the
+    // first half of the upper span check the actual 3D meridians at the
+    // ridge and on either side, before they are bound to the arm.
+    const next = source.form.stations.find((station) =>
+      station.place > edge.place && (!station.alone || station.alone === "side"));
+    assert.ok(next);
+    for (const turn of [-30, 0, 30, 150, 180, 210]) {
+      const step = (next.place - edge.place) / 128;
+      const at = (i: number) => source.tube.at(edge.place + i * step, turn);
+      let a = at(-1);
+      let b = at(0);
+      let minimum = Infinity;
+      let where = 0;
+      for (let i = 0; i <= 64; ++i) {
+        const c = at(i + 1);
+        const first = V.sub(b, a);
+        const last = V.sub(c, b);
+        const twiceArea = V.norm(V.cross(first, last));
+        const radius = V.dot(first, last) <= 0 ? 0
+          : twiceArea === 0 ? Infinity
+          : V.norm(first) * V.norm(last) * V.norm(V.sub(c, a)) / (2 * twiceArea);
+        assert.ok(radius >= 0);
+        if (radius < minimum) {
+          minimum = radius;
+          where = edge.place + i * step;
+        }
+        a = b;
+        b = c;
+      }
+      // Use the 4 mm skin round of the neck shaft here. The outer
+      // silhouette over the muscle still has its own 12 mm bound.
+      if (minimum < 4) faults.push({ turn, where, minimum });
+    }
     const index = torso.places.indexOf(edge.place);
     if (index < 0) faults.push({ missingAcromion: edge.place });
     else {

@@ -1,7 +1,6 @@
 import { AutoMovieGeometrySolidVector as V, AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures } from "@automovie/interface";
 
-import { HUMAN_MEASURE_PLANES } from "../../measure-landmarks/HUMAN_MEASURE_PLANES";
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import { humanBodySketchScale } from "./humanBodySketchScale";
 import type { tautHumanShoulder } from "./tautHumanShoulder";
@@ -24,7 +23,8 @@ export function seatHumanShoulder(
   rows: Rows, skin: tautHumanShoulder.ITaut, columns: readonly (readonly Point[])[], joints: Readonly<Record<string, Point>>,
   body: seatHumanShoulder.IBody, half: number,
 ): Rows {
-  const trunk = skin.over(columns);
+  // Only a point buried before the seam asks where the trunk wall ends.
+  let trunk: ReturnType<typeof skin.over> | undefined;
   const read = rootOf(rows, joints, body, skin, half);
   const next: Point[][] = rows.map((row) => [...row]);
   const width = rows[0]!.length;
@@ -60,8 +60,12 @@ export function seatHumanShoulder(
         // The wall can already have ended under the cap. Dive from the
         // outer envelope so crossing the seam changes neither position
         // nor slope, even where the wall is wholly inside the arm.
-        const under = past < 0 ? Math.max(out, trunk(point, sign)) - Math.min(DEEP * half, skin.dive(-past)) : out;
-        const depth = past < 0 ? Math.min(out, Math.max(under, KEPT * own)) : out;
+        let depth = out;
+        if (past < 0) {
+          trunk ??= skin.over(columns);
+          const under = Math.max(out, trunk(point, sign)) - Math.min(DEEP * half, skin.dive(-past));
+          depth = Math.min(out, Math.max(under, KEPT * own));
+        }
         const [x, y, z] = next[i]![k]!;
         // The outward move already carries the ridge weight through skin.weight.
         const inward = facing * at.ridge;
@@ -90,7 +94,7 @@ function rootOf(
   readonly share: number; readonly normal: Point; readonly above: number; readonly ridge: number; readonly cover: number;
 } | undefined {
   if (axillaHeight === undefined) return () => undefined;
-  const pit = HUMAN_MEASURE_PLANES.axillaryArmCircumference({ joints }, { axillaHeight });
+  const pit = skin.plane(joints, axillaHeight);
   const { step } = humanBodySketchScale(stature);
   // Up to eight neighbours ask for the same distance. The end rows
   // need it only if the seat reaches them.

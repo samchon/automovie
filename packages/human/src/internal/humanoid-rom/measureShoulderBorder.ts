@@ -15,10 +15,9 @@ const { addScaled, dot, normalize, scale } = AutoMovieGeometryVector3;
 const RAYS: number = 360;
 
 /**
- * Cosine-margin tolerance at which Illinois root finding stops on each ray.
- * The measured pole and the azimuth both change along a ray. Bisection
- * of the full residual on all 360 clinical rays puts the generated values
- * within 0.000001 degrees, one tenth of the analytical check's budget.
+ * Regeneration setting for the published HUMAN_SHOULDER_BORDER values.
+ * These are frozen joint limits. Even a small change to a stored angle
+ * can change which side of a constraint a pose occupies.
  */
 const RESOLUTION: number = 1e-8;
 const ROUNDS: number = 24;
@@ -90,6 +89,9 @@ export function measureShoulderBorder(
   const { along, from, across } = limbFrame(axes);
   const aside: IAutoMovieVector3 = normalize(axes.abduction);
   const table: number[] = [];
+  // All brackets start at the same hanging arm. The opposite endpoint
+  // still includes the computed sine of pi and depends on the azimuth.
+  let resting: number | undefined;
   for (let ray: number = 0; ray < RAYS; ++ray) {
     const turn: number = AutoMovieGeometryMath.radians((360 / RAYS) * ray);
     AutoMovieGeometryBinary64Operations.writeSineCosine(turn, trig, 0);
@@ -99,6 +101,7 @@ export function measureShoulderBorder(
       trig[0]!,
     );
     const margin = (degrees: number): number => {
+      if (degrees === 0 && resting !== undefined) return resting;
       observe?.();
       const swing: number = AutoMovieGeometryMath.radians(degrees);
       AutoMovieGeometryBinary64Operations.writeSineCosine(swing, trig, 0);
@@ -127,7 +130,9 @@ export function measureShoulderBorder(
         mean = means[n]! + sine * means[n + 1]! + cosine * mean;
         variance = variances[n]! + sine2 * variances[n + 1]! + cosine2 * variance;
       }
-      return dot(measured, pole) - AutoMovieGeometryMath.cos(mean + Math.sqrt(variance));
+      const result = dot(measured, pole) - AutoMovieGeometryMath.cos(mean + Math.sqrt(variance));
+      if (degrees === 0) resting = result;
+      return result;
     };
     const root = AutoMovieGeometryIllinois.search(margin, 0, 180, RESOLUTION, ROUNDS);
     if (!root.success)

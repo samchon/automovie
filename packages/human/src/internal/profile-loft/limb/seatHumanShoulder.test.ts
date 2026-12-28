@@ -1,7 +1,7 @@
 import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { test, vi } from "vitest";
+import { test } from "vitest";
 
 import { createHumanTestShoulder } from "../../test/skin-rig/createHumanTestShoulder";
 import { readHumanShoulderWall } from "./readHumanShoulderWall";
@@ -106,26 +106,87 @@ test("the cap meets the seam tangentially where the wall falls short of the arm"
   }
 });
 
+test("the seat uses the measured arm plane and cuts the wall only under a buried root", () => {
+  const work = [];
+  for (const factor of [1, 2]) {
+    const { trunk, rows, joints, body, half } = createHumanTestShoulder(factor);
+    const wall = readHumanShoulderWall(trunk)!;
+    const input = { ...joints };
+    let reads = 0;
+    Object.defineProperty(input, "leftLowerArm", {
+      get: () => {
+        ++reads;
+        return joints.leftLowerArm;
+      },
+    });
+    const skin = tautHumanShoulder(wall, rows, input, body, half)!;
+    const { columns } = shoulderHumanTrunk(trunk, wall, skin);
+    assert.ok(reads > 0);
+    const free = rows.slice(-6 * factor);
+    for (const source of [free, rows, free]) {
+      let walls = 0;
+      const observed: tautHumanShoulder.ITaut = {
+        ...skin,
+        over: (points) => {
+          ++walls;
+          return skin.over(points);
+        },
+      };
+      reads = 0;
+      const result = seatHumanShoulder(source, observed, columns, input, body, half);
+      work.push([reads, walls]);
+      if (source === free) assert.deepEqual(result, source);
+      else {
+        assert.deepEqual(result, seat(factor).seated);
+        assert.ok(result.some((row, i) => row.some((point, j) => point[2] !== source[i]![j]![2])));
+      }
+    }
+  }
+  assert.deepEqual(work, [[0, 0], [0, 1], [0, 0], [0, 0], [0, 1], [0, 0]]);
+});
+
 test("the seat reads the height above the axillary tape at most once per point", () => {
   for (const factor of [1, 2]) {
     const { trunk, rows, joints, body, half } = createHumanTestShoulder(factor);
     const wall = readHumanShoulderWall(trunk)!;
     const skin = tautHumanShoulder(wall, rows, joints, body, half)!;
     const { columns } = shoulderHumanTrunk(trunk, wall, skin);
-    const dot = vi.spyOn(V, "dot");
-    const weight = vi.spyOn(skin, "weight");
-    try {
-      seatHumanShoulder(rows, skin, columns, joints, body, half);
-      // The fixture has a vertical humerus. Its tape faces straight down.
-      const count = dot.mock.calls.filter(([, axis]) => axis[0] === 0 && axis[1] === -1 && axis[2] === 0).length;
-      assert.ok(count > 0 && count <= rows.length * rows[0]!.length, String(count));
-      assert.ok(weight.mock.calls.length > 0);
-      for (const [point, above] of weight.mock.calls) assert.equal(above, point[1] - body.axillaHeight);
-    } finally {
-      weight.mockRestore();
-      dot.mockRestore();
-    }
+    let count = 0;
+    let weights = 0;
+    seatHumanShoulder(rows, {
+      ...skin,
+      plane: (arm, height) => {
+        const pit = skin.plane(arm, height);
+        assert.deepEqual(pit.normal, [0, -1, 0]);
+        return {
+          normal: pit.normal,
+          get point() {
+            ++count;
+            return pit.point;
+          },
+        };
+      },
+      weight: (point, above) => {
+        ++weights;
+        assert.equal(above, point[1] - body.axillaHeight);
+        return skin.weight(point, above);
+      },
+    }, columns, joints, body, half);
+    assert.ok(count > 0 && count <= rows.length * rows[0]!.length, String(count));
+    assert.ok(weights > 0);
   }
+});
+
+test("a shared shoulder keeps each arm's own tape", () => {
+  const { trunk, rows, joints, body, half } = createHumanTestShoulder();
+  const skin = tautHumanShoulder(readHumanShoulderWall(trunk)!, rows, joints, body, half)!;
+  const first = skin.plane(joints, body.axillaHeight);
+  assert.deepEqual(first.point, [120, 60, 0]);
+  assert.deepEqual(skin.plane(joints, 65).point, [120, 65, 0]);
+  const other = { ...joints, leftLowerArm: [120, -180, 0.00001] as Point };
+  const second = skin.plane(other, body.axillaHeight);
+  assert.ok(second.normal[2] > 0 && second.point[2] > 0);
+  assert.equal(skin.plane(joints, body.axillaHeight), first);
 });
 
 test("the seat turns no face over", () => {

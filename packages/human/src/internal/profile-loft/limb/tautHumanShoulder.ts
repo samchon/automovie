@@ -2,6 +2,7 @@ import { AutoMovieGeometryMath as M, AutoMovieGeometrySolidVector as V, AutoMovi
 import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures } from "@automovie/interface";
 
 import { HUMAN_MEASURE_PLANES } from "../../measure-landmarks/HUMAN_MEASURE_PLANES";
+import type { IHumanMeasurePlane } from "../../measure-landmarks/IHumanMeasurePlane";
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import { readHumanJoint } from "../readHumanJoint";
 import { lineHumanShoulder } from "./lineHumanShoulder";
@@ -134,6 +135,10 @@ export function tautHumanShoulder(
   };
   return {
     head, base, seam, dive, ridge,
+    // Mirrored arms can share a hull despite a small difference in their
+    // bones. The seat still needs the precise tape of the arm it moves.
+    plane: (arm, height) => arm === joints && height === axillaHeight
+      ? pit : HUMAN_MEASURE_PLANES.axillaryArmCircumference({ joints: arm }, { axillaHeight: height }),
     taut: ([out, height], sign) => height >= base ? 0 : between(height, (level) => depthAt(taut[level]![SIGNS.indexOf(sign)]!, out)),
     over: (wall) => {
       const skin = cutWall(wall, levels).map((cut) => SIGNS.map((sign) =>
@@ -178,6 +183,8 @@ export namespace tautHumanShoulder {
     readonly head: Point;
     /** Highest cut at which the deltoid can support the trunk. */
     readonly base: number;
+    /** Axillary tape of the arm to seat, reusing the hull's measurement in the same frame. */
+    plane(joints: Readonly<Record<string, Point>>, axillaHeight: number): IHumanMeasurePlane;
     /** Depth of the taut skin before or behind a point, in millimetres to the front (1) or the back (-1). */
     taut(point: Point, sign: Sign): number;
     /** Read the same depth on a wall of upright columns, such as the trunk with its breasts. */
