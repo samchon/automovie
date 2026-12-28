@@ -8,8 +8,11 @@ export function createImprintColumns(
 ): ImprintColumns {
   const rows: Map<number, Map<number, IImprintColumn>> = new Map();
   return (x: number, z: number): IImprintColumn => {
-    const row: Map<number, IImprintColumn> = rows.get(x) ?? new Map();
-    rows.set(x, row);
+    let row: Map<number, IImprintColumn> | undefined = rows.get(x);
+    if (row === undefined) {
+      row = new Map();
+      rows.set(x, row);
+    }
     const known: IImprintColumn | undefined = row.get(z);
     if (known) return known;
     const ground: number = height(x * spacing, z * spacing);

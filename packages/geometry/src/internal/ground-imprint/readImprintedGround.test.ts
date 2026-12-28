@@ -43,4 +43,39 @@ describe("readImprintedGround", () => {
     assert.equal(plain(0).normal!(0.5, 0), null);
     assert.deepEqual(plain(0).sample!(0.5, 0), { height: -0.5, normal: null });
   });
+
+  test("skips history lookups when ground normal is absent and shares one interpolation in sample (MX40)", () => {
+    let historyReads: number = 0;
+    const rawHistory: [number, number][] = [[0, -1], [2, -0.5]];
+    const history = new Proxy(rawHistory, {
+      get(target, prop, receiver) {
+        if (prop === "0" || prop === "1") ++historyReads;
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+    const plain = readImprintedGround(
+      { height: (): number => 0 },
+      1,
+      [{ x: 0, z: 0, ground: 0, height: -1, free: 0, history }],
+    );
+    const before: number = historyReads;
+    assert.equal(plain(1).normal!(0.5, 0.5), null);
+    assert.equal(historyReads, before);
+
+    // Control: combined sample with normal reads the column history once, not separately for height and normal.
+    const withNormal = readImprintedGround(
+      { height: (): number => 0, normal: () => ({ x: 0, y: 1, z: 0 }) },
+      1,
+      [{ x: 0, z: 0, ground: 0, height: -1, free: 0, history }],
+    );
+    const start: number = historyReads;
+    const h: number = withNormal(1).height(0.5, 0.5);
+    const heightCost: number = historyReads - start;
+    const startSample: number = historyReads;
+    const s = withNormal(1).sample!(0.5, 0.5);
+    const sampleCost: number = historyReads - startSample;
+    assert.equal(s.height, h);
+    assert.ok(s.normal !== null);
+    assert.equal(sampleCost, heightCost);
+  });
 });

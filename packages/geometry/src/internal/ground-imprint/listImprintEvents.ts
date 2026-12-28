@@ -19,36 +19,36 @@ export function listImprintEvents(
   function read(time: number): IPress {
     return { time, surface: contact.surface(time) };
   }
-  const presses: IPress[] = [read(contact.start)];
-  function add(press: IPress): void {
-    if (!movesWithin(presses.at(-1)!.surface, press.surface, 0))
-      presses.push(press);
-  }
-  function divide(from: IPress, to: IPress): void {
-    const time: number = (from.time + to.time) / 2;
-    // A jump of the body has no second between its two sides.
-    if (time <= from.time || time >= to.time) return add(to);
-    const middle: IPress = read(time);
-    if (
-      movesWithin(from.surface, middle.surface, spacing) &&
-      movesWithin(middle.surface, to.surface, spacing)
-    ) {
-      add(middle);
-      add(to);
-      return;
+  const first: IPress = read(contact.start);
+  const events: IImprintEvent[] = [{ time: first.time, contact: index, surface: first.surface }];
+  if (contact.end > contact.start) {
+    // Explicit stack maintains left-to-right DFS order with invariant:
+    // the last emitted press equals `from.surface`.
+    const stack: [from: IPress, to: IPress][] = [[first, read(contact.end)]];
+    while (stack.length > 0) {
+      const [from, to]: [IPress, IPress] = stack.pop()!;
+      const time: number = (from.time + to.time) / 2;
+      // A jump of the body has no second between its two sides.
+      if (time <= from.time || time >= to.time) {
+        if (movesWithin(from.surface, to.surface, 0) !== "same")
+          events.push({ time: to.time, contact: index, surface: to.surface });
+        continue;
+      }
+      const middle: IPress = read(time);
+      const firstHalf = movesWithin(from.surface, middle.surface, spacing);
+      if (firstHalf !== "far") {
+        const secondHalf = movesWithin(middle.surface, to.surface, spacing);
+        if (secondHalf !== "far") {
+          if (firstHalf !== "same")
+            events.push({ time: middle.time, contact: index, surface: middle.surface });
+          if (secondHalf !== "same")
+            events.push({ time: to.time, contact: index, surface: to.surface });
+          continue;
+        }
+      }
+      stack.push([middle, to], [from, middle]);
     }
-    divide(from, middle);
-    divide(middle, to);
   }
-  if (contact.end > contact.start) divide(presses[0]!, read(contact.end));
-  return [
-    ...presses.map(
-      ({ time, surface }: IPress): IImprintEvent => ({
-        time,
-        contact: index,
-        surface,
-      }),
-    ),
-    { time: contact.end, contact: index, surface: null },
-  ];
+  events.push({ time: contact.end, contact: index, surface: null });
+  return events;
 }

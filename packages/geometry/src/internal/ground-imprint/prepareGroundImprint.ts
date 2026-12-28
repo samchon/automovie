@@ -43,15 +43,13 @@ export function prepareGroundImprint(
 
   const warnings: IAutoMovieConstraintError[] = [];
   const told: Set<string> = new Set();
-  function warn(
-    contact: number,
-    field: string,
+  function warnPath(
+    path: string,
     value: unknown,
     expected: string,
     reason: string,
     fix: string,
   ): void {
-    const path: string = `$input.contacts[${contact}]${field}`;
     if (told.has(path)) return;
     told.add(path);
     warnings.push({
@@ -65,13 +63,58 @@ export function prepareGroundImprint(
       fix,
     });
   }
+  function warn(
+    contact: number,
+    field: string,
+    value: unknown,
+    expected: string,
+    reason: string,
+    fix: string,
+  ): void {
+    warnPath(`$input.contacts[${contact}]${field}`, value, expected, reason, fix);
+  }
 
   const columns: ImprintColumns = createImprintColumns(
     (x: number, z: number): number => ground.height(x, z),
     spacing,
   );
 
-  const events: IImprintEvent[] = [];
+  interface ICursor {
+    readonly list: readonly IImprintEvent[];
+    pos: number;
+    readonly contact: number;
+  }
+  const heap: ICursor[] = [];
+  const before = (a: ICursor, b: ICursor): boolean => {
+    const ea: IImprintEvent = a.list[a.pos]!;
+    const eb: IImprintEvent = b.list[b.pos]!;
+    return ea.time < eb.time || (ea.time === eb.time && a.contact < b.contact);
+  };
+  const siftUp = (idx: number): void => {
+    while (idx > 0) {
+      const parent: number = (idx - 1) >> 1;
+      if (!before(heap[idx]!, heap[parent]!)) break;
+      const tmp: ICursor = heap[idx]!;
+      heap[idx] = heap[parent]!;
+      heap[parent] = tmp;
+      idx = parent;
+    }
+  };
+  const siftDown = (idx: number): void => {
+    const n: number = heap.length;
+    while (true) {
+      let best: number = idx;
+      const left: number = (idx << 1) + 1;
+      const right: number = left + 1;
+      if (left < n && before(heap[left]!, heap[best]!)) best = left;
+      if (right < n && before(heap[right]!, heap[best]!)) best = right;
+      if (best === idx) break;
+      const tmp: ICursor = heap[idx]!;
+      heap[idx] = heap[best]!;
+      heap[best] = tmp;
+      idx = best;
+    }
+  };
   for (const [index, contact] of contacts.entries())
     if (!(contact.end >= contact.start))
       warn(
@@ -91,11 +134,13 @@ export function prepareGroundImprint(
         "A body that is pulled up presses nothing and is left out.",
         "State the load downwards.",
       );
-    else events.push(...listImprintEvents(contact, index, spacing));
-  events.sort(
-    (a: IImprintEvent, b: IImprintEvent): number =>
-      a.time - b.time || a.contact - b.contact,
-  );
+    else {
+      const list: readonly IImprintEvent[] = listImprintEvents(contact, index, spacing);
+      if (list.length > 0) {
+        heap.push({ list, pos: 0, contact: index });
+        siftUp(heap.length - 1);
+      }
+    }
 
   const changed: Set<IImprintColumn> = new Set();
   const prints: AutoMovieGeometryGroundImprint.IPrint[] = [];
@@ -115,15 +160,62 @@ export function prepareGroundImprint(
     return left;
   }
 
-  for (const { time, contact, surface } of events) {
+  const onUnsettled = (): void => {
+    warnPath(
+      "$input.material.deviation",
+      deviation,
+      "A deviation reachable above binary64 rounding for the ground height.",
+      "Repose sliding stopped because transfers fell below binary64 rounding before reaching deviation.",
+      "Increase deviation or reduce spacing.",
+    );
+  };
+
+  while (heap.length > 0) {
+    const top: ICursor = heap[0]!;
+    const { time, contact, surface }: IImprintEvent = top.list[top.pos++]!;
+    if (top.pos < top.list.length) {
+      siftDown(0);
+    } else {
+      const last: ICursor = heap.pop()!;
+      if (heap.length > 0) {
+        heap[0] = last;
+        siftDown(0);
+      }
+    }
     // What a body no longer covers can slide.
     const active: Set<IImprintColumn> = new Set(leave(contact));
     const moved: Set<IImprintColumn> = new Set();
     if (surface !== null) {
+      let lowerSide: Map<number, Map<number, number>>;
+      try {
+        lowerSide = readLowerSide(surface, spacing);
+      } catch (err: unknown) {
+        if (err instanceof RangeError)
+          return {
+            success: false,
+            value: null,
+            errors: [{
+              domain: "constraint",
+              kind: "range",
+              severity: "error",
+              path: `$input.contacts[${contact}].surface`,
+              value: time,
+              expected: "A surface within safe lattice index bounds.",
+              reason: err.message,
+              fix: "Translate the surface closer to the origin or increase spacing.",
+            }],
+          };
+        throw err;
+      }
       const spots: IImprintSpot[] = [];
-      for (const [x, row] of readLowerSide(surface, spacing))
-        for (const [z, lower] of row)
-          spots.push({ column: columns(x, z), lower });
+      let firm: number = -Infinity;
+      for (const [x, row] of lowerSide)
+        for (const [z, lower] of row) {
+          const column: IImprintColumn = columns(x, z);
+          const candidateFirm: number = column.ground - depth - lower;
+          if (candidateFirm > firm) firm = candidateFirm;
+          spots.push({ column, lower, touch: column.height - lower });
+        }
       if (spots.length === 0)
         warn(
           contact,
@@ -134,11 +226,6 @@ export function prepareGroundImprint(
           "Use a smaller spacing.",
         );
       const { load }: AutoMovieGeometryGroundImprint.IContact = contacts[contact]!;
-      const firm: number = spots.reduce(
-        (most: number, { column, lower }: IImprintSpot): number =>
-          Math.max(most, column.ground - depth - lower),
-        -Infinity,
-      );
       const free: number =
         load === undefined || spots.length === 0
           ? 0
@@ -157,12 +244,13 @@ export function prepareGroundImprint(
         );
       sinks[contact]!.push([time, 0 - lift]);
       const pressed: Map<IImprintColumn, number> = new Map();
-      for (const { column, lower } of spots) {
-        const touch: number = column.height - lower;
-        if (touch < lift) continue;
+      const heldList: IImprintColumn[] = [];
+      for (const { column, lower, touch } of spots) {
+        const contactTouch: number = touch!;
+        if (contactTouch < lift) continue;
         // Where the body only rests, the column keeps its height to the last digit.
         const height: number =
-          touch === lift
+          contactTouch === lift
             ? column.height
             : Math.min(
                 column.height,
@@ -170,11 +258,11 @@ export function prepareGroundImprint(
               );
         if (height < column.height) moved.add(column);
         pressed.set(column, (column.height - height) * (1 - compression));
+        heldList.push(column);
+        presses.set(column, (presses.get(column) ?? 0) + 1);
         column.height = height;
       }
-      under.set(contact, [...pressed.keys()]);
-      for (const column of pressed.keys())
-        presses.set(column, (presses.get(column) ?? 0) + 1);
+      under.set(contact, heldList);
       if (moved.size > 0 && compression < 1)
         for (const column of spreadImprint(columns, pressed)) moved.add(column);
       for (const column of moved) active.add(column);
@@ -185,6 +273,7 @@ export function prepareGroundImprint(
       (column: IImprintColumn): boolean => presses.has(column),
       limit,
       deviation,
+      onUnsettled,
     ))
       moved.add(column);
     if (moved.size === 0) continue;

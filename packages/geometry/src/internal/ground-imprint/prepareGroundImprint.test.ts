@@ -90,3 +90,57 @@ test("a raised rim and the slide on release both belong to the displaced columns
     }
   }
 });
+
+test("prepareGroundImprint stops with a warning when sub-ulp slide cannot reach deviation", () => {
+  const y: number = 1 - Math.pow(2, -53);
+  const result = prepareGroundImprint({
+    ground: { height: (): number => 1 },
+    material: {
+      compliance: 0, depth: 1, compression: 1, repose: 1e-15, spacing: 1, deviation: 1e-18,
+    },
+    contacts: [{
+      start: 0,
+      end: 1,
+      surface: () => ({ positions: [0, y, 0, 0.5, y, 0, 0, y, 0.5], indices: [0, 1, 2] }),
+    }],
+  });
+  assert.ok(result.success);
+  assert.ok(
+    (result.warnings ?? []).some((w) => w.path === "$input.material.deviation"),
+    `expected unresolved deviation warning, got ${JSON.stringify(result.warnings)}`,
+  );
+  // Control: resolvable large step settles without an unresolved deviation warning.
+  const settled = prepareGroundImprint({
+    ground: { height: (): number => 1 },
+    material: {
+      compliance: 0, depth: 1, compression: 1, repose: 30, spacing: 1, deviation: 0.01,
+    },
+    contacts: [{
+      start: 0,
+      end: 1,
+      surface: () => ({ positions: [0, 0.2, 0, 0.5, 0.2, 0, 0, 0.2, 0.5], indices: [0, 1, 2] }),
+    }],
+  });
+  assert.ok(settled.success);
+  assert.equal((settled.warnings ?? []).some((w) => w.path === "$input.material.deviation"), false);
+});
+
+test("prepareGroundImprint merges interleaved and coincident contacts in stable order (MX37/MX39)", () => {
+  const result = prepareGroundImprint({
+    ground: { height: (): number => 1 },
+    material: { ...material, spacing: 1 },
+    contacts: [
+      { start: 0, end: 2, load: 4, surface: (t) => square(t * 2, 0, 1) },
+      { start: 0, end: 1, load: 8, surface: () => square(10, 0, 1) },
+      { start: 1, end: 2, load: 8, surface: () => square(20, 0, 1) },
+    ],
+  });
+  assert.ok(result.success);
+  const times = result.value.prints.map((p) => p.time);
+  assert.ok(times.every((t, i) => i === 0 || t >= times[i - 1]!));
+  // At t=0 contact 0 precedes contact 1.
+  const atZero = result.value.prints.filter((p) => p.time === 0).map((p) => p.contact);
+  assert.deepEqual(atZero, [0, 1]);
+  assert.equal(result.value.at(1).height(10, 0), 0.75);
+  assert.equal(result.value.at(2).height(20, 0), 0.75);
+});

@@ -20,6 +20,7 @@ export function slideImprint(
   held: (column: IImprintColumn) => boolean,
   limit: number,
   deviation: number,
+  onUnsettled?: () => void,
 ): Set<IImprintColumn> {
   const moved: Set<IImprintColumn> = new Set();
   if (limit === Infinity) return moved;
@@ -28,15 +29,14 @@ export function slideImprint(
     for (const column of active) {
       if (held(column)) continue;
       for (const next of neighboursOf(columns, column)) {
+        if (held(next)) continue;
         // The other column of an active pair would count it once more.
         if (
           active.has(next) &&
-          !held(next) &&
           (next.x < column.x ||
           next.z < column.z)
         )
           continue;
-        if (held(next)) continue;
         const rise: number = column.height - next.height;
         const way: number = Math.sign(rise);
         const excess: number =
@@ -47,12 +47,21 @@ export function slideImprint(
         changes.set(next, (changes.get(next) ?? 0) + transfer);
       }
     }
+    const nextActive: Set<IImprintColumn> = new Set();
     for (const [column, change] of changes) {
-      column.height += change;
-      column.free += change;
+      const height: number = column.height + change;
+      const free: number = column.free + change;
+      if (height === column.height && free === column.free) continue;
+      column.height = height;
+      column.free = free;
       moved.add(column);
+      nextActive.add(column);
     }
-    active = new Set(changes.keys());
+    if (nextActive.size === 0 && changes.size > 0) {
+      onUnsettled?.();
+      break;
+    }
+    active = nextActive;
   }
   return moved;
 }

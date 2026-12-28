@@ -7,4 +7,7 @@ export interface IImprintSpot {
 
   /** Height of the lower side of the body in its stated pose, metres. */
   readonly lower: number;
+
+  /** Current column height minus `lower`, metres, when precomputed at spot creation. */
+  readonly touch?: number;
 }
