@@ -15,7 +15,7 @@ const HEIGHT: number = 0.2;
 
 /** Synthetic moduli of a light woven sheet. */
 const fabric: IAutoMovieGarmentFabric = {
-  id: "sheet", density: 0.2, thickness: 0.001, warp: 800, weft: 400, shear: 50, bending: 0.0001, damping: 0,
+  id: "sheet", density: 0.2, thickness: 0.001, warp: 800, weft: 400, shear: 50, bending: 0.0001, damping: 0, friction: 0.5,
 };
 
 /** A tube of two panels, its waist along `Y = 0`. */

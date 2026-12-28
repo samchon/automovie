@@ -36,7 +36,7 @@ const cut: IAutoMovieGarmentCut = {
 const layers = ["shirt", "jacket", "coat"].map(
   (id, i): IAutoMovieCompilerQueryContext.IData<IAutoMovieDressing.ILayer> => ({
     id, garment: { type: "reference", target: "garment", id: "cut" }, color: "#ff0000",
-    fabric: { id: "synthetic", density: 1, thickness: 0.002, warp: 1, weft: 1, shear: 1, bending: 1, damping: 0 },
+    fabric: { id: "synthetic", density: 1, thickness: 0.002, warp: 1, weft: 1, shear: 1, bending: 1, damping: 0, friction: 0.5 },
     at: { x: 0, y: 0, z: 0.01 * (i + 1) }, clearance: 0.001, stretch: 0.01,
   }));
 
@@ -877,14 +877,16 @@ test("a rounded wearer and a bent wearer share the same two bindings but keep in
   const bent = rounded.slice();
   bent[2] = 1 / 128;
   const source = { ...skin, positions: rest };
-  const pair = layers.slice(0, 2);
+  const pair = layers.slice(0, 2).map((layer, index) => ({
+    ...layer, fabric: { ...layer.fabric, friction: index / 2 },
+  }));
   const placed = placeDressingLayers(source, pair, [cut, cut], {});
   assert.ok(placed.success);
   const held = placed.value.map((layer) => ({
     ...layer, cut: { ...layer.cut, holds: [{ opening: "rim" }] },
   }));
   let preparations = 0;
-  let poses = 0;
+  const poses: number[][] = [[], []];
   const bindings: number[] = [];
   const checks: Float64Array[] = [];
   const solver: IAutoMovieGarmentSolver = {
@@ -895,8 +897,17 @@ test("a rounded wearer and a bent wearer share the same two bindings but keep in
       if (!result.success) return result;
       const carrier = result.value;
       return { ...result, value: {
-        pose(points) { ++poses; carrier.pose(points); },
-        bind(cloth) { bindings.push(cloth.under.length); return carrier.bind(cloth); },
+        bind(cloth) {
+          assert.deepEqual(cloth.fabric, pair[cloth.under.length]!.fabric);
+          const index: number = cloth.under.length;
+          bindings.push(index);
+          const bound = carrier.bind(cloth);
+          if (!bound.success) return bound;
+          return { ...bound, value(points, under, unturned, pierced) {
+            poses[index]!.push(...Array.from(points));
+            return bound.value(points, under, unturned, pierced);
+          } };
+        },
       } };
     },
     prepareClearance(props) {
@@ -924,16 +935,17 @@ test("a rounded wearer and a bent wearer share the same two bindings but keep in
     if (evaluations) assert.deepEqual(checks.slice(start), expected.map((b) => Float64Array.from(b)));
   }
   compare(rest, 2);
-  assert.deepEqual([preparations, poses, bindings], [0, 0, []]);
+  assert.deepEqual([preparations, poses, bindings], [0, [[], []], []]);
   compare(rounded, 2);
   compare(rounded.slice(), 0);
-  assert.deepEqual([preparations, poses, bindings], [1, 1, [0, 1]]);
+  assert.deepEqual([preparations, poses, bindings], [1, [[...rounded], [...rounded]], [0, 1]]);
   compare(bent, 2);
   assert.equal(fit.value.update(rounded, buffers.slice(1)).success, false);
   compare(rest, 0);
   compare(bent, 0);
   compare(rounded, 2);
-  assert.deepEqual([preparations, poses, bindings], [1, 3, [0, 1]]);
+  const sequence: number[] = [...rounded, ...bent, ...rounded];
+  assert.deepEqual([preparations, poses, bindings], [1, [sequence, sequence], [0, 1]]);
 });
 
 test("the same separated panels can pierce each other only after the translated draw rounds", (): void => {

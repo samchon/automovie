@@ -27,7 +27,7 @@ const surface: IAutoMovieModelProducts["wearer"] = {
 };
 const layer: IAutoMovieCompilerQueryContext.IData<IAutoMovieDressing.ILayer> = {
   id: "patch", garment: { type: "reference", target: "garment", id: "cut" },
-  fabric: { id: "synthetic", density: 1, thickness: 0.01, warp: 1, weft: 1, shear: 1, bending: 1, damping: 0 },
+  fabric: { id: "synthetic", density: 1, thickness: 0.01, warp: 1, weft: 1, shear: 1, bending: 1, damping: 0, friction: 0.5 },
   at: { x: 0, y: 0, z: 1 }, clearance: 0.01, stretch: 0,
 };
 const cut: IAutoMovieGarmentCut = {
@@ -635,6 +635,12 @@ test("cloth support admission reports independent errors by layer", (): void => 
   assert.deepEqual(errors[1]!.segments, ["layers", 0, "stretch"]);
   assert.equal(errors[2]!.kind, "duplicate");
   assert.deepEqual(errors[3]!.segments, ["layers", 1, "color"]);
+  const materials = admitDressingLayers([0, -1].map((friction, index) => ({
+    ...layer, id: String(index), fabric: { ...layer.fabric, friction },
+  })));
+  assert.deepEqual(materials.map(({ segments }) => segments), [
+    ["layers", 1, "fabric", "friction"],
+  ]);
 });
 
 test("fit verifies the drawn rigid translation and rejects deformation or rounding", (): void => {

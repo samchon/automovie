@@ -14,6 +14,8 @@ export const HUMAN_CAPTURE_KNIT: Omit<AutoMovieArchetypeUnderwear.IParams, "meas
     fabric: {
       id: "knit", density: 0.2, thickness: 0.001, warp: 80, weft: 40,
       shear: 5, bending: 0.002, damping: 0,
+      // ESTIMATE: retain the dimensionless contact coefficient used by the solver.
+      friction: 0.5,
     },
     clearance: 0.0008,
     stretch: 0.5,

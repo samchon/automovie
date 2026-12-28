@@ -19,7 +19,7 @@ import { AutoMovieHumanParameters as Human } from "../../index";
 // Two rigid patches on a closed measuring stand. All distances except its
 // width are dyadic metres so the draw buffer can preserve zero extension.
 const FABRIC: IAutoMovieGarmentFabric = {
-  id: "synthetic", density: 1, thickness: 1 / 512, warp: 1, weft: 1, shear: 1, bending: 1, damping: 0,
+  id: "synthetic", density: 1, thickness: 1 / 512, warp: 1, weft: 1, shear: 1, bending: 1, damping: 0, friction: 0.5,
 };
 
 function panel(id: string, z: number, width: number, spacing?: number): Dressing.ILayer {

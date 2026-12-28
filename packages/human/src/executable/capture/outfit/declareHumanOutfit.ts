@@ -276,6 +276,8 @@ const SPACING: number = 0.015;
 const TWILL: IAutoMovieGarmentFabric = {
   id: "cotton-elastane-twill",
   density: 0.22658, thickness: 0.00052, warp: 691.472, weft: 425.985, shear: 89.21, bending: 2.245e-5, damping: 0,
+  // ESTIMATE: retain the dimensionless contact coefficient used by the solver.
+  friction: 0.5,
 };
 
 /**
@@ -289,4 +291,6 @@ const TWILL: IAutoMovieGarmentFabric = {
 const SHIRTING: IAutoMovieGarmentFabric = {
   id: "cotton-plain-weave",
   density: 0.15494, thickness: 0.00044, warp: 10545, weft: 1751, shear: 189.23, bending: 1.327e-5, damping: 0,
+  // ESTIMATE: retain the dimensionless contact coefficient used by the solver.
+  friction: 0.5,
 };

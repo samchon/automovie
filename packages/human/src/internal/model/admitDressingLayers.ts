@@ -41,6 +41,8 @@ export function admitDressingLayers(
     )
       if (layer.fabric[key] <= 0)
         invalid(["fabric", key], "a positive material property");
+    if (layer.fabric.friction < 0)
+      invalid(["fabric", "friction"], "nonnegative contact friction");
     if (layer.fabric.damping < 0)
       invalid(["fabric", "damping"], "nonnegative retardation in seconds");
     if (

@@ -172,9 +172,9 @@ export function bindDressingFit(
       bindingErrors[index] = carrier.errors.map(({ reason }) => reason);
       return undefined;
     }
-    const { clearance, thickness, stretch, flat: { flat, particles, closures = [], overlays = [] }, fastened, held } = limits[index]!;
+    const { clearance, thickness, stretch, fabric, flat: { flat, particles, closures = [], overlays = [] }, fastened, held } = limits[index]!;
     const bound = carrier.value.bind({
-      positions: gather(resting, index), indices: indices[index]!, clearance, thickness,
+      positions: gather(resting, index), indices: indices[index]!, clearance, thickness, fabric,
       flat: limits[index]!.flat.indices.map((row) => flat[row]!), stretch,
       held,
       ties: [
@@ -194,8 +194,8 @@ export function bindDressingFit(
       bindingErrors[index] = bound.errors.map(({ reason }) => reason);
       return undefined;
     }
-    const apply: Binding = (_, output, under, report, pierced) => {
-      const settled: Float64Array = bound.value(under, report, pierced);
+    const apply: Binding = (skin, output, under, report, pierced) => {
+      const settled: Float64Array = bound.value(skin, under, report, pierced);
       for (const [row, id] of particles.entries())
         for (let axis: number = 0; axis < 3; ++axis)
           output[3 * row + axis] = settled[3 * id + axis]!;
@@ -428,17 +428,14 @@ export function bindDressingFit(
     const motion: ReturnType<typeof readRigidMotion> = translation
       ? null
       : readRigidMotion(rest, skin);
-    if (!translation && !motion) {
-      if (!ready) {
-        // Retry failed bindings on the next deformation, never after posing the skin.
-        const resting: Float64Array[] = [];
-        let complete = true;
-        for (const index of charts.keys())
-          if (!bind(index, resting)) complete = false;
-        ready = complete;
-        if (carrier && !carrier.success) carrier = undefined;
-      }
-      if (carrier?.success) carrier.value.pose(skin);
+    if (!translation && !motion && !ready) {
+      // Retry failed bindings on the next deformation.
+      const resting: Float64Array[] = [];
+      let complete = true;
+      for (const index of charts.keys())
+        if (!bind(index, resting)) complete = false;
+      ready = complete;
+      if (carrier && !carrier.success) carrier = undefined;
     }
     const body: IAutoMovieSoftBounds = bounds(skin);
     const boxes: IAutoMovieSoftBounds[] = [];
