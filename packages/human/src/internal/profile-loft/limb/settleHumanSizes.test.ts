@@ -10,6 +10,72 @@ const near = (actual: readonly number[], expected: readonly number[]): void =>
 const box = ([wide, deep]: readonly number[]): readonly [round: number, across: number] => [4 * (wide! + deep!), 2 * Math.sqrt(wide! * wide! + deep! * deep!)];
 
 describe("sizes that are found together", (): void => {
+  test("checks settleHumanSizes against an independent control with fixed and released coordinates", () => {
+    const counts = [4, 8].map((n) => {
+      let reads = 0;
+      let outside = 0;
+      let empty = 0;
+      // Array methods preserve the input species. A zero-length selection
+      // is needed at most once, with no further rows or damping vectors.
+      class Sizes extends Array<number> {
+        constructor(...values: number[]) {
+          super(...values);
+          if (this.length === 0) ++empty;
+        }
+      }
+      const start = new Sizes(...Array.from({ length: n }, (_, i) => 10 + i));
+      const locked = Array.from(start, (value) => [value, value] as const);
+      const same = settleHumanSizes((sizes) => {
+        ++reads;
+        if (sizes.some((value, i) => value !== start[i])) ++outside;
+        return [5];
+      }, start, locked);
+      assert.deepEqual([...same], [...start]);
+      const flat = settleHumanSizes(() => [5], start, Array.from(start, () => [0, 30] as const));
+      assert.deepEqual([...flat], [...start]);
+      const redundant = Math.max(0, empty - 2);
+      const shift = (index: number) => settleHumanSizes((sizes) => {
+        if (sizes.some((value, i) => i !== index && value !== start[i])) ++outside;
+        return [sizes[index]! - 24];
+      }, start, locked.map((pair, i) => i === index ? [0, 30] as const : pair));
+      for (const index of [0, n - 1, 0])
+        near(shift(index), start.map((size, i) => i === index ? 24 : size));
+      return [reads, outside, redundant];
+    });
+    assert.deepEqual(counts, [[1, 0, 0], [1, 0, 0]]);
+  });
+
+  test("checks settleHumanSizes against a diagonal Jacobian without forming the unused Gram triangle", () => {
+    const work = [4, 8].map((n) => {
+      let reads = 0;
+      let calls = 0;
+      // Count reads of the derivative columns formed from the probe residuals.
+      class Residuals extends Array<number> {
+        public override map<T>(read: (value: number, index: number, array: number[]) => T, context?: unknown): T[] {
+          return new Proxy(super.map(read, context), {
+            get(target, key, receiver) {
+              if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
+              return Reflect.get(target, key, receiver);
+            },
+          });
+        }
+      }
+      const start = Array.from({ length: n }, (_, i) => 10 + i);
+      const answer = settleHumanSizes((sizes) => {
+        const left = sizes.map((one) => one - 24);
+        ++calls;
+        return calls > 1 && calls <= n + 1 ? new Residuals(...left) : left;
+      }, start, start.map(() => [0, 30] as const), 1);
+      near(answer, start.map(() => 24));
+      assert.ok(calls > 1 && calls <= n + 2);
+      // One projection per column, through the first nonzero entry for
+      // the free set, then two columns per lower triangular product.
+      const triangle = n * (n + 1) / 2;
+      return Math.max(0, reads - n * n - triangle - 2 * n * triangle);
+    });
+    assert.deepEqual(work, [0, 0]);
+  });
+
   test("following a curved constraint uses the same allowance of probes and trials", () => {
     // The two readings meet at (3, 4) on a circle of radius 5.
     let readings = 0;

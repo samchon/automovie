@@ -10,6 +10,7 @@ import type {
 import { humanAcromionForward } from "../../arm/shoulder-datum/humanAcromionForward";
 import { HUMAN_MEASURE_PLANES } from "../../measure-landmarks/HUMAN_MEASURE_PLANES";
 import type { IHumanMeasurePlane } from "../../measure-landmarks/IHumanMeasurePlane";
+import { HUMAN_SHOULDER_TURN } from "./HUMAN_SHOULDER_TURN";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import { frameHumanLimb } from "./frameHumanLimb";
 import { lineHumanShoulder } from "./lineHumanShoulder";
@@ -176,13 +177,13 @@ export function layHumanShoulder(
       ]),
     );
   };
+  const firstPoint = arc(from);
+  const lastPoint = arc(to);
   const layOutside = (index: number): void => {
     const station: IHumanLimbForm.IStation = stations[index]!;
     const { place } = station;
-    const way: number = AutoMovieGeometryIllinois.root((one) => frame.ahead(arc(one), place), from, to, LEVEL, SEARCHES)
-      ?? (frame.ahead(arc(from), place) > 0 ? from : to);
-    const { origin, side: inner, front: local } = frame(place);
-    const outside: number = V.dot(inner, V.sub(origin, arc(way)));
+    const { origin, along: normal, side: inner, front: local } = frame(place);
+    const outside: number = V.dot(inner, V.sub(origin, planePoint(arc, from, to, normal, origin, firstPoint, lastPoint, true)));
     // ESTIMATE: the deltoid over the humeral head carries the depth of
     // its acromial attachment down the same parabola as the outer line.
     // Take its share at the joint (way zero), not at the slanting plane's
@@ -200,7 +201,7 @@ export function layHumanShoulder(
     }
     stations[index] = { ...station, outside, front: station.front + shift };
   };
-  const first: number = placeOf(arc(from), [
+  const first: number = placeOf(firstPoint, [
     stations[armpit - 3]!.place + APART,
     stations[armpit]!.place - 2 * APART,
   ]);
@@ -215,8 +216,8 @@ export function layHumanShoulder(
 
   // Read the same side of the standing trunk for both humeri. Between
   // measured planes the chord remains within their two depths.
+  const depths = ridge?.depths;
   const depthAt = (up: number): number => {
-    const depths = ridge?.depths;
     if (!depths?.length) return forward;
     for (let i = 1; i < depths.length; ++i) {
       const [end, next] = depths[i]!;
@@ -235,17 +236,72 @@ export function layHumanShoulder(
       depthAt(up),
     ];
   };
+  const startPoint = lineAt(0);
+  const endPoint = lineAt(1);
+  // A single measured depth chord and the rising shoulder parabola
+  // give a quadratic distance to every fixed plane. Keep the original
+  // search across a change of depth slope or a nearly tangent plane.
+  const single = !depths || depths.length < 2 || (depths.length === 2 &&
+    depths[0]![0] === acromialHeight && depths[1]![0] === sideNeckPointHeight);
+  const bend = (biacromialBreadth / 2 - half) * (1 - (ridge?.turn ?? HUMAN_SHOULDER_TURN));
   for (let i: number = 0; i < armpit - 2; ++i) {
     const { place }: IHumanLimbForm.IStation = stations[i]!;
-    const { origin, side: inner } = frame(place);
-    const rise: number = AutoMovieGeometryIllinois.root((one) => frame.ahead(lineAt(one), place), 0, 1, LEVEL, SEARCHES)
-      ?? (frame.ahead(lineAt(0), place) < 0 ? 0 : 1);
+    const { origin, along: normal, side: inner } = frame(place);
+    const a = V.dot(normal, V.sub(startPoint, origin));
+    const b = V.dot(normal, V.sub(endPoint, origin));
+    const cut = (): AutoMovieVector3Tuple => {
+      if (Math.abs(a) <= LEVEL) return startPoint;
+      if (Math.abs(b) <= LEVEL) return endPoint;
+      if ((a > 0) === (b > 0)) return a < 0 ? startPoint : endPoint;
+      if (single) {
+        const curve = normal[0] * bend;
+        const slope = b - a - curve;
+        // Distance is a + slope*t + curve*t². Bound its slope below
+        // and the ceiling slope above over the entire span. Two accepted
+        // roots may differ by at most a tenth of a millimetre in height.
+        const least = Math.abs(b - a) - Math.abs(curve);
+        const most = Math.abs(V.dot(inner, V.sub(endPoint, startPoint))) + Math.abs(inner[0] * bend);
+        if (least > 0 && 2 * LEVEL * most <= 0.1 * least) {
+          const rise = curve === 0 ? -a / slope
+            : -2 * a / (slope + Math.sign(b) * Math.sqrt(slope * slope - 4 * curve * a));
+          if (rise > 0 && rise < 1) {
+            const point = lineAt(rise);
+            if (Math.abs(V.dot(normal, V.sub(point, origin))) <= LEVEL) return point;
+          }
+        }
+      }
+      return planePoint(lineAt, 0, 1, normal, origin, startPoint, endPoint, false);
+    };
     // The tape changes the radius and the deltoid can stand past the
     // bare ellipse. Apply the limit to the fitted skin in fitHumanLimb.
-    stations[i] = { ...stations[i]!, ceiling: -V.dot(inner, V.sub(lineAt(rise), origin)) };
+    stations[i] = { ...stations[i]!, ceiling: -V.dot(inner, V.sub(cut(), origin)) };
   }
   return { ...form, stations };
 }
+
+/** The section stays fixed while the arc moves. Reuse the point accepted by the search. */
+function planePoint(
+  at: (way: number) => AutoMovieVector3Tuple, from: number, to: number,
+  normal: AutoMovieVector3Tuple, origin: AutoMovieVector3Tuple,
+  first: AutoMovieVector3Tuple, last: AutoMovieVector3Tuple, outward: boolean,
+): AutoMovieVector3Tuple {
+  let previous = from;
+  let point = first;
+  const read = (way: number): AutoMovieVector3Tuple => {
+    if (way === from) return first;
+    if (way === to) return last;
+    if (way !== previous) {
+      previous = way;
+      point = at(way);
+    }
+    return point;
+  };
+  const distance = (way: number) => V.dot(normal, V.sub(read(way), origin));
+  const way = AutoMovieGeometryIllinois.root(distance, from, to, LEVEL, SEARCHES);
+  if (way !== null) return read(way);
+  return (outward ? distance(from) > 0 : distance(from) < 0) ? first : last;
+}
+
 /**
  * The deltoid moves the outer side of the arm at most this share of the breadth over the acromia
  * farther out than half the breadth of its section. ESTIMATE: 9 mm on the average man of

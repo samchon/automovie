@@ -42,6 +42,92 @@ const outsideOf = (change: Partial<IAutoMovieHumanBodyMeasures>): number => {
 };
 
 describe("layHumanShoulder", (): void => {
+  test("Prepare fixed shoulder section planes once and solve eligible spans directly", () => {
+    const joints: AutoMovieVector3Tuple[] = [
+      [20, 1290, -125], [160, 1290, 15], [340, 1290, 195], [520, 1290, 375],
+    ];
+    const body = { ...BODY, sideNeckPointHeight: 1375, cervicaleForward: undefined };
+    const work = [8, 16].map((count) => {
+      let tables = 0;
+      let probes = 0;
+      let jointsRead = 0;
+      for (let i = 0; i < count; ++i) {
+        const offset = i % 4 < 2 ? 0 : i % 4 === 2 ? -4 : 4;
+        const shifted = joints.map(([x, y, z]): AutoMovieVector3Tuple => [x + offset, y, z]);
+        const frame = frameHumanLimb(shifted, AHEAD);
+        const depth = i % 2 ? 35 : -20;
+        const turn = i % 2 ? 1 : 0.5;
+        let rising = false;
+        const line = [[1335, 15], [1375, depth]] as const;
+        const ridge = {
+          half: 60, turn,
+          get depths() {
+            ++tables;
+            rising = true;
+            return line.map((pair) => new Proxy(pair, {
+              get(target, key, receiver) {
+                if (key === "1") ++probes;
+                return Reflect.get(target, key, receiver);
+              },
+            }));
+          },
+        };
+        const arm = new Proxy(shifted, {
+          get(target, key, receiver) {
+            if (rising && typeof key === "string" && /^\d+$/.test(key)) ++jointsRead;
+            return Reflect.get(target, key, receiver);
+          },
+        });
+        const form = layHumanShoulder(HUMAN_ARM_FORM, arm, body, ridge);
+        for (const { place, ceiling } of form.stations.slice(0, ARMPIT - 2)) {
+          const { origin } = frame(place);
+          // x + z decreases by at least 40.5 mm per rise on the entire interval.
+          const gap = (t: number) => 181 - 121 * t * (2 - turn - (1 - turn) * t)
+            + 15 + t * (depth - 15) - origin[0] - origin[2];
+          let low = 0;
+          let high = 1;
+          for (let j = 0; j < 48; ++j) {
+            const mid = (low + high) / 2;
+            if (gap(mid) > 0) low = mid;
+            else high = mid;
+          }
+          assert.ok(ceiling !== undefined && Math.abs(1290 + ceiling - (1335 + 40 * low)) < CALLIPER);
+        }
+      }
+      // Read both depths at each end and at most once per intersection.
+      // A fixed plane needs at most three joints.
+      const planes = count * (ARMPIT - 2);
+      return [tables, Math.max(0, probes - 2 * (2 * count + planes)), Math.max(0, jointsRead - 3 * planes)];
+    });
+    assert.deepEqual(work, [[8, 0, 0], [16, 0, 0]]);
+  });
+
+  test("the slanted clavicle keeps both endpoints and follows a changing depth slope through its knot", () => {
+    const joints: AutoMovieVector3Tuple[] = [
+      [20, 1290, -125], [160, 1290, 15], [340, 1290, 195], [520, 1290, 375],
+    ];
+    const body = { ...BODY, sideNeckPointHeight: 1375, cervicaleForward: undefined };
+    const index = ARMPIT - 3;
+    const { place } = HUMAN_ARM_FORM.stations[index]!;
+    const { origin } = frameHumanLimb(joints, AHEAD)(place);
+    const sum = origin[0] + origin[2];
+    const check = (depths: readonly (readonly [number, number])[], expected: number) => {
+      const arm = layHumanShoulder(HUMAN_ARM_FORM, joints, body, { half: 60, turn: 1, depths });
+      const { ceiling } = arm.stations[index]!;
+      assert.ok(ceiling !== undefined && Math.abs(1290 + ceiling - expected) < CALLIPER);
+    };
+    for (const offset of [-8, 0, 8]) {
+      // The signed distances, scaled by sqrt(2), are +50, offset and
+      // -30. Interpolate only on the half that brackets this section.
+      const rise = offset < 0 ? 50 / (50 - offset) : 1 + offset / (offset + 30);
+      check([[1335, sum - 181 + 50], [1355, sum - 120.5 + offset], [1375, sum - 60 - 30]], 1335 + 20 * rise);
+    }
+    for (const extra of [0, 5]) {
+      check([[1335, sum - 181 - extra], [1375, sum - 60 - 30]], 1335);
+      check([[1335, sum - 181 + 50], [1375, sum - 60 + extra]], 1375);
+    }
+  });
+
   test("the slanted clavicle meets the standing ridge at its fitted depth", () => {
     // An inclined horizontal chain has section planes x + z = constant
     // and a vertical outer axis. Intersect a straight ridge by its two ends.

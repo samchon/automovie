@@ -44,13 +44,21 @@ test("the shoulder wall shares bearings and keeps the same points where no layer
     const { trunk } = createHumanTestShoulder();
     const form = { ...trunk.form, stations: trunk.form.stations.map((one) =>
       one.level === "sideNeck" ? { ...one, place: 2 + span } : one) };
-    const cos = vi.spyOn(M, "cos");
-    const sin = vi.spyOn(M, "sin");
+    // Observe the binary64 angle reduction. The real tube reads both
+    // bearings itself, so measure that one row before laying the wall.
+    const angles = new Set(Array.from({ length: 37 }, (_, i) => (5 * i - 90) * Math.PI / 180));
+    angles.delete(0);
+    const magnitude = vi.spyOn(Math, "abs");
+    const reductions = () => magnitude.mock.calls.filter(([radians]) => angles.has(radians)).length;
     try {
+      for (let i = 0; i < 37; ++i) trunk.tube.at(2, 5 * i - 90);
+      const row = reductions();
+      assert.ok(row > 0);
+      magnitude.mockClear();
       const wall = readHumanShoulderWall({ ...trunk, form })!;
       const n = wall.columns.length * wall.columns[0]!.length;
       const points = wall.columns.flat();
-      const counted = [cos.mock.calls.length - n, sin.mock.calls.length - n, points.filter((p) => p.skin !== p.ribs).length];
+      const counted = [reductions() - row * wall.columns[0]!.length, points.filter((p) => p.skin !== p.ribs).length];
       assert.equal(n, 37 * (span / 0.04 + 2));
       for (const [k, column] of wall.columns.entries()) {
         const angle = (5 * k - 90) * Math.PI / 180;
@@ -69,12 +77,11 @@ test("the shoulder wall shares bearings and keeps the same points where no layer
       }
       return counted;
     } finally {
-      cos.mockRestore();
-      sin.mockRestore();
+      magnitude.mockRestore();
     }
   });
   // The fixture reads one sine and cosine per point. The same directions already exist on the tape.
-  assert.deepEqual(work, [[0, 0, 0], [0, 0, 0]]);
+  assert.deepEqual(work, [[0, 0], [0, 0]]);
 });
 
 test("standing shoulders read only the three joint pairs and reuse each cut frame", () => {
@@ -118,6 +125,31 @@ test("standing shoulders read only the three joint pairs and reuse each cut fram
   });
   // Fifty intervals between 2 and 4, both ends and one row below. The bust is already on the chest.
   assert.deepEqual(work, [[0, 52], [0, 52]]);
+});
+
+test("standing shoulders keep the right support when only the left clavicle collapses", () => {
+  for (const factor of [1, 2]) {
+    const { trunk, rows, joints, body, half } = createHumanTestShoulder(factor);
+    const measures = { ...body, axillaryArmCircumference: 2 * Math.PI * half };
+    const collapsed = { ...joints, leftShoulder: joints.leftUpperArm! };
+    const skeleton: Record<string, AutoMovieVector3Tuple> = { ...collapsed, rightShoulder: [0, 120, 0], rightUpperArm: [-120, 120, 0], rightLowerArm: [-120, -180, 0] };
+    const right = joinHumanShoulders(trunk, [{ rows, joints, half }], measures);
+    const pair = joinHumanShoulders(trunk, [{ rows, joints: collapsed, half }, { rows, joints, half }], measures);
+    const standing = joinHumanShoulders.standing({ ...trunk, shoulderJoints: skeleton }, measures);
+    assert.equal(pair.arms[0], rows);
+    assert.deepEqual(pair.arms[1], right.arms[0]);
+    let supported = false;
+    for (const place of [2, 2.75, 3, 3.25, 3.5, 4]) for (const turn of [0, 15, 30, 45]) {
+      const reflected = 180 - turn;
+      const expected = right.trunk.tube.at(place, reflected);
+      for (const { tube } of [standing, pair.trunk]) {
+        assert.deepEqual(tube.at(place, turn), trunk.tube.at(place, turn));
+        assert.deepEqual(tube.at(place, reflected), expected);
+      }
+      if (Math.abs(expected[0] - trunk.tube.at(place, reflected)[0]) > 1) supported = true;
+    }
+    assert.ok(supported);
+  }
 });
 
 test("the trunk below the chest and a person without an armpit stay as they are", () => {
