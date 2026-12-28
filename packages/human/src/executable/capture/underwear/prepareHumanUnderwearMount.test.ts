@@ -2,7 +2,7 @@ import type { IAutoMovieGarmentStretchFit, IAutoMovieHumanPreparedSkin } from "@
 import { AutoMovieRenderPreparedModel } from "@automovie/render";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { afterAll, it } from "vitest";
+import { afterAll, it, vi } from "vitest";
 
 import { registerHumanSkinFrames } from "../../../internal/skin-rig/registerHumanSkinFrames";
 import { HUMAN_TEST_PEOPLE } from "../../../internal/test/people/HUMAN_TEST_PEOPLE";
@@ -435,6 +435,7 @@ function measuredShell() {
   let mount: IHumanUnderwearMount | undefined;
   function bind(
     read = (geometry: THREE.BufferGeometry): unknown => regions.get(geometry),
+    required = true,
   ): IHumanUnderwearMount {
     mount = mountHumanDressingFit(skin, instance, () => {
       ++state.acquired;
@@ -446,7 +447,7 @@ function measuredShell() {
           return state.report;
         },
       };
-    }, read, true);
+    }, read, required);
     object.updateMatrixWorld(true);
     return mount;
   }
@@ -457,6 +458,50 @@ function measuredShell() {
   }
   return { bind, state, covered, instance, regions, dispose, skin };
 }
+
+it.each([true, false])("fit warnings survive drawing and refusal once in order, required = %s", (required) => {
+  const f = measuredShell();
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  const error = vi.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    const mount = f.bind(undefined, required);
+    const layer = f.instance.model.object.getObjectByName("underwear.shield")!;
+    const warnings = ["Fallback direction.", "Second warning."];
+    const usable = { ...f.covered, warnings };
+    f.state.report = usable;
+    assert.equal(mount.update(), usable);
+    assert.ok(layer.visible);
+    assert.deepEqual(warn.mock.calls, warnings.map((reason) => [reason]));
+    assert.equal(error.mock.calls.length, 0);
+    for (const regions of [f.covered.regions, []]) {
+      warn.mockClear();
+      error.mockClear();
+      const mixed = { success: false, findings: ["Lost support"], warnings, regions };
+      f.state.report = mixed;
+      if (required || !regions.length) {
+        assert.throws(() => mount.update(), (failure: Error) =>
+          failure.cause === mixed && failure.message.includes("Lost support") &&
+          !failure.message.includes(warnings[0]!));
+        assert.equal(layer.visible, false);
+        assert.equal(error.mock.calls.length, 0);
+      } else {
+        assert.equal(mount.update(), mixed);
+        assert.ok(layer.visible);
+        assert.deepEqual(error.mock.calls, [["Garment coverage failed: Lost support."]]);
+      }
+      assert.deepEqual(warn.mock.calls, warnings.map((reason) => [reason]));
+    }
+    warn.mockClear();
+    f.state.report = f.covered;
+    assert.equal(mount.update(), f.covered);
+    assert.ok(layer.visible);
+    assert.equal(warn.mock.calls.length, 0);
+  } finally {
+    error.mockRestore();
+    warn.mockRestore();
+    f.dispose();
+  }
+});
 
 it("a mounted resource keeps its composed appearance binding after a rejected region edit", () => {
   const f = measuredShell();

@@ -158,6 +158,7 @@ export function mountHumanDressingFit(
       }
       descriptions.length = 0;
       const report: IAutoMovieGarmentStretchFit.IReport = update(posed, layers, false, obstacles, descriptions);
+      for (const warning of report.warnings ?? []) console.warn(warning);
       if (!report.success || report.findings?.length) {
         const faults: string = [`Garment coverage failed: ${describeHumanGarmentCoverage(report) || "no reason supplied"}.`,
           ...descriptions.filter(Boolean)].join(" ");
