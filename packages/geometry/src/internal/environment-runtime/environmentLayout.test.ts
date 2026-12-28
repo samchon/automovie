@@ -383,17 +383,28 @@ test("a carrier links its neighbouring stops on any way, level or not", (): void
     way: rideWay,
     cars: [{ id: "carrier", model, rest: 10 }],
     stops: [
-      { id: "entry", at: 3, site: "deck", gap: 0.1, landing: { length: 3, depth: 1.5, thickness: 0.18, finish: { color: "#888888" } } },
-      { id: "exit", at: 8, site: "deck", gap: 0.1, landing: { length: 3, depth: 1.5, thickness: 0.18, finish: { color: "#888888" } } },
+      { id: "entry", at: 3, site: "deck", gap: 0, landing: { length: 3, depth: 1.5, thickness: 0.18, finish: { color: "#888888" } } },
+      { id: "exit", at: 8, site: "deck", gap: 0, landing: { length: 3, depth: 1.5, thickness: 0.18, finish: { color: "#888888" } } },
     ] } }], models);
   assert.deepEqual(ride.faults.map(({ message }) => message), [], JSON.stringify(ride.faults));
 
-  // Positive control: a genuinely banked stop still reports that the car's edge leans.
+  // Positive controls under unchanged weldDistance(1) / placeWeldDistance gates:
+  // a genuine tiny bank (1e-4 deg, sin(half) ~ 8.7e-7 between 1e-12 and 1e-5) still reports lean.
   const tilted = laid([{ type: "place", id: "ferry", content: { type: "carrier",
-    way: { ...rideWay, tilt: [5, 5, 0, -25, -25, -25, -25, 0] },
+    way: { ...rideWay, tilt: [1e-4, 1e-4, 0, -25, -25, -25, -25, 0] },
     cars: [{ id: "carrier", model, rest: 10 }],
-    stops: [{ id: "entry", at: 3, site: "deck", gap: 0.1, landing }] } }], models);
+    stops: [{ id: "entry", at: 3, site: "deck", gap: 0, landing }] } }], models);
   assert.ok(tilted.faults.some(({ message }) => /edge leans/.test(message)), JSON.stringify(tilted.faults));
+
+  // A genuine tiny intrusion (5e-7 m between placeWeldDistance ~1e-11 and 1e-6) still reports overlap in separate().
+  const intruded = laid([{ type: "place", id: "ferry", content: { type: "carrier",
+    way: { join: "straight", points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 20 }] },
+    cars: [{ id: "carrier", model, rest: 10 }],
+    stops: [
+      { id: "entry", at: 3, site: "deck", gap: 0, landing: { length: 3, depth: 1.5, thickness: 0.18, finish: { color: "#888888" } } },
+      { id: "exit", at: 6 - 5e-7, site: "deck", gap: 0, landing: { length: 3, depth: 1.5, thickness: 0.18, finish: { color: "#888888" } } },
+    ] } }], models);
+  assert.ok(intruded.faults.some(({ message }) => /in the landing of/.test(message)), JSON.stringify(intruded.faults));
 });
 
 test("a placement cycle appears once alongside independent bad dimensions", (): void => {
