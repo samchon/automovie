@@ -8,13 +8,16 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test, vi } from "vitest";
+import { describe, test } from "vitest";
 
 import { AutoMovieCompiler } from "../../../AutoMovieCompiler";
 import { report } from "../../diagnostics/report";
+import { createDatabase } from "../../records/createDatabase";
 import { emptyForest } from "../../records/inputs/emptyForest";
+import { read } from "../../test/read";
 import { SALOON, cubeModel, saloonModel, saloonRooms } from "../../test/saloonRooms";
 import { DECLARATION_KINDS } from "../DECLARATION_KINDS";
+import { registerPartModelQueries } from "./registerPartModelQueries";
 import { toRelativePartFinding } from "./toRelativePartFinding";
 
 const AT: readonly string[] = ["r1", ...SALOON];
@@ -41,11 +44,50 @@ function crateAt(x: number): IAutoMoviePartSpace["places"] {
   ];
 }
 
+/** Inspect the actual query answer before the public environment finishes its masses. */
+function checkPlacements(space: IAutoMoviePartSpace, crates: ReturnType<typeof cubeModel>[], boxes: number): void {
+  const db = createDatabase();
+  try {
+    assert.ok(db.submit("", [saloonModel(), ...crates]).success);
+    const queries = registerPartModelQueries(db);
+    const inspect = db.register<string, number, never>({
+      name: "test.placedParts",
+      execute(context) {
+        const result = queries.space(context, { space, replaced: [] });
+        assert.ok(result.success);
+        const { occurrences, openings } = result.value;
+        assert.equal(occurrences.length, boxes);
+        assert.equal(openings.length, 2);
+        const local = new Set<unknown>();
+        for (const record of db.store.records.values()) {
+          if (record.query.name !== "partModel.assembleUse") continue;
+          const value = record.answer?.value;
+          assert.ok(value && typeof value === "object" && "linkFrames" in value);
+          local.add(value.linkFrames);
+        }
+        let shared = 0;
+        for (const { path, compiled } of [...occurrences, ...openings]) {
+          assert.equal(compiled.id, path.join("/"));
+          assert.ok(compiled.deferredMass?.length, compiled.id);
+          assert.equal(compiled.scene.body, null, compiled.id);
+          assert.deepEqual(Object.keys(compiled.masses), []);
+          if (local.has(compiled.linkFrames)) ++shared;
+        }
+        return { success: true, value: shared };
+      },
+    });
+    const shared = read(db, (context) => inspect(context, { input: "placements" }));
+    assert.equal(shared.value, crates.length ? 2 * crates.length : boxes + 2);
+  } finally {
+    db.close();
+  }
+}
+
 describe("parts.passage AC26", () => {
   test.each([8, 16])("passage through %i placed models leaves mass to a physical reader", (n) => {
-    let masses = 0;
+    const runs: string[] = [];
     using compiler = new AutoMovieCompiler({
-      observe({ type, name }) { if (type === "execute" && name === "partModel.mass") ++masses; },
+      observe({ type, name }) { if (type === "execute") runs.push(name); },
     });
     const crates = Array.from({ length: n }, (_, i) => cubeModel("crate" + i, 0.2));
     const space = saloonRooms({
@@ -59,17 +101,14 @@ describe("parts.passage AC26", () => {
     });
     const yard = { type: "environment", id: "store", entries: [], space } as const;
     assert.ok(compiler.replace([saloonModel(), ...crates, yard]).success);
-    using assembled = vi.spyOn(AutoMovieGeometryModel, "assemblePart");
-    using laid = vi.spyOn(AutoMovieGeometryModel, "resolvePartSpace");
+    checkPlacements(space, crates, 4 * n);
     const state = { left: 90, right: -90 };
     const first = compiler.parts.passage(space, AT, state);
     assert.ok(first.success, JSON.stringify(first.success || first.errors));
     assert.ok(nclose(area(first.value), 0.86 * 1.2, 1e-9));
     assert.deepEqual(compiler.parts.passage(space, AT, state), first);
-    const counts = [
-      masses, assembled.mock.calls.filter(([input]) => input.mass !== "omit").length,
-      laid.mock.calls.filter(([input]) => input.mass !== "omit").length,
-    ];
+    assert.equal(runs.filter((name) => name === "partModel.mass").length, 0);
+    assert.equal(runs.filter((name) => name === "partModel.assembleUse").length, 1);
     const built = compiler.environment.compile("store");
     assert.ok(built.success);
     const named = built.value.placements.filter(({ path }) => path?.at(-1) === "crate0");
@@ -83,8 +122,7 @@ describe("parts.passage AC26", () => {
       assert.ok(scene.success);
       assert.equal(scene.value.body?.mass, 2);
     }
-    assert.equal(laid.mock.calls.length, 1);
-    assert.deepEqual(counts, [0, 0, 0]);
+    assert.equal(runs.filter((name) => name === "partModel.space").length, 1);
   });
 
   test.each([2, 4])("one environment admits %i occurrences of the same plan and publishes each opening", (count) => {
@@ -173,9 +211,11 @@ describe("parts.passage AC26", () => {
 
   test.each([2, 4])("shares inline geometry across frame edits for %i boxes and two doors", (count) => {
     const runs: string[] = [];
+    const uses: string[] = [];
     using compiler = new AutoMovieCompiler({
       observe({ type, name }) {
         if (type === "execute") runs.push(name);
+        if (name === "partModel.assembleUse" && (type === "execute" || type === "reuse")) uses.push(type);
       },
     });
     using fresh = new AutoMovieCompiler({ capacity: 0 });
@@ -193,13 +233,13 @@ describe("parts.passage AC26", () => {
       const published = report(emptyForest(DECLARATION_KINDS, 1), {}, {
         success: true, value: null, warnings: direct.warnings?.map(toRelativePartFinding),
       });
+      checkPlacements(space, [], 2 * count);
       for (const room of ["r1", "r0"]) {
         const path = [room, ...SALOON];
-        using scoped = vi.spyOn(AutoMovieGeometryModel, "scopePartResult");
+        const before = uses.length;
         const state = { left: 90, right: -90 };
         const result = compiler.parts.passage(space, path, state);
-        assert.equal(scoped.mock.calls.length, room === "r1" ? 2 * (count + 1) : 0, JSON.stringify(result.warnings));
-        assert.ok(scoped.mock.results.every((one) => one.type === "return" && one.value?.success));
+        assert.equal(uses.length - before, room === "r1" ? 2 * (count + 1) : 0, JSON.stringify(result.warnings));
         assert.deepEqual(result.warnings, published.warnings);
         assert.deepEqual(result, fresh.parts.passage(space, path, state));
         assert.ok(result.success, JSON.stringify(result.success ? [] : result.errors));
