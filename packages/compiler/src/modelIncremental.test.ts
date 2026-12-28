@@ -1289,6 +1289,25 @@ describe("compiler.model incremental compilation and cache guards", (): void => 
       const freshPassage = fresh.parts.passage(space, openingPath, { left: 90, right: -90 });
       assert.ok(passage.success && freshPassage.success);
       assert.deepEqual(passage, freshPassage);
+      // Directly placed trees have their own settled assembly. Read the same
+      // opening and blocker without model references, including both copies.
+      const inline = saloonRooms({
+        use: saloonModel().root,
+        places: [{
+          name: "crate",
+          frame: { xyz: [4, 1, 2], xyzw: [0, 0, 0, 1] },
+          use: cubeModel("crate", 0.2).root,
+        }],
+      });
+      for (const room of ["r1", "r0"]) {
+        const path = [room, ...SALOON];
+        const state = { left: 90, right: -90 };
+        const opened = view.parts.passage(inline, path, state);
+        assert.ok(opened.success);
+        assert.deepEqual(opened.value, passage.value);
+        assert.deepEqual(opened, fresh.parts.passage(inline, path, state));
+      }
+      assert.ok(answered.has("partModel.assembleUse"));
       assert.ok(promised.size > 0);
       assert.deepEqual([...answered].sort(), [...promised].sort());
       const wider = paintedModel(3, { r: 0.2, g: 0.3, b: 0.4, a: 1, hex: null }, 0.5);

@@ -144,6 +144,39 @@ function session(
 const ALL = { path: SECOND, bodies: ["crate"], from: 0, to: 2 } as const;
 
 describe("parts.scene AC26 openings and clearance", () => {
+  test.each([2, 4])("keeps the door assembly through %i changes of the replaced opening", (count) => {
+    const runs: string[] = [];
+    using live = session({
+      observe({ type, name }) {
+        if (type === "execute") runs.push(name);
+      },
+    });
+    using fresh = session({ capacity: 0 });
+    for (let i = 0; i < count; ++i) {
+      const path = i % 2 === 0 ? FIRST : SECOND;
+      const input = scene({
+        space: saloonRooms({ use: saloonModel().root }),
+        bodies: [{ ...scene().bodies[0]!, replaces: { path, iterations: [] } }],
+        statements: [swing("left", 90)],
+      });
+      const current = play(live, input);
+      const cold = play(fresh, input);
+      try {
+        const world = current.world("door", 1);
+        assert.deepEqual(world, cold.world("door", 1));
+        assert.ok(world.success);
+        assert.equal(world.value.frame.xyz[0], path === FIRST ? 4 : 16);
+        assert.deepEqual(current.sample(0.5), cold.sample(0.5));
+      } finally {
+        current.close();
+        cold.close();
+      }
+    }
+    assert.equal(runs.filter((name) => name === "partModel.assembleUse").length, 1);
+    assert.equal(runs.filter((name) => name === "partModel.space").length, 2);
+    assert.equal(runs.filter((name) => name === "environment.layout").length, 2);
+  });
+
   test.each([4, 8])("a play prepares each resting solid once across %i clearance questions", (count) => {
     const rig = createBlockRig({
       id: "block", mass: 1, half: { x: 0.1, y: 0.1, z: 0.1 }, sites: [],
