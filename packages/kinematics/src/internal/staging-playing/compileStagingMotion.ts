@@ -41,7 +41,9 @@ export function compileStagingMotion(
   const stagingInput: IAutoMovieStaging = resolvedDemand.applyToStaging(
     props.staging,
   );
-  const drawn = drawnBodies(stagingInput);
+  // Inline rigs never invoke props.rig, so skip scanning all statements for drawn offsets.
+  const hasReference = stagingInput.bodies.some(({ rig }) => rig.type !== "rig");
+  const drawn = hasReference ? drawnBodies(stagingInput) : null;
   // A shared declaration gives every occurrence the same rig, including its offsets.
   const references = new Set<string>();
   const key = (
