@@ -5,6 +5,7 @@ import { describe, test } from "vitest";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
+import { armBase } from "../../../internal/test/staging/armBase";
 import { assertRootBearing } from "../../../internal/test/staging/assertRootBearing";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { onPart } from "../../../internal/statement/onPart";
@@ -108,11 +109,20 @@ describe("What passes between partners", (): void => {
     assertNear(played.value("member", "bend", 1), -60, "receiving stance", 0.5);
   });
 
-  test.each([false, true])("a shake without a wait starts and ends at the shared meetings, bearing %s", (bearing): void => {
+  test.each([false, true, "balanced"] as const)("a shake without a wait starts and ends at the shared meetings, bearing %s", (bearing): void => {
+    const base = bearing === "balanced" ? armBase("greets", "giver") : null;
     const played = playActs({
-      seconds: 2, bodies: both,
+      seconds: 2, bodies: base ? [
+        base.mount(both[0]!), both[1]!, base.floor,
+        placeReacher({ id: "member", length: 0.3, at: { x: 3, y: 0, z: 0 } }),
+      ] : both,
       statements: [AutoMovieMotionExchange.handshake({
-        id: "greets", from: STAGE_START, arrives: 1, receives: UNSTATED, bearings: bearing ? [{ type: "stays", end: onPart("giver"), on: worldAt({ x: 0, y: 0, z: 0 }) }] : [], balanced: [], returns: [],
+        id: "greets", from: STAGE_START, arrives: 1,
+        receives: base ? { ...UNSTATED, joints: [{
+          body: "member", ramp: 1, pace: { type: "keyed" },
+          keys: [{ before: 0, values: [{ of: "bend", value: -60 }] }],
+        }] } : UNSTATED,
+        bearings: base ? [base.bearing] : bearing ? [{ type: "stays", end: onPart("giver"), on: worldAt({ x: 0, y: 0, z: 0 }) }] : [], balanced: base?.balanced ?? [], returns: [],
         offers: { end: giverTip, target: worldAt(MEETS), arrives: 0.5, stance: UNSTATED },
         answer: {
           type: "shakes", clasp: { a: giverTip, b: takerTip, hold: OPEN }, closes: [], loads: 0, dwell: 0,
@@ -121,6 +131,10 @@ describe("What passes between partners", (): void => {
       })],
     });
     if (bearing) assertRootBearing(played, "greets", "giver", 0);
+    if (base) {
+      base.check(played);
+      assertNear(played.value("member", "bend", 1), -60, "receiving stance at contact", 0.5);
+    }
     for (const name of ["contact", "closed", "way/offers/arrival", "way/offers/end"])
       assertNear(played.second(`greets/${name}`), 1, name);
     for (const name of ["shaken", "leaves", "way/offersAfter/arrival", "way/offersAfter/end"])
