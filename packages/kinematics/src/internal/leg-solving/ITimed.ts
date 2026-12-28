@@ -14,6 +14,7 @@ import type { AutoMovieKinematicsStretchOrder } from "../../services/AutoMovieKi
 import type { IRollingPlan } from "../contact-resting/IRollingPlan";
 import type { ITouch } from "../contact-resting/ITouch";
 import type { IRateRun } from "../joint-keeping/IRateRun";
+import type { isRated } from "../joint-keeping/isRated";
 import type { ILooseRequest } from "../loose-running/ILooseRequest";
 import type { IPreparedRoots } from "../root-carrying/IPreparedRoots";
 import type { IAskedDuration } from "../schedule-setting/IAskedDuration";
@@ -85,6 +86,8 @@ export interface ITimed {
 
   /** The coordinates that run at a stated rate, each over its time. Nothing else moves one then. */
   readonly rates: readonly IRateRun[];
+  /** The active intervals of each driven joint, prepared only on demand. */
+  readonly rated?: ReturnType<typeof isRated.prepare>;
 
   /** Who holds each body in each phase. */
   readonly holders: readonly AutoMovieKinematicsHolderReading.IHeld[];

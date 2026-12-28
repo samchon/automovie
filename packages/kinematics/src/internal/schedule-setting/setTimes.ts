@@ -14,6 +14,7 @@ import { leadsOfRolling } from "../contact-resting/leadsOfRolling";
 import { placeFinding } from "../finding-placing/placeFinding";
 import { tellDelayRings } from "../finding-placing/tellDelayRings";
 import { coordinateLimits } from "../joint-keeping/coordinateLimits";
+import { isRated } from "../joint-keeping/isRated";
 import { listRates } from "../joint-keeping/listRates";
 import type { ILeg } from "../leg-solving/ILeg";
 import type { ILegRead } from "../leg-solving/ILegRead";
@@ -294,6 +295,7 @@ function runSetTimes(
     passes,
     staging: settled,
     impacts: strikesAt.prepare(),
+    rated: isRated.prepare(),
     weights,
     reads: reads.value,
     ...(props.demand === undefined ? {} : { demand: props.demand }),
