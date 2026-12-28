@@ -1359,20 +1359,21 @@ function projectStateToWorld(
     path: withPrefix(a.path),
     frame: compose(a.frame),
   }));
-  const dx: number = worldFrame.position.x;
   const dy: number = worldFrame.position.y;
-  const dz: number = worldFrame.position.z;
   const worldPatches = localState.patches.map((patch) => {
     let rule = patch.rule;
     if (rule.kind === "constant") {
       if (dy !== 0) rule = { ...rule, value: rule.value + dy };
     } else if (rule.kind === "plane") {
-      const grad = mapNormal({ x: rule.slopeX, y: 0, z: rule.slopeZ });
+      const up = mapNormal({ x: -rule.slopeX, y: 1, z: -rule.slopeZ });
+      const slopeX: number = -up.x / up.y;
+      const slopeZ: number = -up.z / up.y;
+      const foot = mapPoint({ x: 0, y: rule.originHeight, z: 0 });
       rule = {
-        ...rule,
-        slopeX: grad.x,
-        slopeZ: grad.z,
-        originHeight: rule.originHeight + dy - grad.x * dx - grad.z * dz,
+        kind: "plane",
+        originHeight: foot.y - slopeX * foot.x - slopeZ * foot.z,
+        slopeX,
+        slopeZ,
       };
     }
     return {
