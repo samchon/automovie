@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometryEnvironment } from "@automovie/geometry";
 import type {
   AutoMovieFilmFindingKind,
   IAutoMovieCompilerFinding,
@@ -9,12 +9,12 @@ import type {
 import { filmFinding } from "../diagnostics/filmFinding";
 
 /**
- * Check a sampled camera path against backdrops stating a minimum viewing
- * distance, reporting every interval where the camera comes nearer and the
- * closest distance reached.
+ * Check a piecewise-linear camera path against backdrops stating a minimum
+ * viewing distance by delegating directly to Geometry's analytical
+ * segment-to-AABB query, reporting every breach interval and closest distance.
  *
- * Moves neither backdrops nor cameras. Performs zero distance evaluations when
- * no backdrops declare a viewing distance.
+ * Moves neither backdrops nor cameras. Performs zero evaluations when no
+ * backdrops declare a viewing distance.
  */
 export function checkShotBackdropDistance(
   props: checkShotBackdropDistance.IProps,
@@ -37,58 +37,22 @@ export function checkShotBackdropDistance(
     const limit: number = backdrop.minimumViewingDistance;
     if (limit <= 0) continue;
 
-    const distances: number[] = [];
-    for (const sample of samples) {
-      ++distanceEvaluations;
-      onDistanceEvaluated?.(backdrop.id, sample.time);
-      distances.push(pointToBoundsDistance(sample.position, backdrop.bounds));
-    }
+    ++distanceEvaluations;
+    onDistanceEvaluated?.(backdrop.id, samples[0]!.time);
 
-    let openStart: number | null = null;
-    let openMin: number = Infinity;
-
-    for (let i: number = 0; i < samples.length; ++i) {
-      const d: number = distances[i]!;
-      const t: number = samples[i]!.time;
-      const below: boolean = d < limit;
-
-      if (below) {
-        if (openStart === null) {
-          if (i > 0) {
-            const prevD: number = distances[i - 1]!;
-            const prevT: number = samples[i - 1]!.time;
-            const span: number = prevD - d;
-            const alpha: number =
-              span > 0 ? clamp01((prevD - limit) / span) : 0;
-            openStart = prevT + alpha * (t - prevT);
-          } else {
-            openStart = t;
-          }
-          openMin = d;
-        } else if (d < openMin) {
-          openMin = d;
-        }
-      } else if (openStart !== null) {
-        const prevD: number = distances[i - 1]!;
-        const prevT: number = samples[i - 1]!.time;
-        const span: number = d - prevD;
-        const alpha: number = span > 0 ? clamp01((limit - prevD) / span) : 0;
-        const end: number = prevT + alpha * (t - prevT);
-        pushBreach(breaches, findings, backdrop.id, openStart, end, openMin, limit);
-        openStart = null;
-        openMin = Infinity;
-      }
-    }
-
-    if (openStart !== null) {
-      const lastTime: number = samples[samples.length - 1]!.time;
+    const answer = AutoMovieGeometryEnvironment.checkBackdropDistance({
+      bounds: backdrop.bounds,
+      minimumViewingDistance: limit,
+      samples,
+    });
+    for (const span of answer.breaches) {
       pushBreach(
         breaches,
         findings,
         backdrop.id,
-        openStart,
-        lastTime,
-        openMin,
+        span.start,
+        span.end,
+        span.minimumDistance,
         limit,
       );
     }
@@ -168,35 +132,4 @@ function pushBreach(
       "Keep the camera path outside the backdrop's minimum viewing distance.",
     ),
   );
-}
-
-function pointToBoundsDistance(
-  point: IAutoMovieVector3,
-  bounds: IAutoMovieWorldBounds,
-): number {
-  const dx: number =
-    point.x < bounds.min.x
-      ? bounds.min.x - point.x
-      : point.x > bounds.max.x
-        ? point.x - bounds.max.x
-        : 0;
-  const dy: number =
-    point.y < bounds.min.y
-      ? bounds.min.y - point.y
-      : point.y > bounds.max.y
-        ? point.y - bounds.max.y
-        : 0;
-  const dz: number =
-    point.z < bounds.min.z
-      ? bounds.min.z - point.z
-      : point.z > bounds.max.z
-        ? point.z - bounds.max.z
-        : 0;
-  return AutoMovieGeometryMath.hypot(dx, dy, dz);
-}
-
-function clamp01(value: number): number {
-  if (value < 0) return 0;
-  if (value > 1) return 1;
-  return value;
 }

@@ -9,7 +9,12 @@ import { prepareShotEasing } from "./prepareShotEasing";
 import { prepareShotEasingWith } from "./prepareShotEasingWith";
 
 const camera: IAutoMovieResolvedCamera = { position: { x: 0, y: 0, z: 4 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
-const inputs: ReturnType<typeof frameInputs> = { paths: new Map(), regions: new Map(), frames: new Map() };
+const inputs: ReturnType<typeof frameInputs> = {
+  paths: new Map(),
+  regions: new Map(),
+  environmentTargets: new Map(),
+  frames: new Map(),
+};
 const still = { filmSecond: 0, place: () => null };
 
 test("focus goes from a distance to a point as a depth, by the easing of the key it leaves", (): void => {

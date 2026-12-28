@@ -45,7 +45,8 @@ export function prepareStagedScene(
   request: Pick<IAutoMovieCompilerRequest, "staging">,
   stages: Pick<IStages, "motion">,
   { shot, staging }: { readonly shot: IBinding["shot"]; readonly staging: IBinding.IPlayed },
-  inputs: Pick<ReturnType<typeof frameInputs>, "frames" | "regions">,
+  inputs: Pick<ReturnType<typeof frameInputs>, "frames" | "regions"> &
+    Partial<Pick<ReturnType<typeof frameInputs>, "environmentTargets">>,
   placements: readonly IAutoMovieEnvironment.IPlacement[],
   room: {
     readonly radius: number;
@@ -142,11 +143,15 @@ export function prepareStagedScene(
     return known;
   }
 
+  const hasEnvironmentTargets: boolean =
+    (inputs.environmentTargets?.size ?? 0) > 0;
   const envLookup:
     | ((path: readonly [string, ...string[]]) => readonly IAutoMovieVector3[] | null)
     | null =
     resolveEnvironmentPoints ??
-    (placements.length > 0 ? environmentRegionPoints({ placements }) : null);
+    (hasEnvironmentTargets && placements.length > 0
+      ? environmentRegionPoints({ placements })
+      : null);
   const numbers: ReadonlyMap<object, number> = new Map(
     keys.map((key, i) => [key, i]),
   );

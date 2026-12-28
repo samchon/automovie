@@ -18,24 +18,25 @@ export function environmentRegionPoints(
   const index: Map<string, readonly IAutoMovieVector3[]> = new Map();
 
   for (const anchor of props.anchors ?? []) {
+    if (!anchor.path?.length || !anchor.frame?.position) continue;
     const key: string = pathKey(anchor.path);
     if (!index.has(key)) index.set(key, [anchor.frame.position]);
   }
 
   for (const region of props.regions ?? []) {
+    if (!region.path?.length || !region.bounds) continue;
     const key: string = pathKey(region.path);
     if (!index.has(key)) index.set(key, boundsCorners(region.bounds));
   }
 
   for (const placement of props.placements ?? []) {
+    if (!placement.path?.length) continue;
     const key: string = pathKey(placement.path);
-    if (!index.has(key)) {
-      index.set(
-        key,
-        placement.bounds
-          ? boundsCorners(placement.bounds)
-          : [placement.frame.position],
-      );
+    if (index.has(key)) continue;
+    if (placement.bounds) {
+      index.set(key, boundsCorners(placement.bounds));
+    } else if (placement.frame?.position) {
+      index.set(key, [placement.frame.position]);
     }
   }
 

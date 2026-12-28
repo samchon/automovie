@@ -56,13 +56,26 @@ test("frames an environment anchor and region as shot subjects with hard and dea
   const envLookup = environmentRegionPoints({
     anchors,
     regions: [{ path: ["hall", "stage"], bounds: stageBounds }],
-    placements,
+    placements: [
+      ...placements,
+      {
+        id: "unplaced-mock",
+        entryId: "unplaced-mock",
+        path: ["hall", "unplaced"],
+        iterations: [],
+        model: null,
+        bounds: null,
+        anchored: true,
+        anchoredParts: [],
+      } as unknown as IAutoMovieEnvironment.IPlacement,
+    ],
   });
 
   // Literal segment with embedded slash stays distinct from two segments.
   assert.deepEqual(envLookup(["hall", "door"]), [{ x: 0, y: 0, z: -4 }]);
   assert.deepEqual(envLookup(["hall/door"]), [{ x: 8, y: 0, z: -4 }]);
   assert.equal(envLookup(["hall", "missing"]), null);
+  assert.equal(envLookup(["hall", "unplaced"]), null);
   assert.equal(envLookup(["hall", "stage"])?.length, 8);
 
   const motion = postMotion({ x: 0, y: 0.5, z: -4 }, ORIGIN);
@@ -163,6 +176,51 @@ test("frames an environment anchor and region as shot subjects with hard and dea
 });
 
 test("reports the interval and distance when a camera path nears a backdrop", (): void => {
+  // Linear segment whose endpoints are both 2 m away passes straight through [-1, 1]^3.
+  const unitBox: IAutoMovieWorldBounds = {
+    min: { x: -1, y: -1, z: -1 },
+    max: { x: 1, y: 1, z: 1 },
+  };
+  const crossing = checkShotBackdropDistance({
+    backdrops: [
+      {
+        id: "painted-pillar",
+        bounds: unitBox,
+        minimumViewingDistance: 1,
+      },
+    ],
+    samples: [
+      { time: 0, position: { x: -3, y: 0, z: 0 } },
+      { time: 1, position: { x: 3, y: 0, z: 0 } },
+    ],
+  });
+  assert.equal(crossing.ok, false);
+  assert.equal(crossing.breaches.length, 1);
+  assert.equal(crossing.breaches[0]!.backdropId, "painted-pillar");
+  assert.ok(Math.abs(crossing.breaches[0]!.start - 1 / 6) < 1e-12);
+  assert.ok(Math.abs(crossing.breaches[0]!.end - 5 / 6) < 1e-12);
+  assert.equal(crossing.breaches[0]!.minimumDistance, 0);
+  assert.equal(crossing.findings.length, 1);
+  assert.match(crossing.findings[0]!.reason, /painted-pillar/);
+
+  // Clear control: parallel linear path at y = 2.5 stays at least 1.5 m from [-1, 1]^3.
+  const clearCrossing = checkShotBackdropDistance({
+    backdrops: [
+      {
+        id: "painted-pillar",
+        bounds: unitBox,
+        minimumViewingDistance: 1,
+      },
+    ],
+    samples: [
+      { time: 0, position: { x: -3, y: 2.5, z: 0 } },
+      { time: 1, position: { x: 3, y: 2.5, z: 0 } },
+    ],
+  });
+  assert.equal(clearCrossing.ok, true);
+  assert.equal(clearCrossing.breaches.length, 0);
+  assert.equal(clearCrossing.findings.length, 0);
+
   const backdropBounds: IAutoMovieWorldBounds = {
     min: { x: -10, y: 0, z: -1 },
     max: { x: 10, y: 8, z: 0 },
