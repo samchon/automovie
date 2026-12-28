@@ -12,7 +12,10 @@ export function gaitOf({ begins, stops, ...way }: gaitOf.IGait): ReturnType<type
 }
 export namespace gaitOf {
   /** How somebody goes. */
-  export interface IWay extends Pick<AutoMovieMotionWalk.IEven, "seconds"> {
+  export interface IWay {
+    /** Seconds of one step. */
+    readonly seconds: number;
+
     /** The person `a` when absent. */
     readonly person?: string;
 

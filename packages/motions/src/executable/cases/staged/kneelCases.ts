@@ -45,7 +45,7 @@ function crouch(name: string, way: kneelWays.ICrouch, knee: readonly [number, nu
 }
 
 /** @param wears What comes as the body settles, and stays. */
-function kneel(name: string, way: kneelWays.IKneel, wears?: playRows.IShown): IStagedCase {
+function kneel(name: string, way: Omit<kneelWays.IKneel, "seconds"> & { readonly seconds: Readonly<Record<keyof kneelWays.IKneel["seconds"], number>> }, wears?: playRows.IShown): IStagedCase {
   const act: IAutoMovieStagingGroup = AutoMovieMotionKneel.kneel({ ...way, ...WHO, location: here() });
   const second = secondsOf(act);
   return companyCase(name, {
@@ -64,6 +64,6 @@ const WHO = { id: "set", from: STAGE_START, body: "a", ground: GROUND_TOP } as c
 
 /** Degrees of a knee that is folded as far as it goes. A deep squat needs 140, and this joint ends at 139.8. */
 const DEEP = [139, 140] as const;
-const DROPS: kneelWays.IKneel["seconds"] = { step: 0.3, lower: 0.35, settle: 0.4, hold: 1.2 };
-const RESTS: kneelWays.IKneel["seconds"] = { step: 0.5, lower: 0.5, settle: 0.5, hold: 2 };
+const DROPS = { step: 0.3, lower: 0.35, settle: 0.4, hold: 1.2 } as const;
+const RESTS = { step: 0.5, lower: 0.5, settle: 0.5, hold: 2 } as const;
 const BEATEN: playRows.IShown = { "head.flexion": 25, ...FACES.defeated };
