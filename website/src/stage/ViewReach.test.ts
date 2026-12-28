@@ -4,6 +4,16 @@ import { test } from "vitest";
 
 import { ViewReach } from "./ViewReach";
 
+test("keeps the grid below the radius immediately before a decimal boundary", () => {
+  for (const exponent of [-9, -4, -1, 0, 1, 2, 9]) {
+    const boundary = Number("1e" + exponent);
+    const below = boundary - boundary * Number.EPSILON;
+    assert.equal(ViewReach.cell(below), Number("1e" + (exponent - 1)));
+    assert.equal(ViewReach.cell(boundary), boundary);
+    assert.equal(ViewReach.cell(boundary + boundary * Number.EPSILON), boundary);
+  }
+});
+
 /** Half the height the picture shows at a distance, metres. */
 function shown(camera: THREE.PerspectiveCamera, away: number): number {
   return away * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));

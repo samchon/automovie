@@ -58,16 +58,19 @@ describe("ArchetypeRegistry", (): void => {
   });
 
   test("registers every model owner of the package under its public name", (): void => {
-    const unregistered: string[] = Object.values(archetypes.AutoMovieArchetypeFamilies)
-      .flatMap((family: object): [string, unknown][] => Object.entries(family))
-      .filter(([name, owner]: [string, unknown]): boolean =>
-        typeof owner === "object" &&
-        owner !== null &&
-        typeof Reflect.get(owner, "create") === "function" &&
-        ArchetypeRegistry.get(name.replace("AutoMovieArchetype", "create"))?.call !==
-          Reflect.get(owner, "create"),
-      )
-      .map(([name]: [string, unknown]): string => name);
+    let owners = 0;
+    const unregistered: string[] = [];
+    for (const family of Object.values(archetypes.AutoMovieArchetypeFamilies)) {
+      for (const [name, owner] of Object.entries(family)) {
+        if (typeof owner !== "object" || owner === null) continue;
+        const create = Reflect.get(owner, "create");
+        if (typeof create !== "function") continue;
+        ++owners;
+        if (ArchetypeRegistry.get(name.replace("AutoMovieArchetype", "create"))?.call !== create)
+          unregistered.push(name);
+      }
+    }
+    assert.ok(owners > 0);
     assert.deepEqual(unregistered, [], "each producer has the ID of its name");
   });
 

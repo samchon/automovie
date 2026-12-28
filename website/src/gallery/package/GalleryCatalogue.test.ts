@@ -5,6 +5,28 @@ import { GalleryAddress } from "../GalleryAddress";
 import { ArchetypeRegistry } from "./ArchetypeRegistry";
 import { GalleryCatalogue } from "./GalleryCatalogue";
 
+test("saved links admit only finite decimal values without losing the subject or other axes", () => {
+  const catalogue = GalleryCatalogue.catalogue();
+  const route = "subject=createWall&variant=unknown&affordances=0";
+  const valid = GalleryAddress.decode(route + "&seed=-3&seed=2&move.a=1&move.a=.25&move.b=-2e-3", catalogue);
+  assert.deepEqual(valid, {
+    subject: "createPanel", variant: "", seed: -3, affordances: false, state: { a: 0.25, b: -0.002 },
+  });
+  assert.deepEqual(GalleryAddress.decode(GalleryAddress.encode(valid), catalogue), valid);
+  for (const invalid of ["abc", "1e999", "-1E999", "0x10", " ", "3.4.5", "Infinity"]) {
+    const query = new URLSearchParams(route);
+    query.append("seed", invalid);
+    query.append("seed", "3");
+    query.append("move.a", "2");
+    query.append("move.b", invalid);
+    query.append("move.a", invalid);
+    assert.deepEqual(GalleryAddress.decode(query.toString(), catalogue), {
+      subject: "createPanel", variant: "", seed: null, affordances: false, state: { a: 2 },
+    }, invalid);
+  }
+  assert.deepEqual(GalleryAddress.decode("?subject=missing&seed=4", catalogue), GalleryAddress.initial(catalogue));
+});
+
 // Resolving a saved ID must never start a compiler session.
 vi.mock("@automovie/compiler", () => ({
   AutoMovieCompiler: class {

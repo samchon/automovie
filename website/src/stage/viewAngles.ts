@@ -5,6 +5,8 @@ import {
 
 import type { NamedView } from "./NamedView";
 
+let views: Map<string, IAutoMovieRenderViewerViewpoint> | undefined;
+
 /**
  * Where a named view stands about its subject, as the drawing library
  * publishes it.
@@ -14,10 +16,12 @@ import type { NamedView } from "./NamedView";
  *   elevation above the horizon, degrees.
  */
 export function viewAngles(name: NamedView.Name): viewAngles.IAngles {
-  const { azimuthDeg, elevationDeg }: IAutoMovieRenderViewerViewpoint =
-    AutoMovieRenderSubjectViewpoint.autoMovieViewerNamedViewpoints().find(
-      ({ id }: IAutoMovieRenderViewerViewpoint): boolean => id === name,
-    )!;
+  if (!views) {
+    views = new Map();
+    for (const view of AutoMovieRenderSubjectViewpoint.autoMovieViewerNamedViewpoints())
+      views.set(view.id, view);
+  }
+  const { azimuthDeg, elevationDeg } = views.get(name)!;
   return { azimuth: azimuthDeg, elevation: elevationDeg };
 }
 export namespace viewAngles {
