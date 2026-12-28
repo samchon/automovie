@@ -131,6 +131,37 @@ test("two tangents that exclude each other leave the values between them and non
   }
 });
 
+test.each([-1, 1])("a reversing hinge admits one tangent for both cubic gaps, sign %i", (sign) => {
+  const rig = drawChain("hinge", [{ length: 1, freedom: { acceleration: 12 } }]);
+  const stated = stateBodies({ bodies: [{ rig, fixed: true }], statements: [] });
+  const zero = { x: 0, y: 0, z: 0 };
+  const at = (value: number): IAutoMovieResolvedPose => ({
+    bodies: [{ ...stated.pose.bodies[0]!, values: Float64Array.of(value),
+      velocity: { linear: zero, angular: zero }, rates: Float64Array.of(0) }],
+  });
+  for (const [left, right, angle, tangent] of [[0.5, 0.5, 0.5, 0], [0.25, 0.5, 0.2, 0.9],
+    [0.5, 0.25, 0.2, -0.9]] as const) {
+    const reach = {
+      jointsOnly: true, from: at(0), over: left, direction: 1 as const,
+      other: { from: at(0), over: right, direction: -1 as const },
+    };
+    const problem = stateProblem(askPose(stated, { near: at(sign), reach }));
+    const pose = beginPose(problem);
+    const value = pose.bodies[0]!.values[0]!;
+    assert.ok(Math.abs(value - sign * angle) < 1e-12, String(value));
+    const state = readState(problem, pose);
+    const answer = rateOfPose(problem, state, holdPose(problem, state), false);
+    const rate = answer.pose.bodies[0]!.rates![0]!;
+    assert.ok(Math.abs(rate - sign * tangent) < 1e-10, String(rate));
+    // Both endpoint accelerations bound the entire affine acceleration of each cubic.
+    for (const h of [left, -right]) {
+      const mean = value / h;
+      assert.ok(Math.abs((6 * mean - 2 * rate) / h) <= 12 + 1e-10);
+      assert.ok(Math.abs((6 * mean - 4 * rate) / h) <= 12 + 1e-10);
+    }
+  }
+});
+
 test("the two Hermite accelerations agree on a free tangent without changing the caller's rates", () => {
   const rig = drawChain("slide", [{ length: 1, freedom: { acceleration: 4, speed: 3 } }]);
   const stated = stateBodies({ bodies: [{ rig, fixed: true }], statements: [] });
@@ -140,6 +171,16 @@ test("the two Hermite accelerations agree on a free tangent without changing the
       velocity: { linear: zero, angular: zero }, rates: Float64Array.of(0) }],
   });
   const bounds = { least: Float64Array.of(-3), most: Float64Array.of(3) };
+  // At this reversal the left allows [1.25, 1.625], right [-1.625, -1.25].
+  // Beyond the nearer endpoints only the opposite miss increases.
+  const joint = at(0.375);
+  const reversal = stateProblem(askPose(stated, { near: joint, reach: {
+    jointsOnly: true, from: at(0), over: 0.5, direction: 1,
+    other: { from: at(0), over: 0.5, direction: -1 },
+  } }));
+  assert.deepEqual(ratesInReach(reversal, readState(reversal, joint)), {
+    least: Float64Array.of(-1.25), most: Float64Array.of(1.25),
+  });
   for (const sign of [-1, 1]) {
     const near = at(sign / 2);
     const reach = {

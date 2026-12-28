@@ -47,8 +47,6 @@ export function ratesInReach(
       const high = rates?.most[index] ?? Infinity;
       let slowest = -Infinity;
       let fastest = Infinity;
-      let lowest = Infinity;
-      let highest = -Infinity;
       for (const { pose: other, over, direction } of neighbours) {
         const u = other?.rates?.[axis];
         if (!other || u === undefined || direction === undefined || !(over > 0)) continue;
@@ -62,12 +60,11 @@ export function ratesInReach(
         if (below > above) [below, above] = [above, below];
         slowest = Math.max(slowest, below);
         fastest = Math.min(fastest, above);
-        lowest = Math.min(lowest, below);
-        highest = Math.max(highest, above);
       }
       // No neighbour has a rate.
-      if (lowest > highest) continue;
-      if (slowest > fastest) [slowest, fastest] = [lowest, highest];
+      if (slowest === -Infinity && fastest === Infinity) continue;
+      // For disjoint ranges their nearest endpoints bound the compromise.
+      if (slowest > fastest) [slowest, fastest] = [fastest, slowest];
       const lower = Math.max(low, -speed, slowest);
       const upper = Math.min(high, speed, fastest);
       if (!(lower <= upper) || (lower === low && upper === high)) continue;

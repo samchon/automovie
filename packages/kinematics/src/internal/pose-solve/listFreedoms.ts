@@ -99,6 +99,8 @@ export function listFreedoms(
           let fastest = Infinity;
           let lowest = Infinity;
           let highest = -Infinity;
+          let left: IEnd | undefined;
+          let right: IEnd | undefined;
           for (const { pose, over, direction } of neighbours) {
             const at = pose?.values[coordinate];
             if (at === undefined) continue;
@@ -109,11 +111,25 @@ export function listFreedoms(
             // Integrating |v(t) - v(0)| <= a t bounds the departure from
             // the tangent by a t²/2 in either direction of time.
             const tangent = at + direction * rate * over;
+            if (direction === 1) left = { tangent, rate, over };
+            else right = { tangent, rate, over };
             const room = 0.5 * acceleration * over * over;
             slowest = Math.max(slowest, tangent - room);
             fastest = Math.min(fastest, tangent + room);
             lowest = Math.min(lowest, tangent - room);
             highest = Math.max(highest, tangent + room);
+          }
+          if (left && right && time?.jointsOnly && acceleration !== undefined &&
+              rig.coordinates[coordinate]!.by === null && rig.coordinates[coordinate]!.motion !== "channel") {
+            const shared = sharedTravel(left, right, acceleration);
+            const lo = Math.max(slowest, shared.least);
+            const hi = Math.min(fastest, shared.most);
+            // A retry may change either neighbour. Keep the original search
+            // when no pair of cubics can meet the bounds from both sides.
+            if (Math.max(least, lower, lo) <= Math.min(most, upper, hi)) {
+              slowest = lo;
+              fastest = hi;
+            }
           }
           // Where two tangents exclude each other, no value keeps the limit on both sides.
           // From one interval to the other each side is missed for the sake of the other one.
@@ -191,6 +207,35 @@ export function listFreedoms(
 
 /** Cosine below which two axes are square to each other. */
 const SQUARE: number = 1e-9;
+
+interface IEnd {
+  readonly tangent: number;
+  readonly rate: number;
+  readonly over: number;
+}
+
+/**
+ * Project the common tangent of the two Hermite cubics onto the knot value.
+ * For each neighbour the two endpoint acceleration bounds give intervals
+ * centred at u + k (x - tangent) / h, with signed duration h, neighbour
+ * rate u and k equal to 3 or 3/2. Their radii are k a |h| / 6.
+ * A left interval and a right interval must overlap for all four pairs.
+ */
+function sharedTravel(left: IEnd, right: IEnd, acceleration: number) {
+  let least = -Infinity;
+  let most = Infinity;
+  for (const a of [3, 1.5])
+    for (const b of [3, 1.5]) {
+      const l = a / left.over;
+      const r = b / right.over;
+      const centre = left.tangent +
+        (r * (right.tangent - left.tangent) + right.rate - left.rate) / (l + r);
+      const radius = acceleration * (a * left.over + b * right.over) / (6 * (l + r));
+      least = Math.max(least, centre - radius);
+      most = Math.min(most, centre + radius);
+    }
+  return { least, most };
+}
 
 /** Twice the angle in degrees between the outer axes about the middle axis, or `null` if ineligible. */
 function mirrorMiddleSum(
