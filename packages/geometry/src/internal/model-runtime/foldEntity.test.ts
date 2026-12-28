@@ -21,10 +21,11 @@ test("foldEntity indexes body parts by link once instead of filtering bodies per
       motion: {
         type: "axes" as const,
         axes: [{
-          channel: "turn",
+          id: "turn",
+          motion: "turn" as const,
           direction: { x: 0, y: 1, z: 0 },
-          unit: "deg" as const,
-          range: [-45, 45] as const,
+          range: { least: -45, most: 45 },
+          rest: 0,
         }],
       },
     })),

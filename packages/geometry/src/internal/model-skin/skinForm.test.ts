@@ -447,7 +447,13 @@ test("skinForm cover binds shared bone slots once instead of per hull vertex", (
         forms: [{
           geometry: p.geometry,
           frame: identity(),
-          solid: { kind: "box" as const, halfExtents: { x: 0.1, y: 0.1, z: 0.1 } },
+          solid: {
+            kind: "box" as const,
+            id: p.id,
+            material: "wood",
+            halfExtents: { x: 0.1, y: 0.1, z: 0.1 },
+            transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+          },
           volume: 0.008,
           centroid: { x: 0, y: 0, z: 0 },
           unit: { x: 0.0066, y: 0.0066, z: 0.0066 },
