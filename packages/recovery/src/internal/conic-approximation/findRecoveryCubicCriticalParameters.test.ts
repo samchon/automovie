@@ -6,9 +6,29 @@ import type {
   IAutoMovieCubicCriticalParameters,
 } from "@automovie/interface";
 
+import { AutoMovieRecoveryConicApproximation } from "../../index";
 import { findRecoveryCubicCriticalParameters } from "./findRecoveryCubicCriticalParameters";
 
 describe("findRecoveryCubicCriticalParameters", (): void => {
+  test("retains the double root when finite opposite control coordinates overflow an edge", (): void => {
+    for (const size of [1, Number.MAX_VALUE]) {
+      const cusp = AutoMovieRecoveryConicApproximation.cubicCriticalParameters({
+        start: [-size, -size], firstControl: [size, size],
+        secondControl: [-size, size], end: [size, -size],
+      });
+      assert.deepEqual(cusp.stationary, [0.5]);
+      assert.deepEqual(cusp.zeroCurvature, [0.5]);
+      assert.deepEqual(cusp.affineCritical, [0.5]);
+      assert.deepEqual(cusp.breaks, [0.5]);
+      const straight = AutoMovieRecoveryConicApproximation.cubicCriticalParameters({
+        start: [0, -size], firstControl: [0, size],
+        secondControl: [0, size], end: [0, -size],
+      });
+      assert.equal(straight.collinear, true);
+      assert.deepEqual(straight.stationary, [0.5]);
+    }
+  });
+
   test("preserves roots across parameter and geometric frames", (): void => {
     // The analytic cubic (u, (u - 1/3)³) has curvature numerator 6(u - 1/3).
     const alpha: number = 1 / 3;

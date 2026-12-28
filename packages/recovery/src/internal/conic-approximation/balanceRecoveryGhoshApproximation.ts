@@ -14,13 +14,15 @@ import { displaceRecoveryGhoshApproximation } from "./displaceRecoveryGhoshAppro
  * Balances sampled normal displacement extrema within a weight bracket.
  *
  * Initial source nodes bracket the witnessed displacement peaks.
- * Golden-section refinement locates each peak between nodes; its source
+ * Brent refinement locates each peak between nodes. Its source
  * coordinate then joins the search of the weight, and the two signed lobes
  * are balanced again. This is the extrema and equioscillation criterion of
  * Ghosh et al. (2007), sections 3.2-3.3 and 6, without taking a fixed grid's
  * maximum for the supremum. Finite peak brackets still cannot certify that an
  * arbitrary callback has no unwitnessed extrema. Source endpoints have zero
  * displacement by exact endpoint interpolation.
+ *
+ * @reference [Ghosh, Petitjean and Vegter, Approximation by Conic Splines](https://www.math.rug.nl/~gert/documents/2007/approximation-by-conics.pdf) uses the signed normal displacement of a bitangent arc.
  *
  * @param sample The source point and normal at a parameter.
  * @param domain The chart's parameter interval.
@@ -38,6 +40,16 @@ export function balanceRecoveryGhoshApproximation(
   roundoffMm: number,
   toleranceMm?: number,
 ): IAutoMovieGhoshConicApproximationBalance.IValue | undefined {
+  if (
+    domain.start >= domain.end ||
+    bounds.lower < 0 || bounds.upper > 1 || bounds.lower > bounds.upper ||
+    roundoffMm < 0 || maximumExchanges < 1 ||
+    !Number.isSafeInteger(maximumExchanges)
+  )
+    return undefined;
+  const width: number = domain.end - domain.start;
+  // Opposite endpoints may overflow the width before any witness is sampled.
+  if (width === Infinity) return undefined;
   /**
    * A cached source point/normal already expressed in the tangent triangle.
    */
@@ -72,7 +84,7 @@ export function balanceRecoveryGhoshApproximation(
   const parameterRoundoff: number =
     128 *
     Number.EPSILON *
-    Math.max(Math.abs(domain.start), Math.abs(domain.end), domain.end - domain.start);
+    Math.max(Math.abs(domain.start), Math.abs(domain.end), width);
 
   /**
    * Reuse deterministic borrowed callbacks, retaining only call-local
@@ -205,8 +217,12 @@ export function balanceRecoveryGhoshApproximation(
     }
     return { t: x, d: dx };
   }
+  // Five dyadic splits give the initial 31 interior witnesses. This is a
+  // sampling policy, with no claim to bound the error between witnesses.
   for (let i: number = 1; i < 32; ++i) {
-    const t: number = domain.start + ((domain.end - domain.start) * i) / 32;
+    const t: number = domain.start + width * (i / 32);
+    if (t <= (witnesses.at(-1)?.t ?? domain.start) || t >= domain.end)
+      return undefined;
     const value: Coordinate | undefined = coordinate(t);
     if (value === undefined) return undefined;
     witnesses.push({ t, coordinate: value });

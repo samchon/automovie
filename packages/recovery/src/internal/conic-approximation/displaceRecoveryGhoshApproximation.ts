@@ -11,6 +11,8 @@ import type {
  * triangle's two tangent edges, used only as a boundary search limit. A double
  * algebraic root counts as one geometric intersection.
  *
+ * @reference [Ghosh, Petitjean and Vegter, Approximation by Conic Splines](https://www.math.rug.nl/~gert/documents/2007/approximation-by-conics.pdf) measures displacement on the source normal. Eliminating the quadratic Bernstein parameter squares its middle coefficient of two, giving the factor four above.
+ *
  * @param coordinate The source point and its Euclidean unit normal in the
  *   tangent triangle; normal coordinates are per millimetre.
  * @param rho The compactified weight.
@@ -22,6 +24,7 @@ export function displaceRecoveryGhoshApproximation(
   coordinate: IAutoMovieGhoshConicApproximationDisplacement.ICoordinate,
   rho: number,
 ): number | undefined {
+  if (rho < 0 || rho > 1) return undefined;
   const l: readonly number[] = coordinate.value;
   const n: readonly number[] = coordinate.normal;
   const l0: number = l[0]!;
@@ -43,6 +46,8 @@ export function displaceRecoveryGhoshApproximation(
   // Scale d=L*t so all quadratic coefficients are dimensionless. This keeps
   // coefficient admission unchanged when the caller changes physical units.
   const length: number = 1 / normalScale;
+  // An overflowing reciprocal cannot serve as the displacement scale.
+  if (length === Infinity) return undefined;
   const m0: number = n0 * length;
   const m1: number = n1 * length;
   const m2: number = n2 * length;
@@ -55,15 +60,16 @@ export function displaceRecoveryGhoshApproximation(
   const a: number = a1 - a2;
   const b: number = b1 - b2;
   const c: number = c1 - c2;
+  // Relative binary64 allowance for coefficient cancellation, discriminant
+  // and triangle membership on the scaled quadratic, independent of mm.
   const roundoff: number = 128 * Number.EPSILON;
   let root0: number;
   let root1: number = 0;
   let rootCount: number = 1;
   if (Math.abs(a) <= roundoff * (Math.abs(a1) + Math.abs(a2))) {
+    // A constant restriction has either no roots or a continuum of them.
     if (Math.abs(b) <= roundoff * (Math.abs(b1) + Math.abs(b2)))
-      return Math.abs(c) <= roundoff * (Math.abs(c1) + Math.abs(c2))
-        ? 0
-        : undefined;
+      return undefined;
     root0 = -c / b;
   } else {
     const discriminant: number = b * b - 4 * a * c;
@@ -106,5 +112,8 @@ export function displaceRecoveryGhoshApproximation(
       return undefined;
     }
   }
-  return validCount === 1 ? valid0 * length : undefined;
+  if (validCount !== 1) return undefined;
+  const distance: number = valid0 * length;
+  // Restoring millimetres can overflow even with a resolved scaled root.
+  return Math.abs(distance) === Infinity ? undefined : distance;
 }
