@@ -25,7 +25,8 @@ test("only the first missing collection encodes empty ids and stores have exact 
 
   const { createStore } = await import("./createStore");
   const { createSharedStore } = await import("./createSharedStore");
-  const { digestIds: sharedIds, createIdDigester } = await import("./digestIds");
+  const { digestIds: sharedIds } = await import("./digestIds");
+  const { createIdDigester } = await import("./createIdDigester");
   // Bundled files can share an initialized reader. Start the same implementation fresh
   // and exercise the production reader alongside it after one prior demand.
   const digestIds = createIdDigester();
