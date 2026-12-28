@@ -9,8 +9,8 @@ type Vector = readonly [number, number, number];
 /** Share of the finest cell to which the skins meet. ESTIMATE: a hundredth is the least that a landed vertex shows. */
 const MET: number = 0.01;
 
-/** Most steps. From within a cell or two each squares what is left, and a bent or a flat crossing takes several more. */
-const STEPS: number = 32;
+/** Most steps. From within a cell or two each squares what is left, and a bent or shallow crossing takes more. */
+const STEPS: number = 48;
 
 /** Least volume that the normals span where the skins meet. ESTIMATE: under a degree and a half two skins run along each other and meet in no line. */
 const SPANNED: number = 0.025;
@@ -116,8 +116,8 @@ export function meetLoftStands({ stands, joined, cells, from, holds }: {
   return null;
 }
 
-/** Longest step, in the greatest distance from a skin. ESTIMATE: from a place on one of two skins that cross at thirty degrees it is as far, and flatter ones take more steps. */
-const FAR: number = 2;
+/** Longest step, in the greatest distance from a skin; backtracking halves any step that overshoots. */
+const FAR: number = 8;
 
 const cross = ([a, b, c]: Vector, [x, y, z]: Vector): Vector => [
   b * z - c * y,

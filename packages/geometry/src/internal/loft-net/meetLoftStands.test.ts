@@ -125,3 +125,17 @@ test("balls that stand apart, or in one place, meet nowhere", () => {
   assert.equal(meet([ball(-15, 0), ball(15, 0)], [0, 3, 1]), null);
   assert.equal(meet([ball(0, 0), ball(0, 0)], [7, 0, 6]), null);
 });
+
+test("shallow and nearly anti-parallel joined crossings converge from an offset foot", () => {
+  // Two joined balls overlapping by only 0.04 units (crossing half-angle ~5.1 deg) started 1.6 units off the crease.
+  const shallow = [ball(-9.96, 0), ball(9.96, 0)];
+  const met = meet(shallow, [0, 2.5, 0], true);
+  assert.ok(met, "expected shallow facing crossing to converge");
+  const lift: number = liftLoftCrossing(
+    shallow.map(({ stand }) => stand),
+    met.places,
+    () => true,
+  );
+  for (const place of met.places)
+    assert.ok(Math.abs(place.distance - lift) <= 0.01 * BALL.detail, `residual ${place.distance - lift}`);
+});
