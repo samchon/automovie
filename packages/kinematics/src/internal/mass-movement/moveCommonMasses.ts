@@ -170,18 +170,22 @@ export function moveCommonMasses(
   function place(group: number): IMassLaid {
     const world = worlds[group]!;
     const asked = courses[group]!;
+    const stretches = !graph
+      ? asked.stretches
+      : asked.stretches.map((one) =>
+          one.source.contacts.length || !one.holders.length
+            ? one
+            : { ...one, holders: graph(one.begin).bearers[group]! },
+        );
+    const { wants, departures } = wantDepartures({ ...asked, stretches }, world.near, world.fall);
     const course: IMassCourse = {
       ...asked,
-      wants: [...asked.wants, ...wantDepartures(asked, world.near)],
+      stretches,
+      wants: [...wants, ...departures],
     };
     if (!graph) return layMassCourse(course, world, laid, () => []);
-    const stretches = course.stretches.map((one) =>
-      one.source.contacts.length || !one.holders.length
-        ? one
-        : { ...one, holders: graph(one.begin).bearers[group]! },
-    );
     return layMassCourse(
-      { ...course, stretches },
+      course,
       world,
       laid,
       (second, side, centre) =>
