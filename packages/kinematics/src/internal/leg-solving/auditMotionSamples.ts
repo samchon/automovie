@@ -16,9 +16,11 @@ export function auditMotionSamples(
   const first = seconds[0] ?? 0;
   const last = seconds.at(-1) ?? first;
   const invalid = (reason: string) => [{ start: first, end: last, reason }];
+  // Guard overflowed sample rate or span length before computing frame spacing.
   const validClock = seconds.length >= 2 &&
-    sampleRate > 0 && sampleRate < Infinity &&
-    breaks.every((second) => second > -Infinity && second < Infinity);
+    last - first > 0 &&
+    last - first < Infinity &&
+    sampleRate > 0 && sampleRate < Infinity;
   if (!validClock)
     return invalid("A motion audit needs a finite clock and at least two frames.");
   if (drift && (!Number.isSafeInteger(drift.substeps) || drift.substeps < 1))
@@ -27,8 +29,7 @@ export function auditMotionSamples(
     const second = seconds[index]!;
     const expected = first + index / sampleRate;
     const rounding = 4 * Number.EPSILON * Math.max(1, Math.abs(first), Math.abs(expected));
-    const ordered = second > -Infinity && second < Infinity &&
-      (index === 0 || second > seconds[index - 1]!) &&
+    const ordered = (index === 0 || second > seconds[index - 1]!) &&
       (!jerk || Math.abs(second - expected) <= rounding);
     if (!ordered)
       return invalid("Motion samples must follow the declared frame clock.");
@@ -54,7 +55,8 @@ export function auditMotionSamples(
     const point = new Float64Array(1);
     const read = (second: number): Float64Array => {
       const value = evaluate(second, second === end ? "left" : "right");
-      const bounded = value > -Infinity && value < Infinity;
+      // Guard overflowed coordinate evaluation before accumulating drift or spectrum.
+      const bounded = Math.abs(value) < Infinity;
       if (!bounded) missing = true;
       // The chord reader visits successive frame ends exactly once, ahead of
       // their interior samples. Keep only those ends on the frequency grid.

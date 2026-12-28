@@ -688,11 +688,96 @@ test("a zero-gravity mass returns to its stated height after lowering while posi
     };
     return layMassTrack(course, world, () => still, level, [null], () => [], [[]]);
   };
-  // Without gravity there is no weight-braking cap, so the return meets 0.45 exactly.
+  // Without gravity there is no weight-braking cap, so the return meets 0.45 exactly
+  // even at the same short 0.05 s duration where gravity brakes.
   const zeroG = run(0, 0.6);
   assert.ok(Math.abs(zeroG.read(0.6, "left").place.y - 0.4275) <= 1e-12);
   assert.ok(Math.abs(zeroG.read(1.2, "left").place.y - 0.45) <= 1e-12, String(zeroG.read(1.2, "left").place.y));
+  const zeroGShort = run(0, 0.05);
+  assert.ok(Math.abs(zeroGShort.read(0.65, "left").place.y - 0.45) <= 1e-12, String(zeroGShort.read(0.65, "left").place.y));
   // Positive control: under gravity over a short 0.05 s rise, braking still caps the rise.
   const braked = run(9.81, 0.05);
   assert.ok(braked.read(0.65, "left").place.y < 0.44, String(braked.read(0.65, "left").place.y));
+});
+
+test("defers unused carrier and level reads in listCaps when gravity is zero and no reach chains exist", (): void => {
+  const zero = { x: 0, y: 0, z: 0 };
+  const up = { x: 0, y: 1, z: 0 };
+  const still = { place: zero, rate: zero };
+  const runCounted = (fall: number, withReach: boolean) => {
+    let levelReads = 0;
+    let carrierReads = 0;
+    const world = {
+      frame: prepareLevelFrame(up),
+      gravity: { x: 0, y: -fall, z: 0 },
+      fall,
+      tolerance: 1e-4,
+      near: 1e-12,
+      fine: 1e-12,
+      close: 1e-6,
+    };
+    const wants = Array.from({ length: 8 }, (_, i) => ({
+      second: (i + 1) * 0.2,
+      rank: 0,
+      weight: 1,
+      along: [{ direction: up, place: 0.45 + (i % 2 === 0 ? -0.02 : 0) }],
+    }));
+    const reaches = withReach
+      ? [{
+          middle: {
+            kind: "place" as const,
+            width: 3 as const,
+            times: Float64Array.of(0, 2),
+            coefficients: Float64Array.of(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+          },
+          span: 0.6,
+          fixed: true,
+        }]
+      : undefined;
+    const course: IMassCourse = {
+      base: null,
+      start: { place: { x: 0, y: 0.45, z: 0 }, rate: zero },
+      end: null,
+      wants,
+      stretches: [{
+        begin: 0, end: 2, holders: [], law: "borne", pushes: [], joins: [],
+        source: {
+          phase: 0, interval: { start: 0, end: 2 }, mass: 20, contacts: [SOLE], applied: [], inner: null,
+          ...(reaches ? { reaches } : {}),
+        },
+      }],
+    };
+    const track = layMassTrack(
+      course,
+      world,
+      () => {
+        ++carrierReads;
+        return still;
+      },
+      {
+        seconds: [],
+        read: () => {
+          ++levelReads;
+          return still;
+        },
+      },
+      [null],
+      () => [],
+      [[]],
+    );
+    return { track, levelReads, carrierReads };
+  };
+  const zeroNoReach = runCounted(0, false);
+  // Deferring listCaps/bound reach reads cuts levelReads from 34 down to the 8 want aims.
+  assert.equal(zeroNoReach.levelReads, 8, `expected only 8 want level reads without reaches, got ${zeroNoReach.levelReads}`);
+  assert.ok(Math.abs(zeroNoReach.track.read(0.4, "left").place.y - 0.45) <= 1e-12);
+
+  // Positive control: with gravity and active reach, both level and carrier reads increase in listCaps
+  // to enforce future reach caps (at least 2 carrier reads per interior key).
+  const gravityWithReach = runCounted(9.81, true);
+  assert.ok(gravityWithReach.levelReads > zeroNoReach.levelReads, "positive control: active reach must read level in listCaps/bound");
+  assert.ok(
+    gravityWithReach.carrierReads - zeroNoReach.carrierReads >= 14,
+    `expected listCaps deferral to save >= 14 carrier reads, got ${zeroNoReach.carrierReads} vs ${gravityWithReach.carrierReads}`,
+  );
 });

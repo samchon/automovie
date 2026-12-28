@@ -41,7 +41,8 @@ export function prepareContactReserve(
     if (!aim) continue;
     const { most } = askRange(aim, second, side);
     const reserve = 0.5 * MET * (aim.tolerance ?? staging.staging.tolerance.distance);
-    if (most > -Infinity && most < Infinity && reserve > 0 && reserve < slack) {
+    // Open upper clearance bounds carry Infinity; only a bounded nonnegative cap sets a reserve.
+    if (most >= 0 && most < Infinity && reserve > 0 && reserve < slack) {
       const id = key(entry.pair);
       const previous = caps.get(id);
       if (!previous || most < previous.most || (most === previous.most && reserve < previous.reserve))

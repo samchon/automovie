@@ -26,6 +26,7 @@ export function prepareGroundLift(
   const { times, coefficients } = place;
   const vertical = new Float64Array(4 * (times.length - 1));
   let highest = -Infinity;
+  let covered = false;
   for (let piece = 0; piece < times.length - 1; ++piece) {
     const left = times[piece]!;
     const right = times[piece + 1]!;
@@ -41,9 +42,11 @@ export function prepareGroundLift(
     const range = Cubic.cubicRange(
       vertical, 4 * piece, Math.max(begin, left) - left, Math.min(end, right) - left,
     );
+    covered = true;
     highest = Math.max(highest, range.greatest);
   }
-  if (highest > -Infinity && highest < Infinity)
+  // Guard overflowed vertical projection before exposing the lift reader.
+  if (covered && Math.abs(highest) < Infinity)
     return {
       highest,
       knots: listCurveKnots(place, begin, end),

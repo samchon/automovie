@@ -187,11 +187,16 @@ test.each([[8, 0], [16, 0], [8, 0.125], [16, 0.125]] as const)(
       body: 1, interval, holder: -1, place, attitude: null, coordinates: [], still: new Float64Array(),
     };
     let contactReads = 0;
+    let normalReads = 0;
     const trackedContacts = stretch.source.contacts.map((contact) => ({
       ...contact,
       get moves() {
         ++contactReads;
         return moves;
+      },
+      get at() {
+        ++normalReads;
+        return contact.at;
       },
     }));
     const path: IMassCourse = {
@@ -214,14 +219,16 @@ test.each([[8, 0], [16, 0], [8, 0.125], [16, 0.125]] as const)(
     assert.ok(led && borne);
     const before = preparations;
     const readsBefore = contactReads;
+    const normalsBefore = normalReads;
     const answers: IMassPoint[][] = [];
     for (let i = count; i >= 0; --i) {
       const t = i / count;
       answers.push([led.read(t, "left"), borne.read(t, "right")]);
     }
-    assert.ok(before > 0 && readsBefore > 0);
+    assert.ok(before > 0 && readsBefore > 0 && normalsBefore > 0);
     assert.equal(preparations, before);
     assert.equal(contactReads, readsBefore);
+    assert.equal(normalReads, normalsBefore);
     return answers;
   };
   const up = solve(speed);

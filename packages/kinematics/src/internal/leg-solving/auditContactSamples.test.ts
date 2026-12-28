@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { createContext } from "../motion-measuring/createContext";
+import { prepareFrameReaders } from "../motion-measuring/prepareFrameReaders";
 import { GROUND_RIG } from "../test/GROUND_RIG";
 import { drawWheel } from "../test/drawWheel";
 import { playStated } from "../test/playStated";
@@ -149,5 +150,106 @@ describe("auditContactSamples material slip path", (): void => {
     const split = measure(8, [0.5]);
     assert.deepEqual(split.rows.map(({ start, end }) => [start, end]), [[0, 0.5], [0.5, 1]]);
     assert.ok(split.sampleReads >= small.sampleReads, "interior break evaluates all grid samples across the cut");
+  });
+
+  test("accumulates slip across continuous cubic joins, flags unread contact motion, and proves exact speed read counts", (): void => {
+    // 1. Continuous cubic join at t = 0.5 (same linear slide x(t) = t represented as two smooth cubics):
+    // must produce ONE uninterrupted stretch [0, 1] with total distance = 1 m (not two 0.5 m rows).
+    const single = playStated({
+      end: 1,
+      bodies: [
+        { id: "deck", rig: GROUND_RIG, place: [0, 0, 0] },
+        { id: "cart", rig: drawWheel({ kind: "box", radius: 0.5 }), place: [[0, 1], 0.5, 0] },
+      ],
+      statements: [{
+        type: "relation",
+        id: "slide",
+        meet: "surfaces",
+        during: spanOf(atMoment("start")),
+        a: onBody("deck", "top"),
+        b: onBody("cart", "tread"),
+      }],
+    });
+    const splitMotion = {
+      ...single.motion,
+      curves: single.motion.curves.map((curve) => {
+        if (curve.kind !== "place" || curve.times.length !== 2 || curve.coefficients[1] !== 1)
+          return curve;
+        // Split x(t) = t on [0, 1] into two C^infinity smooth pieces [0, 0.5] and [0.5, 1].
+        return {
+          ...curve,
+          times: Float64Array.of(0, 0.5, 1),
+          coefficients: Float64Array.of(
+            0, 1, 0, 0, 0.5, 0, 0, 0, 0, 0, 0, 0,
+            0.5, 1, 0, 0, 0.5, 0, 0, 0, 0, 0, 0, 0,
+          ),
+        };
+      }),
+    };
+    const seconds = Array.from({ length: 9 }, (_, i) => i / 8);
+    const oneRow = auditContactSamples({
+      context: createContext(single, null),
+      statement: single.numberOf("slide"),
+      seconds,
+      breaks: [],
+    });
+    const joinedRow = auditContactSamples({
+      context: createContext({ ...single, motion: splitMotion }, null),
+      statement: single.numberOf("slide"),
+      seconds,
+      breaks: [],
+    });
+    assert.equal(oneRow.length, 1);
+    assert.equal(joinedRow.length, 1, `continuous cubic join must not reset stretch: ${JSON.stringify(joinedRow)}`);
+    assert.ok(Math.abs(joinedRow[0]!.distance! - 1) < 1e-12, String(joinedRow[0]!.distance));
+    assert.ok(Math.abs(joinedRow[0]!.distance! - oneRow[0]!.distance!) < 1e-12);
+
+    // 2. Unread contact motion: marking the sliding body's root unread must report unavailable, never zero slip.
+    const unreadMotion = {
+      ...single.motion,
+      unread: [{
+        body: 1,
+        interval: { start: 0, end: 1 },
+        root: true,
+        coordinates: new Int32Array(0),
+      }],
+    };
+    const unreadRows = auditContactSamples({
+      context: createContext({ ...single, motion: unreadMotion }, null),
+      statement: single.numberOf("slide"),
+      seconds,
+      breaks: [],
+    });
+    assert.equal(unreadRows.length, 1);
+    assert.ok(unreadRows[0]!.reason, `unread contact motion must return unavailable reason: ${JSON.stringify(unreadRows)}`);
+    assert.equal(unreadRows[0]!.distance, undefined);
+
+    // 3. Exact speed read counts: N+1 without breaks, N+2 with one grid break, N+3 with one off-grid break.
+    const countSpeedReads = (n: number, breaks: readonly number[]): readonly (readonly [number, string])[] => {
+      const calls: [number, string][] = [];
+      const baseContext = createContext(single, null);
+      const baseSelect = baseContext.selectBodies ?? prepareFrameReaders(single.motion, null);
+      const ctx = {
+        ...baseContext,
+        selectBodies: (
+          motion: Parameters<typeof baseSelect>[0],
+          named: Parameters<typeof baseSelect>[1],
+          roots: Parameters<typeof baseSelect>[2],
+        ) => {
+          const read = baseSelect(motion, named, roots);
+          return (second: number, side: "left" | "right") => {
+            calls.push([second, side]);
+            return read(second, side);
+          };
+        },
+      };
+      const grid = Array.from({ length: n + 1 }, (_, i) => i / n);
+      auditContactSamples({ context: ctx, statement: single.numberOf("slide"), seconds: grid, breaks });
+      return calls;
+    };
+    assert.equal(countSpeedReads(8, []).length, 9, "8 intervals without breaks -> 9 reads (N+1)");
+    assert.equal(countSpeedReads(16, []).length, 17, "16 intervals without breaks -> 17 reads (N+1)");
+    assert.equal(countSpeedReads(8, [0.5]).length, 10, "8 intervals + 1 grid break -> 10 reads (N+2)");
+    assert.equal(countSpeedReads(8, [0.3]).length, 11, "8 intervals + 1 off-grid break -> 11 reads (N+3)");
   });
 });

@@ -309,7 +309,9 @@ export function layMassTrack(
       let [worst, most]: [number | null, number] = [null, world.tolerance];
       for (; next < looked.length && looked[next]! < until; ++next) {
         const second: number = looked[next]!;
-        const over: number = read(second, "left").place.y - (heightsAt(stretch, second, "left", level.read(second, "left").place)?.[1] ?? Infinity);
+        const over: number = stretches[stretch]!.source.reaches?.length
+          ? read(second, "left").place.y - (heightsAt(stretch, second, "left", level.read(second, "left").place)?.[1] ?? Infinity)
+          : -Infinity;
         if (over > most) [worst, most] = [second, over];
       }
       return worst === null ? [] : [worst];
@@ -532,20 +534,21 @@ export function layMassTrack(
       if (!isDriven(key - 1))
         found[key] = Math.min(found[key]!, reachAt(key - 1, key, "left"));
       if (key === count || isDriven(key)) continue;
-      const shift: number = carriedAt(key, seconds[key + 1]!, "left").place.y -
-        carriedAt(key, seconds[key]!, "right").place.y;
       // A mass that joins there moves the common centre, so what bounds it later says nothing before.
       const later: number = entered[key + 1]?.joins.length
         ? Infinity
         : found[key + 1]!;
       const joined: boolean = Boolean(entered[key]?.joins.length);
-      if (!joined)
-        found[key] =
-          Math.min(
-            found[key]!,
-            reachAt(key, key, "right"),
-            fall > 0 ? later - shift + fallOver(key) : Infinity,
-          );
+      if (!joined) {
+        const rightReach: number = reachAt(key, key, "right");
+        let futureCap: number = Infinity;
+        if (fall > 0 && later < Infinity) {
+          const shift: number = carriedAt(key, seconds[key + 1]!, "left").place.y -
+            carriedAt(key, seconds[key]!, "right").place.y;
+          futureCap = later - shift + fallOver(key);
+        }
+        found[key] = Math.min(found[key]!, rightReach, futureCap);
+      }
     }
     return found;
   }
@@ -556,6 +559,8 @@ export function layMassTrack(
     at: number,
     side: AutoMovieCompilerSide,
   ): number {
+    const reaches = stretches[inside[key]!]!.source.reaches;
+    if (!reaches?.length) return Infinity;
     return heightsAt(inside[key]!, seconds[at]!, side, level!.read(seconds[at]!, side).place)?.[1] ??
       Infinity;
   }
@@ -704,6 +709,10 @@ export function layMassTrack(
         [key, "right"],
       ];
     if (level) {
+      const hasReach: boolean = sides.some(
+        ([own]) => own >= 0 && own < count && !isDriven(own) && Boolean(stretches[inside[own]!]!.source.reaches?.length),
+      );
+      if (!hasReach) return { x: 0, y: place.y, z: 0 };
       let [least, most]: [number, number] = [-Infinity, Infinity];
       const before: Vector = complete(key, place);
       for (const [own, side] of sides) {

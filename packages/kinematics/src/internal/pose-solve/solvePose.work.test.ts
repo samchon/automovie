@@ -8,6 +8,8 @@ import { acceptStaged } from "../test/acceptStaged";
 import { askPose } from "../test/askPose";
 import { stateBodies } from "../test/stateBodies";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
+import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
+import { atMoment } from "../test/trial/atMoment";
 import { onBody } from "../test/trial/onBody";
 import { wishFrame } from "../test/wishFrame";
 
@@ -116,20 +118,53 @@ describe("AutoMovieKinematicsPoseSolve.bind reuse and work bounds", (): void => 
     assert.deepEqual(undone.pose, cold.pose);
 
     // Positive control: uncached `AutoMovieKinematicsPoseSolve.solve` MUST rebuild the rig layout
-    // and run search rounds while matching exact parity.
+    // and run search rounds while matching exact parity on both baseline and edited guesses.
     const direct = acceptStaged(AutoMovieKinematicsPoseSolve.solve(baseProps));
     assert.equal(layoutBuilds, 2, "positive control: uncached solve must rebuild layout");
     assert.equal(direct.rounds, cold.rounds);
     assert.deepEqual(direct.pose, cold.pose);
-    assert.equal(edited.pose.bodies[0]!.values.length, cold.pose.bodies[0]!.values.length);
+    const directEdited = acceptStaged(AutoMovieKinematicsPoseSolve.solve({ ...baseProps, guess: editedGuess }));
+    assert.equal(layoutBuilds, 3);
+    assert.deepEqual(edited.pose, directEdited.pose);
+    assert.deepEqual(edited.answers, directEdited.answers);
+
+    // Invalidation parity: changing staging identity or reach policy must match a fresh uncached solve.
+    const altStaging = {
+      ...baseProps.staging,
+      staging: { ...baseProps.staging.staging, id: "stands-alt" },
+    };
+    const altBound = acceptStaged(solver({ ...baseProps, staging: altStaging }));
+    const altFresh = acceptStaged(AutoMovieKinematicsPoseSolve.solve({ ...baseProps, staging: altStaging }));
+    assert.deepEqual(altBound.pose, altFresh.pose);
+    assert.deepEqual(altBound.answers, altFresh.answers);
   });
 
-  test("reuses last reading with zero search rounds and zero layout rebuilds on rate-only queries", (): void => {
+  test("reuses last reading with zero search rounds and zero layout rebuilds on rate-only queries including active velocity targets", (): void => {
     const stated = stateBodies({
       bodies: [{ rig: RIG, place: { ...TRIAL_ORIGIN, position: { x: 0, y: 2 * BAR, z: 0 } } }],
       statements: [
-        wishFrame({ id: "sole", rank: 100, of: onBody("stands", "foot"), hold: { x: 0, y: 0, z: 0, turnX: 0, turnY: 0, turnZ: 0 } }),
-        wishFrame({ id: "shoulder", rank: 100, of: onBody("stands", "shoulder"), hold: { y: 2 * BAR + TRUNK, z: 0 } }),
+        wishFrame({
+          id: "sole",
+          rank: 100,
+          of: onBody("stands", "foot"),
+          hold: { x: 0, y: 0, z: 0, turnX: 0, turnY: 0, turnZ: 0 },
+        }),
+        {
+          type: "goal",
+          id: "shoulder",
+          rank: 100,
+          when: { type: "moment", at: atMoment("start") },
+          aim: {
+            type: "frame",
+            in: TRIAL_WORLD,
+            frame: onBody("stands", "shoulder"),
+            hold: {
+              y: { type: "held", value: 2 * BAR + TRUNK },
+              z: { type: "held", value: 0 },
+            },
+            velocity: { linear: { x: 0, y: 0, z: 0.25 } },
+          },
+        },
       ],
       tolerance: { angle: 1 },
     });
@@ -153,23 +188,37 @@ describe("AutoMovieKinematicsPoseSolve.bind reuse and work bounds", (): void => 
       },
     };
     const solver = AutoMovieKinematicsPoseSolve.bind({ kept: true });
-    const props = askPose(trackedStated, { rounds: 20 });
+    const rawProps = askPose(trackedStated, { rounds: 20 });
+    const zero = { x: 0, y: 0, z: 0 };
+    const props = {
+      ...rawProps,
+      near: {
+        bodies: [{
+          ...rawProps.near.bodies[0]!,
+          velocity: { linear: zero, angular: zero },
+          rates: Float64Array.of(0, 0, 0),
+        }],
+      },
+    };
     const first = acceptStaged(solver(props));
     assert.equal(layoutBuilds, 1);
 
-    const warm = acceptStaged(solver({ ...props, rounds: 0, passing: Int32Array.of(0, 1) }));
+    const rateProps = { ...props, guess: first.pose, rounds: 0 };
+    const warm = acceptStaged(solver({ ...rateProps, passing: Int32Array.of(0, 1) }));
     assert.equal(layoutBuilds, 1, "rate-only query must reuse last reading without rebuilding layout");
     assert.equal(warm.rounds, 0);
-    assert.deepEqual(warm.pose, first.pose);
-
-    const reordered = acceptStaged(solver({ ...props, rounds: 0, passing: Int32Array.of(1, 0) }));
+    assert.deepEqual(warm.pose.bodies[0]!.values, first.pose.bodies[0]!.values);
+    assert.ok(warm.pose.bodies[0]!.rates !== null, "rate-only query with velocity target must solve non-null rates");
+    const reordered = acceptStaged(solver({ ...rateProps, passing: Int32Array.of(1, 0) }));
     assert.equal(layoutBuilds, 1, "reordered rate-only query must reuse last reading");
     assert.equal(reordered.rounds, 0);
-    assert.deepEqual(reordered.pose, first.pose);
 
-    // Positive control: uncached solve rebuilds the rig layout.
-    const uncached = acceptStaged(AutoMovieKinematicsPoseSolve.solve({ ...props, rounds: 0 }));
-    assert.equal(layoutBuilds, 2);
-    assert.deepEqual(uncached.pose, first.pose);
+    // Positive controls: uncached solves rebuild layout and match exact parity.
+    const directWarm = acceptStaged(AutoMovieKinematicsPoseSolve.solve({ ...rateProps, passing: Int32Array.of(0, 1) }));
+    assert.equal(layoutBuilds, 2, "positive control: uncached solve rebuilds layout");
+    assert.deepEqual(warm.pose, directWarm.pose);
+    assert.deepEqual(warm.answers, directWarm.answers);
+    const directReordered = acceptStaged(AutoMovieKinematicsPoseSolve.solve({ ...rateProps, passing: Int32Array.of(1, 0) }));
+    assert.deepEqual(reordered.pose, directReordered.pose);
   });
 });
