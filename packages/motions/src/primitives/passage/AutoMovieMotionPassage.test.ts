@@ -361,6 +361,48 @@ describe("A body that goes from place to place", (): void => {
     for (const second of [0.3, 0.6, 1.6, 2.6]) assertNear(played.value("arm", "turn", second), 20, `turn at ${second}`, 1);
   });
 
+  test("a jump brings one slider to a named place and the other to its own base before takeoff", () => {
+    const walker = placeWalker({ id: "walker", legs: 4, height: HEIGHT, speed: 0 });
+    assert.ok(walker.rig.type === "rig" && walker.start);
+    const sliders = ["gauge", "flag"];
+    // An unlisted coordinate would begin at the first key of its base.
+    const start = { ...walker.start, values: [
+      ...(walker.start.values ?? []), ...sliders.map((id) => ({ of: id + "Slide", axis: "across", value: 0 })),
+    ] };
+    const rig: IAutoMovieRig = {
+      ...walker.rig,
+      links: [...walker.rig.links, ...sliders.map((id) => ({
+        id, mass: { mass: 0, centre: ORIGIN, moments: ORIGIN, products: ORIGIN }, solids: [],
+      }))],
+      joints: [...(walker.rig.joints ?? []), ...sliders.map((id) => ({
+        id: id + "Slide", parent: "trunk", child: id, frame: { position: ORIGIN, rotation: { ...ORIGIN, w: 1 } },
+        motion: { type: "axes" as const, axes: [{
+          id: "across", motion: "slide" as const, direction: { ...ORIGIN, x: 1 }, rest: 0, range: { least: -0.1, most: 0.1 },
+        }] },
+      }))],
+    };
+    const feet = walkerHips(4).map((hip, i) => ({ a: spot(hip.x, hip.z), b: onPart("walker", "foot" + i) }));
+    const played = playActs({
+      seconds: 1.8, bodies: [ground, { ...walker, rig, start }],
+      statements: [AutoMovieMotionPassage.jump({
+        id: "jump", from: STAGE_START, leaves: feet, lands: feet, crouches: 0.45, pushes: 0.25, flies: 0.3, lasts: null,
+        low: {
+          root: { frame: onPart("walker"), in: { type: "world" }, place: { ...ORIGIN, y: 0.42 }, facing: 0, spread: { distance: 0.01, angle: 1 } },
+          named: [{ frame: onPart("walker", "gauge"), in: onPart("walker"), place: { x: 0.045 }, spread: { distance: 0.001, angle: 1 } }],
+          joints: [{ body: "walker", ramp: 0.3, pace: { type: "keyed" }, keys: [{ before: 0, values: [{ of: "flagSlide", axis: "across", value: -0.035 }] }] }],
+          free: [],
+        },
+        air: { ...UNSTATED, share: 0.5 }, turns: null,
+      })],
+    }, landingTrace);
+    const low = played.second("jump/low");
+    assertNear(low, 0.45, "bottom of crouch");
+    for (const [joint, target] of [["gaugeSlide", 0.045], ["flagSlide", -0.035]] as const) {
+      assertNear(played.value("walker", joint, 0), 0, joint + " begins at rest", 0.001);
+      assertNear(played.value("walker", joint, low), target, joint + " at takeoff preparation", 0.001);
+    }
+  });
+
   test("the time in the air gives the height of a jump", (): void => {
     const hips: readonly IAutoMovieVector3[] = walkerHips(4);
     const feet = (z: number) => hips.map((hip, leg) => ({ a: spot(hip.x, hip.z + z), b: onPart("walker", `foot${leg}`) }));
