@@ -63,7 +63,8 @@ export function blendLoftReadings(
   const own: number = passing ? low.hold : 1;
   const other: number = passing ? high.hold : 1;
   const both: number = own * other;
-  const over: number = other * (1 - own) * h * h * (3 - 2 * h);
+  const passage: number = h * h * (3 - 2 * h);
+  const over: number = other * (1 - own) * passage;
   // Of what neither skin holds, each has half where they run level, so the two shares are always one and
   // the skins change places without a crease. Their mean cannot swell, as a round of two ends would.
   const even: number = running * (both + (1 - own) * (1 - other));
@@ -75,7 +76,8 @@ export function blendLoftReadings(
   const weight: number = beside + gap.behind * (1 - 2 * beside);
   return {
     distance: low.distance + even * level * level * apart / 2 - both * crossing * h * share * radius / 3 + over * apart - gap.filled,
-    hold: own + h * (1 - own) * other,
+    // Complementary shares cover one whole skin. Their overlap cannot cover it twice.
+    hold: own + passage * Math.min(1 - own, other),
     fold: low.fold + weight * (high.fold - low.fold),
     parts: [
       ...low.parts.map((entry) => ({ ...entry, weight: entry.weight * (1 - weight) })),

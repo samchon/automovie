@@ -95,6 +95,21 @@ test("two level skins that run out pass over without a crease, whatever share ea
   }
 });
 
+test("complementary shares of one skin keep the full round against a third skin", () => {
+  const whole = read(COARSE, 0, 0);
+  const cross = read(SLIM, 0, Math.PI / 2);
+  for (const hold of [0.25, 0.5, 0.75]) {
+    const shared = blendLoftReadings(
+      { ...whole, hold },
+      { ...read(SLIM, 0, 0), hold: 1 - hold },
+      RADIUS,
+    );
+    assert.equal(shared.hold, 1);
+    assert.equal(blendLoftReadings(shared, cross, RADIUS).distance,
+      blendLoftReadings(whole, cross, RADIUS).distance);
+  }
+});
+
 test("the floor between two skins that face each other has no step where they change places", (): void => {
   // Two walls at the same distance on both sides of the middle line, and the floor that they stand on.
   const web = (off: number): number => {

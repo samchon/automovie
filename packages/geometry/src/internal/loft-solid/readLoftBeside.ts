@@ -78,7 +78,7 @@ export function readLoftBeside({ part: { solid, frame }, joins, cutters, open }:
     let fold: number = 0;
     for (const { order, part: other, width, cell, cuts } of near) {
       const skin: number = best
-        ? (best.far / best.cell) * cell
+        ? cell === best.cell ? best.far : (best.far / best.cell) * cell
         : Math.max(cell, width);
       const limit: number = !bare && width > fold
         ? Math.max(skin, width)
@@ -90,8 +90,12 @@ export function readLoftBeside({ part: { solid, frame }, joins, cutters, open }:
       const around: number = exact || skin === -Infinity
         ? limit
         : Math.max(cell, width, -skin);
+      // A deeper incumbent can require more than the band retained by visit.
+      // Only the original tree certifies a miss beyond that band.
+      const search: ILoftComposition.IPart =
+        around > Math.max(cell, width) ? all[order]!.part : other;
       const nearest: number = nearestLoftTriangle(
-        hint < 0 ? other : { ...other, hint },
+        hint < 0 ? search : { ...search, hint },
         a,
         b,
         c,
@@ -101,7 +105,7 @@ export function readLoftBeside({ part: { solid, frame }, joins, cutters, open }:
       if (nearest >= 0) hints[order] = nearest;
       const reading: Pick<ILoftSolidReading, "distance" | "normal"> | null = nearest >= 0 || exact
         ? finishLoftSolidReading(
-            other,
+            search,
             a,
             b,
             c,
@@ -110,7 +114,7 @@ export function readLoftBeside({ part: { solid, frame }, joins, cutters, open }:
             hit[1]!,
             hit[2]!,
           )
-        : nearest === -1 && windLoftSolid(other, a, b, c) > 0
+        : nearest === -1 && windLoftSolid(search, a, b, c) > 0
           ? { distance: -Infinity, normal: [0, 0, 0] }
           : null;
       if (!reading || !(reading.distance <
