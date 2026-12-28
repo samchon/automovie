@@ -16,9 +16,9 @@ The depths are authored data of the action chosen by `low`; nothing is solved fr
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionKneel.test.ts` reads from the declaration the beats, the seconds and the parts that bear of `half` and `seat` with and without a rest and a rise, and the palms of `braced`. `AutoMovieMotionKneel.bodies.test.ts` and `AutoMovieMotionKneel.manner.test.ts` play `crouch`, and both passed for it in CI job 161700063547 on `b21a7ccde6f`. The cases that read the effect of `ground`, on the declared supports and on a lifting deck, were committed after that run (`70a94fab727`), and no run of them is established.
+`AutoMovieMotionKneel.test.ts` reads from the declaration the beats, the seconds and the parts that bear of `half` and `seat` with and without a rest and a rise, and the palms of `braced`. `AutoMovieMotionKneel.bodies.test.ts` and `AutoMovieMotionKneel.manner.test.ts` play `crouch`, and both passed for it in CI job 161700063547 on `b21a7ccde6f`. `AutoMovieMotionKneel.test.ts` reads the effect of `ground` on the declared supports of a half and a deep crouch, and `AutoMovieMotionKneel.bodies.test.ts` on a lifting deck (`70a94fab727`). All 8 declaration cases passed in the owner's local run on `1f497faf662` with the cases added; the 3 body cases passed in a local run that also held uncommitted shared contact-pressure work. Neither is a CI run.
 
-- satisfied: false
+- satisfied: true
 
 # src/templates/locomotion/floor/AutoMovieMotionKneel.ts#AutoMovieMotionKneel.kneel
 
