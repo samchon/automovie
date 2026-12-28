@@ -39,6 +39,7 @@ describe("Reactions: give, stagger, and fall", (): void => {
   } as const;
   const recoveries = [
     ["seconds", "flinch", { recovers: 0.55 }, 0.55],
+    ["immediate return", "flinch", { recovers: 0 }, 0],
     ["omitted duration", "flinch", {}, 0.4],
     ["named cue", "flinch", { recovers: at("cue") }, null],
     ["distance", "flinch", { recovers: reach }, reach],
@@ -51,9 +52,11 @@ describe("Reactions: give, stagger, and fall", (): void => {
         share: 0.8, chestAngle: 5, side: "right", rises: 0.3, holds: 0.2, ...timing,
       });
       const stands = moment(reaction, "way/goes/stands");
-      assert.deepEqual(stands.bounds, duration === null
-        ? [{ after: at("@Passage/leaves"), least: 0 }, { after: at("cue"), least: 0, most: 0 }]
-        : [{ after: at("@Passage/leaves"), least: 0, prefers: duration, ...(name === "distance" ? { exactZero: true } : {}) }]);
+      const leaves = at("@Passage/leaves");
+      if (duration === 0) assert.deepEqual(stands.bounds, [{ after: leaves, least: 0, most: 0 }]);
+      else assert.deepEqual(stands.bounds, duration === null
+        ? [{ after: leaves, least: 0 }, { after: at("cue"), least: 0, most: 0 }]
+        : [{ after: leaves, least: 0, prefers: duration, ...(name === "distance" ? { exactZero: true } : {}) }]);
       if (how === "pulled") {
         const way = reaction.statements.find(({ id }) => id === "way");
         assert.ok(way?.type === "group" && way.statements.every(({ id }) => id !== "hands"));
@@ -61,8 +64,8 @@ describe("Reactions: give, stagger, and fall", (): void => {
       }
       for (const path of ["end", "way/strokes/way/returns0/arrival", "way/strokes/way/returns1/arrival"]) {
         const arrival = moment(reaction, `way/hands/${path}`);
-        if (typeof duration === "number") assert.equal(arrival.bounds?.[0]?.prefers, duration, path);
-        else assert.deepEqual(arrival.bounds?.at(-1), { after: at("@Reaction/goes/stands"), least: 0, most: 0 }, path);
+        assert.deepEqual(arrival.bounds?.at(-1), { after: at("@Reaction/goes/stands"), least: 0, most: 0 }, path);
+        assert.ok(arrival.bounds?.every((bound) => bound.prefers === undefined), path);
       }
     });
   }
