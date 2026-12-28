@@ -4,6 +4,7 @@ import type {
   IAutoMovieInstantReference,
   IAutoMovieNumberSum,
   IAutoMovieStagingGroup,
+  IAutoMovieStagingNumber,
 } from "@automovie/interface";
 
 import { PASSAGE } from "../../../internal/statement/PASSAGE";
@@ -134,7 +135,7 @@ export namespace AutoMovieMotionDance {
         index,
       ) => {
         const last: number = falls[index - 1]?.at ?? 0;
-        const rising: IAutoMovieNumberSum = half(stepAir ?? air);
+        const rising: IAutoMovieNumberSum<IAutoMovieStagingNumber> = half(stepAir ?? air);
         const sole = onPart(body, `${side}Sole`);
         // The foot that stays carries the transfer. A heel that has not
         // come down cannot contribute to its centre of support.
@@ -216,9 +217,12 @@ export namespace AutoMovieMotionDance {
 
   /** Both feet stay and the hips go somewhere on each beat. */
   export interface ISway extends IAutoMovieMotionStart, IDancer {
-    /** Seconds until the first beat, and from one beat to the next. */
-    readonly opens: number;
-    readonly seconds: number;
+    /**
+     * Seconds until the first beat, and from one beat to the next. Both are halved across entry and
+     * cycle beats, so a drawn number is drawn once `per: "body"`.
+     */
+    readonly opens: IAutoMovieStagingNumber;
+    readonly seconds: IAutoMovieStagingNumber;
 
     /**
      * How often the hips go away from the first beat and come back to it. With `aside`, they come
@@ -233,7 +237,7 @@ export namespace AutoMovieMotionDance {
     readonly ends?: "far";
 
     /** Seconds from the last rise to a quiet stand, the moment `stood`. */
-    readonly closes: number;
+    readonly closes: IAutoMovieStagingNumber;
 
     /** Legs by which the hips are to the left on the first beat, and to the right on the one after it. */
     readonly aside?: number;
@@ -297,7 +301,7 @@ export namespace AutoMovieMotionDance {
       if (!lateral && !dips) return { moments, way: bearing };
       const sideShift: number = aside ?? 0;
       const sinkShift: number = sinks ?? 0;
-      const period: number | IAutoMovieNumberSum = !lateral ? seconds : sum({ value: seconds, factor: 2 });
+      const period: IAutoMovieStagingNumber = !lateral ? seconds : sum({ value: seconds, factor: 2 });
       const low: IAutoMovieNumberSum = sum({ value: sinkShift, factor: -1 });
       const right: IAutoMovieNumberSum = sum({ value: sideShift, factor: -1 });
       const passesLeft: IAutoMovieNumberSum = sum({ value: sideShift, factor: trails });
@@ -395,6 +399,6 @@ function floorOf(
 }
 
 /** Half of an authored time. */
-function half(seconds: number): IAutoMovieNumberSum {
+function half(seconds: IAutoMovieStagingNumber): IAutoMovieNumberSum<IAutoMovieStagingNumber> {
   return sum({ value: seconds, factor: 0.5 });
 }

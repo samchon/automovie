@@ -5,6 +5,7 @@ import type {
   IAutoMovieInstantReference,
 } from "@automovie/interface";
 
+import type { AutoMovieMotionWhen } from "../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionPlacing } from "../../primitives/act/IAutoMovieMotionPlacing";
 import type { AutoMovieMotionPassage } from "../../primitives/passage/AutoMovieMotionPassage";
 import type { IShown } from "../expression/IShown";
@@ -503,7 +504,7 @@ export namespace floorWays {
   }
 
   /** How the body is at a moment. Places are counted from where the same part was when it stood. */
-  export interface IPosition<Duration extends sized.IShare = number> {
+  export interface IPosition<Duration extends AutoMovieMotionWhen = number> {
     readonly name: string;
 
     /** Seconds since the position before. */

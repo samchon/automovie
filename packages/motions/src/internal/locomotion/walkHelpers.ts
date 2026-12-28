@@ -470,9 +470,9 @@ export namespace walkHelpers {
       ): readonly AutoMovieMotionPassage.IContact[] => {
         const early: boolean = tread.bears === "first";
         /** The time in which both feet bear, where the part is down before the foot rolls over it. */
-        const rests: readonly ITerm[] = early ? [{ value: seconds, factor: [shared, -1] }] : [];
+        const rests = early ? [{ value: seconds, factor: [shared, -1] }] as const : [];
         // What leaves first leaves the foot that stays as the other one lands, and stays down after the last landing.
-        const leaves: sized.IShare = tread.bears === "still" ? loads : sum(loads, seconds, ...rests);
+        const leaves = tread.bears === "still" ? loads : sum(loads, seconds, ...rests);
         return [
           { ...down(first, tread, 0), from: at(begins), to: at(begins, loads) }, { ...down(other, tread, 0), from: at(begins), to: at(begins, leaves) },
           { ...down(first, tread, sum(way, { value: step, factor: -1 })), from: at(stops, sum({ value: seconds, factor: -1 }, ...rests)), to: null },

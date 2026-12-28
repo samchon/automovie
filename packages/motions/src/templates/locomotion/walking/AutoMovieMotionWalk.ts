@@ -241,11 +241,17 @@ export namespace AutoMovieMotionWalk {
   export interface IEven
     extends
       Pick<IWalk, "body" | "by" | "hold" | "on"> {
-    /** Seconds from one landing to the next. */
-    readonly seconds: number;
+    /**
+     * Seconds from one landing to the next. Shared across the cycle period and beside contacts, so
+     * a drawn number is drawn once `per: "body"`.
+     */
+    readonly seconds: IAutoMovieStagingNumber;
 
-    /** Seconds in which weight leaves the first foot. */
-    readonly loads: number;
+    /**
+     * Seconds in which weight leaves the first foot. Shared across `loads` and beside contacts, so
+     * a drawn number is drawn once `per: "body"`.
+     */
+    readonly loads: IAutoMovieStagingNumber;
 
     /**
      * Share of a step for which both feet bear.

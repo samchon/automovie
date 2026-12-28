@@ -89,7 +89,7 @@ export namespace AutoMovieMotionPassage {
      * the weight goes over those that stay. `beside` holds the ends there. Absent, the first
      * pass begins with the act.
      */
-    readonly loads?: number | IAutoMovieNumberSum;
+    readonly loads?: IAutoMovieStagingNumber;
 
     /**
      * Contacts beside the passes: those that already stand when the first pass begins and
