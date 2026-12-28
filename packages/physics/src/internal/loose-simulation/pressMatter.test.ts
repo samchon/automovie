@@ -43,6 +43,41 @@ test("a compression that is let go runs out in the time that its matter tells", 
   assert.ok(Math.abs(deepen / steady - 1) < 1e-5, `${deepen} instead of ${steady} at one speed`);
 });
 
+test.each([8, 16])("pressure preparation walks %i measured depths in order", (count): void => {
+  let reads = 0;
+  const data = Array.from({ length: count }, (_, i) => ({
+    force: Math.ceil((i + 1) / 2),
+    depth: (i + 1) / 1024,
+  }));
+  // Count accesses to the computed knots, including preparation. The
+  // source rows themselves are read once even by a quadratic table build.
+  const rows = new Proxy(data, {
+    get(target, key, receiver) {
+      if (key !== "map") return Reflect.get(target, key, receiver);
+      return (write: (row: typeof data[number]) => number[]) =>
+        target.map((row) => new Proxy(write(row), {
+          get(pair, field, owner) {
+            if (field === "0" || field === "1") ++reads;
+            return Reflect.get(pair, field, owner);
+          },
+        }));
+    },
+  });
+  const prepared = prepareLayers([{ side: 0, pressed: { rows, area: 1, greatest: count / 1024 } }]);
+  assert.equal(prepared.pressures.length, count / 2 + 1);
+  for (let i = 1; i <= count / 2; ++i) {
+    assert.equal(prepared.leastSum[i], (2 * i - 1) / 1024);
+    assert.equal(prepared.mostSum[i], 2 * i / 1024);
+  }
+  assert.ok(reads <= 10 * count, String(reads));
+  for (const pressure of [count / 2, 1.5, 0, 1, count]) {
+    const before = pressure === 0 ? 0 : pressure === 1.5 ? 2.5 : Math.min(count, 2 * pressure - 1);
+    const after = pressure === 1.5 ? 2.5 : Math.min(count, 2 * pressure);
+    assert.deepEqual(prepared.reach(pressure, false), [before / 1024, 0]);
+    assert.deepEqual(prepared.reach(pressure, true), [after / 1024, 0]);
+  }
+});
+
 test("precomputed layer plateau tables match reference knot evaluation bit-for-bit across ramps, plateaus and tail", (): void => {
   // Side 0 has a constant-pressure plateau at 100 Pa (from 0.01 m to 0.02 m) then rises to 500 Pa at 0.03 m.
   // Side 1 rises linearly to 300 Pa at 0.01 m and extends to 0.05 m (1500 Pa).

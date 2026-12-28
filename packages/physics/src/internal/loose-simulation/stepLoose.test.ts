@@ -8,13 +8,28 @@ import { describe, test } from "vitest";
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
 import { createFindingReport } from "../findings/createFindingReport";
 import { STATE } from "../free-flight/STATE";
+import { alignTurn } from "./alignTurn";
 import { createState } from "./createState";
 import { layStart } from "./layStart";
 import { prepareLoose } from "./prepareLoose";
 import { prepareSpan } from "./prepareSpan";
 import { stepLoose } from "./stepLoose";
+import { turnVectorBy } from "./turnVectorBy";
 
 describe("stepLoose assembly-count and hold-jump regression guard C", (): void => {
+  test.each([8, 16])("Recover half turns when normalized cord directions oppose each other for %i turned links", (count): void => {
+    const turn = [0.5, 0.5, 0.5, 0.5];
+    for (let index = 1; index <= count; ++index) {
+      const length = Math.sqrt(index * index + 1);
+      const rest = [index / length, 1 / length, 0];
+      const now = turnVectorBy(turn, rest).map((x) => -x);
+      const aligned = alignTurn(turn, rest, now);
+      const result = turnVectorBy(aligned, rest);
+      for (let axis = 0; axis < 3; ++axis)
+        assert.ok(Math.abs(result[axis] - now[axis]) <= 1e-12, String(index));
+    }
+  });
+
   const zero = { x: 0, y: 0, z: 0 };
   const still = { x: 0, y: 0, z: 0, w: 1 };
   const always = { start: -1, end: 100 };

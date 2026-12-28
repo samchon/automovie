@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type { IAutoMovieRigSolid } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -5,8 +6,23 @@ import { describe, test } from "vitest";
 import type { IClearancePair } from "./IClearancePair";
 import { boundPairWidth } from "./boundPairWidth";
 import { boxesStayApart } from "./boxesStayApart";
+import { turnDirection } from "./turnDirection";
 
 const STILL = { x: 0, y: 0, z: 0, w: 1 };
+
+test.each([8, 16])("clearance shares packed rotations across %i offset frames", (count): void => {
+  const frames = new Float64Array(7 * count);
+  for (let k = 0; k < count; ++k) {
+    const at = 7 * k;
+    frames.set([k, 2, 3, 0.5, 0.5, 0.5, 0.5], at);
+    const out = frames.subarray(at, at + 3);
+    turnDirection(frames, at, 1, k, 2, 3, out);
+    assert.deepEqual([...out], [3, k, 2]);
+    turnDirection(frames, at, -1, out[0], out[1], out[2], out);
+    assert.deepEqual([...out], [k, 2, 3]);
+  }
+  assert.equal(turnDirection, AutoMovieGeometryRigidTransform.turnPlaced);
+});
 
 function makeBoxHull(hx: number, hy: number, hz: number): Float64Array {
   const out: number[] = [];

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryViolationCollector } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -13,6 +14,7 @@ import { hasViolation } from "../test/archetypes/hasViolation";
 import { createFluidBindingPondDomain as pondDomain } from "../test/engine/createFluidBindingPondDomain";
 import { createNotchedFluidBasinEnvironment as notchedEnvironment } from "../test/engine/createNotchedFluidBasinEnvironment";
 import { basinEnvironment } from "../test/motions/basinEnvironment";
+import { appendNested } from "../validation-shared/appendNested";
 import { validateFluidFeatures } from "./validateFluidFeatures";
 
 /** A court bounded by x, z in [0, 2] and y in [0, 1], a rim wall, and a volume-less garden. */
@@ -98,6 +100,28 @@ function refusals(validation: IAutoMovieConstraintValidation): [string, string][
     ? []
     : validation.errors.map((v) => [v.path, v.expected]);
 }
+
+test.each([8, 16])("fluid validation shares nested path handling for %i pairs", (count): void => {
+  const validation = validateFluidFeatures(props({ domains: [pool("pool", 1)] }));
+  assert.ok(!validation.success);
+  const out = new AutoMovieGeometryViolationCollector();
+  const path = "$input";
+  const error = { ...validation.errors[0], value: 0, path, reason: path, fix: path };
+  const warning = { ...error, severity: "warning" as const };
+  let calls = 0;
+  for (let k = 0; k < count; ++k) {
+    const nested = "$&.domains[" + k + "]";
+    appendNested(out, { ...validation, errors: [error], warnings: [warning] }, () => {
+      ++calls;
+      return nested;
+    });
+    assert.deepEqual(out.items.slice(2 * k), [error, warning].map((item) => ({
+      ...item, path: nested, reason: nested, fix: nested,
+    })));
+  }
+  assert.equal(calls, 2 * count);
+  assert.equal(appendNested, AutoMovieGeometryViolationCollector.appendNested);
+});
 
 test("admits a resolved feature whose lattice stands in its basin", () => {
   assert.deepEqual(validateFluidFeatures(props()), { success: true, value: null });

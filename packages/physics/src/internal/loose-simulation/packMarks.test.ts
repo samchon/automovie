@@ -35,9 +35,35 @@ import { readJoint } from "./readJoint";
 import { readLooseRule } from "./readLooseRule";
 import { standStill } from "./standStill";
 import { strikeRigids } from "./strikeRigids";
+import { turnBetween } from "./turnBetween";
+import { turnVectorBy } from "./turnVectorBy";
 import type { IPreparedRigidYield } from "./IPreparedRigidYield";
 
 describe("sparse marks, binary-search contents weighing, and midpoint-first fitRows (W55, W38, R17)", (): void => {
+  test.each([8, 16])("aligns %i oblique directions at and near a half turn", (count): void => {
+    const directions = [[1, 1, 0], [1, 2, 0], [1, 2, 3], [2, 3, 6]];
+    const unit = (v: number[]) => v.map((x) => x / Math.sqrt(v.reduce((s, y) => s + y * y, 0)));
+    let reads = 0;
+    for (let k = 0; k < count; ++k) {
+      const a = unit(directions[k % 4]);
+      const off = [0, 1e-15, -1e-10, 1e-6][Math.floor(k / 4)];
+      const b = off === 0 ? a.map((x) => -x) : unit([-a[0] + off, -a[1], -a[2]]);
+      const watch = (v: number[]) => new Proxy(v, {
+        get(target, key, receiver) {
+          if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
+          return Reflect.get(target, key, receiver);
+        },
+      });
+      const q = turnBetween(watch(a), watch(b));
+      const result = turnVectorBy(q, a);
+      for (let j = 0; j < 3; ++j)
+        assert.ok(Math.abs(result[j] - b[j]) <= 1e-12, JSON.stringify({ a, b, result }));
+    }
+    assert.ok(reads <= 6 * count, String(reads));
+    const half = 1 / Math.sqrt(2);
+    assert.deepEqual(turnBetween([1, 0, 0], [0, 1, 0]), [0, 0, half, half]);
+  });
+
   test("packMarks iterates sparse marks directly instead of scanning all items * solids slots (W55)", (): void => {
     const solids: number = 50;
     const items: readonly number[] = Array.from({ length: 200 }, (_, i) => i);

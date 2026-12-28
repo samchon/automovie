@@ -8,9 +8,38 @@ import { addBlock } from "./addBlock";
 import { createState } from "./createState";
 import { eliminateBlocks } from "./eliminateBlocks";
 import { layStart } from "./layStart";
+import { prepareLayers } from "./prepareLayers";
 import { prepareLoose } from "./prepareLoose";
 import { prepareSpan } from "./prepareSpan";
 import { prepareSystem } from "./prepareSystem";
+
+test.each([8, 16])("Reuse loose rules depth walks and rest poses across one preparation with %i pressure levels", (count): void => {
+  const rows = Array.from({ length: count }, (_, index) => ({
+    depth: (index + 1) / 1024, force: 2 * (index + 1),
+  }));
+  let reads = 0;
+  const watched = new Proxy(rows, {
+    get(target, key, receiver) {
+      if (key !== "map") return Reflect.get(target, key, receiver);
+      return (write: (row: typeof rows[number]) => number[]) =>
+        target.map((row) => new Proxy(write(row), {
+          get(pair, field, owner) {
+            if (field === "0" || field === "1") ++reads;
+            return Reflect.get(pair, field, owner);
+          },
+        }));
+    },
+  });
+  const layers = prepareLayers([
+    { side: 0, pressed: { area: 1, greatest: count / 1024, rows: watched } },
+    { side: 1, pressed: { area: 2, greatest: count / 1024, rows } },
+  ]);
+  for (const p of [count - 0.5, 0, count, count + 1, 2 * count]) {
+    reads = 0;
+    assert.deepEqual(layers.reach(p, false), [p / 2048, Math.min(p, count) / 1024]);
+    assert.ok(reads <= 10, String(reads));
+  }
+});
 
 describe("prepareSpan active coupling binding regression guard E", (): void => {
   function curve(kind: IAutoMovieStagedCurve["kind"], values: readonly number[]): IAutoMovieStagedCurve {
