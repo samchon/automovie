@@ -868,6 +868,60 @@ test("a failed skin or layer is tried once per bending request and keeps its fin
   assert.deepEqual(attempts, [0, 1, 2, 1]);
 });
 
+test("partial bindings carry every layer and keep ordered errors and warnings on each bend", () => {
+  const note = (reason: string, severity: "error" | "warning") => ({
+    domain: "geometry" as const, kind: "surface" as const, severity,
+    path: "thread", value: null, expected: "one direction per face", reason, fix: "Supply the missing directions.",
+  });
+  const bent = Float64Array.from(skin.positions);
+  bent[2] = 1 / 128;
+  const reference = heldStack(AutoMoviePhysicsGarment);
+  const expected = reference.layers.map(({ positions }) => new Float32Array(positions.length));
+  const clean = reference.update(bent, expected, true);
+  assert.ok(clean.success);
+  for (const partial of [true, false]) {
+    let bindings = 0;
+    const fit = heldStack({
+      ...AutoMoviePhysicsGarment,
+      prepareCarrying(surface) {
+        const prepared = AutoMoviePhysicsGarment.prepareCarrying(surface);
+        assert.ok(prepared.success);
+        return { success: true, warnings: [note("skin", "warning")], value: {
+          bind(cloth) {
+            const bound = prepared.value.bind(cloth);
+            assert.ok(bound.success);
+            ++bindings;
+            const i = cloth.under.length;
+            const warnings = [note("layer " + i, "warning")];
+            if (!partial || i === 1) return { ...bound, warnings };
+            return {
+              success: false, value: bound.value, warnings,
+              errors: [note("thread " + i, "error"), note("support " + i, "error")],
+            };
+          },
+        } };
+      },
+    });
+    const draw = expected.map((row) => new Float32Array(row.length));
+    for (const touching of [false, true]) {
+      for (const row of draw) row.fill(NaN);
+      const report = fit.update(bent, draw, touching);
+      assert.deepEqual(draw, expected);
+      assert.deepEqual(report.regions, clean.regions);
+      assert.deepEqual(report.contacts, touching ? clean.contacts : undefined);
+      assert.equal(report.success, !partial);
+      assert.deepEqual(report.findings, partial
+        ? ["thread 0", "support 0", "thread 2", "support 2"]
+        : undefined);
+      assert.deepEqual(report.warnings, ["skin", "layer 0", "layer 1", "layer 2"]);
+    }
+    assert.equal(bindings, 3);
+    const rest = fit.update(skin.positions, draw);
+    assert.ok(rest.success);
+    assert.equal(rest.warnings, undefined);
+  }
+});
+
 test("a carried panel keeps its own friction and reports an unfinished settle before retrying", (): void => {
   const layer = layers[0]!;
   const own = { ...layer.fabric, id: "smooth", friction: 0 };

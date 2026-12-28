@@ -147,6 +147,7 @@ export function bindDressingFit(
   let copies: number[] | undefined;
   let joined: Uint32Array | undefined;
   const bindingErrors: string[][] = [];
+  const bindingWarnings: string[][] = [];
   /** Writes a layer for a posed skin over the layers beneath it. */
   type Binding = (
     skin: ArrayLike<number>, output: Float32Array, under: readonly Float64Array[],
@@ -194,12 +195,14 @@ export function bindDressingFit(
         clearance: AutoMovieGeometryMath.midpoint(lower.thickness.base, thickness.base),
       })),
     });
-    if (!bound.success) {
-      bindingErrors[index] = bound.errors.map(({ reason }) => reason);
-      return undefined;
-    }
+    // A sheet can fall back to its mesh directions and still carry the layer.
+    // Keep its findings for every use of that binding, replacing them on retry.
+    bindingErrors[index] = bound.success ? [] : bound.errors.map(({ reason }) => reason);
+    bindingWarnings[index] = bound.warnings?.map(({ reason }) => reason) ?? [];
+    const settle = bound.value;
+    if (settle === null) return undefined;
     const apply: Binding = (skin, output, under, report, pierced, unresolved) => {
-      const settled: Float64Array = bound.value(skin, under, report, pierced, unresolved);
+      const settled: Float64Array = settle(skin, under, report, pierced, unresolved);
       for (const [row, id] of particles.entries())
         for (let axis: number = 0; axis < 3; ++axis)
           output[3 * row + axis] = settled[3 * id + axis]!;
@@ -264,6 +267,7 @@ export function bindDressingFit(
   ): IAutoMovieGarmentStretchFit.IReport {
     if (descriptions) descriptions.length = 0;
     const findings: string[] = [];
+    const warnings: string[] = [];
     /** Give up on this pose, with what was found before. */
     function refuse(
       ...reasons: readonly string[]
@@ -272,6 +276,7 @@ export function bindDressingFit(
         success: false,
         regions: [],
         findings: [...findings, ...reasons],
+        ...(warnings.length ? { warnings } : {}),
       };
     }
     function tear(index: number): IAutoMovieGarmentStretchFit.IReport {
@@ -439,7 +444,10 @@ export function bindDressingFit(
       for (const index of charts.keys())
         if (!bind(index, resting)) complete = false;
       ready = complete;
-      if (carrier && !carrier.success) carrier = undefined;
+    }
+    if (!translation && !motion && carrier) {
+      for (const warning of carrier.warnings ?? []) warnings.push(warning.reason);
+      if (!carrier.success) carrier = undefined;
     }
     const body: IAutoMovieSoftBounds = bounds(skin);
     const boxes: IAutoMovieSoftBounds[] = [];
@@ -488,8 +496,12 @@ export function bindDressingFit(
       } else if (motion) motion(chart, buffer);
       else {
         const binding = bindings[index];
+        if (bindingWarnings[index]) warnings.push(...bindingWarnings[index]!);
+        if (!binding)
+          return refuse(...bindingErrors[index] ?? [topology[index]!.name + ": cannot follow the skin."]);
+        if (bindingErrors[index]) findings.push(...bindingErrors[index]!);
         const beneath: Float64Array[] = [];
-        if (binding && limits[index]!.sewn) {
+        if (limits[index]!.sewn) {
           // The surfaces below settled before this layer, which rests on them.
           for (let i: number = 0; i < index; ++i) {
             const positions: Float64Array | null = welded(i);
@@ -498,12 +510,12 @@ export function bindDressingFit(
           }
         }
         const pairs: string[] = [];
-        if (!binding?.(skin, buffer, beneath, (face) => {
+        if (!binding(skin, buffer, beneath, (face) => {
           findings.push(`${topology[index]!.name}: collapsed skin triangle ${face} has no surviving neighbour to orient its offset.`);
         }, (face, other) => pairs.push(`${face} and ${other}`), (movement, tolerance) => {
           findings.push(`${topology[index]!.name}: settling left ${movement} m of movement above the ${tolerance} m tolerance.`);
         }))
-          return refuse(...bindingErrors[index] ?? [topology[index]!.name + ": cannot follow the skin."]);
+          return refuse(topology[index]!.name + ": cannot follow the skin.");
         if (pairs.length)
           findings.push(`${topology[index]!.name}: ${pairs.length} pairs of its own triangles still pierce each other, first ${pairs[0]}.`);
       }
@@ -637,9 +649,11 @@ export function bindDressingFit(
           },
         )
       : { success: true, regions: [] };
-    const report: IAutoMovieGarmentStretchFit.IReport = contacts
-      ? { ...covering, contacts }
-      : covering;
+    const report: IAutoMovieGarmentStretchFit.IReport = {
+      ...covering,
+      ...(contacts ? { contacts } : {}),
+      ...(warnings.length ? { warnings } : {}),
+    };
     if (findings.length) {
       return {
         ...report,
