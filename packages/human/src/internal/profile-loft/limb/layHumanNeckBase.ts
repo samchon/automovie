@@ -81,7 +81,7 @@ const AHEAD: AutoMovieVector3Tuple = [0, 0, 1];
  * ESTIMATE: the straight throat and the straight nape stand for their slight curves.
  *
  * The nape runs from cervicale to its hollow behind the atlas and on in that line. There
- * the neck's own section has its back, in the proportion of the form, and so its front. Its girth is the one with which a tape at
+ * the neck's own section has its back, in the proportion allowed by the collar and chin, and so its front. Its girth is the one with which a tape at
  * `placeHumanNeckTape`, square to the neck, has the person's length. The section stays where the head leaves the neck, however low the chin
  * hangs: lower down the sides would have to turn up from the shoulders within some 20 mm, in a corner. The throat runs straight up to it
  * from suprasternale. The sides rise from the shoulder points through the side neck points into that section as `runHumanNeckMeridian`
@@ -311,6 +311,13 @@ export function layHumanNeckBase(
     );
   }
   const rear: number = behind(stem.place);
+  // ESTIMATE: when the base tape leaves less than the usual flare,
+  // carry more of the throat girth in depth. At equal girths allow
+  // as much gain in proportion as the chin can take away. The chin
+  // still bounds the depth, and both tapes still set the two radii.
+  const flare = body.neckBaseCircumference / body.neckCircumference - 1;
+  const shortfall = floor ? 1 - U.smoothstepBetween(0, WIDER, flare) : 0;
+  const proportion = stem.ratio * (1 + (1 - FLATTEST) * shortfall);
   // The neck's own section has its tape, so it stands before its base does.
   // Carry the settled radii across chin and neck-tape trials instead of fitting cold each time.
   let standRest: IHumanLimbRest | undefined;
@@ -359,11 +366,11 @@ export function layHumanNeckBase(
       median: { behind: rear },
     });
     /**
-     * The neck's own section in the proportion of the form, and its skin. Where its front would leave the chin no floor, the
+     * The neck's own section in the proposed proportion, and its skin. Where its front would leave the chin no floor, the
      * girth goes to the sides until the throat passes the end of the shortest floor.
      */
     const clearChin = (): { readonly section: IHumanLimbForm.IStation; readonly own: IHumanLimbTube["at"] } => {
-      const usual: IHumanLimbForm.IStation = sectionOf(stem.ratio);
+      const usual: IHumanLimbForm.IStation = sectionOf(proportion);
       const at: IHumanLimbTube["at"] = stand(usual);
       if (!floor) return { section: usual, own: at };
       const most: number = cross(notch, V.sub(floor.end, notch), stem.place);
@@ -375,14 +382,14 @@ export function layHumanNeckBase(
       // The neck depth at stem is proportional to 2 * ratio / (1 + ratio), so estimate the chin-clearing ratio in closed form first.
       const depthUsual: number = before(at(stem.place, 90), stem.place) - rear;
       const depthGoal: number = most - rear - CHIN / 2;
-      let [lowRatio, highRatio]: [number, number] = [least, stem.ratio];
-      let cachedRatio: number = stem.ratio;
+      let [lowRatio, highRatio]: [number, number] = [least, proportion];
+      let cachedRatio: number = proportion;
       let cachedSkin: IHumanLimbTube["at"] = at;
       if (depthUsual > 0 && depthGoal > 0) {
-        const shareDepth: number = (depthGoal / depthUsual) * (2 * stem.ratio / (1 + stem.ratio));
+        const shareDepth: number = (depthGoal / depthUsual) * (2 * proportion / (1 + proportion));
         if (shareDepth > 0 && shareDepth < 2) {
-          const guess: number = Math.max(least, Math.min(stem.ratio, shareDepth / (2 - shareDepth)));
-          if (guess > least && guess < stem.ratio) {
+          const guess: number = Math.max(least, Math.min(proportion, shareDepth / (2 - shareDepth)));
+          if (guess > least && guess < proportion) {
             const guessed: IHumanLimbTube["at"] = stand(sectionOf(guess));
             const missGuess: number = past(guessed) + CHIN / 2;
             if (Math.abs(missGuess) <= CHIN / 2) return { section: sectionOf(guess), own: guessed };
@@ -398,7 +405,7 @@ export function layHumanNeckBase(
       let last: number = lowRatio;
       let own: IHumanLimbTube["at"] = flat;
       const trial = (ratio: number): IHumanLimbTube["at"] => {
-        if (ratio === stem.ratio) return at;
+        if (ratio === proportion) return at;
         if (ratio === cachedRatio) return cachedSkin;
         if (ratio === lowRatio) return flat;
         if (ratio !== last) {

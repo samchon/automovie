@@ -303,6 +303,21 @@ describe("layHumanNeckBase", (): void => {
     }
   });
 
+  test.each([315, 316, 317, 318, 319, 320])("a narrow collar of %i mm uses the depth left below the chin", (neckBaseCircumference) => {
+    const body = { ...BODY, neckBaseCircumference };
+    const floor = { end: [0, 1430, 98], way: [0, -0.5, -1] } satisfies Parameters<typeof layHumanNeckBase>[4];
+    const told: string[] = [];
+    const form = layHumanNeckBase(HUMAN_TRUNK_FORM, WAY, body, (measure) => told.push(measure), floor);
+    const tube = prepareHumanLimbTube(form, WAY, AHEAD, body, undefined, undefined, true);
+    assert.deepEqual(told, []);
+    const length = tapeOf({ body, form, tube, told });
+    assert.ok(Math.abs(length - neckBaseCircumference) <= 0.5, String(length));
+    const at = neckOf(form);
+    const side = placeOf(form, "sideNeck");
+    assert.ok(tube.at(at, 0)[0] <= tube.at(side, 0)[0]);
+    assert.ok(tube.at(at, 90)[2] < floor.end[2]);
+  });
+
   test("tells of a tape that no breadth reaches and draws the nearest one", (): void => {
     // The neck above it alone is longer than this.
     const laid: ILaid = lay({ neckBaseCircumference: 0.8 * BODY.neckCircumference });
