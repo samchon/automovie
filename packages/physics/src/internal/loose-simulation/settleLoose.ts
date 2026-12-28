@@ -144,7 +144,9 @@ export function settleLoose(
     }
     const gone: boolean = moves !== null &&
       measureApart(one, found, layer === span ? laid : state) > size;
-    if (moves !== null)
+    if (sought?.missed !== undefined)
+      report.tell("undecided", sought.missed, "a cloth that keeps its held levels", `At second ${start} the cloth stops moving but misses a held level by ${sought.missed} metres. It begins ${gone ? "where it was laid" : "as it stands then"}.`, "Check that the held levels, ties and contacts can be met together.");
+    else if (moves !== null)
       report.tell("undecided", moves, sought ? "a cloth that comes to rest" : `everything at rest within ${longest} seconds`, `At second ${start} the loose parts do not come to rest${budget.left < 0 ? " before the operations are used up" : ""}: something still moves with ${moves} metres per second. They begin ${gone ? "where they were laid" : "as they stand then"}.`, "Give the state at the begin, or something on which they can rest.");
     if (!gone) state = layer === span ? found : stopState(one, found, start);
     if (budget.left < 0) break;

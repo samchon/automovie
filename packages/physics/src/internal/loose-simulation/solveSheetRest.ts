@@ -263,11 +263,17 @@ export function solveSheetRest(
     else meet();
     const way: number = look > 0 ? goneFrom(looked) : Infinity;
     if (look > 0) for (let node: number = 0; node < count; ++node) carry(node);
-    looked.set(places);
     spread();
     // A shorter step goes a short way without any rest, and so does one in which the ties hardly gain on what holds them open.
-    if (solved && took >= watched && way <= limit && shut())
-      return { places: now, moves: null };
+    if (solved && took >= watched && way <= limit && shut()) {
+      const missed: number = missedLevel(places);
+      if (missed <= distance) return { places: now, moves: null };
+      // A free ply can still follow a held one. Give up only when the sheet stands still to
+      // the stated distance and the greatest error has stopped decreasing.
+      if (way <= distance && missed >= missedLevel(looked))
+        return { places: now, moves: fastest, missed };
+    }
+    looked.set(places);
     if (fallsOn && leans.length === 0 && fallsOn(places, speeds, boxes, roam))
       return { places: now, moves: fastest };
     // What of the sheet is near itself and the solids. Each goes on with the push that it had.
@@ -448,6 +454,17 @@ export function solveSheetRest(
   function shut(): boolean {
     return ties.every(([a, b]) => measurePair(now, a, b) <= one.radii[a]! + one.radii[b]!) &&
       pairs.every(({ a, b, gap }) => Math.abs(measurePair(now, a, b) - gap) <= distance);
+  }
+
+  /** Separating plies and setting lengths can displace a held point. Check every level even where the descent uses their mean. */
+  function missedLevel(all: Float64Array): number {
+    let missed: number = 0;
+    for (const { point, plane } of leveled) {
+      const at: number = 3 * nodes[point]!;
+      const off: number = plane[0] * all[at]! + plane[1] * all[at + 1]! + plane[2] * all[at + 2]! - plane[3];
+      missed = Math.max(missed, Math.abs(off));
+    }
+    return missed;
   }
 
   /** Let each tie pull with what it misses. */
@@ -729,6 +746,9 @@ interface ISheetRest {
 
   /** `null` at rest, else the greatest speed of the last step in metres per second. */
   readonly moves: number | null;
+
+  /** Metres by which the sheet still misses a held level when it stops moving. */
+  readonly missed?: number;
 }
 
 /** Seconds of a step at most without weight, one picture. A pull goes through a whole cloth in it, and what is slack hardly drifts. */

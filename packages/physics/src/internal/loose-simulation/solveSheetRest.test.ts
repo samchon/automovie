@@ -247,6 +247,48 @@ describe("solveSheetRest", (): void => {
     }
   });
 
+  test.each([1, -2])("a rest keeps the held levels after separating plies and setting tie lengths at scale %i", (scale): void => {
+    const side: number = Math.abs(scale);
+    const thickness: number = 0.001 * side;
+    const near: number = readGarmentNear(thickness);
+    const ply = grid(1, 1, [side, side], thickness, 1, (x, y) => [x * side, y * side, 0]);
+    const up = { x: 0, y: 0, z: Math.sign(scale) };
+    const answers = [];
+    for (const tied of [false, true]) {
+      const apart: number = tied ? 0.125 * side : near;
+      const cloth = {
+        ...ply,
+        triangles: Uint32Array.from([...ply.triangles, ...ply.triangles.map((p) => p + 4)]),
+        flat: Float64Array.from([...ply.flat!, ...ply.flat!]),
+        rest: Float64Array.from([...ply.rest, ...ply.rest.map((v, k) => k % 3 === 2 ? up.z * apart : v)]),
+        ...(tied && { ties: Uint32Array.of(0, 4, 1, 5, 2, 6, 3, 7) }),
+      };
+      // The lower ply can follow the upper one unless both are held. Then the levels leave
+      // too little room for the thickness, or more than the ties can span.
+      for (const both of [false, true]) {
+        const levels = (both ? [0, 1, 2, 3, 4, 5, 6, 7] : [4, 5, 6, 7]).map((particle) => ({
+          particle, up, height: particle < 4 ? 0 : tied ? apart + 8 * near : apart,
+        }));
+        const request = requestGarment(cloth, thickness, [], levels, [], NONE, 0.5);
+        const budget = { left: request.most };
+        const report = createFindingReport("levels");
+        const { rests, state: { places } } = settleLoose(prepareLoose(report, request), budget, true);
+        const missed = Math.max(...levels.map(({ particle, height }) => Math.abs(up.z * places[3 * particle + 2]! - height)));
+        const gaps = [0, 1, 2, 3].map((point) => measurePair(places, point, point + 4));
+        const clear = gaps.every((gap) => tied ? Math.abs(gap - apart) <= near : gap >= thickness);
+        const told = report.findings.some(({ kind, value }) => kind === "undecided" && value === missed);
+        answers.push({ tied, both, rests, missed, clear, told, work: request.most - budget.left });
+      }
+    }
+    for (const { tied, both, rests, missed, clear, told, work } of answers) {
+      assert.equal(rests, !both, JSON.stringify(answers));
+      assert.equal(told, both, JSON.stringify(answers));
+      assert.ok(clear && (both || missed <= near), JSON.stringify(answers));
+      // A stationary conflict should cost no more than following the free ply.
+      if (both) assert.ok(work <= answers.find((one) => one.tied === tied && !one.both)!.work, JSON.stringify(answers));
+    }
+  });
+
   test("two thick plies that one tie joins rest beside each other", (): void => {
     const [cell, thickness]: [number, number] = [0.05, 0.003];
     const [low, high]: readonly IAutoMovieRigLooseSheet[] = [0, 0.02].map((z) =>
