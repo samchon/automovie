@@ -19,7 +19,6 @@ import { leastHumanShift } from "../skin-rig/leastHumanShift";
 import { prepareHumanTargetShape } from "../skin-rig/prepareHumanTargetShape";
 import { reflectHumanShape } from "../skin-rig/reflectHumanShape";
 import { listHungVertices } from "./listHungVertices";
-import { hasMirroredCouplings } from "./hasMirroredCouplings";
 import { isFullMirror } from "./isFullMirror";
 import { isMirroredBodyTurn } from "./isMirroredBodyTurn";
 import { isSagittalMirrorVec } from "./isSagittalMirrorVec";
@@ -80,7 +79,7 @@ export function prepareOpeningTargets(
       : [];
   });
   if (hinges.length === 0) return [];
-  const { poser, rest, place, blend: skinInto } = prepared ??
+  const { poser, rest, place, mirrored: pairedLimits, blend: skinInto } = prepared ??
     prepareBodyTargetPoser(mesh, rig);
   const shape: ReturnType<typeof prepareHumanTargetShape> = reader ??
     prepareHumanTargetShape({ positions, normals, indices });
@@ -159,7 +158,7 @@ export function prepareOpeningTargets(
         isSagittalMirrorVec(direction, prior.direction) &&
         mirroredPieces(above, prior.above) &&
         mirroredPieces(below, prior.below) &&
-        hasMirroredCouplings(rig, mirror!, id) &&
+        pairedLimits(mirror!, id) &&
         isMirroredBodyTurn(prior, mirrorAxis, 1, hung[hinge]!.shared, skin, normals, fullPartners)
       ) {
         if (prior.targets.length === 0) return [];

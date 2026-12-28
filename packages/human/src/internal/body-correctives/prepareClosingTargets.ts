@@ -19,7 +19,6 @@ import { leastHumanShift } from "../skin-rig/leastHumanShift";
 import { prepareHumanTargetShape } from "../skin-rig/prepareHumanTargetShape";
 import { reflectHumanShape } from "../skin-rig/reflectHumanShape";
 import { listHungVertices } from "./listHungVertices";
-import { hasMirroredCouplings } from "./hasMirroredCouplings";
 import { isFullMirror } from "./isFullMirror";
 import { isMirroredBodyTurn } from "./isMirroredBodyTurn";
 import { isSagittalMirrorVec } from "./isSagittalMirrorVec";
@@ -67,9 +66,6 @@ export function prepareClosingTargets(
   const { skin, positions, normals, indices } = mesh;
   if (!skin || !normals || !indices) return [];
   const joints = rig.rig.joints ?? [];
-  const parentOf: ReadonlyMap<string, string> = new Map(
-    joints.map(({ parent, child }) => [child, parent]),
-  );
   const turnsBy = (
     { motion }: (typeof joints)[number],
     ...names: readonly string[]
@@ -77,11 +73,15 @@ export function prepareClosingTargets(
     motion.type === "axes" &&
       names.every((name) => motion.axes.some(({ id }) => id === name));
   // A helper that shares the twist of a bone hangs on it as well, but does not bend.
-  const nextOf = (link: string): string | undefined => joints.find(
-    (one) => one.parent === link && turnsBy(one, "flexion"),
-  )?.child;
+  const parentOf = new Map<string, string>();
+  const bending = new Map<string, string>();
+  for (const one of joints) {
+    const { parent, child } = one;
+    parentOf.set(child, parent);
+    if (!bending.has(parent) && turnsBy(one, "flexion")) bending.set(parent, child);
+  }
   const turning = joints.flatMap((one) => {
-    const below: string | undefined = nextOf(one.child);
+    const below: string | undefined = bending.get(one.child);
     if (!turnsBy(one, "flexion", "abduction") || below === undefined || one.motion.type !== "axes")
       return [];
     const abduction = one.motion.axes.find(({ id }) => id === "abduction")!;
@@ -90,7 +90,7 @@ export function prepareClosingTargets(
         id: one.id,
         parent: one.parent,
         child: one.child,
-        end: nextOf(below) ?? below,
+        end: bending.get(below) ?? below,
         axes: one.motion.axes,
         axis: abduction,
         range: abduction.range ?? null,
@@ -98,7 +98,7 @@ export function prepareClosingTargets(
     ];
   });
   if (turning.length < 2) return [];
-  const { poser, rest, place, blend: skinInto } = prepared ??
+  const { poser, rest, place, mirrored: pairedLimits, blend: skinInto } = prepared ??
     prepareBodyTargetPoser(mesh, rig);
   const wayOf = ({ child, end }: (typeof turning)[number]): IAutoMovieVector3 =>
     V.normalize(
@@ -195,7 +195,7 @@ export function prepareClosingTargets(
           Math.abs(Math.abs(closingWay) - Math.abs(prior.closingWay)) <= 1e-6 &&
           Math.abs(start - signRatio * prior.start) <= 1e-6 &&
           Math.abs(upright - prior.upright) <= 1e-6 &&
-          hasMirroredCouplings(rig, mirror!, id) &&
+          pairedLimits(mirror!, id) &&
           isMirroredBodyTurn(prior, worldAxis, signRatio, vertices, skin, normals, fullPartners)
         ) {
           if (prior.targets.length === 0) return [];

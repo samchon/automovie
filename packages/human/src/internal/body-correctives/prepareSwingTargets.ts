@@ -24,7 +24,6 @@ import { leastHumanShift } from "../skin-rig/leastHumanShift";
 import { prepareHumanTargetShape } from "../skin-rig/prepareHumanTargetShape";
 import { reflectHumanShape } from "../skin-rig/reflectHumanShape";
 import { listSwingVertices } from "./listSwingVertices";
-import { hasMirroredCouplings } from "./hasMirroredCouplings";
 import { isFullMirror } from "./isFullMirror";
 import { isMirroredSkinWeights } from "./isMirroredSkinWeights";
 import { isSagittalMirrorQuat } from "./isSagittalMirrorQuat";
@@ -78,7 +77,7 @@ export function prepareSwingTargets(
     return [];
   const meshSkin: IAutoMovieMeshSkin = skin;
   const meshIndices: ArrayLike<number> = indices;
-  const { poser, rest, place, blend } = prepared ??
+  const { poser, rest, place, mirrored: pairedLimits, blend } = prepared ??
     prepareBodyTargetPoser(mesh, rig);
   const numberOf = RigPose.prepareRigNumbers(poser.rig.coordinates);
   const hold: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinHold> =
@@ -164,7 +163,7 @@ export function prepareSwingTargets(
         !isSagittalMirrorQuat(bA.worldRotation, bB.worldRotation) ||
         !isSagittalMirrorVec(pA.worldPosition, pB.worldPosition) ||
         !isSagittalMirrorQuat(pA.worldRotation, pB.worldRotation) ||
-        !hasMirroredCouplings(rig, mirrorId!, of)
+        !pairedLimits(mirrorId!, of)
       )
         return null;
       // Compare the world-space ball axis and side under sagittal reflection to derive exact sign flips.

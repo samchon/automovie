@@ -1,11 +1,12 @@
 import { AutoMovieGeometryMath, AutoMovieGeometrySkinning } from "@automovie/geometry";
-import type { IAutoMovieMesh, IAutoMovieMeshMorphTarget, IAutoMovieRigJoint, IAutoMovieSkinRig, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieMesh, IAutoMovieMeshMorphTarget, IAutoMovieRigCoupling, IAutoMovieRigJoint, IAutoMovieSkinRig, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { pairHumanSides } from "../skin-rig/pairHumanSides";
 import { prepareHumanSkinPoser } from "../skin-rig/prepareHumanSkinPoser";
 import { assertMirroredTargets } from "../test/skin-rig/assertMirroredTargets";
+import { prepareMirroredCouplings } from "./prepareMirroredCouplings";
 import { prepareBodyTargetPoser } from "./prepareBodyTargetPoser";
 import { prepareClosingTargets } from "./prepareClosingTargets";
 
@@ -249,4 +250,53 @@ function checkMirror(change: "symmetric" | "tilt" | "support" | "normal" | "twis
   assert.equal(unmirrored.poses, 6);
   assert.equal(mirrored.poses, change === "symmetric" ? 3 : 6);
   assertMirroredTargets(mirrored.targets, unmirrored.targets);
+}
+
+/** A held flexion coordinate. Its factor distinguishes uneven partners. */
+function tie(of: string, factor: number): IAutoMovieRigCoupling {
+  return {
+    type: "sum", id: of + "Limit",
+    terms: [{ coordinate: { of, axis: "flexion" }, factor }],
+    range: { least: -90, most: 90 },
+  };
+}
+
+test("a quoted joint with a one-sided limit needs its own solve", (): void => {
+  const left = 'left"upper';
+  const right = 'right"upper';
+  assert.equal(prepareMirroredCouplings([tie(left, 1)])(left, right), false);
+  assert.ok(prepareMirroredCouplings([tie(right, 1), tie(left, 1)])(right, left));
+  assert.equal(prepareMirroredCouplings([tie(left, 1), tie(right, 2)])(left, right), false);
+});
+
+for (const count of [32, 64]) {
+  test(`the limits for ${count} paired joints are read independently of the number of mirror queries`, (): void => {
+    const source = Array.from({ length: count }, (_, i) =>
+      [tie("left" + i, 1), tie("right" + i, i ? 1 : 2)]).flat();
+    let reads = 0;
+    const paired = prepareMirroredCouplings(new Proxy(source, {
+      get(target, key) {
+        if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+        return Reflect.get(target, key);
+      },
+    }));
+    for (let i = 0; i < count; ++i) {
+      assert.equal(paired("left" + i, "right" + i), i !== 0);
+      assert.equal(paired("right" + i, "left" + i), i !== 0);
+    }
+    assert.ok(reads <= source.length, `${reads} coupling reads`);
+  });
+
+  test(`the search for bending children visits ${count} twist helpers once`, (): void => {
+    let reads = 0;
+    const helpers = Array.from({ length: count }, (_, i) => ({
+      ...joint(i ? "link" + i : "leftUpper", "trunk", { x: 0, y: 0, z: 0 }, turns(TWIST)),
+      get parent(): string {
+        ++reads;
+        return "trunk";
+      },
+    }));
+    assert.deepEqual(prepareClosingTargets(thigh(), rigOf(helpers), 1e-4), []);
+    assert.ok(reads <= count, `${reads} parent reads`);
+  });
 }
