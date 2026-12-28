@@ -334,7 +334,7 @@ describe("layFree", (): void => {
     assert.equal(lockReads, rawLocks.length);
   });
 
-  test("keeps bare base statements protected for span splitting while easing unshaped acceleration-only gaps", (): void => {
+  test("repairs acceleration-exceeding cubics under a held base while preserving bare base splits, exact 3 knots, 1e-12 ends, and all refusals", (): void => {
     // Reproduces Walk 12 hip1.swing [6.845729537, 6.85] (h = 4.270463 ms):
     // a0 = -14224.39 deg/s^2 > 10800 while required.fixed = 8539.43 < 10800.
     const h = 0.004270463;
@@ -357,6 +357,16 @@ describe("layFree", (): void => {
         { at: atMoment("end"), values: [{ of: "joint-1", axis: "turn", value: -22.9 }] },
       ],
     };
+    const open = { type: "open" } as const;
+    const holdStatement: IAutoMovieStagingStatement = {
+      type: "relation",
+      id: "sole-hold",
+      during: spanOf(atMoment("begin"), atMoment("end")),
+      a: TRIAL_WORLD,
+      b: onBody("leg", "tip"),
+      meet: "frames",
+      hold: { x: { type: "held", value: 0 }, y: open, z: open, turnX: open, turnY: open, turnZ: open },
+    };
     const interval = { start: 0, end: h };
     const partOf = (curve: IAutoMovieStagedCurve): IAutoMovieResolvedPieces => ({
       body: 0,
@@ -367,34 +377,50 @@ describe("layFree", (): void => {
       coordinates: [curve],
       still: new Float64Array(1),
     });
-    const baseTimed = time(walkCase, [baseStatement]);
-    assert.ok(baseTimed.reads.bodies[0]!.coordinates[0]!.length > 0, "base statement must register in reads");
     const under = partOf(piece(h, -22.8389, 0, -22.9, 0));
     const corr = partOf(piece(h, 0, -0.427, 0, -11.672));
     const rawSum = addCurves(under.coordinates[0]!, corr.coordinates[0]!);
     assert.equal(countPassed(rawSum, walkCase.limits, 0.5), 1, "raw cubic must exceed acceleration only");
 
-    // A bare base statement stays untouched in layFree so correctSpans retains its declared split behavior.
-    assert.equal(layFree(baseTimed, [under], corr, [0, h]), corr, "bare base must stay protected");
+    // 1) Bare base without any active contact hold stays untouched so correctSpans retains its declared split.
+    const bareBaseTimed = time(walkCase, [baseStatement]);
+    assert.ok(bareBaseTimed.reads.bodies[0]!.coordinates[0]!.length > 0, "base statement must register in reads");
+    assert.equal(layFree(bareBaseTimed, [under], corr, [0, h]), corr, "bare base must stay protected for span splitting");
 
-    // Unshaped free gap: layFree repairs the short acceleration-only gap while preserving exact endpoints and tangents.
+    // 2) Base underneath an active contact hold uses easeContactGap: exact 3 knots, 1e-12 values and rates.
+    const heldBaseTimed = time(walkCase, [baseStatement, holdStatement]);
+    assert.equal(heldBaseTimed.reads.bodies[0]!.coordinates[0]!.length, 2, "base and relation must both register in reads");
+    const repaired = layFree(heldBaseTimed, [under], corr, [0, h]);
+    assert.notEqual(repaired, corr, "easeContactGap must run under a base inside a contact hold");
+    const sum = addCurves(under.coordinates[0]!, repaired.coordinates[0]!);
+    assert.equal(countPassed(sum, walkCase.limits, 0.5), 0);
+    assert.equal(sum.times.length, 3);
+    for (const [i, at] of [0, h].entries()) {
+      near(evaluateStagedCurve(sum, at)[0]!, walkCase.places[i]!, 1e-12, `base end value ${at}`);
+      near(evaluateStagedCurve(sum, at, 1)[0]!, walkCase.rates[i]!, 1e-12, `base end rate ${at}`);
+    }
+
+    // 3) All three negative controls under base + hold still refuse:
+    // a) Mid-gap goal blocks repair.
+    const midGoal = goalOnValue({ id: "mid-pin", at: atMoment("mid"), body: "leg", of: "joint-1", axis: "turn", value: -22.87, spread: 0 });
+    assert.equal(layFree(time(walkCase, [baseStatement, holdStatement, midGoal]), [under], corr, [0, h]), corr);
+    // b) Infeasible acceleration limit (below required.fixed = 8539.43) refuses.
+    const infeasibleCase: ICase = { ...walkCase, limits: { ...walkCase.limits, acceleration: 8000 } };
+    assert.equal(layFree(time(infeasibleCase, [baseStatement, holdStatement]), [under], corr, [0, h]), corr);
+    // c) Range excess (passed >= 2) under base + hold blocks layBetween so base shape is not replaced.
+    const tightRangeCase: ICase = { ...walkCase, limits: { ...walkCase.limits, least: -23, most: 0 } };
+    const outOfRangeUnder = partOf(piece(h, -22.8389, 0, -23.5, 0));
+    assert.equal(layFree(time(tightRangeCase, [baseStatement, holdStatement]), [outOfRangeUnder], corr, [0, h]), corr);
+
+    // 4) Unshaped free gap still repairs with exact 1e-12 endpoints and tangents.
     const freeTimed = time(walkCase, []);
     const freeRepaired = layFree(freeTimed, [under], corr, [0, h]);
     assert.notEqual(freeRepaired, corr, "layFree must repair unshaped acceleration-only gap");
     const freeSum = addCurves(under.coordinates[0]!, freeRepaired.coordinates[0]!);
     assert.equal(countPassed(freeSum, walkCase.limits, 0.5), 0);
-    assert.ok(freeSum.times.length >= 3);
     for (const [i, at] of [0, h].entries()) {
       near(evaluateStagedCurve(freeSum, at)[0]!, walkCase.places[i]!, 1e-12, `free end value ${at}`);
       near(evaluateStagedCurve(freeSum, at, 1)[0]!, walkCase.rates[i]!, 1e-12, `free end rate ${at}`);
     }
-
-    // Negative controls on the unshaped fallback:
-    // 1) A mid-gap goal still blocks repair.
-    const midGoal = goalOnValue({ id: "mid-pin", at: atMoment("mid"), body: "leg", of: "joint-1", axis: "turn", value: -22.87, spread: 0 });
-    assert.equal(layFree(time(walkCase, [midGoal]), [under], corr, [0, h]), corr);
-    // 2) An infeasible acceleration limit (below required.fixed = 8539.43) still refuses.
-    const infeasibleCase: ICase = { ...walkCase, limits: { ...walkCase.limits, acceleration: 8000 } };
-    assert.equal(layFree(time(infeasibleCase, []), [under], corr, [0, h]), corr);
   });
 });

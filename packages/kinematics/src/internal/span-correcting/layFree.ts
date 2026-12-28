@@ -322,6 +322,7 @@ export function layFree(
   function readShapes(axis: number, locks: readonly IAutoMovieMotionInterval[]) {
     const fixed = [...locks, ...bodyRuns];
     const holds: IAutoMovieMotionInterval[] = [];
+    const bases: IAutoMovieMotionInterval[] = [];
     const edges: IAutoMovieMotionInterval[] = [];
     const approaches = new Map<number, number[]>();
     for (const number of reads.bodies[body]!.coordinates[axis]!) {
@@ -337,6 +338,11 @@ export function layFree(
         // Within a hold, only crossing either edge or meeting its blend
         // prevents an otherwise free contact repair.
         edges.push({ start, end: during.start }, { start: during.end, end });
+      } else if (statement.type === "base") {
+        // A bare base stays protected for correctSpans splitting, while a base
+        // underneath an active contact hold may use easeContactGap to preserve
+        // every knot and one-sided tangent without violating acceleration.
+        bases.push(during);
       } else fixed.push(during);
       const list = approaches.get(during.start);
       if (list) list.push(number);
@@ -349,9 +355,13 @@ export function layFree(
         fixed.push({ start: second, end: second });
     const stated = overlaps(fixed);
     const held = overlaps(holds);
+    const based = overlaps(bases);
     const crossing = overlaps(edges);
     return (gap: IAutoMovieMotionInterval, insideHold: boolean) => {
-      if (stated(gap) || (insideHold ? crossing(gap) : held(gap))) return true;
+      if (stated(gap)) return true;
+      if (insideHold) {
+        if (crossing(gap) || (!held(gap) && based(gap))) return true;
+      } else if (held(gap) || based(gap)) return true;
       return approaches.get(gap.end)?.some((number) => {
         const resolved = staging.statements[number]!;
         const approach = approachOf(resolved);
