@@ -1,6 +1,6 @@
 import type { IAutoMovieCompilerLocation } from "../compiler/IAutoMovieCompilerLocation";
 import type { IAutoMovieEnvironmentDeclaration } from "../environment/declaration/IAutoMovieEnvironmentDeclaration";
-import type { IAutoMoviePartFrame } from "./IAutoMoviePartFrame";
+import type { IAutoMoviePartDeclaredFrame } from "./IAutoMoviePartDeclaredFrame";
 import type { IAutoMoviePartOpening } from "./IAutoMoviePartOpening";
 import type { IAutoMoviePartPlacement } from "./IAutoMoviePartPlacement";
 
@@ -38,8 +38,8 @@ export namespace IAutoMoviePartSpace {
     /** Literal child name unique among sibling children, prefixed onto nested placement and opening paths. */
     readonly name: string;
 
-    /** Child-to-parent rigid frame in metres and right-handed unit quaternion. */
-    readonly frame: IAutoMoviePartFrame;
+    /** Child-to-parent rigid frame by quaternion, facing vectors or Euler turns. */
+    readonly frame: IAutoMoviePartDeclaredFrame;
 
     /** Nested space declaration instantiated at `frame`. */
     readonly space: IAutoMoviePartSpace;

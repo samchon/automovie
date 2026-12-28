@@ -1,5 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "../model/declaration/IAutoMovieModelDeclaration";
-import type { IAutoMoviePartFrame } from "./IAutoMoviePartFrame";
+import type { IAutoMoviePartDeclaredFrame } from "./IAutoMoviePartDeclaredFrame";
 
 /**
  * Authored mounting frame on one kinematic link with optional radial mating bounds.
@@ -8,7 +8,10 @@ import type { IAutoMoviePartFrame } from "./IAutoMoviePartFrame";
  */
 export interface IAutoMoviePartPort {
   /** Local frame of the port on its owning link, with numeric fields bindable to draw quantities. */
-  readonly frame: IAutoMovieModelDeclaration.IBind<IAutoMoviePartFrame, string>;
+  readonly frame: IAutoMovieModelDeclaration.IBind<
+    IAutoMoviePartDeclaredFrame,
+    string
+  >;
 
   /** Accepted connection direction: incoming (`"base"`), outgoing (`"support"`), or `"both"`. */
   readonly accepts: "base" | "support" | "both";

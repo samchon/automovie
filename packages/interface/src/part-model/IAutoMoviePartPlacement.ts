@@ -1,5 +1,5 @@
 import type { IAutoMovieCompilerLocation } from "../compiler/IAutoMovieCompilerLocation";
-import type { IAutoMoviePartFrame } from "./IAutoMoviePartFrame";
+import type { IAutoMoviePartDeclaredFrame } from "./IAutoMoviePartDeclaredFrame";
 import type { IAutoMoviePartUse } from "./IAutoMoviePartUse";
 
 /**
@@ -12,8 +12,8 @@ export interface IAutoMoviePartPlacement {
   /** Part occurrence instantiated at `frame`. */
   readonly use: IAutoMoviePartUse;
 
-  /** Rigid placement frame relative to the containing space in metres and right-handed unit quaternion. */
-  readonly frame: IAutoMoviePartFrame;
+  /** Rigid placement frame relative to the containing space, by quaternion, facing vectors or Euler turns. */
+  readonly frame: IAutoMoviePartDeclaredFrame;
 
   /** Authored source location carried for diagnostics. */
   readonly location?: IAutoMovieCompilerLocation;

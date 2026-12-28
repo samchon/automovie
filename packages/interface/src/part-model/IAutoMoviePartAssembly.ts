@@ -1,4 +1,3 @@
-import type { IAutoMovieModelOutput } from "../model/IAutoMovieModelOutput";
 import type { IAutoMovieModelDeclaration } from "../model/declaration/IAutoMovieModelDeclaration";
 import type { IAutoMovieModelPhysics } from "../model/declaration/IAutoMovieModelPhysics";
 import type { IAutoMovieModelRig } from "../model/declaration/IAutoMovieModelRig";
@@ -8,6 +7,7 @@ import type { IAutoMoviePartFixed } from "./IAutoMoviePartFixed";
 import type { IAutoMoviePartGuide } from "./IAutoMoviePartGuide";
 import type { IAutoMoviePartLight } from "./IAutoMoviePartLight";
 import type { IAutoMoviePartLine } from "./IAutoMoviePartLine";
+import type { IAutoMoviePartOutput } from "./IAutoMoviePartOutput";
 import type { IAutoMoviePartRef } from "./IAutoMoviePartRef";
 import type { IAutoMoviePartSeam } from "./IAutoMoviePartSeam";
 import type { IAutoMoviePartUse } from "./IAutoMoviePartUse";
@@ -120,8 +120,8 @@ export interface IAutoMoviePartAssembly {
    */
   readonly rig?: IAutoMovieModelDeclaration.IBind<IAutoMovieModelRig, string>;
 
-  /** What local channels move in the picture. Absent, a channel moves only its own morphs. */
-  readonly outputs?: readonly IAutoMovieModelOutput.IDeclared[];
+  /** What local channels move in the picture, including part-level look channels. Absent, a channel moves only its own morphs. */
+  readonly outputs?: readonly IAutoMoviePartOutput[];
 }
 
 export namespace IAutoMoviePartAssembly {
