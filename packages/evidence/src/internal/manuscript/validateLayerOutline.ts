@@ -56,11 +56,14 @@ export function validateLayerOutline(
       return file;
     },
   );
-  const missing: string | undefined = [...files.values()].find(
-    (file: string): boolean =>
-      !listed.includes(file) && (file.includes("/") || /^\d+-/u.test(file)),
-  );
-  if (missing !== undefined || new Set(listed).size !== listed.length)
+  const listedSet: ReadonlySet<string> = new Set(listed);
+  let missing: string | undefined;
+  for (const file of files.values())
+    if (!listedSet.has(file) && (file.includes("/") || NUMBERED_NAME.test(file))) {
+      missing = file;
+      break;
+    }
+  if (missing !== undefined || listedSet.size !== listed.length)
     throw new Error(
       `${target}: outline entries must name every file once${missing === undefined ? "" : `, and ${missing} has none`}.`,
     );
@@ -109,7 +112,7 @@ function assertNumberOrder(target: string, listed: readonly string[]): void {
   for (const file of listed) {
     const names: string[] = file.split("/");
     names.forEach((name: string, depth: number): void => {
-      if (!/^\d+-/u.test(name)) return;
+      if (!NUMBERED_NAME.test(name)) return;
       const folder: string = names.slice(0, depth).join("/");
       const before: string | undefined = latest.get(folder);
       if (
@@ -125,3 +128,5 @@ function assertNumberOrder(target: string, listed: readonly string[]): void {
     });
   }
 }
+
+const NUMBERED_NAME: RegExp = /^\d+-/u;

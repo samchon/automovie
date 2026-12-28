@@ -23,8 +23,10 @@ export function selectFiles(
   if (!fs.existsSync(root)) return [];
   const selection: IFileSelection = createFileSelection(patterns);
   const selected: string[] = [];
-  function walk(folder: string, linked: readonly string[]): void {
+  const linked: Set<string> = new Set();
+  function walk(folder: string): void {
     const location: string = path.join(root, folder);
+    let locationReal: string | undefined;
     for (const entry of fs.readdirSync(location, { withFileTypes: true })) {
       const relative: string =
         folder === "" ? entry.name : `${folder}/${entry.name}`;
@@ -33,7 +35,7 @@ export function selectFiles(
       if (!enters && !matches) continue;
       if (!entry.isSymbolicLink()) {
         if (entry.isFile() && matches) selected.push(relative);
-        else if (entry.isDirectory() && enters) walk(relative, linked);
+        else if (entry.isDirectory() && enters) walk(relative);
         continue;
       }
       const target: string = path.join(location, entry.name);
@@ -43,14 +45,22 @@ export function selectFiles(
       if (status?.isFile() && matches) selected.push(relative);
       else if (status?.isDirectory() && enters) {
         const real: string = fs.realpathSync(target);
-        const inside: string = path.relative(real, fs.realpathSync(location));
+        locationReal ??= fs.realpathSync(location);
+        const inside: string = path.relative(real, locationReal);
         const loops: boolean =
-          linked.includes(real) ||
+          linked.has(real) ||
           (inside.split(path.sep)[0] !== ".." && !path.isAbsolute(inside));
-        if (!loops) walk(relative, [...linked, real]);
+        if (!loops) {
+          linked.add(real);
+          try {
+            walk(relative);
+          } finally {
+            linked.delete(real);
+          }
+        }
       }
     }
   }
-  walk("", []);
+  walk("");
   return selected.sort(compareReadingOrder);
 }

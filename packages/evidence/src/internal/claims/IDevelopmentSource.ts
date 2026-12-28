@@ -22,4 +22,7 @@ export interface IDevelopmentSource {
 
   /** Whether nothing it answers exists yet. */
   disabled?: boolean;
+
+  /** Whether this source cites screenplay sections, which fixed text omits. */
+  sectionCites?: boolean;
 }

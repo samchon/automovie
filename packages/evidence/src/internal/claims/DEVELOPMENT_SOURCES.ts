@@ -52,6 +52,7 @@ export const DEVELOPMENT_SOURCES: Readonly<
       symbol: ["function"],
       checklists: ["contracts/development/composition.md"],
       cites: [{ ...SCREENPLAY_TEXT, symbol: ["h2", "h3"] }],
+      sectionCites: true,
     },
     {
       name: "films",

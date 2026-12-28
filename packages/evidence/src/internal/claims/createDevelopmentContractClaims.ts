@@ -39,7 +39,7 @@ export function createDevelopmentContractClaims(
     )
     .flatMap(([, sources]): readonly IDevelopmentSource[] => sources)
     .map((source: IDevelopmentSource): IDevelopmentSource => {
-      if (props.fixedScreenplay && source.name === SECTION_READER)
+      if (props.fixedScreenplay && source.sectionCites === true)
         return { ...source, cites: [] };
       if (source.cites.length === 0) return source;
       if (screenplay === null) return { ...source, cites: [] };
@@ -106,9 +106,6 @@ export function createDevelopmentContractClaims(
       : []),
   ];
 }
-
-/** The kind of source that reads sections, which fixed text does not have. */
-const SECTION_READER: string = "scenes";
 
 interface ICreateDevelopmentContractClaimsProps {
   /** Named stages the production selected. */

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { test, vi } from "vitest";
 
 import { ProductionWorkflowFixture } from "../test/evidence/ProductionWorkflowFixture";
 import { findLayer } from "./findLayer";
@@ -95,4 +95,29 @@ test("refuses a missing outline, an empty part, an unknown, repeated or missing 
       ),
     /vehicles\/crane\.md has none/u,
   );
+});
+
+test("checks missing outline entries by set lookup instead of linear scans", (): void => {
+  const files: Record<string, string> = {};
+  const entries: string[] = [];
+  for (let i: number = 1; i <= 20; ++i) {
+    const pad: string = String(i).padStart(2, "0");
+    files[`cast/${pad}-person.md`] = `# Person ${pad}\n`;
+    entries.push(`### Person ${pad} {#cast--${pad}-person}`);
+  }
+  const outline: string = `# Outline\n\n## Cast\n\n${entries.join("\n")}\n`;
+  const includes = vi.spyOn(Array.prototype, "includes");
+  try {
+    validate(files, outline);
+    const fileScans: number = includes.mock.calls.filter(
+      ([arg]: readonly unknown[]): boolean =>
+        typeof arg === "string" && arg.startsWith("cast/"),
+    ).length;
+    assert.equal(fileScans, 0);
+  } finally {
+    includes.mockRestore();
+  }
+  // Control: removing one entry from the outline still reports it missing.
+  const incomplete: string = `# Outline\n\n## Cast\n\n${entries.slice(0, -1).join("\n")}\n`;
+  assert.throws((): void => validate(files, incomplete), /cast\/20-person\.md has none/u);
 });

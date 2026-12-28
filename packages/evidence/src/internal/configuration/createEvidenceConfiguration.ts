@@ -11,6 +11,7 @@ import type { IAutoMovieEvidenceSource } from "../../development/IAutoMovieEvide
 import type { IAutoMovieEvidenceCitation } from "../../narrative/IAutoMovieEvidenceCitation";
 import { assertFilmCatalogLayout } from "../assertFilmCatalogLayout";
 import { assertProductionContractLayout } from "../assertProductionContractLayout";
+import { DEVELOPMENT_SOURCES } from "../claims/DEVELOPMENT_SOURCES";
 import { ENTITY_FILES } from "../claims/ENTITY_FILES";
 import type { IDevelopmentSource } from "../claims/IDevelopmentSource";
 import { RESEARCH_FILES } from "../claims/RESEARCH_FILES";
@@ -97,12 +98,7 @@ function assertRootStages(props: IAutoMovieEvidenceConfigProps): void {
     assertStage("engineering", props.engineering);
   if (props.research !== undefined) assertStage("research", props.research);
   if (props.development === undefined) return;
-  for (const name of [
-    "entities",
-    "behaviors",
-    "composition",
-    "catalog",
-  ] as const) {
+  for (const name of Object.keys(DEVELOPMENT_SOURCES) as (keyof typeof DEVELOPMENT_SOURCES)[]) {
     const stage: unknown = props.development[name];
     if (stage !== undefined) assertStage(`development.${name}`, stage);
   }
