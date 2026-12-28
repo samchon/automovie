@@ -45,9 +45,7 @@ describe("AutoMovieViewer.release", (): void => {
       events.push("stopLoop");
     });
 
-    assert.equal(events[0], "stopLoop");
-    assert.ok(events.includes("shadow.dispose"));
-    assert.ok(events.includes("renderer.dispose"));
+    assert.deepEqual(events, ["stopLoop", "shadow.dispose", "renderer.dispose"]);
     assert.equal(light.shadow.map, null);
   });
 
@@ -74,8 +72,6 @@ describe("AutoMovieViewer.release", (): void => {
       (error: unknown): boolean => error === stopError,
     );
 
-    assert.ok(events.includes("stopLoop"));
-    assert.ok(events.includes("shadow.dispose"));
-    assert.ok(events.includes("renderer.dispose"));
+    assert.deepEqual(events, ["stopLoop", "shadow.dispose", "renderer.dispose"]);
   });
 });

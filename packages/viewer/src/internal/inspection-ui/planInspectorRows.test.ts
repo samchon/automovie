@@ -73,10 +73,19 @@ describe("planInspectorRows", (): void => {
     });
     const offsets = prepareInspectorRowOffsets(countedHeights, 400);
     const preparedReads: number = heightReads;
-    for (const top of [0, 1200, 4800, 9600]) {
-      const fast = selectInspectorRows(offsets, top, 400, null);
-      const direct = planInspectorRows({ heights: raw, top, view: 400, anchor: null });
-      assert.deepEqual(fast, direct);
+    // At a row boundary, show 17 rows above and 34 below the anchor.
+    for (const [top, first, end, before, after, index] of [
+      [0, 0, 34, 0, 11_184, 0],
+      [1_200, 33, 84, 792, 9_984, 50],
+      [4_800, 183, 234, 4_392, 6_384, 200],
+      [9_600, 383, 434, 9_192, 1_584, 400],
+    ] as const) {
+      const expected = {
+        first, end, before, after, top,
+        anchor: top === 0 ? null : { index, within: 0 },
+      };
+      assert.deepEqual(selectInspectorRows(offsets, top, 400, null), expected);
+      assert.deepEqual(planInspectorRows({ heights: raw, top, view: 400, anchor: null }), expected);
     }
     assert.equal(heightReads, preparedReads);
   });

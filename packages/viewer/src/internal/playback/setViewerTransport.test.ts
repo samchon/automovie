@@ -75,16 +75,16 @@ describe("setViewerTransport", (): void => {
   test("keeps the clock as it was when the film clock refuses a change", (): void => {
     const driven: IDrivenViewerTransport = driveViewerTransport();
     const { snapshot } = driven.state;
-    for (const change of [
-      { rate: 0 },
-      { rate: -1 },
-      { interval: [2, 2] },
-      { interval: [3, 1] },
-      { interval: [-0.5, 2] },
-      { interval: [1, 4.5] },
-      { grid: { rate: { numerator: 0, denominator: 1 }, origin: 0 } },
+    for (const [change, reason] of [
+      [{ rate: 0 }, /playback rate must be positive/u],
+      [{ rate: -1 }, /playback rate must be positive/u],
+      [{ interval: [2, 2] }, /playback interval must have ordered bounds/u],
+      [{ interval: [3, 1] }, /playback interval must have ordered bounds/u],
+      [{ interval: [-0.5, 2] }, /Review interval must remain inside/u],
+      [{ interval: [1, 4.5] }, /Review interval must remain inside/u],
+      [{ grid: { rate: { numerator: 0, denominator: 1 }, origin: 0 } }, /playback grid must have a positive rate/u],
     ] as const)
-      assert.throws((): void => setViewerTransport(driven.state, change));
+      assert.throws((): void => setViewerTransport(driven.state, change), reason);
     assert.equal(driven.state.snapshot, snapshot);
   });
 
@@ -114,6 +114,7 @@ describe("setViewerTransport", (): void => {
           return rejectedReads === 1 ? -1 : 2;
         },
       }),
+      /playback rate must be positive/u,
     );
     assert.equal(rejectedReads, 1);
     assert.equal(driven.state.snapshot, beforeSnapshot);
@@ -149,6 +150,7 @@ describe("setViewerTransport", (): void => {
     ] as const)
       assert.throws((): void =>
         setViewerTransportInterval(driven.state, start, end),
+        start >= end ? /playback interval must have ordered bounds/u : /Review interval must remain inside/u,
       );
     assert.equal(driven.state.snapshot.playing, true);
     setViewerTransportInterval(driven.state, 1, 2);

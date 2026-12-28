@@ -11,9 +11,9 @@ import { createPanelContext } from "../../test/viewer/createPanelContext";
 import { InspectorSelectionPanel } from "./InspectorSelectionPanel";
 
 describe("InspectorSelectionPanel", (): void => {
-  test("precomputes direct color override ownership and switch indexes once per request", (): void => {
+  test.each([20, 40])("indexes direct color overrides once for %i paths", (count): void => {
     const reports = createInspectorReportStore();
-    const paths: string[] = Array.from({ length: 20 }, (_, i) => `prop${i}`);
+    const paths: string[] = Array.from({ length: count }, (_, i) => `prop${i}`);
     const p0: string = AutoMovieRenderInspectionPath.select("prop0", true);
     const p1: string = AutoMovieRenderInspectionPath.select("prop1", false);
     const p2: string = AutoMovieRenderInspectionPath.select("prop2", true);
@@ -56,9 +56,8 @@ describe("InspectorSelectionPanel", (): void => {
     // Reset buttons must appear ONLY for prop0 and prop1 (2 reset buttons).
     const resetButtons: number = (html.match(/back to its own colour/gu) ?? []).length;
     assert.equal(resetButtons, 2);
-    // Precomputation reads each pattern once (2) + reverse lookup per row (<= 20 * 2 - 1),
-    // saving 20 * 2 = 40 extra reads that InspectorPathColorReset previously performed.
-    assert.ok(colorPatternReads <= 42, `colorPatternReads=${colorPatternReads}`);
+    // Two initial reads and at most one reverse scan of both overrides per path.
+    assert.ok(colorPatternReads <= 2 * (count + 1), `colorPatternReads=${colorPatternReads}`);
 
     // Positive control: adding a third color override renders 3 reset buttons.
     const expanded: IAutoMovieCapturePlanRequest = createCaptureRequest(
