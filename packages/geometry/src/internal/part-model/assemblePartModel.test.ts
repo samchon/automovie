@@ -1327,6 +1327,35 @@ test("publishes moving course ports and surfaces through a compiled assembly by 
   }
 });
 
+test("a leaf evaluates a shared power once across its shape and ports for each binding", () => {
+  for (const count of [8, 16]) {
+    let powers = 0;
+    const span = {
+      operator: "^", left: { dimension: "span" },
+      get right(): number { ++powers; return 1; },
+    } as const;
+    const ports: Record<string, IAutoMoviePartPort> = {};
+    for (let i = 0; i < count; ++i)
+      ports[`p${i}`] = {
+        accepts: "both", frame: { xyz: [{ operator: "*", left: i, right: span }, 0, 0], xyzw: [0, 0, 0, 1] },
+      };
+    const leaf = block(ports);
+    const root = { part: {
+      ...leaf, element: { ...leaf.element, shape: { type: "box", width: span, height: span, depth: 1 } },
+    } } as const;
+    for (const size of [0.25, 0.5]) {
+      powers = 0;
+      const made = AutoMovieGeometryModel.assemblePart({
+        id: "row", root, bindings: { span: size }, units: { span: "m" },
+      });
+      assert.ok(made.success, JSON.stringify(made));
+      assert.equal(Object.keys(made.value.ports).length, count);
+      assert.equal(made.value.ports[`p${count - 1}`]!.restFrame.translation.x, (count - 1) * size);
+      assert.equal(powers, 1);
+    }
+  }
+});
+
 test("rejects angular bindings for dimensions of a solid and a site", () => {
   const size = { dimension: "size" };
   const leaf = block({});

@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCompilerModelProvider,
   IAutoMovieCompilerRegistry,
+  IAutoMovieModelDeclaration,
   IAutoMovieModelPart,
   IAutoMovieModelProducts,
   IAutoMovieModelReader,
@@ -102,13 +103,17 @@ export namespace AutoMovieGeometryModel {
    * @returns The number, or a finding where a quantity is not bound or its unit does not fit.
    */
   export function evaluatePartExpression(
-    ...input: Parameters<typeof evaluatePartExpressionInternal>
+    expression: IAutoMovieModelDeclaration.IExpression<string>,
+    values: Readonly<Record<string, number>>,
+    units: Readonly<Record<string, string>>,
+    expectedUnit?: string,
   ): IAutoMovieResult<
     number,
     IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
     number | null
   > {
-    return modelResult("model.bind", (): number => evaluatePartExpressionInternal(...input));
+    return modelResult("model.bind", (): number =>
+      evaluatePartExpressionInternal(expression, values, units, expectedUnit));
   }
 
   /**

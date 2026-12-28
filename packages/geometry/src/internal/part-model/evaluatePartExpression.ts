@@ -13,6 +13,7 @@ export function evaluatePartExpression(
   values: Readonly<Record<string, number>>,
   units: Readonly<Record<string, string>>,
   expectedUnit?: string,
+  measures?: Map<object, IModelMeasure>,
 ): number {
   if (typeof expression === "number") return expression;
   const measure: IModelMeasure = modelArithmetic(
@@ -26,6 +27,8 @@ export function evaluatePartExpression(
         : undefined;
       return unit === undefined ? { value } : { value, unit };
     },
+    undefined,
+    measures ?? new Map(),
   );
   if (
     expectedUnit !== undefined &&

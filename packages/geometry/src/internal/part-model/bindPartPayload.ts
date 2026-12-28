@@ -1,5 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
+import type { IModelMeasure } from "../model-draw/IModelMeasure";
 import type { IModelField } from "../model-fields/IModelField";
 import { MODEL_PLACE } from "../model-fields/MODEL_PLACE";
 import { MODEL_SHAPE_FIELD } from "../model-fields/MODEL_SHAPE_FIELD";
@@ -10,11 +11,14 @@ import { evaluatePartExpression } from "./evaluatePartExpression";
 /**
  * Resolve numeric `IBind` expressions within a single leaf, frame, port, site, boundary,
  * guide or band payload without recursing into typed buffers, references or nested uses.
+ *
+ * @param scope Shared only by payloads with the same values and units. Literal payloads need no table.
  */
 export function bindPartPayload<T>(
   payload: IAutoMovieModelDeclaration.IBind<T, string>,
   values: Readonly<Record<string, number>>,
   units: Readonly<Record<string, string>>,
+  scope: { measures?: Map<object, IModelMeasure> } = {},
 ): T {
   return visit(payload) as T;
 
@@ -42,6 +46,7 @@ export function bindPartPayload<T>(
         values,
         units,
         field?.number === "m" || field?.number === "degrees" ? field.number : undefined,
+        scope.measures ??= new Map(),
       );
     }
     // Keep compiler references and raw mesh geometry buffers opaque.

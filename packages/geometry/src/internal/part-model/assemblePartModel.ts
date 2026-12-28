@@ -942,12 +942,14 @@ export function assemblePartModel(
     ): ISubtree {
       const tree: ISubtree = emptySubtree();
       const leafName: string = occPath.at(-1)!;
+      // The shape, drawing and mounts often share the very same size expressions.
+      const scope = {};
       if (leaf.form !== undefined) {
         const boundForm: IAutoMoviePartForm | undefined = issues.attempt(
           "model.bind",
           [...sourcePath, "form"],
           (): IAutoMoviePartForm =>
-            bindPartPayload<IAutoMoviePartForm>(leaf.form!, values, units),
+            bindPartPayload<IAutoMoviePartForm>(leaf.form!, values, units, scope),
         );
         if (boundForm) {
           const formPath: readonly (string | number)[] = [...sourcePath, "form"];
@@ -1024,7 +1026,7 @@ export function assemblePartModel(
         (): IAutoMoviePartLeaf.IElement => {
           const prior = elements.get(leaf.element);
           if (prior && prior.values === values && prior.units === units) return prior.element;
-          const element = bindPartPayload<IAutoMoviePartLeaf.IElement>(leaf.element, values, units);
+          const element = bindPartPayload<IAutoMoviePartLeaf.IElement>(leaf.element, values, units, scope);
           elements.set(leaf.element, { values, units, element });
           return element;
         },
@@ -1038,7 +1040,7 @@ export function assemblePartModel(
               (): IAutoMovieModelDrawing["form"] => {
                 const prior = drawings.get(drawing);
                 if (prior && prior.values === values && prior.units === units) return prior.form;
-                const form = bindPartPayload<IAutoMovieModelDrawing["form"]>(drawing, values, units);
+                const form = bindPartPayload<IAutoMovieModelDrawing["form"]>(drawing, values, units, scope);
                 drawings.set(drawing, { values, units, form });
                 return form;
               },
@@ -1070,6 +1072,7 @@ export function assemblePartModel(
               rawPort as unknown as Parameters<typeof bindPartPayload<IAutoMoviePartPort>>[0],
               values,
               units,
+              scope,
             ),
         );
         if (!bound) continue;
@@ -1135,7 +1138,7 @@ export function assemblePartModel(
           "model.bind",
           [...sourcePath, "sites", siteName],
           (): IAutoMoviePartSurface =>
-            bindPartPayload<IAutoMoviePartSurface>(rawSite, values, units),
+            bindPartPayload<IAutoMoviePartSurface>(rawSite, values, units, scope),
         );
         if (boundSite) {
           const frame: IAutoMovieTransform | undefined = issues.attempt(
@@ -1457,7 +1460,7 @@ export function assemblePartModel(
           "model.bind",
           [...sourcePath, "yields"],
           (): IAutoMoviePartYield =>
-            bindPartPayload<IAutoMoviePartYield>(leaf.yields!, values, units),
+            bindPartPayload<IAutoMoviePartYield>(leaf.yields!, values, units, scope),
         );
         if (boundYield) {
           const validated: IAutoMoviePartYield | undefined = validatePartYield(
@@ -1486,7 +1489,7 @@ export function assemblePartModel(
           "model.bind",
           [...sourcePath, "boundaries", boundaryName],
           (): IAutoMoviePartBoundary =>
-            bindPartPayload<IAutoMoviePartBoundary>(rawBoundary, values, units),
+            bindPartPayload<IAutoMoviePartBoundary>(rawBoundary, values, units, scope),
         );
         if (boundBoundary) {
           tree.boundaries.set(boundaryName, {

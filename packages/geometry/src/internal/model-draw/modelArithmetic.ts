@@ -16,17 +16,25 @@ export function modelArithmetic(
     path: readonly (string | number)[],
   ) => IModelMeasure,
   path: readonly (string | number)[] = [],
+  measures?: Map<object, IModelMeasure>,
 ): IModelMeasure {
   const needsPath: boolean = read.length >= 2;
   const stack: (string | number)[] | null = needsPath ? [...path] : null;
   return evalNode(input);
 
   function evalNode(node: Operand): IModelMeasure {
-    if (typeof node === "number" || "dimension" in node) {
-      return typeof node === "number"
-        ? { value: node }
-        : read(node, stack ? stack.slice() : EMPTY_PATH);
-    }
+    if (typeof node === "number") return { value: node };
+    // Readers that report each path must visit even a repeated quantity.
+    if (!measures || stack) return compute(node);
+    const known = measures.get(node);
+    if (known) return known;
+    const result = compute(node);
+    measures.set(node, result);
+    return result;
+  }
+
+  function compute(node: Exclude<Operand, number>): IModelMeasure {
+    if ("dimension" in node) return read(node, stack ? stack.slice() : EMPTY_PATH);
     if ("function" in node) {
       let operand: IModelMeasure;
       if (stack) {
