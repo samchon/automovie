@@ -16,14 +16,13 @@ import { addTime } from "../edit-clock/addTime";
 import { displayTime } from "../edit-clock/displayTime";
 import { exactSeconds } from "../edit-clock/exactSeconds";
 import { frameIndex } from "../edit-clock/frameIndex";
-import { orderTime } from "../edit-clock/orderTime";
-import { outputTime } from "../edit-clock/outputTime";
 import { subtractTime } from "../edit-clock/subtractTime";
 import type { IStagedScene } from "../staged/IStagedScene";
 import type { IStages } from "../staged/IStages";
 import { addressText } from "../staged/addressText";
 import { prepareStagedScene } from "../staged/prepareStagedScene";
 import type { IShotReader } from "./IShotReader";
+import { activePlayTime } from "./activePlayTime";
 import { eventFact } from "./eventFact";
 import { stagedFacts } from "./stagedFacts";
 
@@ -79,12 +78,8 @@ export function playEvents(
     local: IRatio,
     origin: Pick<IAutoMovieCompilerFilm.IEvent, "staged" | "act"> = {},
   ): void {
-    const time: IRatio = outputTime(span, local);
-    if (
-      orderTime(time, span.activeStart) < 0n ||
-      orderTime(span.activeEnd, time) <= 0n
-    )
-      return;
+    const time: IRatio | null = activePlayTime(span, local);
+    if (time === null) return;
     const index: number | null = frameIndex(time, edit.display.rate, "nearest");
     const frame: number | null = index !== null && index < edit.count
       ? index

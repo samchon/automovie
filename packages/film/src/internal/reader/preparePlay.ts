@@ -52,6 +52,7 @@ export function preparePlay(
         filmInterval(span),
         !check,
         !check,
+        span,
       ),
     ),
     found,

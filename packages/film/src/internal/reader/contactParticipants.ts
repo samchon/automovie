@@ -21,10 +21,15 @@ import type { IShotReader } from "./IShotReader";
 export function contactParticipants(
   model: IAutoMovieCompilerModel, binding: IBinding, stage: IAutoMovieFilmView["environment"],
   placed: ReadonlyMap<string, IAutoMovieEnvironment.IPlacement>, touching: Iterable<string> = [],
+  activeDeclaredIds?: ReadonlySet<string>,
 ): IShotReader["contacts"] {
   const participants: Map<string, NonNullable<ReturnType<IShotReader["contacts"]["get"]>>> = new Map();
   const declared: readonly string[] = (binding.shot.events ?? []).flatMap(
-    ({ kind, subjects }) => kind === "contact" ? subjects : [],
+    ({ id, kind, subjects }) =>
+      kind === "contact" &&
+      (activeDeclaredIds === undefined || activeDeclaredIds.has(id))
+        ? subjects
+        : [],
   );
   for (const subject of new Set([...declared, ...touching])) {
     const placement: IAutoMovieEnvironment.IPlacement | undefined =

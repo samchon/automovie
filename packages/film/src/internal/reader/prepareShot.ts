@@ -33,7 +33,11 @@ import { causedFinding } from "../diagnostics/causedFinding";
 import { conclude } from "../diagnostics/conclude";
 import { filmFinding } from "../diagnostics/filmFinding";
 import { gather } from "../diagnostics/gather";
+import type { ISpan } from "../edit-clock/ISpan";
+import { addTime } from "../edit-clock/addTime";
 import { displayTime } from "../edit-clock/displayTime";
+import { exactSeconds } from "../edit-clock/exactSeconds";
+import { subtractTime } from "../edit-clock/subtractTime";
 import { flameFindings } from "../lighting/flameFindings";
 import { prepareCarriedLights } from "../lighting/prepareCarriedLights";
 import { prepareFlames } from "../lighting/prepareFlames";
@@ -46,6 +50,7 @@ import { prepareStagedScene } from "../staged/prepareStagedScene";
 import { stagedBody } from "../staged/stagedBody";
 import type { ISceneReader } from "./ISceneReader";
 import type { IShotReader } from "./IShotReader";
+import { activePlayTime } from "./activePlayTime";
 import { cameraParent } from "./cameraParent";
 import { contactParticipants } from "./contactParticipants";
 import { practicalMaterials } from "./practicalMaterials";
@@ -72,6 +77,7 @@ export function prepareShot(
   interval: readonly [number, number],
   display: boolean,
   retainSource: boolean = false,
+  span?: ISpan,
 ): IFilmResult<IShotReader, IShotReader | null> {
   const { shot, staging, environment, range } = binding;
   const { lens, clearance, placement, solve } = shot;
@@ -542,9 +548,45 @@ export function prepareShot(
       warnings: [],
     });
   }
-  const contacts: IShotReader["contacts"] = retainSource ? contactParticipants(request.model, binding, stage, placed,
-    played.motion.events.filter((event): boolean => isTouch(event) && event.second >= start && event.second < end)
-      .flatMap(({ bodies }) => [...bodies].map((body): string => played.motion.bodies[body]!.id))) : new Map();
+  let contacts: IShotReader["contacts"];
+  if (retainSource) {
+    const activeDeclaredIds: Set<string> = new Set();
+    for (const event of range.events) {
+      const active: boolean =
+        span !== undefined
+          ? activePlayTime(span, event.second) !== null
+          : (() => {
+              const second: number = displayTime(addTime(range.start, event.second));
+              return second >= interval[0] && second < interval[1];
+            })();
+      if (active) activeDeclaredIds.add(event.id);
+    }
+    const touching: string[] = played.motion.events
+      .filter((event): boolean => {
+        if (!isTouch(event)) return false;
+        if (span !== undefined)
+          return (
+            activePlayTime(
+              span,
+              subtractTime(exactSeconds(event.second), span.origin),
+            ) !== null
+          );
+        return event.second >= interval[0] && event.second < interval[1];
+      })
+      .flatMap(({ bodies }) =>
+        [...bodies].map((body): string => played.motion.bodies[body]!.id),
+      );
+    contacts = contactParticipants(
+      request.model,
+      binding,
+      stage,
+      placed,
+      touching,
+      activeDeclaredIds,
+    );
+  } else {
+    contacts = new Map();
+  }
   return conclude<IShotReader | null>(
     {
       binding,
