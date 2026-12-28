@@ -170,16 +170,16 @@ export function closeHumanLips(
     else lowerBorder = point;
     return point;
   };
-  const rim = (
-    lip: "upper" | "lower",
-  ): readonly (readonly [left: number, up: number])[] => Array.from(
-    { length: POINTS + 1 },
-    (_, i) => {
-      const side: number = AutoMovieGeometryMath.sin(Math.PI / 2 * i / POINTS);
-      return [side * half, borderHeight(side, lip)];
-    },
-  );
-  const [upper, lower] = [rim("upper"), rim("lower")];
+  // Registration and contact need no distance polyline. Both rims use
+  // the same lateral spacing, but only build the requested heights.
+  let stations: number[] | undefined;
+  function rim(lip: "upper" | "lower"): readonly (readonly [number, number])[] {
+    stations ??= Array.from({ length: POINTS + 1 }, (_, i) =>
+      AutoMovieGeometryMath.sin(Math.PI / 2 * i / POINTS));
+    return stations.map((side) => [side * half, borderHeight(side, lip)] as const);
+  }
+  let upperRim: ReturnType<typeof rim> | undefined;
+  let lowerRim: ReturnType<typeof rim> | undefined;
   const cut: number = Math.max(
     CUT_BOUNDS[0],
     Math.min(CUT_BOUNDS[1], CUT_SHARE * mouth.width),
@@ -202,7 +202,9 @@ export function closeHumanLips(
     },
     beside: (left, height) => {
       const line: number = middle(Math.min(1, left / half));
-      const rims: typeof upper = height > line ? upper : lower;
+      if (height > line) upperRim ??= rim("upper");
+      else lowerRim ??= rim("lower");
+      const rims = height > line ? upperRim! : lowerRim!;
       let least: number = Infinity;
       for (let i: number = 1; i < rims.length; ++i) {
         const [[x, y], [to, end]] = [rims[i - 1]!, rims[i]!];

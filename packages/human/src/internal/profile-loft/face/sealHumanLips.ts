@@ -15,16 +15,16 @@ export function sealHumanLips(
   mouth: IHumanMouth,
   positions: Float64Array,
 ): void {
-  const { cut, open } = mouth.slit;
-  const spread: number = Math.max(2 * cut, SPREAD * 2 * mouth.half);
+  const { half, slit: { cut, open } } = mouth;
+  const spread: number = Math.max(2 * cut, SPREAD * 2 * half);
   const closed: number = CLOSED * cut;
   const run: number = (spread - closed) / spread;
   for (let i: number = 0; i < positions.length; i += 3) {
-    const side: number = Math.abs(1000 * positions[i + 2]!) / mouth.half;
+    const side: number = Math.abs(1000 * positions[i + 2]!) / half;
     if (side >= 1) continue;
     const off: number = 1000 * positions[i + 1]! - mouth.middle(side);
     const far: number = Math.abs(off);
-    if (far >= spread) continue;
+    if (far === 0 || far >= spread) continue;
     const [, ahead] = mouth.contact(side);
     const behind: number = (ahead -
       1000 * positions[i]!) /

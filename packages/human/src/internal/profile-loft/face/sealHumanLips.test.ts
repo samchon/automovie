@@ -49,6 +49,40 @@ function sealed(off: number, behind: number = 0, side: number = 0, mouth: typeof
 }
 
 describe("sealHumanLips", () => {
+  test.each([8, 16])("Prepare lip rims on demand and skip depth reads on stationary sealed points — leaves %i points on the seal in place without reading contact depth", (count) => {
+    const work = { width: 0, contact: 0, behind: 0 };
+    const mouth = {
+      ...MOUTH,
+      get half() {
+        ++work.width;
+        return MOUTH.half;
+      },
+      contact: (side: number) => {
+        ++work.contact;
+        return MOUTH.contact(side);
+      },
+      slit: {
+        ...MOUTH.slit,
+        behind: (side: number) => {
+          ++work.behind;
+          return MOUTH.slit.behind(side);
+        },
+      },
+    };
+    const line = Float64Array.from(Array.from({ length: count }, (_, i) => [0.14, 1.5, i / 1000]).flat());
+    const before = line.slice();
+    sealHumanLips(mouth as IHumanMouth, line);
+    assert.deepEqual(line, before);
+    const idle = { ...work };
+    line[1] = 1.5009;
+    sealHumanLips(mouth as IHumanMouth, line);
+    assert.equal(1000 * line[1]! - 1500, sealed(0.9));
+    assert.deepEqual({ idle, work }, {
+      idle: { width: 1, contact: 0, behind: 0 },
+      work: { width: 2, contact: 1, behind: 1 },
+    });
+  });
+
   test("a curved seal holds its clearance on shared intervals and crosses on staggered ones", () => {
     const middle = (side: number): number => {
       const z: number = MOUTH.half * side;

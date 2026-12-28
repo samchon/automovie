@@ -41,6 +41,36 @@ function bow(mouth: IHumanMouth): number[] {
 }
 
 describe("closeHumanLips", () => {
+  test.each([2, 4])("Prepare lip rims on demand and skip depth reads on stationary sealed points — leaves the upper rim unsampled for %i registrations and lower queries", (count) => {
+    let heights = 0;
+    const upper = new Proxy(HEAD.landmarks.labraleSuperius, {
+      get(target, key, receiver) {
+        if (key === "1") ++heights;
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    const registrations: number[] = [];
+    for (let i = 0; i < count; ++i) {
+      const width = WIDTH + i % 2;
+      const reference = close({ width });
+      const start = heights;
+      const mouth = closeHumanLips({
+        ...HEAD, landmarks: { ...HEAD.landmarks, labraleSuperius: upper },
+      }, {
+        face: { mouth: { width, upperVermilionHeight: 8, lowerVermilionHeight: 10 } },
+      } as IAutoMovieHumanHeadIdentity);
+      assert.equal(mouth.middle(0.32), reference.middle(0.32));
+      assert.equal(mouth.beside(8, 1487), reference.beside(8, 1487));
+      registrations.push(heights - start);
+      const distance = mouth.beside(7, 1513);
+      const after = heights;
+      assert.equal(distance, reference.beside(7, 1513));
+      assert.equal(mouth.beside(7, 1513), distance);
+      assert.equal(heights, after);
+    }
+    assert.deepEqual(registrations, new Array<number>(count).fill(1));
+  });
+
   test("both reds leave the contact on the prescribed tangent", () => {
     const lips = close();
     const { rows } = drawHumanLips({ front: HEAD.front, steep: () => 1 }, lips);
