@@ -72,7 +72,9 @@ export function sinkHumanFloor(
         : 1 + U.smoothstepBetween(0.35, 0.75, depth);
       follow = Math.min(1, 0.6 + 0.12 * depth) * (start / 2);
       const place: number = (height - hip) / (knee - hip);
-      [left, , front] = at(place, 90);
+      const section = at(place, 90);
+      left = section[0];
+      front = section[2];
       // The foremost column moves round the thigh on the way to the fold.
       ring = ROUND.map((turn) => {
         const [aside, , fore]: AutoMovieVector3Tuple = at(place, turn);
