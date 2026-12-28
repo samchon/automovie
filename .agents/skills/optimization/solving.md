@@ -14,6 +14,12 @@
 - Start from a closed-form estimate or the previous key within one preparation. Never start from the last call's result, which would make equal inputs differ.
 - Put limits inside the solve. Never clamp a solution afterwards.
 
+## Root finding
+
+- Split at jumps and changes of law. Check boundaries separately. On each continuous piece, isolate only roots that can affect the answer. Equal endpoint signs can hide a tangency or two crossings.
+- For first contact, check the initial gap. If an earlier span remains unresolved, report first contact as undecided.
+- Keep each root enclosed during refinement and reuse evaluations. Stop when the bound on the output error meets the [tolerance](#tolerance). A small gap alone cannot bound the error in contact time.
+
 ## Linear systems
 
 - Use linear programming for a linear objective under linear constraints. Within one preparation, start the next program from the previous basis only if it remains valid and preserves the choice among ties.

@@ -7,7 +7,7 @@ Calculate only what the picture needs. Choose the first sufficient method.
 1. Skip work that changes no picture, sound, required output, effect or check.
 2. Declare a path, cycle, constraint or base motion with a target.
 3. Evaluate a closed form whose conditions hold.
-4. Solve only unknowns without closed forms, such as joints reaching a target.
+4. Solve only unknowns without closed forms, such as joints reaching a target or the [time of first contact](solving.md#root-finding).
 5. Simulate only responses the preceding methods cannot show, limited to affected parts and times. If only final rest matters, solve for it.
 
 For the work that remains, compare [simpler arithmetic](solving.md#simplify) and [piecewise approximation](accuracy.md#approximate).
