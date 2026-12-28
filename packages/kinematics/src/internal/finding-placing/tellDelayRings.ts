@@ -25,60 +25,107 @@ export function tellDelayRings(
 ): void {
   const { passes, staging, reads, steps, ways } = timed;
   const { seconds } = timed.schedule;
+
+  // Gather delayed leaders once per statement; statements without delayed frames can never fire.
+  const delayed: {
+    readonly number: number;
+    readonly interval: IAutoMovieMotionInterval;
+    readonly leaders: readonly ILeader[];
+  }[] = [];
+  for (let number: number = 0; number < staging.statements.length; ++number) {
+    const { frames } = staging.statements[number]!;
+    const leaders: ILeader[] = [];
+    for (let f: number = 0; f < frames.length; ++f)
+      collectLeaders(frames[f]!, 0, leaders);
+    if (leaders.length === 0) continue;
+    delayed.push({
+      number,
+      interval: statementInterval(staging, seconds, number),
+      leaders,
+    });
+  }
+  if (delayed.length === 0) return;
+
   /** Ways that lead a root. They are laid before every step, and no solve moves them. */
-  const laid: ReadonlySet<number> = new Set(
-    ways.flatMap(({ way: { frame, statement } }) =>
-      frame.type === "fixed" && frame.link === 0 ? [statement] : [],
-    ),
+  const laid: Set<number> = new Set();
+  for (const { way: { frame, statement } } of ways)
+    if (frame.type === "fixed" && frame.link === 0) laid.add(statement);
+
+  // Index solved roots and solved coordinate links once across all non-laid statements.
+  const bodyCount: number = staging.bodies.length;
+  const solvedRoot: Uint8Array = new Uint8Array(bodyCount);
+  const solvedAnyCoordinate: Uint8Array = new Uint8Array(bodyCount);
+  const solvedLinks: (Set<number> | undefined)[] = Array.from(
+    { length: bodyCount },
+    (): undefined => undefined,
   );
+  for (let number: number = 0; number < reads.statements.length; ++number) {
+    if (laid.has(number)) continue;
+    for (const one of reads.statements[number]!.may) {
+      if (one.root) solvedRoot[one.body] = 1;
+      if (one.coordinates.length > 0) {
+        solvedAnyCoordinate[one.body] = 1;
+        let links: Set<number> | undefined = solvedLinks[one.body];
+        if (links === undefined) {
+          links = new Set();
+          solvedLinks[one.body] = links;
+        }
+        const { coordinates } = staging.bodies[one.body]!.rig;
+        for (let i: number = 0; i < one.coordinates.length; ++i)
+          links.add(coordinates[one.coordinates[i]!]!.link);
+      }
+    }
+  }
+
   /** Whether a solve moves what leads. */
   const isSolved = ({ body, link }: ILeader): boolean => {
-    const { links, coordinates } = staging.bodies[body]!.rig;
-    const chain: Set<number> = new Set();
-    for (let one: number = link ?? 0; one > 0; one = links[one]!.parent)
-      chain.add(one);
-    return reads.statements.some(
-      ({ may }, number) =>
-        !laid.has(number) &&
-        may.some(
-          (one) =>
-            one.body === body &&
-            (one.root ||
-              Array.from(one.coordinates).some(
-                (coordinate) =>
-                  link === null || chain.has(coordinates[coordinate]!.link),
-              )),
-        ),
-    );
+    if (solvedRoot[body] === 1) return true;
+    if (link === null) return solvedAnyCoordinate[body] === 1;
+    const links: Set<number> | undefined = solvedLinks[body];
+    if (links === undefined) return false;
+    const rigLinks = staging.bodies[body]!.rig.links;
+    for (let one: number = link; one > 0; one = rigLinks[one]!.parent)
+      if (links.has(one)) return true;
+    return false;
   };
 
   for (const { stretches } of steps) {
     const isIn = (
       body: number,
-      { start, end }: IAutoMovieMotionInterval,
-    ): boolean =>
-      stretches.some(
-        (one) =>
+      start: number,
+      end: number,
+    ): boolean => {
+      for (let i: number = 0; i < stretches.length; ++i) {
+        const one = stretches[i]!;
+        if (
           one.body === body &&
           seconds[one.from]! <= end &&
-          start <= seconds[one.to]!,
-      );
-    for (const [number, { address, frames }] of staging.statements.entries()) {
-      const { start, end } = statementInterval(staging, seconds, number);
-      if (
-        !Array.from(reads.statements[number]!.changes).some((body) =>
-          isIn(body, { start, end }),
+          start <= seconds[one.to]!
         )
-      )
-        continue;
-      const leader: ILeader | undefined = frames
-        .flatMap((frame) => leadersOf(frame, 0))
-        .find(
-          (one) =>
-            isIn(one.body, { start: start - one.delay, end: end - one.delay }) &&
-            isSolved(one),
-        );
+          return true;
+      }
+      return false;
+    };
+    for (let d: number = 0; d < delayed.length; ++d) {
+      const { number, interval: { start, end }, leaders } = delayed[d]!;
+      let changedInStep: boolean = false;
+      for (const body of reads.statements[number]!.changes) {
+        if (isIn(body, start, end)) {
+          changedInStep = true;
+          break;
+        }
+      }
+      if (!changedInStep) continue;
+      let leader: ILeader | undefined;
+      for (let i: number = 0; i < leaders.length; ++i) {
+        const one: ILeader = leaders[i]!;
+        if (isIn(one.body, start - one.delay, end - one.delay) && isSolved(one)) {
+          leader = one;
+          break;
+        }
+      }
       if (leader === undefined) continue;
+      const { address } = staging.statements[number]!;
       const { id } = staging.bodies[leader.body]!;
       passes.tell(
         stagingFinding({
@@ -108,23 +155,22 @@ interface ILeader {
 }
 
 /** @param delay Seconds that lie between the reading and this frame already. */
-function leadersOf(
+function collectLeaders(
   frame: IAutoMovieResolvedFrame,
   delay: number,
-): readonly ILeader[] {
-  if (frame.type === "fixed")
-    return frame.body === -1 || delay === 0
-      ? []
-      : [{ body: frame.body, link: frame.link, delay }];
-  if (frame.type === "loose") return [];
+  out: ILeader[],
+): void {
+  if (frame.type === "fixed") {
+    if (frame.body !== -1 && delay !== 0)
+      out.push({ body: frame.body, link: frame.link, delay });
+    return;
+  }
+  if (frame.type === "loose") return;
   const { rule, of, bodies } = frame;
-  if (delaysOfFrame(frame).every((one) => one === 0) && delay === 0) return [];
-  if (rule.type === "held" || rule.type === "base") return [];
+  if (delay === 0 && delaysOfFrame(frame).every((one) => one === 0)) return;
+  if (rule.type === "held" || rule.type === "base") return;
   const later: number = delay + (rule.type === "delayed" ? rule.seconds : 0);
-  return [
-    ...(later === 0
-      ? []
-      : Array.from(bodies, (body) => ({ body, link: null, delay: later }))),
-    ...of.flatMap((one) => leadersOf(one, later)),
-  ];
+  if (later !== 0)
+    for (const body of bodies) out.push({ body, link: null, delay: later });
+  for (let i: number = 0; i < of.length; ++i) collectLeaders(of[i]!, later, out);
 }

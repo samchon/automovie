@@ -27,3 +27,21 @@ test("two causes of one rig warning survive repeated admission and a partial res
   assert.deepEqual(partial.errors, [error]);
   assert.deepEqual(partial.warnings, distinct.slice(0, -1));
 });
+
+test("C98: distinctFindings key separates delimiter-like strings and string vs numeric segments", () => {
+  const base = stagingFinding({
+    kind: "range", severity: "warning", segments: ["a", 0],
+    value: 1, reason: "x:y", expected: "e", fix: "f",
+  });
+  const variants = [
+    base,
+    { ...base, segments: ["a", "0"] },
+    { ...base, segments: ["a:0"] },
+    { ...base, producer: "ab", reason: "c" },
+    { ...base, producer: "a", reason: "bc" },
+    { ...base, reason: "x\0y" },
+    { ...base, reason: "x\0y", segments: ["a", 0, ""] },
+  ];
+  const kept = distinctFindings([...variants, ...variants.map((one) => structuredClone(one))]);
+  assert.deepEqual(kept, variants);
+});

@@ -20,21 +20,48 @@ export function checkSeconds(
   nearest: number,
 ): readonly IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] {
   const [begin, end]: Float64Array = seconds;
-  const used: ReadonlySet<number> = new Set<number>([
-    ...bodies.flatMap(({ from, to }): readonly number[] => [from, to]),
-    ...statements.flatMap((
-      { from, to, cuts, moments: named },
-    ): readonly number[] => [from, to, ...cuts, ...named]),
-  ]);
-  return [...moments.keys()]
-    .filter((moment: number): boolean => seconds[moment] < Infinity)
-    .filter((moment: number): boolean =>
-      begin - seconds[moment] >= nearest || (seconds[moment] - end >= nearest && (moments[moment].side !== "begin" || used.has(moment))))
-    .map((moment: number) => cutFinding({
-      kind: "conflict",
-      value: seconds[moment],
-      expected: `A second from ${saySeconds(begin)} to ${saySeconds(end)}`,
-      reason: `At ${saySeconds(seconds[moment])} ${sayMoment(moments, moment)} lies outside the staging, which goes from ${saySeconds(begin)} to ${saySeconds(end)}. What holds there is played as far as the staging goes.`,
-      fix: "Move the moment, or let the staging end later.",
-    }));
+  let used: Set<number> | undefined;
+  const isUsed = (moment: number): boolean => {
+    if (used === undefined) {
+      used = new Set<number>();
+      for (let i: number = 0; i < bodies.length; ++i) {
+        const body = bodies[i]!;
+        used.add(body.from);
+        used.add(body.to);
+      }
+      for (let i: number = 0; i < statements.length; ++i) {
+        const one = statements[i]!;
+        used.add(one.from);
+        used.add(one.to);
+        for (let j: number = 0; j < one.cuts.length; ++j)
+          used.add(one.cuts[j]!);
+        for (let j: number = 0; j < one.moments.length; ++j)
+          used.add(one.moments[j]!);
+      }
+    }
+    return used.has(moment);
+  };
+  const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
+  for (let moment: number = 0; moment < moments.length; ++moment) {
+    const second: number = seconds[moment]!;
+    if (!(second < Infinity)) continue;
+    if (
+      !(
+        begin - second >= nearest ||
+        (second - end >= nearest &&
+          (moments[moment]!.side !== "begin" || isUsed(moment)))
+      )
+    )
+      continue;
+    errors.push(
+      cutFinding({
+        kind: "conflict",
+        value: second,
+        expected: `A second from ${saySeconds(begin)} to ${saySeconds(end)}`,
+        reason: `At ${saySeconds(second)} ${sayMoment(moments, moment)} lies outside the staging, which goes from ${saySeconds(begin)} to ${saySeconds(end)}. What holds there is played as far as the staging goes.`,
+        fix: "Move the moment, or let the staging end later.",
+      }),
+    );
+  }
+  return errors;
 }

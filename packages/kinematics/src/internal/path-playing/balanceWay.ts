@@ -69,12 +69,17 @@ export function balanceWay(
   let error: number = 0;
   let loose: number | null = null;
   for (const stretch of stretches) {
-    const open: (readonly [from: number, to: number])[] = [
-      [stretch.from, stretch.to],
+    const open: (readonly [
+      from: number,
+      to: number,
+      begin: IReadPush,
+      end: IReadPush,
+    ])[] = [
+      [stretch.from, stretch.to, stretch.read(stretch.from), stretch.read(stretch.to)],
     ];
     for (let part = open.pop(); part !== undefined; part = open.pop()) {
-      const [from, to] = part;
-      const missed: number | null = miss(stretch, from, to);
+      const [from, to, begin, end] = part;
+      const missed: number | null = miss(stretch, from, to, begin.value, end.value);
       const middle: number = (from + to) / 2;
       if (
         missed === null ||
@@ -88,9 +93,10 @@ export function balanceWay(
         parts.push({ to, ends: null });
       } else if (missed <= half) {
         error = Math.max(error, missed);
-        parts.push({ to, ends: [turnAt(stretch, from), turnAt(stretch, to)] });
+        parts.push({ to, ends: [turnOf(begin), turnOf(end)] });
       } else {
-        open.push([middle, to], [from, middle]);
+        const mid: IReadPush = stretch.read(middle);
+        open.push([middle, to, mid, end], [from, middle, begin, mid]);
       }
       if (parts.length > MOST_PIECES) return parts.length;
     }
@@ -110,12 +116,10 @@ export function balanceWay(
     stretch: IPushStretch,
     from: number,
     to: number,
+    begin: readonly number[],
+    end: readonly number[],
   ): number | null {
     const sizes: Bounds = stretch.bound(from, to);
-    const [begin, end]: readonly [readonly number[], readonly number[]] = [
-      stretch.read(from).value,
-      stretch.read(to).value,
-    ];
     const stray: number = ((to - from) * (to - from) / 8) * sizes[2];
     const least: number = leastLength(begin, end, stray);
     // Next to straight down the least turn goes around with every small change, and its bound grows
@@ -291,9 +295,11 @@ function lift([x, y, z]: readonly number[]): number {
   return level / (size - y!);
 }
 
+/** One read push state at a second. */
+type IReadPush = ReturnType<IPushStretch["read"]>;
+
 /** The least turn from up to a push that is not 0 and does not go straight down. */
-function turnAt(stretch: IPushStretch, second: number): ITurn {
-  const { value, rate } = stretch.read(second);
+function turnOf({ value, rate }: IReadPush): ITurn {
   const [x, y, z]: readonly number[] = value;
   const [dx, dy, dz]: readonly number[] = rate;
   const size: number = Math.sqrt(x! * x! + y! * y! + z! * z!);

@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPhaseCut } from "../../services/AutoMovieKinematicsPhaseCut";
+import type { IGroupSpan } from "./IGroupSpan";
 import type { IMomentGroups } from "./IMomentGroups";
 import { checkHolders } from "./checkHolders";
 import { checkIntervals } from "./checkIntervals";
@@ -13,6 +14,8 @@ import { checkLoads } from "./checkLoads";
 import { checkSeconds } from "./checkSeconds";
 import { dividePhases } from "./dividePhases";
 import { groupMoments } from "./groupMoments";
+import { groupSpan } from "./groupSpan";
+import { isWithoutLength } from "./isWithoutLength";
 import { nearestCut } from "./nearestCut";
 
 /**
@@ -32,17 +35,41 @@ export function cutPhases({
     (second: number, moment: number): number =>
       groups.of[moment] < 0 ? second : groups.seconds[groups.of[moment]],
   );
+  const bodySpans: readonly (IGroupSpan | null)[] = staging.bodies.map((body) =>
+    groupSpan(groups, body),
+  );
+  const statementSpans: readonly (IGroupSpan | null)[] = staging.statements.map((statement) =>
+    groupSpan(groups, statement),
+  );
+  const holdingBodySpans: readonly (IGroupSpan | null)[] = bodySpans.map((span) =>
+    span === null || isWithoutLength(groups, span) ? null : span,
+  );
+  const holdingStatementSpans: readonly (IGroupSpan | null)[] = statementSpans.map((span) =>
+    span === null || isWithoutLength(groups, span) ? null : span,
+  );
+  const frameNeedsByStatement: (
+    | readonly (readonly [body: number, moment: number])[]
+    | undefined
+  )[] = Array.from({ length: staging.statements.length }, (): undefined => undefined);
   const phases: readonly IAutoMovieResolvedPhase[] = dividePhases(
     staging,
     groups,
+    holdingBodySpans,
+    holdingStatementSpans,
   );
   const value: IAutoMovieResolvedSchedule = { seconds: joined, phases, missed };
   const errors = [
     ...checkSeconds(staging, seconds, nearest),
-    ...checkIntervals(staging, groups, seconds),
-    ...checkLifetimes(staging, groups),
+    ...checkIntervals(staging, groups, seconds, bodySpans, statementSpans),
+    ...checkLifetimes(
+      staging,
+      groups,
+      bodySpans,
+      holdingStatementSpans,
+      frameNeedsByStatement,
+    ),
     ...checkLoads(staging, phases, joined),
-    ...checkHolders(staging, groups),
+    ...checkHolders(staging, groups, holdingStatementSpans, frameNeedsByStatement),
   ];
   return errors.length === 0
     ? { success: true, value }

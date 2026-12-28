@@ -56,13 +56,33 @@ function isOne(one: unknown, other: unknown): boolean {
   return Object.is(one, other);
 }
 
-/** Whether two records hold the same values. */
-function isAlike(one: object, other: object): boolean {
+/** Whether two records hold the same values, optionally skipping named keys. */
+function isAlike(
+  one: object,
+  other: object,
+  skipA?: string,
+  skipB?: string,
+): boolean {
   if (one === other) return true;
   const [before, after]: readonly [object, object] = [one, other];
-  const names: readonly string[] = Object.keys(before);
-  return names.length === Object.keys(after).length &&
-    names.every((name): boolean => Object.hasOwn(after, name) && Object.is(before[name as keyof object], after[name as keyof object]));
+  let count: number = 0;
+  for (const name in before) {
+    if (!Object.hasOwn(before, name) || name === skipA || name === skipB)
+      continue;
+    if (
+      !Object.hasOwn(after, name) ||
+      !Object.is(before[name as keyof object], after[name as keyof object])
+    )
+      return false;
+    ++count;
+  }
+  let otherCount: number = 0;
+  for (const name in after) {
+    if (!Object.hasOwn(after, name) || name === skipA || name === skipB)
+      continue;
+    ++otherCount;
+  }
+  return count === otherCount;
 }
 
 /** Whether two statements say the same from and to the same moments. Only the cuts are written anew. */
@@ -73,6 +93,6 @@ function isStated(
   return one === other || (
     isEach(one.cuts, other.cuts, isOne) &&
     isEach(one.moments, other.moments, isOne) &&
-    isAlike({ ...one, cuts: null, moments: null }, { ...other, cuts: null, moments: null })
+    isAlike(one, other, "cuts", "moments")
   );
 }

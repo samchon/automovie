@@ -25,6 +25,9 @@ const SHORTEST: number = 1e-12;
 /** Greatest size of a cubic that rests at 0 at one end, for a rate of 1 at the other. */
 const SWING: number = 4 / 27;
 
+const ORDER_1: readonly (0 | 1 | 2 | 3)[] = [1];
+const DERIVATIVES: readonly (0 | 1 | 2 | 3)[] = [1, 2, 3];
+
 /**
  * Write the lean at which weight and turning press straight into the support, over a progress.
  *
@@ -71,25 +74,27 @@ export function leanWay(
   const jumps: ILeanJump[] = [];
   for (const span of listWaySpans(way, progress)) {
     const lean = prepare(span);
+    const startState: IState = lean.read(span.from);
+    const endState: IState = lean.read(span.to);
     if (before !== null) {
-      const behind: IState = lean.read(span.from);
       const jump: ILeanJump = {
         second: span.from,
-        value: behind.value - before.value,
-        rate: behind.rate - before.rate,
+        value: startState.value - before.value,
+        rate: startState.rate - before.rate,
       };
       if (Math.abs(jump.value) > half || Math.abs(jump.rate) > half)
         jumps.push(jump);
     }
-    const open: (readonly [from: number, to: number])[] = [
-      [span.from, span.to],
+    const open: (readonly [
+      from: number,
+      to: number,
+      begin: IState,
+      end: IState,
+    ])[] = [
+      [span.from, span.to, startState, endState],
     ];
     for (let part = open.pop(); part !== undefined; part = open.pop()) {
-      const [from, to] = part;
-      const [begin, end]: readonly [IState, IState] = [
-        lean.read(from),
-        lean.read(to),
-      ];
+      const [from, to, begin, end] = part;
       const missed: number = lean.miss(from, to, begin, end);
       const known: boolean = missed <= half;
       const middle: number = (from + to) / 2;
@@ -114,11 +119,12 @@ export function leanWay(
         times.push(to);
         if (known) error = Math.max(error, missed);
         else upward ??= from;
-        before = known ? end : { value: end.value, rate: even };
+        before = known ? end : { value: end.value, rate: even, s: end.s, resting: end.resting };
         if (times.length > MOST_PIECES) return times.length;
         continue;
       }
-      open.push([middle, to], [from, middle]);
+      const mid: IState = lean.read(middle);
+      open.push([middle, to, mid, end], [from, middle, begin, mid]);
     }
   }
   return {
@@ -165,6 +171,7 @@ export function leanWay(
       [0, 1, 2],
       0,
       way.times[piece + 1]! - base,
+      ORDER_1,
     )[1];
     const direction: number = directionOf(base + (at(first) + at(last)) / 2);
     const rests = (s: number): boolean => lengthOf(slope(s)) <=
@@ -176,13 +183,13 @@ export function leanWay(
 
     function read(second: number): IState {
       const s: number = at(second);
-      if (!moves || rests(s)) return { value: 0, rate: 0 };
+      if (!moves || rests(s)) return { value: 0, rate: 0, s, resting: true };
       const [p1, p2]: readonly (readonly number[])[] = [slope(s), bend(s)];
       const size: number = lengthOf(p1!);
       const level: number = p1![0]! * p1![0]! + p1![2]! * p1![2]!;
       const turning: number = p1![2]! * p2![0]! - p1![0]! * p2![2]!;
       // Straight up there is no turning, so nothing has to be balanced.
-      if (level === 0) return { value: 0, rate: 0 };
+      if (level === 0) return { value: 0, rate: 0, s, resting: false };
       const pace1: number = cubicRate(
         progress.coefficients,
         4 * pace,
@@ -210,6 +217,8 @@ export function leanWay(
       return {
         value: -direction * AutoMovieGeometryMath.degrees(AutoMovieGeometryMath.atan2(ratio, 1)),
         rate: -direction * AutoMovieGeometryMath.degrees(ratioRate / (1 + ratio * ratio)),
+        s,
+        resting: false,
       };
     }
 
@@ -238,12 +247,12 @@ export function leanWay(
         [0],
         from - start,
         to - start,
+        DERIVATIVES,
       );
-      const [atFrom, atTo]: readonly [number, number] = [at(from), at(to)];
-      if (rests(atFrom))
-        return missAtRest(atFrom, high - low, pace1, seconds, end);
-      if (rests(atTo))
-        return missAtRest(atTo, high - low, pace1, seconds, begin);
+      if (begin.resting)
+        return missAtRest(begin.s, high - low, pace1, seconds, end);
+      if (end.resting)
+        return missAtRest(end.s, high - low, pace1, seconds, begin);
 
       const [, whole1, whole2, whole3]: Bounds = curveBounds(
         way,
@@ -251,6 +260,7 @@ export function leanWay(
         [0, 1, 2],
         low,
         high,
+        DERIVATIVES,
       );
       const [, level1, level2, level3]: Bounds = curveBounds(
         way,
@@ -258,6 +268,7 @@ export function leanWay(
         [0, 2],
         low,
         high,
+        DERIVATIVES,
       );
       if (level2 === 0 && level3 === 0) return 0;
       const flat = (one: readonly number[]): readonly number[] => [
@@ -371,4 +382,6 @@ export function leanWay(
 interface IState {
   readonly value: number;
   readonly rate: number;
+  readonly s: number;
+  readonly resting: boolean;
 }

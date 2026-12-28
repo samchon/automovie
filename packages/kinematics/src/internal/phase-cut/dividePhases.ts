@@ -19,6 +19,8 @@ import { holdingSpan } from "./holdingSpan";
 export function dividePhases(
   { bodies, statements }: IAutoMovieResolvedStaging,
   groups: IMomentGroups,
+  holdingBodySpans?: readonly (IGroupSpan | null)[],
+  holdingStatementSpans?: readonly (IGroupSpan | null)[],
 ): readonly IAutoMovieResolvedPhase[] {
   const { names, seconds }: IMomentGroups = groups;
   const last: number = names.length - 1;
@@ -26,8 +28,12 @@ export function dividePhases(
   const cut = (span: IGroupSpan | null): void => {
     if (span !== null) cuts.add(span.from).add(span.to);
   };
-  bodies.forEach((body: IAutoMovieResolvedBody): void =>
-    cut(holdingSpan(groups, body)),
+  bodies.forEach((body: IAutoMovieResolvedBody, index: number): void =>
+    cut(
+      holdingBodySpans !== undefined
+        ? holdingBodySpans[index]!
+        : holdingSpan(groups, body),
+    ),
   );
   const relations: (readonly [statement: number, span: IGroupSpan])[] = [];
   statements.forEach((
@@ -40,7 +46,9 @@ export function dividePhases(
       one.statement.type !== "release"
     )
       return;
-    const span: IGroupSpan | null = holdingSpan(groups, one);
+    const span: IGroupSpan | null = holdingStatementSpans !== undefined
+      ? holdingStatementSpans[index]!
+      : holdingSpan(groups, one);
     cut(span);
     if (span !== null && one.statement.type === "relation")
       relations.push([index, span]);

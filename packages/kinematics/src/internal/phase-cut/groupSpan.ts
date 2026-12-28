@@ -13,18 +13,21 @@ import type { IMomentGroups } from "./IMomentGroups";
  * The earliest cut that comes takes the place of the end when it lies before it. With a cut
  * that is no later than the begin the whole does not happen.
  */
+const EMPTY_CUTS: Int32Array = new Int32Array(0);
+
 export function groupSpan(
   { of, names }: IMomentGroups,
-  { from, to, cuts = new Int32Array(
-    0,
-  ) }: { readonly from: number; readonly to: number; readonly cuts?: Int32Array },
+  { from, to, cuts = EMPTY_CUTS }: { readonly from: number; readonly to: number; readonly cuts?: Int32Array },
 ): IGroupSpan | null {
   const last: number = names.length - 1;
   if (from >= 0 && of[to] === BEFORE_BEGIN) return null;
   const begin: number = from < 0 || of[from] === BEFORE_BEGIN ? 0 : of[from];
   if (begin < 0) return null;
-  const cut: number = cuts.reduce((least: number, moment: number): number =>
-    (of[moment] === -1 ? least : Math.min(least, of[moment])), Infinity);
+  let cut: number = Infinity;
+  for (let i: number = 0; i < cuts.length; ++i) {
+    const group: number = of[cuts[i]!]!;
+    if (group !== -1 && group < cut) cut = group;
+  }
   if (cut <= begin) return null;
   if (from >= 0 && from === to) return { from: begin, to: begin, single: true };
   const end: number = from < 0 || of[to] < 0 ? last : of[to];

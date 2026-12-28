@@ -60,6 +60,7 @@ export function checkLoads(
       const { sum, second }: { readonly sum: number; readonly second: number } = greatestSum(
         curves,
         { ...written, end: interval.end },
+        1 + SUM_ROUNDING,
       );
       if (sum <= 1 + SUM_ROUNDING) continue;
       told.add(key);

@@ -88,6 +88,18 @@ export function clearTurns(curve: IAutoMovieStagedCurve): IClearTurns {
     return COMPONENTS.map((c) => cubicValue(own, 4 * c, at));
   }
 
+  function bendAt(own: Float64Array, at: number): number {
+    const b0: number = cubicAcceleration(own, 0, at);
+    const b1: number = cubicAcceleration(own, 4, at);
+    const b2: number = cubicAcceleration(own, 8, at);
+    const b3: number = cubicAcceleration(own, 12, at);
+    return Math.sqrt(b0 * b0 + b1 * b1 + b2 * b2 + b3 * b3);
+  }
+
+  function isZero(values: readonly number[]): boolean {
+    return values[0] === 0 && values[1] === 0 && values[2] === 0 && values[3] === 0;
+  }
+
   /**
    * Retain a bound for every later subinterval by subtracting three chord errors.
    * Spend the piece budget where the curve comes close to zero. An exhausted budget
@@ -98,28 +110,29 @@ export function clearTurns(curve: IAutoMovieStagedCurve): IClearTurns {
     begin: number,
     end: number,
   ): readonly number[] | "zero" | "undecided" {
-    const cuts: number[] = [];
-    const open: number[] = [end];
     let low: number = begin;
+    let first: readonly number[] = read(own, 0);
+    if (isZero(first)) return "zero";
+    let lowBend: number = bendAt(own, 0);
+    const endValue: readonly number[] = read(own, end - begin);
+    if (isZero(endValue)) return "zero";
+    const cuts: number[] = [];
+    const open: {
+      readonly high: number;
+      readonly value: readonly number[];
+      readonly bend: number;
+    }[] = [{ high: end, value: endValue, bend: bendAt(own, end - begin) }];
     while (open.length > 0) {
-      const high: number = open[open.length - 1]!;
-      const from: number = low - begin;
-      const to: number = high - begin;
-      const first = read(own, from);
-      const last = read(own, to);
-      if (
-        first.every((value) => value === 0) ||
-        last.every((value) => value === 0)
-      )
-        return "zero";
-      const bend: number = Math.max(
-        ...[from, to].map((at) => lengthOf(COMPONENTS.map((c) => cubicAcceleration(own, 4 * c, at)))),
-      );
-      const width: number = to - from;
+      const top = open[open.length - 1]!;
+      const { high, value: last, bend: highBend } = top;
+      const width: number = high - low;
+      const bend: number = lowBend >= highBend ? lowBend : highBend;
       if (leastLength(first, last, (3 * (width * width) * bend) / 8) > 0) {
         cuts.push(high);
         open.pop();
         low = high;
+        first = last;
+        lowBend = highBend;
         continue;
       }
       const middle: number = low + (high - low) / 2;
@@ -127,9 +140,12 @@ export function clearTurns(curve: IAutoMovieStagedCurve): IClearTurns {
         middle > low &&
         middle < high &&
         cuts.length + open.length < MOST_PARTS
-      )
-        open.push(middle);
-      else return "undecided";
+      ) {
+        const midAt: number = middle - begin;
+        const midValue: readonly number[] = read(own, midAt);
+        if (isZero(midValue)) return "zero";
+        open.push({ high: middle, value: midValue, bend: bendAt(own, midAt) });
+      } else return "undecided";
     }
     return cuts;
   }

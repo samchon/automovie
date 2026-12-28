@@ -3,6 +3,8 @@ import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
 import type { Bounds } from "./Bounds";
 
+const ALL_ORDERS: readonly (0 | 1 | 2 | 3)[] = [0, 1, 2, 3];
+
 /**
  * Greatest sizes of some components of one piece of a curve and of its derivatives between two
  * places in it. Each is at most the length of the greatest sizes of the components.
@@ -13,6 +15,7 @@ export function curveBounds(
   components: readonly number[],
   from: number,
   to: number,
+  orders: readonly (0 | 1 | 2 | 3)[] = ALL_ORDERS,
 ): Bounds {
   const size = (read: (offset: number) => number): number =>
     Math.sqrt(
@@ -32,10 +35,10 @@ export function curveBounds(
     return Math.max(-range.least, range.greatest);
   });
   return [
-    greatest(0),
-    greatest(1),
-    greatest(2),
-    size((offset) => 6 * coefficients[offset + 3]!),
+    orders.includes(0) ? greatest(0) : 0,
+    orders.includes(1) ? greatest(1) : 0,
+    orders.includes(2) ? greatest(2) : 0,
+    orders.includes(3) ? size((offset) => 6 * coefficients[offset + 3]!) : 0,
     0,
   ];
 }

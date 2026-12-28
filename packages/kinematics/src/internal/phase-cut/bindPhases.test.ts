@@ -1,9 +1,12 @@
+import type { IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { stateBodies } from "../test/stateBodies";
+import { createBlockRig } from "../test/trial/createBlockRig";
 import { bindPhases } from "./bindPhases";
 import { cutPhases } from "./cutPhases";
+import { greatestSum } from "./greatestSum";
 
 test("equal settings reuse even a failed phase cut and a new second runs every check", (): void => {
   const { staging, seconds } = stateBodies({ bodies: [], statements: [], instants: { start: 0, middle: 0.5, last: 1 } });
@@ -58,4 +61,66 @@ test("an unused next pass, its address and a changed time in the same buffer dec
   assert.deepEqual(moved, cutPhases(renamed));
   times[times.length - 1] = 2;
   assert.deepEqual(cut(renamed), cutPhases(renamed));
+});
+
+test("C95: greatestSum skips summing pieces when curve upper bounds stay within limit", (): void => {
+  const makeCurve = (scale: number): IAutoMovieStagedCurve => ({
+    kind: "scalar", width: 1,
+    times: Float64Array.of(0, 0.5, 1, 1.5, 2),
+    coefficients: Float64Array.of(
+      scale * 0.2, scale * 0.4, -scale * 0.4, 0,
+      scale * 0.3, scale * 0.2, -scale * 0.4, 0,
+      scale * 0.25, scale * 0.3, -scale * 0.3, 0,
+      scale * 0.2, scale * 0.2, -scale * 0.2, 0,
+    ),
+  });
+  const countReads = (scale: number, limit?: number): { readonly reads: number; readonly result: ReturnType<typeof greatestSum> } => {
+    let reads: number = 0;
+    const curves = [makeCurve(scale), makeCurve(scale)].map((curve) => new Proxy(curve, {
+      get(target, prop, receiver) {
+        if (prop === "coefficients") ++reads;
+        return Reflect.get(target, prop, receiver);
+      },
+    }));
+    const result = limit === undefined
+      ? greatestSum(curves, { start: 0, end: 2 })
+      : greatestSum(curves, { start: 0, end: 2 }, limit);
+    return { reads, result };
+  };
+  const under = countReads(0.5, 1 + 1e-9);
+  const underFull = countReads(0.5);
+  assert.ok(under.result.sum <= 1 + 1e-9);
+  assert.ok(underFull.result.sum <= 1 + 1e-9);
+  // Bounded check skips sumPieces (which reads coefficients again for merging).
+  assert.ok(under.reads < underFull.reads, `${under.reads} < ${underFull.reads}`);
+
+  // Positive control: when individual maxima exceed the limit, exact sumPieces runs and matches unbounded result.
+  const over = countReads(2, 1 + 1e-9);
+  const overFull = countReads(2);
+  assert.deepEqual(over.result, overFull.result);
+  assert.ok(over.reads > under.reads, `${over.reads} > ${under.reads}`);
+});
+
+test("C96: cutPhases computes each statement span once across checks", (): void => {
+  const block = (id: string) => createBlockRig({ id, half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] });
+  const { staging, seconds } = stateBodies({
+    bodies: [{ id: "a", rig: block("a") }, { id: "b", rig: block("b") }],
+    statements: [],
+    instants: { start: 0, mid: 0.5, last: 1 },
+  });
+  let bodyFromReads: number = 0;
+  const countedBodies = staging.bodies.map((body) => new Proxy(body, {
+    get(target, prop, receiver) {
+      if (prop === "from") ++bodyFromReads;
+      return Reflect.get(target, prop, receiver);
+    },
+  }));
+  const answer = cutPhases({
+    staging: { ...staging, bodies: countedBodies },
+    seconds,
+    missed: [],
+  });
+  assert.ok(answer.success);
+  // Each body's span is computed once in cutPhases instead of 3 times across dividePhases, checkIntervals, and checkLifetimes.
+  assert.equal(bodyFromReads, staging.bodies.length);
 });

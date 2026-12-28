@@ -26,8 +26,13 @@ import { isMovedWithin } from "./isMovedWithin";
 export function checkHolders(
   { bodies, statements }: IAutoMovieResolvedStaging,
   groups: IMomentGroups,
+  holdingStatementSpans?: readonly (IGroupSpan | null)[],
+  frameNeedsByStatement?: readonly (
+    | readonly (readonly [body: number, moment: number])[]
+    | undefined
+  )[],
 ): readonly IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] {
-  const spans: readonly (IGroupSpan | null)[] = statements.map(
+  const spans: readonly (IGroupSpan | null)[] = holdingStatementSpans ?? statements.map(
     (statement: IAutoMovieResolvedStatement): IGroupSpan | null =>
       holdingSpan(groups, statement),
   );
@@ -39,14 +44,16 @@ export function checkHolders(
       one: IAutoMovieResolvedStatement,
       index: number,
     ): void => {
-      const span: IGroupSpan | null = spans[index];
+      const span: IGroupSpan | null = spans[index]!;
       if (one.statement.type !== "relation" || span === null) return;
-      const held: Set<number> = new Set(
-        one.frames.flatMap((frame) => frameNeeds(frame)).filter(([, moment]) => moment < 0).map(
-          ([body]) => body,
-        ),
-      );
-      for (const body of held) holders[body].push([index, span]);
+      const needs = frameNeedsByStatement?.[index] ??
+        one.frames.flatMap((frame) => frameNeeds(frame));
+      const held: Set<number> = new Set();
+      for (let i: number = 0; i < needs.length; ++i) {
+        const pair = needs[i]!;
+        if (pair[1] < 0) held.add(pair[0]);
+      }
+      for (const body of held) holders[body]!.push([index, span]);
     },
   );
   let moved: ReturnType<typeof isMovedWithin> | undefined;
