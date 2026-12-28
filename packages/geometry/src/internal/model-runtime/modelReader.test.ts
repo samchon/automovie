@@ -20,6 +20,7 @@ import type { IModelRecord } from "./IModelRecord";
 import { ModelIssues } from "./ModelIssues";
 import { assembleModel } from "./assembleModel";
 import { modelCavity } from "./modelCavity";
+import { modelDirection } from "./modelDirection";
 import { modelProduct } from "./modelProduct";
 import { modelReader } from "./modelReader";
 import { poseModel } from "./poseModel";
@@ -812,6 +813,7 @@ describe("modelReader rest caching and O(1) lookups", (): void => {
         type: "cavity",
         id: "cav_0",
         state,
+        transfer: null,
         load: {
           id: "item",
           pose: { position: { x: 0, y: 0.1, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
@@ -831,5 +833,59 @@ describe("modelReader rest caching and O(1) lookups", (): void => {
     // Old modelCavity read posed.affordances.find, eagerly posing all 12 sites;
     // resolving via posed.site(index) avoids touching posed.affordances (0 reads).
     assert.equal(fullAffordancesRead, 0, `expected 0 full affordances reads, got ${fullAffordancesRead}`);
+  });
+
+  test("modelDirection and posedPoint resolve single sites and parts lazily via posed.site and posed.part", (): void => {
+    const count: number = 12;
+    const parts: IAutoMovieModelElement[] = [];
+    const connections: IAutoMovieModelConnection[] = [];
+    const joints: IAutoMovieModelJoint[] = [];
+    const sites: IAutoMovieModelSite<string>[] = [];
+    for (let i: number = 0; i < count; ++i) {
+      parts.push({ id: `p_${i}`, shape: { type: "box", width: 0.4, height: 0.4, depth: 0.4 } });
+      connections.push({ parent: { part: null, offset: { x: i } }, child: { part: `p_${i}` } });
+      joints.push({ id: `j_${i}`, kind: "slider", at: { part: null }, carries: [`p_${i}`], travel: 1 });
+      sites.push({ id: `s_${i}`, at: { part: `p_${i}` } });
+    }
+    const issues: ModelIssues = new ModelIssues();
+    const record = assembleModel(
+      {
+        id: "lazy-dir", family: "lazy-dir", name: "lazy-dir", stands: false,
+        dimensions: {}, provenance: { models: {}, bands: {}, figures: {}, units: {} },
+        parts, connections, joints, sites, materials: [], images: [], fragments: [], lines: [], physics: null,
+      },
+      (shape, physical, index) => issues.take(modelForms({ shape, physical }), ["parts", index, "shape"]),
+      issues,
+    );
+    assert.deepEqual(issues.errors, []);
+    const state: IAutoMovieModelReader.IState = Object.fromEntries(
+      Array.from({ length: count }, (_, i) => [`j_${i}`, [i === 0 ? 0.3 : 0]]),
+    );
+    const basePose = poseModel(record)(state);
+    let fullAffordancesRead: number = 0;
+    let fullPartsRead: number = 0;
+    const trackedPose = {
+      ...basePose,
+      site: basePose.site,
+      part: basePose.part,
+      get affordances(): IAutoMovieModelPlace[] {
+        ++fullAffordancesRead;
+        return basePose.affordances;
+      },
+      get parts(): IAutoMovieModelPart[] {
+        ++fullPartsRead;
+        return basePose.parts;
+      },
+    };
+    const siteSet: ReadonlySet<string> = new Set(sites.map((s) => s.id));
+    const dir = modelDirection(record, trackedPose, siteSet, {
+      type: "direction",
+      state,
+      from: { site: "s_0", axis: "y" },
+      to: { from: { part: "p_0" }, to: { site: "s_1" } },
+    });
+    assert.equal(dir.type, "direction");
+    assert.equal(fullAffordancesRead, 0, `expected 0 full affordances reads, got ${fullAffordancesRead}`);
+    assert.equal(fullPartsRead, 0, `expected 0 full parts reads, got ${fullPartsRead}`);
   });
 });

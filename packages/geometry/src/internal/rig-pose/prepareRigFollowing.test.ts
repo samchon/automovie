@@ -10,6 +10,7 @@ import type {
 import { describe, test } from "vitest";
 
 import { linkPlace } from "./linkPlace";
+import { numberRig } from "./numberRig";
 import { prepareJointValues } from "./prepareJointValues";
 import { prepareRigFollowing } from "./prepareRigFollowing";
 import { prepareRigPoser } from "./prepareRigPoser";
@@ -121,5 +122,78 @@ describe("prepareRigFollowing", (): void => {
     ] }));
     const found = prepareJointValues({ ...drawn.rig, couplings: [] })(1, posed.frames);
     [25, 5].forEach((value, index) => assert.ok(nclose(found[index]![1], value, NEAR)));
+  });
+
+  test("indexes channels and coordinates once instead of scanning quadratically across many channels", (): void => {
+    const channelCount: number = 32;
+    const channels = Array.from({ length: channelCount }, (_, i) => ({
+      id: `ch_${i}`,
+      unit: "share" as const,
+      range: null,
+      rest: 0,
+    }));
+    const open = { id: "open", motion: "turn", direction: Z, range: null, rest: 0 } as const;
+    const lead = prepareRigPoser(skinOf({ type: "axes", axes: [open] }, EVEN, { channels }));
+    const drawn = prepareRigPoser(skinOf({ type: "axes", axes: [open] }, EVEN, { channels }));
+    let coordOfReads: number = 0;
+    const trackedCoords = drawn.rig.coordinates.map((coord) => {
+      const ofVal: string = coord.of;
+      return {
+        ...coord,
+        get of(): string {
+          ++coordOfReads;
+          return ofVal;
+        },
+      };
+    });
+    const trackedDrawn = { ...drawn, rig: { ...drawn.rig, coordinates: trackedCoords } };
+    const follow = prepareRigFollowing(trackedDrawn, lead);
+    const posed = follow(lead.pose({
+      root: null,
+      values: [{ coordinate: { of: "ch_0" }, value: 0.75 }],
+    }));
+    assert.ok(nclose(drawn.valueOf({ of: "ch_0" })!(posed), 0.75, NEAR));
+    // Old prepareRigFollowing scanned drawn.rig.coordinates.findIndex per lead channel (> 500 reads);
+    // indexing drawn channels once reads each coordinate.of at most 4 times.
+    assert.ok(coordOfReads <= 4 * trackedCoords.length, `expected <= ${4 * trackedCoords.length} coordinate.of reads, got ${coordOfReads}`);
+  });
+
+  test("numberRig indexes rig shares once instead of scanning shares per sum coupling term", (): void => {
+    const count: number = 24;
+    let shareIdReads: number = 0;
+    const channels = Array.from({ length: count }, (_, i) => ({
+      id: `ch_${i}`,
+      unit: "share" as const,
+      range: null,
+      rest: 0,
+    }));
+    const shares = Array.from({ length: count }, (_, i) => {
+      const sid: string = `share_${i}`;
+      return {
+        get id(): string {
+          ++shareIdReads;
+          return sid;
+        },
+        parts: [{ coordinate: { of: `ch_${i}` } }],
+      };
+    });
+    const couplings = Array.from({ length: count }, (_, i) => ({
+      type: "sum" as const,
+      id: `sum_${i}`,
+      terms: [{ coordinate: { of: `share_${i}` }, factor: 1 }],
+      range: { least: -1, most: 1 },
+    }));
+    const numbered = numberRig({
+      type: "rig",
+      id: "shares",
+      links: [{ id: "root", mass: null, solids: [] }],
+      channels,
+      shares,
+      couplings,
+    });
+    assert.equal(numbered.couplings.length, count);
+    // Old numberRig scanned rig.shares.find on every sum term (~300+ reads);
+    // indexing shares once reads each share.id at most 3 times.
+    assert.ok(shareIdReads <= 3 * count, `expected <= ${3 * count} share.id reads, got ${shareIdReads}`);
   });
 });

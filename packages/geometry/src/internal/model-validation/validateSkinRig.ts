@@ -3,7 +3,6 @@ import type {
   IAutoMovieResolvedCoordinate,
   IAutoMovieRigAxis,
   IAutoMovieRigCoordinate,
-  IAutoMovieRigJoint,
   IAutoMovieSkinFloor,
   IAutoMovieSkinReading,
   IAutoMovieSkinRig,
@@ -47,18 +46,27 @@ export function validateSkinRig(
   const numberOf: (name: IAutoMovieRigCoordinate) => number =
     prepareRigNumbers(layout?.coordinates ?? [], layout?.numbers);
   if (own && layout) {
+    const linkIndex: ReadonlyMap<string, number> = new Map(
+      layout.links.map(({ id }, index) => [id, index]),
+    );
     validateReadings(own, at, collector);
-    validateTwists(own, layout, numberOf, at, collector);
+    validateTwists(own, layout, linkIndex, numberOf, at, collector);
     own.floors?.forEach((floor, index): void =>
       validateFloor(
         floor,
         layout,
+        linkIndex,
         numberOf,
         `${at}.floors[${index}]`,
         collector,
       ),
     );
   }
+
+  const readingAxes: Map<string, { readonly count: number; readonly names: ReadonlySet<string> }> = new Map();
+  for (const { id, axes } of readings)
+    if (!readingAxes.has(id))
+      readingAxes.set(id, { count: axes.length, names: new Set(axes.map((axis) => axis.id)) });
 
   parts.forEach(({ geometry }, part): void => {
     if (geometry.type !== "mesh") return;
@@ -69,7 +77,7 @@ export function validateSkinRig(
         collector.push("type", `${wp}.factors`, "a weight needs at least one factor", weight.factors);
       weight.factors.forEach(({ coordinate, curve }, index): void => {
         const fp: string = `${wp}.factors[${index}]`;
-        if (numberOf(coordinate) < 0 && !isRead(readings, coordinate))
+        if (numberOf(coordinate) < 0 && !isRead(readingAxes, coordinate))
           tellRigCoordinate(coordinate, `${fp}.coordinate`, collector);
         validateDrivenCurve(curve, `${fp}.curve`, collector);
       });
@@ -82,6 +90,9 @@ function validateReadings(
   path: string,
   collector: IAutoMovieViolationAppendSink,
 ): void {
+  const joints: ReadonlySet<string> = new Set(
+    (rig.joints ?? []).map(({ id }) => id),
+  );
   const taken: Set<string> = new Set(
     [...(rig.joints ?? []), ...(rig.shares ?? []), ...(rig.channels ?? [])].map(
       ({ id }) => id,
@@ -92,14 +103,16 @@ function validateReadings(
     if (taken.has(id))
       collector.push("type", `${rp}.id`, `"${id}" names a joint, share, channel or reading already`, id);
     taken.add(id);
-    if (!rig.joints?.some((one: IAutoMovieRigJoint) => one.id === joint))
+    if (!joints.has(joint))
       collector.push("type", `${rp}.joint`, `"${joint}" is not a joint of this rig`, joint);
     if (axes.length < 1 || axes.length > 3)
       collector.push("range", `${rp}.axes`, "a reading has one to three axes", axes.length);
+    const seenAxes: Set<string> = new Set();
     axes.forEach((axis: IAutoMovieRigAxis, k): void => {
       const ap: string = `${rp}.axes[${k}]`;
-      if (axes.findIndex((one) => one.id === axis.id) < k)
+      if (seenAxes.has(axis.id))
         collector.push("type", `${ap}.id`, `the axis "${axis.id}" is named twice`, axis.id);
+      seenAxes.add(axis.id);
       if (axis.motion !== "turn")
         collector.push("type", `${ap}.motion`, "a reading reads turns", axis.motion);
       if (V.dot(axis.direction, axis.direction) === 0)
@@ -110,7 +123,8 @@ function validateReadings(
 
 function validateTwists(
   { rig, twists = [] }: IAutoMovieSkinRig,
-  { links, coordinates }: Pick<IRigLayout, "links" | "coordinates">,
+  { coordinates }: Pick<IRigLayout, "coordinates">,
+  linkIndex: ReadonlyMap<string, number>,
   numberOf: (name: IAutoMovieRigCoordinate) => number,
   path: string,
   collector: IAutoMovieViolationAppendSink,
@@ -134,7 +148,7 @@ function validateTwists(
       collector.push("range", `${tp}.fraction`, `a fraction of this segment lies from 0 to ${most}`, fraction);
     for (const end of ["segment", "parent", "end"] as const) {
       const name: string | null = twist[end];
-      if (name !== null && !links.some(({ id }) => id === name))
+      if (name !== null && !linkIndex.has(name))
         collector.push("type", `${tp}.${end}`, `"${name}" is not a link of this rig`, name);
     }
   });
@@ -143,6 +157,7 @@ function validateTwists(
 function validateFloor(
   floor: IAutoMovieSkinFloor,
   { links, coordinates }: Pick<IRigLayout, "links" | "coordinates">,
+  linkIndex: ReadonlyMap<string, number>,
   numberOf: (name: IAutoMovieRigCoordinate) => number,
   path: string,
   collector: IAutoMovieViolationAppendSink,
@@ -151,7 +166,7 @@ function validateFloor(
   validatePlane(floor, path, collector);
   if (ceiling) {
     validatePlane(ceiling, `${path}.ceiling`, collector);
-    if (!links.some(({ id }) => id === ceiling.link))
+    if (!linkIndex.has(ceiling.link))
       collector.push("type", `${path}.ceiling.link`, `"${ceiling.link}" is not a link of this rig`, ceiling.link);
   }
   if (end.clearance < 0)
@@ -185,7 +200,7 @@ function validateFloor(
   points.forEach(({ links: ids, weights }, index): void => {
     const pp: string = `${path}.points[${index}]`;
     ids.forEach((id, k): void => {
-      const link: number = links.findIndex((one) => one.id === id);
+      const link: number = linkIndex.get(id) ?? -1;
       const rides: boolean = link === carrier || (link >= first && link <= (links[first]?.last ?? -1));
       if (link < 0 || (first >= 0 && !rides))
         collector.push("type", `${pp}.links[${k}]`, `"${id}" neither carries the floor nor hangs on its chain`, id);
@@ -254,12 +269,10 @@ function turnOf(
 }
 
 function isRead(
-  readings: readonly IAutoMovieSkinReading[],
+  readingAxes: ReadonlyMap<string, { readonly count: number; readonly names: ReadonlySet<string> }>,
   { of, axis }: IAutoMovieRigCoordinate,
 ): boolean {
-  const axes: readonly IAutoMovieRigAxis[] = readings.find(({ id }) => id === of)?.axes ??
-    [];
-  return axis === undefined
-    ? axes.length === 1
-    : axes.some(({ id }) => id === axis);
+  const entry = readingAxes.get(of);
+  if (!entry) return false;
+  return axis === undefined ? entry.count === 1 : entry.names.has(axis);
 }

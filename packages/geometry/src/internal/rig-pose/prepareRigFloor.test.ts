@@ -10,6 +10,7 @@ import { describe, test } from "vitest";
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import type { IPosedRig } from "./IPosedRig";
 import { linkPlace } from "./linkPlace";
+import { prepareRigFloor } from "./prepareRigFloor";
 import { prepareRigPoser } from "./prepareRigPoser";
 
 const Y: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
@@ -85,5 +86,52 @@ describe("A chain on its floor", () => {
       const poses: number = row.reads() - free.reads();
       assert.ok(poses < steps + 8, `${bend}: ${poses}`);
     }
+  });
+
+  test("indexes rig links once during preparation instead of scanning per floor point", (): void => {
+    const count: number = 24;
+    const names: readonly string[] = ["ground", ...Array.from({ length: count }, (_, one) => `link${one}`)];
+    const joints: readonly IAutoMovieRigJoint[] = names.slice(1).map((child, one) => ({
+      id: `to-${child}`,
+      parent: names[one]!,
+      child,
+      frame: { position: { x: one === 0 ? 0 : 1, y: 0, z: 0 }, rotation: STILL },
+      motion: { type: "axes", axes: [{ id: "bend", motion: "turn", direction: Z, range: null, rest: 0 }] },
+    }));
+    const poser = prepareRigPoser({
+      rig: { type: "rig", id: "many-pts", links: names.map((id) => ({ id, mass: null, solids: [] })), joints },
+      root: { position: { x: 0, y: 0, z: 0 }, rotation: STILL },
+    });
+    let linkIdReads: number = 0;
+    const trackedLinks = poser.rig.links.map((link) => {
+      const idVal: string = link.id;
+      return {
+        ...link,
+        get id(): string {
+          ++linkIdReads;
+          return idVal;
+        },
+      };
+    });
+    const floor: IAutoMovieSkinFloor = {
+      normal: Y,
+      offset: -0.2,
+      chain: [{ coordinate: { of: "to-link0" }, clearance: 0 }],
+      end: { position: { x: count, y: 0, z: 0 }, clearance: 0 },
+      points: Array.from({ length: 40 }, (_, i) => ({
+        position: { x: i * 0.1, y: 0, z: 0 },
+        links: ["ground", `link${i % count}`],
+        weights: [0.5, 0.5],
+      })),
+    };
+    const numberOf = (coord: { readonly of: string; readonly axis?: string }): number =>
+      poser.rig.coordinates.findIndex(
+        (c) => c.of === coord.of && (coord.axis === undefined || c.axis === coord.axis),
+      );
+    const prepared = prepareRigFloor({ ...poser.rig, links: trackedLinks }, poser.rest, floor, numberOf);
+    assert.ok(prepared !== null);
+    // Old prepareRigFloor called links.findIndex four times per point-link (> 2000 id reads);
+    // indexing links once reads link.id once per link (25 reads).
+    assert.ok(linkIdReads <= trackedLinks.length * 2, `expected <= ${trackedLinks.length * 2} link.id reads, got ${linkIdReads}`);
   });
 });

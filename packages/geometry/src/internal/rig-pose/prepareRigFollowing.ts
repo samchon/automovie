@@ -50,12 +50,16 @@ export function prepareRigFollowing(
     rig,
   );
   const own: ReadonlySet<number> = listOwnPlaced();
+  const rigChannelIndex: Map<string, number> = new Map();
+  for (let i: number = 0; i < rig.coordinates.length; ++i) {
+    const one = rig.coordinates[i]!;
+    if (one.motion === "channel" && !rigChannelIndex.has(one.of))
+      rigChannelIndex.set(one.of, i);
+  }
   const channels = lead.rig.coordinates.flatMap(({ of, motion }, number) => {
     if (motion !== "channel") return [];
-    const same: number = rig.coordinates.findIndex(
-      (one) => one.motion === "channel" && one.of === of,
-    );
-    return same < 0 ? [] : [{ number, same }];
+    const same: number | undefined = rigChannelIndex.get(of);
+    return same === undefined ? [] : [{ number, same }];
   });
   const frames: Float64Array = new Float64Array(rest.frames.length);
 
@@ -97,11 +101,28 @@ export function prepareRigFollowing(
     const followers: ReadonlySet<number> = new Set(
       listRigFollowers(rig, new Set()),
     );
+    const leadCoords: Map<string, Set<string | null>> = new Map();
+    for (const { of, axis } of lead.rig.coordinates) {
+      let axes: Set<string | null> | undefined = leadCoords.get(of);
+      if (!axes) {
+        axes = new Set();
+        leadCoords.set(of, axes);
+      }
+      axes.add(axis);
+    }
     rig.links.forEach(({ parent, first, count }, link): void => {
-      if (found.has(parent) || rig.coordinates.slice(first, first + count).some(
-        ({ of, axis }, index) => followers.has(first + index) &&
-          !lead.rig.coordinates.some((one) => one.of === of && one.axis === axis),
-      )) found.add(link);
+      if (found.has(parent)) {
+        found.add(link);
+        return;
+      }
+      for (let i: number = 0; i < count; ++i) {
+        if (!followers.has(first + i)) continue;
+        const { of, axis } = rig.coordinates[first + i]!;
+        if (!leadCoords.get(of)?.has(axis)) {
+          found.add(link);
+          return;
+        }
+      }
     });
     return found;
   }

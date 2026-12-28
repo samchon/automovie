@@ -42,6 +42,10 @@ export function numberRig(rig: IAutoMovieRig): INumberedRig {
       return narrowCoordinate(one, freedom, by ? numberOf(by) : -1);
     },
   );
+  const shareById: ReadonlyMap<
+    string,
+    NonNullable<IAutoMovieRig["shares"]>[number]
+  > = new Map((rig.shares ?? []).map((share) => [share.id, share]));
   return {
     rig,
     links,
@@ -56,9 +60,10 @@ export function numberRig(rig: IAutoMovieRig): INumberedRig {
 
   /** Numbers of a coordinate, or of all parts of a share. Empty when nothing has the name. */
   function find(name: IAutoMovieRigCoordinate): readonly number[] {
-    const parts: readonly IAutoMovieRigCoordinate[] = rig.shares
-      ?.find(({ id }) => id === name.of)
-      ?.parts.map(({ coordinate }) => coordinate) ?? [name];
+    const share = shareById.get(name.of);
+    const parts: readonly IAutoMovieRigCoordinate[] = share
+      ? share.parts.map(({ coordinate }) => coordinate)
+      : [name];
     const found: readonly number[] = parts.map(numberOf);
     return found.includes(-1) ? [] : found;
   }

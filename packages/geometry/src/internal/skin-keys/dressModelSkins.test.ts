@@ -225,3 +225,25 @@ test("prepareModelSkins indexes rig readings and coordinates once across many co
   // indexing readings once reads reading.id once per reading (30 reads).
   assert.ok(listReadsCount <= count, `expected <= ${count} listReads reading.id reads, got ${listReadsCount}`);
 });
+
+test("prepareRider keeps multi-vertex solid riders locked to their cloth face across repeated poses", (): void => {
+  const bare: IModelSkins = prepareModelSkins(model);
+  const color = { r: 1, g: 1, b: 1, a: 1, hex: null };
+  let phase: number = 0;
+  const dressed: IModelSkins = dressModelSkins(model, bare, {
+    wearer: { skin: "body", obstacles: [] },
+    layers: ([["patch", patch], ["band", band]] as const).map(([name, { positions }]) =>
+      ({ name, color, positions: Float64Array.from(positions), indices: [0, 1, 2] })),
+    update: (_, [first]) => {
+      if (phase === 0) first!.set([-1, 3, 0, 1, 3, 0, 0, 3, 0.4]);
+      else first!.set([-1, 2, 0.5, 1, 2, 0.5, 0, 1.6, 0.5]);
+      return MET;
+    },
+  });
+  const posed: IPosedRig = pose(bare, 0);
+  const [, , held0] = dressed.solve(posed).map(({ keys: [key] }) => key!.surface);
+  close(draw(bare, posed, "layer.patch/stud", held0), [-0.1, 3.02, 0.2, 0.1, 3.02, 0.2, 0, 3.02, 0.1], "stud pose 0");
+  phase = 1;
+  const [, , held1] = dressed.solve(posed).map(({ keys: [key] }) => key!.surface);
+  close(draw(bare, posed, "layer.patch/stud", held1), [-0.1, 1.8, 0.52, 0.1, 1.8, 0.52, 0, 1.9, 0.52], "stud pose 1");
+});

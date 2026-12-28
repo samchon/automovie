@@ -75,14 +75,20 @@ export function prepareRigFloor(
     return null;
   const start: number = coordinates[turns[0]!]!.link;
   const { parent: carrier, last } = links[start]!;
-  const linkOf = (id: string): number => links.findIndex(
-    (one) => one.id === id,
+  const linkIndex: ReadonlyMap<string, number> = new Map(
+    links.map(({ id }, index) => [id, index]),
   );
+  const linkOf = (id: string): number => linkIndex.get(id) ?? -1;
   const roof: number = floor.ceiling ? linkOf(floor.ceiling.link) : -1;
   if (floor.ceiling && roof < 0) return null;
   const inChain = (link: number): boolean => link >= start && link <= last;
   if (
-    floor.points.some((point) => point.links.some((id) => linkOf(id) !== carrier && !inChain(linkOf(id))))
+    floor.points.some((point) =>
+      point.links.some((id) => {
+        const link: number = linkOf(id);
+        return link !== carrier && !inChain(link);
+      }),
+    )
   )
     return null;
 
@@ -130,11 +136,14 @@ export function prepareRigFloor(
     heightAfter(chain.length - 1),
   );
   const drafts = floor.points.map(({ position, links: ids, weights }) => {
-    const arms = ids.map((id, slot) => ({
-      link: linkOf(id),
-      arm: placeIn(linkOf(id), position),
-      weight: weights[slot]!,
-    }));
+    const arms = ids.map((id, slot) => {
+      const link: number = linkOf(id);
+      return {
+        link,
+        arm: placeIn(link, position),
+        weight: weights[slot]!,
+      };
+    });
     return {
       arms,
       share: arms.reduce(

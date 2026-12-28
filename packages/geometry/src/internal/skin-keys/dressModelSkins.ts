@@ -65,12 +65,22 @@ export function dressModelSkins(
     return skins;
 
   const rest: Bones = linkBones(poser.rig, poser.rest.frames);
+  const clothIndex: Map<string, number> = new Map();
+  for (let i: number = 0; i < cloths.length; ++i)
+    if (!clothIndex.has(cloths[i]!)) clothIndex.set(cloths[i]!, i);
   const solids: readonly (readonly [string, number])[] = [...meshes.keys()].flatMap(
     (id) => {
-      const layer: number = cloths.includes(id)
-        ? -1
-        : cloths.findIndex((cloth) => id.startsWith(`${cloth}/`));
-      return layer < 0 ? [] : [[id, layer] as const];
+      if (clothIndex.has(id)) return [];
+      let layer: number = cloths.length;
+      for (
+        let slash: number = id.indexOf("/");
+        slash >= 0;
+        slash = id.indexOf("/", slash + 1)
+      ) {
+        const found: number | undefined = clothIndex.get(id.slice(0, slash));
+        if (found !== undefined && found < layer) layer = found;
+      }
+      return layer < cloths.length ? [[id, layer] as const] : [];
     },
   );
   const ids: readonly string[] = [...cloths, ...solids.map(([id]) => id)];
@@ -321,21 +331,56 @@ function prepareRider(
   );
   const shares: readonly number[] = Array.from(weights);
   const home: IFace | null = faceAt(positions, corners, shares);
+  // Precompute rest-pose local coordinates in the host face's orthonormal frame once.
+  const restLocal: Float64Array | null = home
+    ? new Float64Array(to - from)
+    : null;
+  if (home && restLocal) {
+    const ox: number = home.origin[0]!;
+    const oy: number = home.origin[1]!;
+    const oz: number = home.origin[2]!;
+    const a0x: number = home.axes[0]![0]!;
+    const a0y: number = home.axes[0]![1]!;
+    const a0z: number = home.axes[0]![2]!;
+    const a1x: number = home.axes[1]![0]!;
+    const a1y: number = home.axes[1]![1]!;
+    const a1z: number = home.axes[1]![2]!;
+    const a2x: number = home.axes[2]![0]!;
+    const a2y: number = home.axes[2]![1]!;
+    const a2z: number = home.axes[2]![2]!;
+    for (let at: number = from, write: number = 0; at < to; at += 3, write += 3) {
+      const dx: number = positions[at]! - ox;
+      const dy: number = positions[at + 1]! - oy;
+      const dz: number = positions[at + 2]! - oz;
+      restLocal[write] = a0x * dx + a0y * dy + a0z * dz;
+      restLocal[write + 1] = a1x * dx + a1y * dy + a1z * dz;
+      restLocal[write + 2] = a2x * dx + a2y * dy + a2z * dz;
+    }
+  }
   return (settled) => {
+    if (!restLocal) return;
     const now: IFace | null = faceAt(settled, corners, shares);
     // A face without area shows no way, and the joints carry the solid.
-    if (!home || !now) return;
-    for (let at: number = from; at < to; at += 3) {
-      const way: readonly number[] = home.axes.map((axis) =>
-        axis.reduce(
-          (sum, one, k) => sum + one * (positions[at + k]! - home.origin[k]!),
-          0,
-        ),
-      );
-      for (let k: number = 0; k < 3; ++k)
-        settled[at +
-          k] =
-          now.origin[k]! + now.axes.reduce((sum, axis, i) => sum + axis[k]! * way[i]!, 0);
+    if (!now) return;
+    const ox: number = now.origin[0]!;
+    const oy: number = now.origin[1]!;
+    const oz: number = now.origin[2]!;
+    const a0x: number = now.axes[0]![0]!;
+    const a0y: number = now.axes[0]![1]!;
+    const a0z: number = now.axes[0]![2]!;
+    const a1x: number = now.axes[1]![0]!;
+    const a1y: number = now.axes[1]![1]!;
+    const a1z: number = now.axes[1]![2]!;
+    const a2x: number = now.axes[2]![0]!;
+    const a2y: number = now.axes[2]![1]!;
+    const a2z: number = now.axes[2]![2]!;
+    for (let at: number = from, read: number = 0; at < to; at += 3, read += 3) {
+      const w0: number = restLocal[read]!;
+      const w1: number = restLocal[read + 1]!;
+      const w2: number = restLocal[read + 2]!;
+      settled[at] = ox + a0x * w0 + a1x * w1 + a2x * w2;
+      settled[at + 1] = oy + a0y * w0 + a1y * w1 + a2y * w2;
+      settled[at + 2] = oz + a0z * w0 + a1z * w1 + a2z * w2;
     }
   };
 }
@@ -375,20 +420,21 @@ function listCarried(
   { rig: { links, coordinates } }: IRigPoser,
   { joints, boneIndices, weights }: IAutoMovieMeshSkin,
 ): readonly number[] {
-  const names: ReadonlySet<string> = new Set(
-    Array.from(boneIndices).flatMap((joint, slot) =>
-      weights[slot]! > 0 ? [joints[joint]!] : [],
-    ),
-  );
-  const ways: readonly ReadonlySet<number>[] = links.flatMap(({ id }, link) => {
-    if (!names.has(id)) return [];
-    const way: Set<number> = new Set();
-    for (let at: number = link; at >= 0; at = links[at]!.parent) way.add(at);
-    return [way];
-  });
-  return coordinates.flatMap(({ link }, index) =>
-    ways.some((way) => way.has(link)) && !ways.every((way) => way.has(link))
-      ? [index]
-      : [],
-  );
+  const names: Set<string> = new Set();
+  for (let slot: number = 0; slot < boneIndices.length; ++slot)
+    if (weights[slot]! > 0) names.add(joints[boneIndices[slot]!]!);
+  const visits: Int32Array = new Int32Array(links.length);
+  let activeCount: number = 0;
+  for (let link: number = 0; link < links.length; ++link) {
+    if (!names.has(links[link]!.id)) continue;
+    ++activeCount;
+    for (let at: number = link; at >= 0; at = links[at]!.parent)
+      visits[at] = visits[at]! + 1;
+  }
+  const result: number[] = [];
+  for (let index: number = 0; index < coordinates.length; ++index) {
+    const count: number = visits[coordinates[index]!.link] ?? 0;
+    if (count > 0 && count < activeCount) result.push(index);
+  }
+  return result;
 }
