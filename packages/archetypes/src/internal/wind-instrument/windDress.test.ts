@@ -4,7 +4,9 @@ import { describe, test } from "vitest";
 
 import { AutoMovieArchetypeBugle } from "../../models/music/AutoMovieArchetypeBugle";
 import { AutoMovieArchetypeWindInstrument } from "../../models/music/AutoMovieArchetypeWindInstrument";
+import { quantity } from "../authored-measures/quantity";
 import { assertDetailNear } from "../test/archetypes/assertDetailNear";
+import { drawFlare } from "./drawFlare";
 
 type Options = Parameters<Parameters<typeof assertDetailNear>[0]>[0];
 const { REFERENCE, BUILD, create } = AutoMovieArchetypeWindInstrument;
@@ -12,6 +14,17 @@ const { REFERENCE, BUILD, create } = AutoMovieArchetypeWindInstrument;
 const extent = (points: readonly IAutoMovieVector3[], axis: "x" | "y" | "z"): readonly [number, number] =>
   points.reduce<[number, number]>(([low, high], point) =>
     [Math.min(low, point[axis]), Math.max(high, point[axis])], [Infinity, -Infinity]);
+
+interface Counts {
+  readonly wall: number;
+  readonly rim: number;
+}
+
+/** The dimensions and operators that a declaration states. */
+const termsOf = (value: unknown): number =>
+  typeof value !== "object" || value === null
+    ? 0
+    : Object.values(value).reduce<number>((sum, one) => sum + termsOf(one), "operator" in value || "dimension" in value ? 1 : 0);
 
 const numbered = (name: string, count: number): string[] => Array.from({ length: count }, (_, i) => `${name}${i}`);
 
@@ -83,7 +96,37 @@ describe("wind instruments in high detail", (): void => {
       const widest = bell.filter(({ x }) => x > right - 1e-9);
       const wall = 0.5 * (1 - BUILD.trumpet.bore) * sizes.tubeDiameter;
       assert.ok(widest.length && widest.every(({ z }) => Math.abs(front - z - 1.2 * wall) <= 1e-9));
+      // The wall passes every declared station of its flare.
+      const middle = extent(bell, "y").reduce((sum, y) => sum + y / 2, 0);
+      for (const { along, open } of BUILD.trumpet.bell) {
+        const z = front - (1 - along) * sizes.bellLength;
+        const radius = ((1 - open) * sizes.tubeDiameter + open * bellDiameter) / 2;
+        const ring = bell.filter((point) => Math.abs(point.z - z) <= 1e-9)
+          .map(({ x, y }) => Math.hypot(x - (left + right) / 2, y - middle));
+        assert.ok(ring.length && Math.abs(Math.max(...ring) - radius) <= 1e-9, `${along}: ${Math.max(...ring)} vs ${radius}`);
+      }
     }
+  });
+
+  test("states a flare once for each station and leaves its curve to the sweep", (): void => {
+    const row = (i: number) =>
+      ({ y: quantity(`y${i}`), outer: quantity(`outer${i}`), inner: quantity(`inner${i}`) });
+    const wallOf = (count: number): Counts => {
+      const form = drawFlare<string>(Array.from({ length: count }, (_, i) => row(i)), { rim: "bead" });
+      assert.ok(form.type === "group");
+      const [wall, rim, ...others] = form.bodies.map((body) => body.form);
+      assert.ok(wall?.type === "sweep" && rim?.type === "revolve" && !others.length);
+      assert.equal(wall.sweep.walls, "smooth");
+      assert.equal(wall.sweep.stations.length, count);
+      const { at, section, holes } = wall.sweep.stations[1]!;
+      assert.deepEqual([at, section, holes].map(termsOf), [27, 4, 4]);
+      return { wall: termsOf(wall), rim: termsOf(rim) };
+    };
+    const [few, more, most] = [3, 6, 12].map(wallOf) as [Counts, Counts, Counts];
+    // The rim is told once, and each further station adds the same declaration.
+    assert.deepEqual([more.rim, most.rim], [few.rim, few.rim]);
+    assert.equal((most.wall - more.wall) / 6, 27 + 4 + 4);
+    assert.equal((more.wall - few.wall) / 3, 27 + 4 + 4);
   });
 
   test("turns both bends of a bugle round between ferrules, however far it folds", (): void => {

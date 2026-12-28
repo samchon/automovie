@@ -2,125 +2,183 @@ import type { IAutoMovieModelDeclaration, IAutoMovieModelDrawing } from "@automo
 
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import { difference } from "../authored-measures/difference";
+import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 
 type Length<D extends string> = IDetailForm.Length<D>;
-type Point<D extends string> = Readonly<Record<"x" | "y", Length<D>>>;
 
-/** Steps out of the wall and up, in shares of the wall's thickness. */
-type Edge = readonly (readonly [out: number, up: number])[];
+/** Steps out of the wall's outer edge and up, in shares of the wall's thickness. */
+type Step = readonly [out: number, up: number];
 
-/** How the wall ends, from its outer edge to its inner one. */
+interface IRim {
+  /** Where the outer edge of the wall ends, inside the rim. */
+  readonly wall: Step;
+
+  /** The rim's own outline, up its outside and down its inside. A wall without one is cut off. */
+  readonly ring?: readonly Step[];
+}
+
+/** How the wall ends, from its outer edge at the mouth. */
 const RIMS = {
-  bead: [
-    [-1.8, -2.24],
-    [-1.2, -2.4],
-    [-0.35, -2.05],
-    [0, -1.2],
-    [-0.35, -0.35],
-    [-1.2, 0],
-  ],
-  band: [
-    [-0.4, -1.4],
-    [0, -1.1],
-    [0, -0.3],
-    [-0.25, 0],
-    [-0.85, 0],
-    [-1, -0.25],
-  ],
-  lips: [
-    [0, -0.4],
-    [-0.12, -0.1],
-    [-0.4, 0],
-    [-0.75, -0.04],
-    [-1, -0.3],
-  ],
-  cut: [
-    [0, 0],
-    [-1, 0],
-  ],
-} as const satisfies Readonly<Record<string, Edge>>;
+  bead: {
+    wall: [-0.4, -1.2],
+    ring: [
+      [-0.9, -2.4],
+      [-0.26, -2.05],
+      [0, -1.2],
+      [-0.26, -0.35],
+      [-0.9, 0],
+      [-1.54, -0.35],
+      [-1.8, -1.2],
+      [-1.54, -2.05],
+    ],
+  },
+  band: {
+    wall: [0, -0.7],
+    ring: [
+      [-0.4, -1.4],
+      [0, -1.1],
+      [0, -0.3],
+      [-0.25, 0],
+      [-0.85, 0],
+      [-1, -0.25],
+      [-1, -1.1],
+    ],
+  },
+  lips: {
+    wall: [0, -0.4],
+    ring: [
+      [-0.5, -0.8],
+      [0, -0.4],
+      [-0.12, -0.1],
+      [-0.4, 0],
+      [-0.75, -0.04],
+      [-1, -0.3],
+    ],
+  },
+  cut: { wall: [0, 0] },
+} as const satisfies Readonly<Record<string, IRim>>;
 
-/** A band round the foot, from the outer edge up. */
-const BANDED_FOOT: Edge = [
+/** A band round the foot, up its outside and down inside the wall. */
+const BANDED_FOOT: readonly Step[] = [
   [0, 0],
   [0.35, 0.15],
   [0.35, 1.6],
   [0, 1.9],
+  [-0.5, 1.9],
+  [-0.5, 0],
+];
+
+/** The hollow of a cup from its lips down: shares of the mouth's radius and of the cup's height. */
+const BOWL: readonly (readonly [radius: number, height: number])[] = [
+  [0.97, 0.7],
+  [0.89, 0.47],
+  [0.75, 0.28],
+  [0.55, 0.14],
+  [0.3, 0.07],
+  [0, 0.05],
 ];
 
 /**
- * A turned wall drawn from the stations of its own cell: the corners between the stations are
- * rounded, and the rim and the foot are finished.
+ * A turned wall through the stations of its own cell, which passes them without a bend, with its
+ * rim and its foot finished.
  *
- * @param stations Two or more heights from low to high with the outer and the inner radius.
+ * @param stations Two or more heights from low to high with the outer and the inner radius. Without
+ *   an inner radius at the foot the wall is solid up to the station before its rim, and a bowl from
+ *   there on.
  * @param finish How its rim ends, and whether a band lies round its foot.
  */
 export function drawFlare<D extends string>(
-  stations: readonly {
-    readonly y: Length<D>;
-    readonly outer: Length<D>;
-    readonly inner?: Length<D>;
-  }[],
+  stations: readonly IStation<D>[],
   finish: { readonly rim: keyof typeof RIMS; readonly banded?: boolean },
 ): IAutoMovieModelDeclaration.IBind<IAutoMovieModelDrawing["form"], D> {
   const first = stations[0]!;
   const before = stations.at(-2)!;
   const last = stations.at(-1)!;
-  const edge = (steps: Edge, { y, outer, inner = 0 }: typeof first): Point<D>[] => {
-    const wall = difference<D>(outer, inner);
-    return steps.map(([out, up]) => ({
-      x: sum(outer, scaled(out, wall)),
-      y: sum(y, scaled(up, wall)),
-    }));
-  };
-  const foot = edge(finish.banded ? BANDED_FOOT : [[0, 0]], first);
-  const outside = rounded<D>(stations.map(({ y, outer }) => ({ x: outer, y })));
-  const rim = edge(RIMS[finish.rim], last);
+  const { wall: end, ring }: IRim = RIMS[finish.rim];
   const mouth = last.inner ?? 0;
-  // A cup without a bore ends in a bowl over the station before its rim.
-  const inside =
-    first.inner === undefined
-      ? rounded<D>([
-          { x: 0, y: before.y },
-          { x: scaled(0.6, mouth), y: mix(0.1, before.y, last.y) },
-          { x: scaled(0.95, mouth), y: mix(0.55, before.y, last.y) },
-          { x: mouth, y: last.y },
-        ])
-      : rounded<D>(stations.map(({ y, inner = 0 }) => ({ x: inner, y })));
-  return Sketch.revolve<D>([
+  const wall = difference<D>(last.outer, mouth);
+  const edge = (steps: readonly Step[], { y, outer }: IStation<D>, thickness: Length<D>) =>
+    steps.map(([out, up]) => ({
+      x: sum(outer, scaled(out, thickness)),
+      y: sum(y, scaled(up, thickness)),
+    }));
+  const closed = (points: ReturnType<typeof edge>) =>
+    Sketch.revolve<D>([...points, points[0]!]);
+  const foot = finish.banded
+    ? [{ form: closed(edge(BANDED_FOOT, first, difference(first.outer, first.inner ?? 0))) }]
+    : [];
+  if (first.inner === undefined) {
+    const height = difference<D>(last.y, before.y);
+    return Sketch.group<D>([
+      { form: smoothWall(stations.slice(0, -1)) },
+      {
+        form: Sketch.revolve<D>([
+          { x: before.outer, y: before.y },
+          ...edge(ring?.slice(1) ?? [[0, 0], [-1, 0]], last, wall),
+          ...BOWL.map(([radius, up]) => ({
+            x: scaled(radius, mouth),
+            y: sum(before.y, scaled(up, height)),
+          })),
+        ]),
+      },
+      ...foot,
+    ]);
+  }
+  const [out, up] = end;
+  const within = (radius: Length<D>): Length<D> => out ? sum(radius, scaled(out, wall)) : radius;
+  return Sketch.group<D>([
+    {
+      form: smoothWall([
+        ...stations.slice(0, -1),
+        {
+          y: up ? sum(last.y, scaled(up, wall)) : last.y,
+          outer: within(last.outer),
+          inner: within(mouth),
+        },
+      ]),
+    },
+    ...(ring ? [{ form: closed(edge(ring, last, wall)) }] : []),
     ...foot,
-    ...outside.slice(1, -1),
-    ...rim,
-    ...inside.slice(0, -1).reverse(),
-    ...(first.inner === undefined ? [] : [foot[0]!]),
   ]);
 }
 
-/** The line between its ends with every corner cut twice, a quarter from it each time. */
-function rounded<D extends string>(
-  points: readonly Point<D>[],
-  rounds: number = 2,
-): readonly Point<D>[] {
-  if (rounds === 0) return points;
-  const between = (share: number, from: Point<D>, to: Point<D>): Point<D> => ({
-    x: mix(share, from.x, to.x),
-    y: mix(share, from.y, to.y),
-  });
-  return rounded(
-    points.flatMap((point, i) => {
-      const before = points[i - 1];
-      const after = points[i + 1];
-      return before && after
-        ? [between(0.75, before, point), between(0.25, point, after)]
-        : [point];
-    }),
-    rounds - 1,
-  );
+interface IStation<D extends string> {
+  readonly y: Length<D>;
+  readonly outer: Length<D>;
+  readonly inner?: Length<D>;
 }
 
-function mix<D extends string>(share: number, from: Length<D>, to: Length<D>): Length<D> {
-  return sum(scaled(1 - share, from), scaled(share, to));
+/** The wall round `+Y` as one sweep whose sides pass every station without a bend. */
+function smoothWall<D extends string>(
+  stations: readonly IStation<D>[],
+): IAutoMovieModelDeclaration.IBind<IAutoMovieModelDrawing.ISweep, D> {
+  const from = stations[0]!.y;
+  const to = stations.at(-1)!.y;
+  const length = difference<D>(to, from);
+  return Sketch.sweep<D>({
+    spine: {
+      points: [from, to].map((y) => ({ x: 0, y, z: 0 })),
+      normal: { x: 1, y: 0, z: 0 },
+    },
+    walls: "smooth",
+    stations: stations.map(({ y, outer, inner }, i) => ({
+      at: i === 0 ? 0 : i === stations.length - 1 ? 1 : quotient(difference(y, from), length),
+      section: circle(outer),
+      ...(inner === undefined ? {} : { holes: [circle(inner)] }),
+    })),
+  });
+}
+
+function circle<D extends string>(radius: Length<D>) {
+  return {
+    type: "superellipse" as const,
+    right: radius,
+    left: radius,
+    up: radius,
+    down: radius,
+    exponents: { upperRight: 2, upperLeft: 2, lowerLeft: 2, lowerRight: 2 },
+  };
 }
