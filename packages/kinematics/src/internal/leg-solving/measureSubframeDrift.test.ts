@@ -216,13 +216,14 @@ test("Check spectral normalization and operation bounds across shifted windows",
           const values = weights.slice(0, count - offset).map((w, j) => {
             const i = offset + j;
             energy += w * w;
-            return w * (samples[i + 3]! - 3 * samples[i + 2]! + 3 * samples[i + 1]! - samples[i]!) * rate ** 3;
+            return w * (samples[i + 3]! - 3 * samples[i + 2]! + 3 * samples[i + 1]! - samples[i]!) * (rate * rate * rate);
           });
           for (let k = 1; k < length / 2; ++k) {
             const hz = k * rate / length;
             if (hz < 6 || hz > 8) continue;
             const a = Math.PI * k / length;
-            const gain = (a / sin(a)) ** 3;
+            const ratio = a / sin(a);
+            const gain = ratio * ratio * ratio;
             const x = values.reduce((total, v, j) => total + v * cos(2 * a * j), 0);
             const y = values.reduce((total, v, j) => total + v * sin(2 * a * j), 0);
             const power = x * x + y * y;

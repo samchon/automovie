@@ -43,13 +43,14 @@ export function prepareGroundLift(
     );
     highest = Math.max(highest, range.greatest);
   }
-  if (!Number.isFinite(highest)) return null;
-  return {
-    highest,
-    knots: listCurveKnots(place, begin, end),
-    read: (second: number, side: AutoMovieCompilerSide): number => {
-      const { piece, seconds } = Cubic.locateCurvePiece(times, second, side, 1);
-      return Cubic.cubicValue(vertical, 4 * piece, seconds);
-    },
-  };
+  if (highest > -Infinity && highest < Infinity)
+    return {
+      highest,
+      knots: listCurveKnots(place, begin, end),
+      read: (second: number, side: AutoMovieCompilerSide): number => {
+        const { piece, seconds } = Cubic.locateCurvePiece(times, second, side, 1);
+        return Cubic.cubicValue(vertical, 4 * piece, seconds);
+      },
+    };
+  return null;
 }

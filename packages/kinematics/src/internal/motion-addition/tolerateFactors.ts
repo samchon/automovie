@@ -274,7 +274,7 @@ function frameLimit(
 }
 
 function vectorLength({ x, y, z }: IAutoMovieVector3, rates?: ArrayLike<number>): number {
-  return Math.hypot(x * (rates?.[0] ?? 1), y * (rates?.[1] ?? 1), z * (rates?.[2] ?? 1));
+  return AutoMovieGeometryMath.hypot(x * (rates?.[0] ?? 1), y * (rates?.[1] ?? 1), z * (rates?.[2] ?? 1));
 }
 
 /** The greatest length of a curve of three numbers that keeps to one line through 0. */

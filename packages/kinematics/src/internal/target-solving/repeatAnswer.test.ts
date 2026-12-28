@@ -1,4 +1,7 @@
-import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryRigidTransform,
+} from "@automovie/geometry";
 import type { IAutoMovieResolvedPart, IAutoMovieResolvedPose, IAutoMovieRig, IAutoMovieRigidTransform, IAutoMovieStagingGoal, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -107,7 +110,7 @@ test("a clearance answer follows the solved opening of the finger", () => {
   assert.equal(claw(same)[2], claw(first)[2]);
   assert.equal(claw(first)[3], 0);
   assert.equal(claw(same)[3], 12);
-  for (const [before, after] of [[0, 15], [15, null], [null, 0], [15, 15 + 2 ** -49]] as const) {
+  for (const [before, after] of [[0, 15], [15, null], [null, 0], [15, 15 + AutoMovieGeometryMath.pow(2, -49)]] as const) {
     const prior = ask(1, before);
     calls.length = 0;
     const current = ask(2, after, [prior]);

@@ -1,4 +1,8 @@
-import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type { IAutoMovieRig, IAutoMovieRigidTransform, IAutoMovieStagingValue } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -98,9 +102,9 @@ describe("What an addition leaves of a pelvis over held feet", (): void => {
       { left: [-12, 0], right: [12, 0] }, { position: { x: 0, y: 1, z: 0 }, rotation: turnBy("y", 20) }, true,
     );
     // Each hip goes 0.125 m aside of the root on a circle, away from its own ankle. The two legs are each other's mirror about the vertical.
-    const aside: number = 0.125 * (1 - Math.cos(yaw));
-    const ahead: number = LEG * Math.sin(spread) + 0.125 * Math.sin(yaw);
-    const drop: number = LEG * Math.cos(spread) - Math.sqrt(LEG * LEG - aside * aside - ahead * ahead);
+    const aside: number = 0.125 * (1 - AutoMovieGeometryMath.cos(yaw));
+    const ahead: number = LEG * AutoMovieGeometryMath.sin(spread) + 0.125 * AutoMovieGeometryMath.sin(yaw);
+    const drop: number = LEG * AutoMovieGeometryMath.cos(spread) - Math.sqrt(LEG * LEG - aside * aside - ahead * ahead);
     assert.ok(V.distance(position, { x: 0, y: 1 - drop, z: 0 }) <= 1e-5, `${JSON.stringify(position)} for a drop of ${drop}`);
     assert.ok(Q.angle(rotation, turnBy("y", 20)) <= 1e-6, JSON.stringify(rotation));
   });
@@ -114,7 +118,11 @@ describe("What an addition leaves of a pelvis over held feet", (): void => {
     const { position, rotation } = lead(legs, wanted, true);
     // The pelvis goes to the nearest place from which the right leg still reaches its ankle.
     const [hip, knee] = [2.35, 6.85].map((angle) => (angle * Math.PI) / 180) as [number, number];
-    const leg = { x: 0, y: -0.375 * Math.cos(hip) - 0.5 * Math.cos(knee), z: -0.375 * Math.sin(hip) - 0.5 * Math.sin(knee) };
+    const leg = {
+      x: 0,
+      y: -0.375 * AutoMovieGeometryMath.cos(hip) - 0.5 * AutoMovieGeometryMath.cos(knee),
+      z: -0.375 * AutoMovieGeometryMath.sin(hip) - 0.5 * AutoMovieGeometryMath.sin(knee),
+    };
     const side = { x: -0.125, y: 0, z: 0 };
     const centre = V.add(wanted.position, V.subtract(V.add(side, leg), Q.rotateVector(wanted.rotation, side)));
     const nearest = V.addScaled(centre, V.normalize(V.subtract(wanted.position, centre)), LEG);

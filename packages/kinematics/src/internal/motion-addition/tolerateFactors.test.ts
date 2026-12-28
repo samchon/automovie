@@ -142,7 +142,7 @@ describe("tolerateFactors closed-form bound", (): void => {
         },
       ]);
       const [, limit] = tolerateFactors(props);
-      assert.ok(limit!.factor > 0 && Number.isFinite(limit!.factor));
+      assert.ok(limit!.factor > 0 && limit!.factor < Infinity);
       return limit!.factor;
     });
     assert.equal(limits[1], limits[0]! / 2);
@@ -167,7 +167,7 @@ describe("tolerateFactors closed-form bound", (): void => {
         reads = 0;
         const together = tolerateFactors(props);
         counts.push(reads);
-        comparisons.push([together.slice(0, count), alone], [Number.isFinite(together[count]!.factor), factor !== 0]);
+        comparisons.push([together.slice(0, count), alone], [together[count]!.factor > -Infinity && together[count]!.factor < Infinity, factor !== 0]);
       }
     }
     assert.deepEqual(counts, [0, 0, 0, 0]);
@@ -320,6 +320,6 @@ describe("tolerateFactors closed-form bound", (): void => {
     });
     assert.equal(result.length, 1);
     assert.equal(result[0]!.addition, lagIdx);
-    assert.ok(result[0]!.factor > 0 && Number.isFinite(result[0]!.factor), `expected finite lag tolerance, got ${result[0]!.factor}`);
+    assert.ok(result[0]!.factor > 0 && result[0]!.factor < Infinity, `expected finite lag tolerance, got ${result[0]!.factor}`);
   });
 });

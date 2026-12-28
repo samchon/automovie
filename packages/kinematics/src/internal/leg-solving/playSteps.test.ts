@@ -1,5 +1,10 @@
 import { nclose, vclose } from "@automovie/config";
-import { AutoMovieGeometryCubicPieceOperations as Cubic, AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryCubicPieceOperations as Cubic,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type {
   IAutoMovieFrameReference,
   IAutoMovieResolvedPose,
@@ -826,7 +831,7 @@ test("a long advance bounds pelvis reversal and gives the derivative through the
       ],
     });
     const prepared = read.work();
-    report.check(Number.isFinite(braking) && braking >= -gravity, `${site} centre brakes at ${braking} m/s²`);
+    report.check(braking < Infinity && braking >= -gravity, `${site} centre brakes at ${braking} m/s²`);
     const root = (second: number) => read.at(second)("pelvis");
     const end = root(site === "Toe" ? 1.2 : 1.53).at.position.z;
     // Nothing states where the pelvis ends. Its mass stays between the rear heel and the front toe.
@@ -848,7 +853,7 @@ test("a long advance bounds pelvis reversal and gives the derivative through the
       const ahead = initial.z + 0.15 * initialRate.z + 0.8 * (mass.y - free(0.95));
       return {
         edge, mass, ankle, ahead, free: free(0.95),
-        ankleDistance: Math.hypot(mass.y - ankle.y, mass.z - ankle.z),
+        ankleDistance: AutoMovieGeometryMath.hypot(mass.y - ankle.y, mass.z - ankle.z),
         pivot: at("right" + site).velocity.linear,
       };
     });

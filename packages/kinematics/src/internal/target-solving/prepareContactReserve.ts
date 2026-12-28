@@ -41,11 +41,12 @@ export function prepareContactReserve(
     if (!aim) continue;
     const { most } = askRange(aim, second, side);
     const reserve = 0.5 * MET * (aim.tolerance ?? staging.staging.tolerance.distance);
-    if (!Number.isFinite(most) || !(reserve > 0 && reserve < slack)) continue;
-    const id = key(entry.pair);
-    const previous = caps.get(id);
-    if (!previous || most < previous.most || (most === previous.most && reserve < previous.reserve))
-      caps.set(id, { goal, most, reserve });
+    if (most > -Infinity && most < Infinity && reserve > 0 && reserve < slack) {
+      const id = key(entry.pair);
+      const previous = caps.get(id);
+      if (!previous || most < previous.most || (most === previous.most && reserve < previous.reserve))
+        caps.set(id, { goal, most, reserve });
+    }
   }
   if (!caps.size) return undefined;
   return (entry, own) => {

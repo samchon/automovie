@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieTolerance } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -37,7 +38,7 @@ describe("Times in which a contact slides", (): void => {
   test("what goes on by no more than both ends may err is no slip", (): void => {
     assert.deepEqual(find(() => 0.0009), []);
     assert.equal(find(() => 0.0011).length, 1);
-    assert.deepEqual(find((second) => 0.01 * Math.sin(10 * Math.PI * second), [0, 0.5, 1, 1.5, 2]), []);
+    assert.deepEqual(find((second) => 0.01 * AutoMovieGeometryMath.sin(10 * Math.PI * second), [0, 0.5, 1, 1.5, 2]), []);
   });
 
   test("an instant has none, and a slip that nobody can read has no answer", (): void => {

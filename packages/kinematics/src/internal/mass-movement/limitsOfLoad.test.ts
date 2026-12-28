@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -113,7 +114,7 @@ test("a second supporting contact clips the pressure segment for either directio
   assert.ok(measureFlatSupport(question));
   // Both shears round to 6 N. Only the axial one is within the
   // strongest contact's capacity, even with exact collinearity.
-  for (const z of [0, 2 ** -100]) {
+  for (const z of [0, AutoMovieGeometryMath.pow(2, -100)]) {
     const aligned = {
       ...question, force: at(6, 8, z), near: 1e-13,
       contacts: question.contacts.map((one, i) => ({ ...one, corners: [at(i * 6, 0, i * z)] })),
@@ -237,7 +238,7 @@ test("the diameter bound holds for a large regular polygon", (): void => {
   for (const count of [512, 1024]) {
     const corners = Array.from({ length: count }, (_, i) => {
       const angle = (2 * Math.PI * i) / count;
-      return at(0.3 * Math.cos(angle), 0, 0.3 * Math.sin(angle));
+      return at(0.3 * AutoMovieGeometryMath.cos(angle), 0, 0.3 * AutoMovieGeometryMath.sin(angle));
     });
     assert.deepEqual(tell(at(0, 100, 0), at(0, 40, 0), [{ ...pair(at(0, 1, 0))[0]!, corners }]), [
       ["friction", 0.5, "1", Number(((40 * Math.sqrt(3)) / 60).toFixed(9))],

@@ -1,4 +1,7 @@
-import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -13,7 +16,7 @@ const read = (curve: IAutoMovieStagedCurve, second: number, side: "left" | "righ
 
 describe("Numbers as straight pieces", (): void => {
   test("a wave is met everywhere, however its middle lies", (): void => {
-    const wave = (second: number): number => Math.sin(2 * Math.PI * second);
+    const wave = (second: number): number => AutoMovieGeometryMath.sin(2 * Math.PI * second);
     const curve = drawStraight((_, second) => [wave(second)], [0, 1], "scalar", 0.01, 1e-3)!;
     for (let step: number = 0; step <= 1000; ++step) assert.ok(Math.abs(read(curve, step / 1000, "left") - wave(step / 1000)) < 0.02);
     assert.ok(curve.times.length < 100);

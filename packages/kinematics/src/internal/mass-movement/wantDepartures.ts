@@ -1,4 +1,7 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 
 import type { IMassCourse } from "./IMassCourse";
@@ -37,7 +40,7 @@ export function wantDepartures(
       if (want.second - second > near) break;
       for (const { direction, place } of want.along) {
         if (Math.abs(direction.y) <= COLLINEAR) continue;
-        if (Math.hypot(direction.x, direction.z) > COLLINEAR) return undefined;
+        if (AutoMovieGeometryMath.hypot(direction.x, direction.z) > COLLINEAR) return undefined;
         const value = place / direction.y;
         if (height !== undefined && height !== value) return undefined;
         height = value;
@@ -81,7 +84,7 @@ export function wantDepartures(
         const speed = chord + fall * (end - want.second - dt) / 2;
         projected[index] = { ...want, along: want.along.map((asked) => {
           const { x, y, z } = asked.direction;
-          const length = Math.hypot(x, z);
+          const length = AutoMovieGeometryMath.hypot(x, z);
           return y === 0 || length <= COLLINEAR ? asked : {
             direction: { x: x / length, y: 0, z: z / length },
             place: (asked.place - y * height) / length,

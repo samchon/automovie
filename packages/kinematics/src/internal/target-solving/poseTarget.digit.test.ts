@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieResolvedPart, IAutoMovieRig, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -67,9 +68,9 @@ test.each([
   const gaps: number[] = [];
   for (const [index, value] of values.entries()) {
     turn += (value * Math.PI) / 180;
-    if (index > 0) gaps.push(Math.hypot(x + (length / 2) * Math.sin(turn) - centre.x, z + (length / 2) * Math.cos(turn) - centre.z) - pad - round);
-    x += length * Math.sin(turn);
-    z += length * Math.cos(turn);
+    if (index > 0) gaps.push(AutoMovieGeometryMath.hypot(x + (length / 2) * AutoMovieGeometryMath.sin(turn) - centre.x, z + (length / 2) * AutoMovieGeometryMath.cos(turn) - centre.z) - pad - round);
+    x += length * AutoMovieGeometryMath.sin(turn);
+    z += length * AutoMovieGeometryMath.cos(turn);
   }
   assert.ok(gaps.every((gap) => gap >= -DEPTH - 0.001 && gap <= GAP + 0.001), `gaps ${gaps.join(", ")}`);
 });

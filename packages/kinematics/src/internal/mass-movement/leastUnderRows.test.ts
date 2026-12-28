@@ -71,7 +71,7 @@ describe("leastUnderRows", () => {
         const angle: number = (k * Math.PI) / 8;
         return {
           indices: axes.map((axis) => 3 * corner + axis),
-          weights: axes.map((axis) => Math.cos(angle) * a[axis]! + Math.sin(angle) * b[axis]! - 0.6 * up[axis]!),
+          weights: axes.map((axis) => Math3.cos(angle) * a[axis]! + Math3.sin(angle) * b[axis]! - 0.6 * up[axis]!),
           lower: null, upper: 0,
         };
       }),

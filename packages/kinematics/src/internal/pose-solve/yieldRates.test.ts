@@ -66,7 +66,7 @@ test("a planted hinge retains its bend across a wrap and meets the straight doub
     const upper = { x: 0, y: -0.375, z: 0 };
     const lower = { x: 0, y: 0.3, z: side * 0.4 };
     const axis = { x: 1, y: 0, z: 0 };
-    const angle = Math.atan2(lower.z, -lower.y);
+    const angle = AutoMovieGeometryMath.atan2(lower.z, -lower.y);
     const turn = (reach: number) =>
       hingeTurn(upper, lower, axis, 0.375, 0.5, reach, -Math.PI, Math.PI, 0, true);
     assert.ok(Math.abs(turn(0.875) - angle) < 1e-12);

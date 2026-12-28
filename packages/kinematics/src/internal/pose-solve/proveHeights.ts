@@ -79,23 +79,24 @@ export function proveHeights(
       const least = Math.abs(d.y) * low - Math.sqrt(d.x * d.x + d.z * d.z) * high -
         (base.place.extent ?? 0) - (other.place.extent ?? 0) - rounding;
       const remains = (least - (top - bottom)) / 2;
-      if (!(remains > Math.max(base.y.tolerance, other.y.tolerance))) continue;
-      const body = problem.props.staging.bodies[base.b.body]!;
-      result.push({
-        statement: misses(base.y) ? base.y.statement : other.y.statement,
-        rows: [base.y, x, z, other.y],
-        remains: { value: remains, unit: "m" },
-        against: [{
-          type: "limit",
-          body: body.id,
-          part: body.rig.links[base.b.link]!.id,
-          field: "height",
-          limit: { value: least, unit: "m" },
-          asked: { value: top - bottom, unit: "m" },
-        }],
-        reason: "The two heights on one rigid link cannot both meet the plane within the allowed tilt.",
-      });
-      break;
+      if (remains > Math.max(base.y.tolerance, other.y.tolerance)) {
+        const body = problem.props.staging.bodies[base.b.body]!;
+        result.push({
+          statement: misses(base.y) ? base.y.statement : other.y.statement,
+          rows: [base.y, x, z, other.y],
+          remains: { value: remains, unit: "m" },
+          against: [{
+            type: "limit",
+            body: body.id,
+            part: body.rig.links[base.b.link]!.id,
+            field: "height",
+            limit: { value: least, unit: "m" },
+            asked: { value: top - bottom, unit: "m" },
+          }],
+          reason: "The two heights on one rigid link cannot both meet the plane within the allowed tilt.",
+        });
+        break;
+      }
     }
   }
   return result;

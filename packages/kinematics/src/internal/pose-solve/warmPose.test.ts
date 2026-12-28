@@ -378,7 +378,7 @@ describe("warmPose", (): void => {
       if (!folds) assert.equal(warmed, null);
       else {
         // The ankle goes to 0.3 m aside and 0.85 m up, which is as far as two bars of half a metre with this bend reach.
-        const bend: number = 2 * AutoMovieGeometryMath.acos(Math.hypot(0.3, 0.85)) * 180 / Math.PI;
+        const bend: number = 2 * AutoMovieGeometryMath.acos(AutoMovieGeometryMath.hypot(0.3, 0.85)) * 180 / Math.PI;
         assert.ok(warmed);
         assert.ok(Math.abs(warmed.bodies[0]!.values[axes.length]! - bend) <= 1e-6, warmed.bodies[0]!.values.join());
       }

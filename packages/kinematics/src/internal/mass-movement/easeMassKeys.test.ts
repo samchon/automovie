@@ -39,7 +39,7 @@ test("mass keys stay distinct when a take-up time rounds to either neighboring k
   for (const interior of [true, false]) {
     const keys = read(rounds, interior);
     assert.deepEqual(keys.map(({ second }) => second), [1, middle, 1.5]);
-    for (const key of keys) assert.ok(Number.isFinite(key.rate.y));
+    for (const key of keys) assert.ok(key.rate.y > -Infinity && key.rate.y < Infinity);
   }
   const distinct = read(0.25 - Number.EPSILON, true);
   assert.deepEqual(
@@ -68,7 +68,8 @@ test("passed keys return on both end cubics in one ordered sweep", (): void => {
       const second = 2 * index / count;
       assert.equal(key.second, second);
       const t = Math.min(second, 2 - second, 0.5);
-      const offset = t * (1 - 2 * t) ** 2;
+      const remain = 1 - 2 * t;
+      const offset = t * remain * remain;
       assert.equal(key.place.x, offset === 0 || second < 1 ? offset : -offset);
       assert.equal(key.rate.x, (1 - 2 * t) * (1 - 6 * t) || 0);
     }

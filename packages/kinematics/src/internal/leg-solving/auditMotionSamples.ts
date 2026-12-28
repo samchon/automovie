@@ -16,8 +16,10 @@ export function auditMotionSamples(
   const first = seconds[0] ?? 0;
   const last = seconds.at(-1) ?? first;
   const invalid = (reason: string) => [{ start: first, end: last, reason }];
-  if (seconds.length < 2 || !Number.isFinite(sampleRate) || sampleRate <= 0 ||
-      breaks.some((second) => !Number.isFinite(second)))
+  const validClock = seconds.length >= 2 &&
+    sampleRate > 0 && sampleRate < Infinity &&
+    breaks.every((second) => second > -Infinity && second < Infinity);
+  if (!validClock)
     return invalid("A motion audit needs a finite clock and at least two frames.");
   if (drift && (!Number.isSafeInteger(drift.substeps) || drift.substeps < 1))
     return invalid("Drift needs a positive whole number of interior samples.");
@@ -25,14 +27,17 @@ export function auditMotionSamples(
     const second = seconds[index]!;
     const expected = first + index / sampleRate;
     const rounding = 4 * Number.EPSILON * Math.max(1, Math.abs(first), Math.abs(expected));
-    if (!Number.isFinite(second) || (index > 0 && second <= seconds[index - 1]!) ||
-        (jerk && Math.abs(second - expected) > rounding))
+    const ordered = second > -Infinity && second < Infinity &&
+      (index === 0 || second > seconds[index - 1]!) &&
+      (!jerk || Math.abs(second - expected) <= rounding);
+    if (!ordered)
       return invalid("Motion samples must follow the declared frame clock.");
   }
-  const unsupported = jerk && (
-    !(jerk.minHz >= 0 && jerk.minHz <= jerk.maxHz && jerk.maxHz < sampleRate / 2) ||
-    !(jerk.maxWindowSeconds > 0 && Number.isFinite(jerk.maxWindowSeconds))
+  const jerkSupported = !jerk || (
+    jerk.minHz >= 0 && jerk.minHz <= jerk.maxHz && jerk.maxHz < sampleRate / 2 &&
+    jerk.maxWindowSeconds > 0 && jerk.maxWindowSeconds < Infinity
   );
+  const unsupported = !jerkSupported;
   const ends = [...new Set(breaks.filter((t) => t > first && t < last))].sort((a, b) => a - b);
   ends.push(last);
   const rows: auditMotionSamples.IRow[] = [];
@@ -49,7 +54,8 @@ export function auditMotionSamples(
     const point = new Float64Array(1);
     const read = (second: number): Float64Array => {
       const value = evaluate(second, second === end ? "left" : "right");
-      if (!Number.isFinite(value)) missing = true;
+      const bounded = value > -Infinity && value < Infinity;
+      if (!bounded) missing = true;
       // The chord reader visits successive frame ends exactly once, ahead of
       // their interior samples. Keep only those ends on the frequency grid.
       if (samples?.length && frame < after && second === seconds[frame]) {
@@ -65,12 +71,13 @@ export function auditMotionSamples(
       if (times[0] !== start) times.unshift(start);
       if (times.at(-1) !== end) times.push(end);
       const parts = drift.substeps + 1;
-      if (times.some((t, i) => {
-        if (i === 0) return false;
+      const distinct = times.every((t, i) => {
+        if (i === 0) return true;
         const before = times[i - 1]!;
         const step = (t - before) / parts;
-        return !(before + step > before && t - step < t);
-      })) {
+        return before + step > before && t - step < t;
+      });
+      if (!distinct) {
         rows.push({ start, end, reason: "Interior times collapse at this clock resolution." });
         start = end;
         begin = seconds[after - 1] === end ? after - 1 : after;

@@ -17,9 +17,10 @@ export function auditContactSamples(
   const first = seconds[0] ?? 0;
   const last = seconds.at(-1) ?? first;
   const invalid = (reason: string) => [{ start: first, end: last, reason }];
-  if (seconds.length < 2 ||
-      seconds.some((t, i) => !Number.isFinite(t) || (i > 0 && t <= seconds[i - 1]!)) ||
-      breaks.some((t) => !Number.isFinite(t)))
+  const validSeconds = seconds.length >= 2 &&
+    seconds.every((t, i) => t > -Infinity && t < Infinity && (i === 0 || t > seconds[i - 1]!)) &&
+    breaks.every((t) => t > -Infinity && t < Infinity);
+  if (!validSeconds)
     return invalid("Contact sampling needs at least two ordered times.");
   const declared = context.staging.statements[statement]?.statement;
   if (declared?.type !== "relation")
@@ -32,46 +33,49 @@ export function auditContactSamples(
     return invalid("No material coordinates on the declared contact.");
   let start = Math.max(first, relation.interval.start);
   const finish = Math.min(last, relation.interval.end);
-  if (!(finish > start)) return invalid("No active contact in the requested interval.");
-  // Order one needs no integration tolerance. The report owns the grid.
-  const speed = sourceSlip(context, statement, 1, "m/s", { start, end: finish }, 0, 0);
-  const ends = [...new Set([...speed.cuts, ...breaks].filter((t) => t > start && t < finish))]
-    .sort((a, b) => a - b);
-  ends.push(finish);
-  const rows: auditContactSamples.IRow[] = [];
-  let index = 0;
-  for (const end of ends) {
-    let previous = start;
-    let before = 0;
-    let distance = 0;
-    let peakSpeed = 0;
-    let worstSecond = start;
-    let reason: string | undefined;
-    while (index < seconds.length && seconds[index]! <= start) ++index;
-    let second = start;
-    for (;;) {
-      const value = speed.read(second, second === end ? "left" : "right");
-      if (value.type === "open" || !Number.isFinite(value.first)) {
+  if (finish > start) {
+    // Order one needs no integration tolerance. The report owns the grid.
+    const speed = sourceSlip(context, statement, 1, "m/s", { start, end: finish }, 0, 0);
+    const ends = [...new Set([...speed.cuts, ...breaks].filter((t) => t > start && t < finish))]
+      .sort((a, b) => a - b);
+    ends.push(finish);
+    const rows: auditContactSamples.IRow[] = [];
+    let index = 0;
+    for (const end of ends) {
+      let previous = start;
+      let before = 0;
+      let distance = 0;
+      let peakSpeed = 0;
+      let worstSecond = start;
+      let reason: string | undefined;
+      while (index < seconds.length && seconds[index]! <= start) ++index;
+      let second = start;
+      for (;;) {
+        const value = speed.read(second, second === end ? "left" : "right");
+        if (value.type !== "open" && value.first > -Infinity && value.first < Infinity) {
+          const rate = value.first;
+          distance += (second - previous) * (before + rate) / 2;
+          if (rate > peakSpeed) {
+            peakSpeed = rate;
+            worstSecond = second;
+          }
+          if (second === end) break;
+          previous = second;
+          before = rate;
+          second = index < seconds.length && seconds[index]! < end ? seconds[index++]! : end;
+          continue;
+        }
         reason = value.type === "open" ? value.missing : "Missing material speed.";
         break;
       }
-      const rate = value.first;
-      distance += (second - previous) * (before + rate) / 2;
-      if (rate > peakSpeed) {
-        peakSpeed = rate;
-        worstSecond = second;
-      }
-      if (second === end) break;
-      previous = second;
-      before = rate;
-      second = index < seconds.length && seconds[index]! < end ? seconds[index++]! : end;
+      rows.push(reason === undefined
+        ? { start, end, distance, peakSpeed, worstSecond }
+        : { start, end, reason });
+      start = end;
     }
-    rows.push(reason === undefined
-      ? { start, end, distance, peakSpeed, worstSecond }
-      : { start, end, reason });
-    start = end;
+    return rows;
   }
-  return rows;
+  return invalid("No active contact in the requested interval.");
 }
 
 export namespace auditContactSamples {

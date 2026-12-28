@@ -1,5 +1,9 @@
 import { readEveryOrder } from "@automovie/config";
-import { AutoMovieGeometryRigidTransform, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieResolvedBody,
   IAutoMovieResolvedLink,
@@ -112,7 +116,8 @@ function frames({ staging, pieces, bodies }: IAsked, second: number): readonly I
     const own: IAutoMovieResolvedPieces = pieces.find((one) => one.body === body)!;
     const [x, y, z] = read(own.place!);
     const turn: readonly number[] = read(own.attitude!);
-    const [a, b, c, w] = turn.map((part) => part / Math.hypot(...turn));
+    const turnLen = Math.sqrt(turn.reduce((sum, part) => sum + part * part, 0));
+    const [a, b, c, w] = turn.map((part) => part / turnLen);
     const local: IAutoMovieRigidTransform = { position: { x: x!, y: y!, z: z! }, rotation: { x: a!, y: b!, z: c!, w: w! } };
     const swept: Float64Array = acceptStaged(AutoMovieKinematicsTreeSweep.sweep({
       rig: staging.bodies[body]!.rig, want: {},
@@ -169,7 +174,7 @@ function prepareDraw(seed: number): () => number {
   let state: number = seed;
   return (): number => {
     state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-    return state / 2 ** 32;
+    return state / 4294967296;
   };
 }
 
@@ -185,9 +190,12 @@ function draw(seed: number, size: number): IAsked {
   const vector = (length: number): IAutoMovieVector3 => ({ x: length * (next() - 0.5), y: length * (next() - 0.5), z: length * (next() - 0.5) });
   const inertia = (mass: number, centre: IAutoMovieVector3): IAutoMovieRigMass => {
     // Of a box with drawn edges about axes that are turned about Y, so that no axis is principal by itself.
-    const [a, b, c] = [next(), next(), next()].map((edge) => (mass * (0.4 * size * edge) ** 2) / 12);
-    const [cos, sin] = [Math.cos(6 * next()), Math.sin(6 * next())];
-    const length: number = Math.hypot(cos, sin);
+    const [a, b, c] = [next(), next(), next()].map((edge) => {
+      const scaled = 0.4 * size * edge;
+      return (mass * scaled * scaled) / 12;
+    });
+    const [cos, sin] = [AutoMovieGeometryMath.cos(6 * next()), AutoMovieGeometryMath.sin(6 * next())];
+    const length: number = AutoMovieGeometryMath.hypot(cos, sin);
     const [co, si] = [cos / length, sin / length];
     const [x, z] = [b! + c!, a! + b!];
     return { mass, centre, moments: { x: co * co * x + si * si * z, y: a! + c!, z: si * si * x + co * co * z }, products: { x: 0, y: co * si * (z - x), z: 0 } };
@@ -199,7 +207,7 @@ function draw(seed: number, size: number): IAsked {
     mass: inertia(0.5 + 4 * next(), vector(0.4 * size)),
     joint: { motion: slide ? "slide" as const : "turn" as const, direction: AutoMovieGeometryVector3.normalize(vector(1)), at: { ...vector(0.5 * size), y: 0.3 * size } },
   }))];
-  const cubic = (most: number, value?: number): readonly number[] => [0, 1, 2, 3].map((order) => (order === 0 && value !== undefined ? value : ((next() - 0.5) * most) / end ** order));
+  const cubic = (most: number, value?: number): readonly number[] => [0, 1, 2, 3].map((order) => (order === 0 && value !== undefined ? value : ((next() - 0.5) * most) / AutoMovieGeometryMath.pow(end, order)));
   const stood: IAsked = stand(chain(links, 0.35 * size, 0.8), slides.map((slide) => cubic(slide ? 0.4 * size : 120)), end);
   const sway = (one: IAutoMovieResolvedPieces, most: number, start?: number): IAutoMovieResolvedPieces => ({
     ...one,
@@ -233,7 +241,7 @@ function leaning(): IAsked {
   const [one] = props.staging.statements;
   const lean = (side: number): IAutoMovieResolvedStatement => {
     const half: number = (side * Math.PI) / 16;
-    const transform: IAutoMovieRigidTransform = { position: { x: side * 0.4, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: Math.sin(half), w: Math.cos(half) } };
+    const transform: IAutoMovieRigidTransform = { position: { x: side * 0.4, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: AutoMovieGeometryMath.sin(half), w: AutoMovieGeometryMath.cos(half) } };
     const under: IAutoMovieRigidTransform = AutoMovieGeometryRigidTransform.prepareCompose(transform)({ position: ORIGIN.position, rotation: { x: 1, y: 0, z: 0, w: 0 } });
     return { ...one!, frames: [{ type: "fixed", body: 0, link: 0, site: 0, transform }, { type: "fixed", body: 1, link: 0, site: 0, transform: under }] };
   };
@@ -273,7 +281,7 @@ describe("The support of a movement at single seconds", (): void => {
     const ready = countSupportSolvers(() => acceptStaged(prepareReserveReader({ ...base, contacts })));
     assert.equal(ready.solvers, 0);
     const initial = countSupportSolvers(() => acceptStaged(ready.value.read(0, "right", false)));
-    assert.ok(Number.isFinite(initial.value) && initial.value >= 0);
+    assert.ok(initial.value < Infinity && initial.value >= 0);
     assert.equal(initial.solvers, 1);
     assert.ok(initial.programs > 0 && initial.checks > 0);
     const repeat = countSupportSolvers(() => acceptStaged(ready.value.read(0, "right", false)));
@@ -402,7 +410,7 @@ describe("The support of a movement at single seconds", (): void => {
       } } })) },
       pieces: calm.pieces.map((one) => ({
         ...one, coordinates: Array.from(calm.staging.bodies[one.body]!.rig.coordinates, (coordinate, index) =>
-          curve("scalar", [coordinate.of === "slew" ? [0, 0, 270 / end ** 2, -180 / (end * end * end)] : [one.still[index]!]], 6)),
+          curve("scalar", [coordinate.of === "slew" ? [0, 0, 270 / (end * end), -180 / (end * end * end)] : [one.still[index]!]], 6)),
       })),
     };
     const { read } = prepare(props);
@@ -859,7 +867,7 @@ test("a short reversal of acceleration crosses both edges of a 60 mm support", (
   const over = 0.0012757398155073783;
   const acceleration = (half + over) * 9.81 / height;
   // x'' goes linearly from +a to -a. Both endpoint velocities vanish.
-  const travel = acceleration * span ** 2 / 6;
+  const travel = acceleration * (span * span) / 6;
   const base = chain([
     { mass: point(0, ORIGIN.position) },
     {

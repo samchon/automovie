@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -76,7 +77,7 @@ describe("A projected translation and the local trust region", (): void => {
     const found = AutoMovieKinematicsPoseSolve.solve(props);
     assert.ok(found.success && found.value.rounds <= 1);
     const { x, y, z } = found.value.pose.bodies[0]!.root.position;
-    assert.ok(Math.hypot(x, y, z) <= given.staging.staging.tolerance.distance);
+    assert.ok(AutoMovieGeometryMath.hypot(x, y, z) <= given.staging.staging.tolerance.distance);
     assert.ok(found.value.answers.length >= 3 && found.value.answers.every(({ outcome }) => outcome.type === "met"));
   });
 

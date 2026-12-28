@@ -1130,7 +1130,7 @@ test("a bearing plate translates even when its three turns cancel at every insta
       for (let i = 0; i <= 96; ++i) {
         const t = i / 96;
         const [x, y] = evaluateStagedCurve(contact.moves.place, t);
-        const shift = 0.2 * (Math.cos(2 * Math.PI * turns * t) - 1);
+        const shift = 0.2 * (AutoMovieGeometryMath.cos(2 * Math.PI * turns * t) - 1);
         assert.ok(Math.abs(x! - shift) <= 0.0001 && Math.abs(y!) <= 0.0001);
         for (const corner of contact.at.corners)
           assert.ok(Math.abs(corner.x + x! - (0.2 + shift)) <= 0.0201);

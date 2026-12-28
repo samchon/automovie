@@ -1,6 +1,7 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test, vi } from "vitest";
+import { describe, test } from "vitest";
 
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
 import type { IMassCourse } from "./IMassCourse";
@@ -185,10 +186,18 @@ test.each([[8, 0], [16, 0], [8, 0.125], [16, 0.125]] as const)(
     const moves = lift === 0 ? null : {
       body: 1, interval, holder: -1, place, attitude: null, coordinates: [], still: new Float64Array(),
     };
+    let contactReads = 0;
+    const trackedContacts = stretch.source.contacts.map((contact) => ({
+      ...contact,
+      get moves() {
+        ++contactReads;
+        return moves;
+      },
+    }));
     const path: IMassCourse = {
       ...course, end: null,
       stretches: [{ ...stretch, source: {
-        ...stretch.source, contacts: stretch.source.contacts.map((contact) => ({ ...contact, moves })),
+        ...stretch.source, contacts: trackedContacts,
       } }],
       wants: [{ second: 0.5, rank: 1, weight: 1, along: [{ direction: { ...ZERO, z: 1 }, place: 0.05 }] }],
     };
@@ -204,19 +213,15 @@ test.each([[8, 0], [16, 0], [8, 0.125], [16, 0.125]] as const)(
     const [borne] = leanBase({ ...path, base }, base, world, burdens);
     assert.ok(led && borne);
     const before = preparations;
+    const readsBefore = contactReads;
     const answers: IMassPoint[][] = [];
-    const scans = vi.spyOn(Array.prototype, "filter");
-    try {
-      for (let i = count; i >= 0; --i) {
-        const t = i / count;
-        answers.push([led.read(t, "left"), borne.read(t, "right")]);
-      }
-      assert.equal(scans.mock.calls.length, 0);
-    } finally {
-      scans.mockRestore();
+    for (let i = count; i >= 0; --i) {
+      const t = i / count;
+      answers.push([led.read(t, "left"), borne.read(t, "right")]);
     }
-    assert.ok(before > 0);
+    assert.ok(before > 0 && readsBefore > 0);
     assert.equal(preparations, before);
+    assert.equal(contactReads, readsBefore);
     return answers;
   };
   const up = solve(speed);
@@ -271,10 +276,11 @@ test.each([0, -0.125, 0.125])("a support offset by %d preserves the attainable c
   const mid = lean!.read(0.25, "right");
   assert.ok(Math.abs(start.rate.z) <= world.tolerance, JSON.stringify(start.rate));
   // Integrate pressure on the near edge until 0.25 then a ramp to the kept inner edge at 0.1.
-  const residual = 0.075 + 0.025 * (Math.exp(-0.25) - Math.exp(-0.5)) / 0.25;
+  const residual = 0.075 + 0.025 * (AutoMovieGeometryMath.exp(-0.25) - AutoMovieGeometryMath.exp(-0.5)) / 0.25;
   assert.ok(Math.abs(start.rate.x - Math.sign(x) * residual) <= world.tolerance);
   // From rest a pressure no farther back than -0.125 bounds the forward motion.
-  assert.ok(mid.place.z <= 0.125 * (Math.cosh(0.25) - 1) + world.tolerance);
+  const coshQuarter = 0.5 * (AutoMovieGeometryMath.exp(0.25) + AutoMovieGeometryMath.exp(-0.25));
+  assert.ok(mid.place.z <= 0.125 * (coshQuarter - 1) + world.tolerance);
   assert.deepEqual(lean!.read(0, "right"), start);
   assert.ok(count > 0 && count <= 4);
   assert.equal(new Set(calls).size, count);
@@ -308,10 +314,10 @@ test.each([[1, false], [-1, false], [1, true], [-1, true]] as const)(
   // With unit gravity and height, integrate exp(-t) p(t) for pressure
   // through (.25, 0), (.75, .75), (1.25, .5), constant thereafter.
   // The first support is a point, so c(t) = speed sinh(t) before .25.
-  const rise = 1 - Math.exp(-0.5);
-  const speed = moving ? sign * Math.exp(-0.25) * (1 - Math.exp(-1) + rise * rise) / 2 : 0;
+  const rise = 1 - AutoMovieGeometryMath.exp(-0.5);
+  const speed = moving ? sign * AutoMovieGeometryMath.exp(-0.25) * (1 - AutoMovieGeometryMath.exp(-1) + rise * rise) / 2 : 0;
   const second = moving ? 0.125 : 0.5;
-  const place = speed * Math.sinh(second);
+  const place = speed * 0.5 * (AutoMovieGeometryMath.exp(second) - AutoMovieGeometryMath.exp(-second));
   const course: IMassCourse = {
     ...base, stretches, end: null, start: { ...base.start, rate: { ...ZERO, z: speed } },
     wants: [{ second, rank: 1, weight: 1, along: [{ direction: { ...ZERO, z: 1 }, place }] }],
@@ -566,8 +572,8 @@ describe("leanMass analytical load parabola", (): void => {
     for (const second of [0, 0.25, 0.5, 0.5 + 5e-7, 0.5 + 1e-6, 0.75, 1.0]) {
       const point = lean.read(second, "right");
       assert.ok(
-        Number.isFinite(point.place.x) &&
-          Number.isFinite(point.place.z) &&
+        point.place.x > -Infinity && point.place.x < Infinity &&
+          point.place.z > -Infinity && point.place.z < Infinity &&
           Math.abs(point.place.x) < 1 &&
           Math.abs(point.place.z) < 1,
         `expected bounded CoM lean at ${second}s, got (${point.place.x}, ${point.place.z})`,

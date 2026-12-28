@@ -62,7 +62,8 @@ export function smoothTwoLinkSnap(
     }
     for (let t: number = 0; t < frameCount; ++t) {
       const sec: number = seconds[t]!;
-      if (!Number.isFinite(sec) || (t > 0 && sec <= times[t - 1]!)) {
+      const valid = sec > -Infinity && sec < Infinity && (t === 0 || sec > times[t - 1]!);
+      if (!valid) {
         findings.push({
           kind: "invalid-timestamps",
           chain: -1,
@@ -127,7 +128,8 @@ export function smoothTwoLinkSnap(
     const chain: smoothTwoLinkSnap.IChain = chains[c]!;
     const l1: number = chain.upperLength;
     const l2: number = chain.lowerLength;
-    if (!(l1 > 0) || !(l2 > 0)) {
+    const positive = l1 > 0 && l2 > 0;
+    if (!positive) {
       findings.push({
         kind: "invalid-links",
         chain: c,

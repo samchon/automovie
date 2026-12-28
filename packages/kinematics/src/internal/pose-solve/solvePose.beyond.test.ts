@@ -123,7 +123,8 @@ describe("A place that no pose can reach is told as such, and the chain stretche
       wishFrame({ id: "stands", of: onBody("leg", "tip"), hold: { x: 0, y: 0, z: aside, turnX: 180, turnY: 0, turnZ: 0 } }),
     ], down + 0.125);
     // The sole itself is nearer to the hip than all three links are long.
-    assert.ok(Math.sqrt((down + 0.125) ** 2 + aside ** 2) < 1);
+    const drop = down + 0.125;
+    assert.ok(Math.sqrt(drop * drop + aside * aside) < 1);
     // The turn may miss by 0.1 degrees, which lets the ankle go a fifth of a millimetre at 0.125 m, but not the proof.
     near(lackOf(solved), 0.01, 1e-9, `after ${solved.rounds} rounds`);
     assert.equal(solved.stopped, "settled", `after ${solved.rounds} rounds`);

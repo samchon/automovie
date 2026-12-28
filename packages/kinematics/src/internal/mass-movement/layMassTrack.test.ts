@@ -1,4 +1,5 @@
 import { nrows } from "@automovie/config";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -63,7 +64,9 @@ test.each([[0.3, 0.3], [1, 0.3], [1, -0.05]])("a mass wanted at %s s %s m ahead 
   }
   const [there, way]: readonly [number, number] = [at(second), Math.sign(ahead)];
   // From rest the load can stand at most at the far edge behind the mass, which tips it by its pendulum.
-  const lead: number = (ahead > 0 ? 0.1 : 0.6) * (Math.cosh(second * Math.sqrt(9.81 / height)) - 1);
+  const factor: number = second * Math.sqrt(9.81 / height);
+  const coshFactor: number = 0.5 * (AutoMovieGeometryMath.exp(factor) + AutoMovieGeometryMath.exp(-factor));
+  const lead: number = (ahead > 0 ? 0.1 : 0.6) * (coshFactor - 1);
   assert.ok(way * there <= lead + tolerance, `${there} m for ${lead}`);
   if (lead > Math.abs(ahead)) assert.ok(Math.abs(there - ahead) <= tolerance, `${there} m`);
   else
