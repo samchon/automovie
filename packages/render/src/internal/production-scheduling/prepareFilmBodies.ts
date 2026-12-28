@@ -34,10 +34,8 @@ export function prepareFilmBodies(
   ) => Readonly<Record<string, IAutoMovieRenderFilmProduction.IStagedBody>> = (): Readonly<Record<string, never>> => ({}),
   layout: IAutoMovieProductionReader["layout"] = production.layout,
   prepared?: ReturnType<typeof preparePlacedPlay>,
+  staged: ReturnType<typeof listStagedPlays> = listStagedPlays(production, layout),
 ): IFilmBodies | undefined {
-  const staged: ReadonlySet<string> = new Set(
-    listStagedPlays(production, layout),
-  );
   if (!staged.size) return undefined;
   const playAt: ReturnType<typeof preparePlacedPlay> = prepared ?? preparePlacedPlay(
     production, layout,
@@ -65,9 +63,7 @@ export function prepareFilmBodies(
   function contactsOf(entryId: string): ReturnType<typeof prepareStagedContactWindows> {
     let contacts = touches.get(entryId);
     if (!contacts) {
-      const { value: compiled }: ReturnType<IAutoMovieProductionReader["staging"]> = production.staging(
-        entryId,
-      );
+      const compiled = staged.get(entryId)?.value;
       contacts = prepareStagedContactWindows(compiled ? listStagedContacts(compiled,
         (interval): IAutoMovieProductionReader.IProjection | null => production.project(entryId, interval).value) : []);
       touches.set(entryId, contacts);

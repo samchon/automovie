@@ -9,6 +9,7 @@ import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRender
 import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 import { readRenderInspectionEntityPath } from "../inspection-identity/readRenderInspectionEntityPath";
 import { listMovingBodies } from "../production-scheduling/listMovingBodies";
+import type { listStagedPlays } from "../production-scheduling/listStagedPlays";
 import type { IRiggedObject } from "../skeletal-pose/IRiggedObject";
 import { RIG_PLACES } from "../skeletal-pose/RIG_PLACES";
 import { isDisplayed } from "./isDisplayed";
@@ -24,6 +25,7 @@ import { isDisplayed } from "./isDisplayed";
  */
 export function prepareFilmCameraTargets(
   production: IAutoMovieRenderFilmProduction,
+  staged: ReturnType<typeof listStagedPlays> | undefined,
 ): (
   sample: IAutoMovieRenderDrawScene.IPlacedSample,
   entryId: string | null,
@@ -45,9 +47,7 @@ export function prepareFilmCameraTargets(
       entryId,
     );
     if (subjects === undefined) {
-      const motion: IAutoMovieStagedMotion | undefined = production.playback?.production.staging(
-        entryId,
-      ).value?.motion;
+      const motion: IAutoMovieStagedMotion | undefined = staged?.get(entryId)?.value.motion;
       const models: Readonly<Record<string, IAutoMovieRenderFilmProduction.IStagedBody>> =
         (motion && production.playback?.bodies?.(entryId)) ?? {};
       const moving: readonly IAutoMovieStagedBody[] = motion

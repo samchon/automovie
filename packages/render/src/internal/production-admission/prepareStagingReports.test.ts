@@ -38,6 +38,32 @@ function begin(id: string, bodies: readonly number[]): IAutoMovieStagedEvent {
 }
 
 describe("prepareStagingReports", (): void => {
+  test("reads each staging once and never asks for loads to show a report", (): void => {
+    const counts: number[][] = [];
+    for (const size of [8, 16]) {
+      const plays = Array.from({ length: size }, () => ({ shot: "a", duration: 1 }));
+      const source = stageTestProduction(createTestProduction(plays, 4),
+        Object.fromEntries(plays.map((_, i) => [`play-${i}`, { bodies: ["cart"] }])));
+      let stages = 0;
+      let loads = 0;
+      const methods: Pick<IAutoMovieProductionReader, "staging" | "stagingLoads"> = {
+        staging: (id) => {
+          stages++;
+          return source.staging(id);
+        },
+        stagingLoads: () => {
+          loads++;
+          return { success: true, value: [] };
+        },
+      };
+      const production = Object.assign(Object.create(source) as IAutoMovieProductionReader, methods);
+      const read = prepareStagingReports(production, prepareDiagnosticFrame(4, size));
+      for (let i = 0; i < size; i++) assert.deepEqual(read(i).findings, []);
+      counts.push([stages, loads]);
+    }
+    assert.deepEqual(counts, [[8, 0], [16, 0]]);
+  });
+
   test("tells what a staging missed at the pictures of each play that shows it", (): void => {
     // The first play shows the seconds 1 to 5 at double rate, the second one 2 to 4.
     const edit: IAutoMovieProductionReader = createTestProduction([

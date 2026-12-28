@@ -70,6 +70,40 @@ function film(
 }
 
 describe("selectFilmSubject", (): void => {
+  test("shares the staged plays among placement, contacts and reports only within one mount", async (): Promise<void> => {
+    const base = stageTestProduction(createTestProduction([
+      { shot: "same", duration: 2 }, { shot: "same", duration: 2, start: 1 },
+    ]), { "play-0": { bodies: ["cart"] }, "play-1": { bodies: ["cart"] } });
+    const plays: string[] = [];
+    const methods: Pick<IAutoMovieProductionReader, "staging" | "stagingLoads"> = {
+      staging: (id) => {
+        plays.push(id);
+        return base.staging(id);
+      },
+      stagingLoads: () => assert.fail("No force marks were requested."),
+    };
+    const production = Object.assign(Object.create(base) as IAutoMovieProductionReader, methods);
+    const subject = selectFilmSubject("film", film({ playback: { production } }).film,
+      () => ({ success: true, value: [] }));
+    for (let mount = 0; mount < 2; mount++) {
+      plays.length = 0;
+      const scene = await subject.create();
+      try {
+        for (const second of [0, 2, 3, 1]) {
+          await scene.seek(second);
+          const result = scene.inspectPlaced?.({
+            scene: scene.scene, camera: scene.camera, width: 320, height: 320,
+            time: { filmTime: second }, mode: "capture", collisions: "frame",
+          });
+          assert.ok(result?.findings.some(({ code }) => code === "body-undrawn"));
+        }
+        assert.deepEqual(plays, ["play-0", "play-1"]);
+      } finally {
+        scene.dispose();
+      }
+    }
+  });
+
   test("starts each mount of a retained production without the collision state of another", async (): Promise<void> => {
     const source: ReturnType<typeof film> = film();
     const production: IAutoMovieRenderFilmProduction = await source.film.create();

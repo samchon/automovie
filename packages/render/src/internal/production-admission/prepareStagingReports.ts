@@ -22,13 +22,10 @@ export function prepareStagingReports(
   production: IAutoMovieProductionReader,
   frameAt: (second: number) => number,
   layout: IAutoMovieProductionReader["layout"] = production.layout,
+  staged: ReturnType<typeof listStagedPlays> = listStagedPlays(production, layout),
 ): IReadDiagnostics {
   const findings: IAutoMovieInspectionDiagnostics.IFinding[] = [];
-  for (const entryId of listStagedPlays(production, layout)) {
-    const { value: compiled }: ReturnType<IAutoMovieProductionReader["staging"]> = production.staging(
-      entryId,
-    );
-    if (!compiled) continue;
+  for (const [entryId, { value: compiled }] of staged) {
     const secondOf = (second: number): number | null => projectPlaySecond(
       production,
       entryId,

@@ -34,6 +34,7 @@ import { projectInspectionResult } from "../production-admission/projectInspecti
 import type { IFilmBodies } from "./IFilmBodies";
 import { clampProductionSeconds } from "./clampProductionSeconds";
 import { describeFilmEvent } from "./describeFilmEvent";
+import { listStagedPlays } from "./listStagedPlays";
 import { lowerFilmEventSound } from "./lowerFilmEventSound";
 import { playedCue } from "./playedCue";
 import { prepareFilmBodies } from "./prepareFilmBodies";
@@ -87,6 +88,7 @@ export function selectFilmSubject(
       let timeline: ReturnType<typeof productionTimeline> | undefined;
       let playAt: ReturnType<typeof preparePlacedPlay> | undefined;
       let bodies: IFilmBodies | undefined;
+      let staged: ReturnType<typeof listStagedPlays> | undefined;
       if (reader !== undefined) {
         try {
           layout = reader.layout;
@@ -94,13 +96,14 @@ export function selectFilmSubject(
           let index: ReturnType<typeof preparePlacedPlay> | undefined;
           playAt = (seconds, shot) =>
             (index ??= preparePlacedPlay(reader, layout))(seconds, shot);
-          bodies = prepareFilmBodies(reader, playback?.bodies, layout, playAt);
+          staged = listStagedPlays(reader, layout);
+          bodies = prepareFilmBodies(reader, playback?.bodies, layout, playAt, staged);
           const cues: ReturnType<IAutoMovieCompilerFilm["events"]> = readEvents(statelessFilm(), reader);
           if (cues.value) {
             events = [...(events ?? []), ...cues.value.map(describeFilmEvent)];
             playedCues = [];
             for (const event of cues.value) {
-              const cue: IAutoMoviePlaybackEvent | null = playedCue(event, reader);
+              const cue: IAutoMoviePlaybackEvent | null = playedCue(event, reader, staged);
               if (cue !== null) playedCues.push(cue);
             }
           }
@@ -131,13 +134,13 @@ export function selectFilmSubject(
         attention === undefined || reader === undefined
           ? undefined
           : (): IReadDiagnostics =>
-              (held ??= prepareAttentionInspection(attention, reader, diagnosticFrame));
+              (held ??= prepareAttentionInspection(attention, reader, diagnosticFrame, staged?.get(attention.entryId)));
       let missed: IReadDiagnostics | undefined;
       const stagingDiagnostics: IReadDiagnostics | undefined =
         reader === undefined
           ? undefined
           : (filmTime, window, exact): ReturnType<IReadDiagnostics> =>
-              (missed ??= prepareStagingReports(reader, diagnosticFrame, layout))(filmTime, window, exact);
+              (missed ??= prepareStagingReports(reader, diagnosticFrame, layout, staged))(filmTime, window, exact);
       function clamp(seconds: number): number {
         return clampProductionSeconds(seconds, film.durationSeconds);
       }
