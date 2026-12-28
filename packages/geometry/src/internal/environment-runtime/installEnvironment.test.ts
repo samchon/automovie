@@ -1397,6 +1397,7 @@ test("evaluates declared sights through installEnvironment with state filtering 
     readonly extraEntries?: readonly IAutoMovieEnvironmentEntry[];
     readonly models?: ReadonlyMap<string, ReturnType<typeof makeBoxModel>>;
     readonly resolvedLayouts?: readonly { readonly path: readonly string[]; readonly layout: IAutoMovieEnvironmentDeclaration }[];
+    readonly nestedLayoutsBySpaceId?: ReadonlyMap<string, readonly { readonly path: readonly string[]; readonly layout: IAutoMovieEnvironmentDeclaration }[]>;
   }) => {
     let curScreen: boolean = props.withScreen;
     let curChoices = props.choices;
@@ -1464,7 +1465,9 @@ test("evaluates declared sights through installEnvironment with state filtering 
         occurrences: [],
         openings: [],
         openingsByPath: {},
-        layouts: asked.space.id === props.space?.id ? (props.resolvedLayouts ?? []) : [],
+        layouts:
+          props.nestedLayoutsBySpaceId?.get(asked.space.id) ??
+          (asked.space.id === props.space?.id ? (props.resolvedLayouts ?? []) : []),
         staticParts: [],
         replacedPaths: [],
       },
@@ -1790,4 +1793,83 @@ test("evaluates declared sights through installEnvironment with state filtering 
   assert.deepEqual(spaceBlocked.errors[2]!.segments, ["space", "wing", "layout", "space", "sights", 0]);
   assert.match(spaceBlocked.errors[2]!.reason, /wingInnerView/);
   assert.match(spaceBlocked.errors[2]!.reason, /baffle/);
+
+  // 10. Nested child with NO directly declared `sights`, declaring visibility demands ONLY deeper
+  //     in its own `layout.space.sights` and a grandchild space/layout (`annex/alcove`, Audit 104/105).
+  const grandchildLayout: IAutoMovieEnvironmentDeclaration = {
+    type: "environment",
+    id: "alcove-layout",
+    entries: [
+      { type: "place", id: "peek", content: { type: "mass", height: 2, finish: mat, outline: { type: "rectangle", x: 30, z: -5, width: 0.4, depth: 0.4 } } },
+      { type: "place", id: "statue", content: { type: "mass", height: 2, finish: mat, outline: { type: "rectangle", x: 29.5, z: 5, width: 1.4, depth: 0.4 } } },
+      { type: "place", id: "curtain", content: { type: "mass", height: 4, finish: mat, outline: { type: "rectangle", x: 27, z: -0.2, width: 6, depth: 0.4 } } },
+    ],
+    sights: [{ id: "alcoveView", from: ["peek"], to: ["statue"], bound: "at-least", share: 0.8 }],
+  };
+  const spaceOnlyChildLayout: IAutoMovieEnvironmentDeclaration = {
+    type: "environment",
+    id: "annex-layout",
+    choices: { mood: "open" },
+    entries: [
+      { type: "place", id: "deskEye", content: { type: "mass", height: 2, finish: mat, outline: { type: "rectangle", x: 20, z: -5, width: 0.4, depth: 0.4 } } },
+      { type: "place", id: "board", content: { type: "mass", height: 2, finish: mat, outline: { type: "rectangle", x: 19.5, z: 5, width: 1.4, depth: 0.4 } } },
+      { type: "place", id: "divider", content: { type: "mass", height: 4, finish: mat, outline: { type: "rectangle", x: 17, z: -0.2, width: 6, depth: 0.4 } } },
+    ],
+    // Intentionally NO direct `sights` on `annex-layout`!
+    space: {
+      type: "space",
+      id: "annex-inner",
+      places: [],
+      sights: [
+        { id: "annexSpaceOnly", from: ["deskEye"], to: ["board"], bound: "at-least", share: 0.8, states: [{ mood: "open" }] },
+        { id: "annexSkipped", from: ["deskEye"], to: ["board"], bound: "at-least", share: 0.8, states: [{ mood: "shut" }] },
+      ],
+    },
+  };
+  const deepOnlyHarness = makeHarness({
+    withScreen: false,
+    space: {
+      type: "space",
+      id: "root-no-direct-sights",
+      places: [],
+      children: [{
+        name: "annex",
+        frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] },
+        space: {
+          type: "space",
+          id: "annex",
+          places: [],
+          layout: spaceOnlyChildLayout,
+          children: [{
+            name: "alcove",
+            frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] },
+            space: {
+              type: "space",
+              id: "alcove",
+              places: [],
+              layout: grandchildLayout,
+              sights: [{ id: "alcoveSpaceSight", from: ["peek"], to: ["statue"], bound: "at-least", share: 0.8 }],
+            },
+          }],
+        },
+      }],
+    },
+    resolvedLayouts: [
+      { path: ["annex"], layout: spaceOnlyChildLayout },
+      { path: ["annex", "alcove"], layout: grandchildLayout },
+    ],
+  });
+  const deepOnlyRes = deepOnlyHarness.env.compile("hall");
+  assert.equal(deepOnlyRes.success, false);
+  assert.ok(deepOnlyRes.value !== null);
+  assert.equal(deepOnlyRes.errors.length, 3, JSON.stringify(deepOnlyRes.errors));
+  assert.deepEqual(deepOnlyRes.errors[0]!.segments, ["space", "children", 0, "space", "children", 0, "space", "sights", 0]);
+  assert.match(deepOnlyRes.errors[0]!.reason, /alcoveSpaceSight/);
+  assert.match(deepOnlyRes.errors[0]!.reason, /curtain/);
+  assert.deepEqual(deepOnlyRes.errors[1]!.segments, ["space", "annex", "layout", "space", "sights", 0]);
+  assert.match(deepOnlyRes.errors[1]!.reason, /annexSpaceOnly/);
+  assert.match(deepOnlyRes.errors[1]!.reason, /divider/);
+  assert.deepEqual(deepOnlyRes.errors[2]!.segments, ["space", "annex", "alcove", "layout", "sights", 0]);
+  assert.match(deepOnlyRes.errors[2]!.reason, /alcoveView/);
+  assert.match(deepOnlyRes.errors[2]!.reason, /curtain/);
 });
