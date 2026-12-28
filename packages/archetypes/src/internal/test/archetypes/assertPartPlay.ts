@@ -1,11 +1,16 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 import assert from "node:assert/strict";
 
-import { assertNear } from "./assertNear";
 import { openPartFixture } from "./openPartFixture";
 import { requireArchetypeFixture } from "./requireArchetypeFixture";
 
 type State = Readonly<Record<string, number>>;
+
+/**
+ * The error that a play may leave in a control, in metres or degrees. A staging stops solving
+ * once it is within its tolerance, so the request states the same number that judges its result.
+ */
+const ACCURACY: number = 1e-6;
 
 /** Stage the same controls at one-second intervals and read their actual values back. */
 export function assertPartPlay(
@@ -32,6 +37,7 @@ export function assertPartPlay(
       bindings: [],
       attachments: [],
       seconds: keys.length - 1,
+      tolerance: { distance: ACCURACY, angle: ACCURACY, time: 0.001 },
       request: { ports: [], controls },
       statements: [{
         type: "group",
@@ -66,7 +72,10 @@ export function assertPartPlay(
       keys.forEach((key, i) => {
         const { values } = requireArchetypeFixture(reader.sample(i));
         for (const control of controls)
-          assertNear(values[control]!, key[control]!, `${control} at ${i}`);
+          assert.ok(
+            Math.abs(values[control]! - key[control]!) <= ACCURACY,
+            `${control} at ${i}: ${values[control]} instead of ${key[control]}`,
+          );
       });
     } finally {
       play.value?.close();
