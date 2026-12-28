@@ -293,8 +293,9 @@ export function layHumanNeckBase(
   });
   // A fitted bust supplies its own pair of supports. Otherwise estimate the front
   // caliper positions from the back points already found for the horizontal tapes.
+  const { girths, breast }: IHumanLimbMeasures = measureHumanLimb(form, body);
   const furrow = swellings.sternalFurrow;
-  if (furrow?.tissue === "fold" && body.sex === "male" && waist !== undefined && body.waistDepth && body.chestDepth && body.chestCircumference) {
+  if (furrow?.tissue === "fold" && !breast && waist !== undefined && body.waistDepth && body.chestDepth && body.chestCircumference) {
     const project = (place: number, depth: number): AutoMovieVector3Tuple | undefined => {
       const behind = lower.find((s) => s.place === place)?.median?.behind;
       if (typeof behind !== "number") return undefined;
@@ -308,7 +309,6 @@ export function layHumanNeckBase(
     );
   }
   const rear: number = behind(stem.place);
-  const { girths }: IHumanLimbMeasures = measureHumanLimb(form, body);
   // The neck's own section has its tape, so it stands before its base does.
   // Carry the settled radii across chin and neck-tape trials instead of fitting cold each time.
   let standRest: IHumanLimbRest | undefined;

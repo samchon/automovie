@@ -33,6 +33,22 @@ const BODY: IAutoMovieHumanBodyMeasures = {
   ...humanBodyAnatomyResolve(F_AVERAGE_PARAMETERS),
   cervicaleHeight: 1405, sideNeckPointHeight: 1395, suprasternaleHeight: 1330, cervicaleForward: -55,
 };
+
+test("the sternum supplies the missing support for the same calipers on either trunk", () => {
+  // A deep front caliper makes the three-point curve turn too sharply.
+  // With the fitted pair removed, the same depth needs the same fold.
+  const { breast, ...bare } = HUMAN_TRUNK_FORM;
+  assert.ok(breast);
+  const fold = (form: IHumanLimbForm, sex: IAutoMovieHumanBodyMeasures["sex"]) =>
+    layHumanNeckBase(form, WAY, { ...BODY, sex, chestDepth: 340 }).swellings.sternalFurrow!;
+  const own = fold(HUMAN_TRUNK_FORM, "female");
+  assert.equal(own.height, HUMAN_TRUNK_FORM.swellings.sternalFurrow!.height);
+  const projected = fold(bare, "male");
+  assert.ok(projected.height > own.height);
+  assert.deepEqual(fold(bare, "female"), projected);
+  assert.deepEqual(fold(HUMAN_TRUNK_FORM, "female"), own);
+});
+
 /** The final skin's budget for a length, in millimetres. */
 const BUDGET: number = 2;
 /** A calliper reads a tenth of a millimetre. */
@@ -78,7 +94,10 @@ const between = (from: number, to: number): number[] =>
 
 describe("layHumanNeckBase", (): void => {
   let fixture: ILaid | undefined;
-  const original = (): ILaid => fixture ??= lay();
+  const original = (): ILaid => {
+    fixture ??= lay();
+    return fixture;
+  };
   afterAll((): void => {
     fixture = undefined;
   });

@@ -222,12 +222,10 @@ function poseTrunkSpine(
   form: IHumanLimbForm,
   body: Partial<IHumanGirths>,
 ): IHumanLimbForm {
-  if (
-    !form.breast ||
-    (body.lordoticAngle === undefined &&
-    body.kyphoticAngle === undefined)
-  )
-    return form;
+  if (!form.hip || (body.lordoticAngle === undefined && body.kyphoticAngle === undefined)) return form;
+  // ESTIMATE: keep the original positive scale limits on each arc so
+  // extreme angles neither reverse the offset nor move it by half its
+  // depth. The radiographic reference angles do not prescribe the limits.
   const lumbar: number = body.lordoticAngle !== undefined
     ? Math.min(1.35, Math.max(0.55, body.lordoticAngle / LORDOTIC_REF))
     : 1;
@@ -235,22 +233,33 @@ function poseTrunkSpine(
     ? Math.min(1.45, Math.max(0.65, body.kyphoticAngle / KYPHOTIC_REF))
     : 1;
   if (lumbar === 1 && thoracic === 1) return form;
+  // The pelvis stays fixed at the seat. The lumbar arc takes its full
+  // offset from the high hip to the waist, then meets the thoracic arc
+  // at the chest. The latter runs to the notch and releases by the next
+  // complete section, independently of inserted single-median controls.
+  const { seat, highHip, waist } = form.hip;
+  const chest = form.stations.find((s) => s.section === "chest")?.place;
+  const notch = form.stations.find((s) => s.level === "suprasternale")?.place;
+  if (chest === undefined || notch === undefined ||
+    !(seat < highHip && highHip < waist && waist < chest && chest < notch)) return form;
+  const end = form.stations.find((s) => !s.alone && s.place > notch)?.place;
+  if (end === undefined) return form;
   return {
     ...form,
     stations: form.stations.map(
       (station: IHumanLimbForm.IStation): IHumanLimbForm.IStation => {
         const { place, front }: IHumanLimbForm.IStation = station;
-        if (place <= 0.2 || place >= 3) return station;
-        const scale: number = place < 0.77
-          ? 1 + (lumbar - 1) * U.smoothstepBetween(0, 1, (place - 0.2) / 0.57)
-          : place <= 1.5
+        if (place <= seat || place >= end || front === 0) return station;
+        const scale: number = place < highHip
+          ? 1 + (lumbar - 1) * U.smoothstepBetween(seat, highHip, place)
+          : place <= waist
             ? lumbar
-            : place < 2.1
-              ? lumbar + (thoracic - lumbar) * U.smoothstepBetween(0, 1, (place - 1.5) / 0.6)
-              : place <= 2.74
+            : place < chest
+              ? lumbar + (thoracic - lumbar) * U.smoothstepBetween(waist, chest, place)
+              : place <= notch
                 ? thoracic
-                : thoracic + (1 - thoracic) * U.smoothstepBetween(0, 1, (place - 2.74) / 0.26);
-        return { ...station, front: front * scale };
+                : thoracic + (1 - thoracic) * U.smoothstepBetween(notch, end, place);
+        return scale === 1 ? station : { ...station, front: front * scale };
       },
     ),
   };

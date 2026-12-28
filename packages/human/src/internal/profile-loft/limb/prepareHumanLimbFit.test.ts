@@ -17,6 +17,54 @@ const FORM: IHumanLimbForm = {
   swellings: {},
 };
 
+test("Verify trunk transitions against relocated landmarks and actual sternum support", () => {
+  const way: AutoMovieVector3Tuple[] = Array.from({ length: 6 }, (_, i) => [0, 100 * i, 0]);
+  const work = [16, 32].map((n) => {
+    const place = (i: number) => 0.2 + 3.2 * i / n;
+    const rows = Array.from({ length: n + 1 }, (_, i) => station(place(i), {
+      front: 0.05,
+      ...(i === 0 && { section: "hip" as const }),
+      ...(i === 3 * n / 8 && { section: "waist" as const }),
+      ...(i === 5 * n / 8 && { section: "chest" as const }),
+      ...(i === 13 * n / 16 && { level: "suprasternale" as const }),
+    }));
+    let copied = 0;
+    const read = (move: (value: number) => number) => {
+      let posing = true;
+      const form = {
+        ...FORM,
+        stations: rows.map((row, i) => new Proxy({ ...row, place: move(row.place) }, {
+          ownKeys(station) {
+            if (posing && (i === 0 || i > 13 * n / 16)) ++copied;
+            return Reflect.ownKeys(station);
+          },
+        })),
+        breast: { place: move(place(5 * n / 8)), fold: 0.2, upper: 0.4, half: 32 },
+        hip: { crotch: move(0), seat: move(place(0)), highHip: move(place(3 * n / 16)),
+          waist: move(place(3 * n / 8)), end: move(place(5 * n / 8)) },
+      };
+      return prepareHumanLimbFit(form, {
+        // The first tape read ends the pose pass. Later fit trials
+        // can legitimately copy any station to settle its radius.
+        get sex() {
+          posing = false;
+          return "male" as const;
+        },
+        neckCircumference: 80 * Math.PI, lordoticAngle: 33, kyphoticAngle: 60.12,
+      })(way, [0, 0, 1]).rest!.stations;
+    };
+    const base = read((x) => x);
+    const shifted = read((x) => x * 0.75 + 0.4);
+    assert.equal(base[0]!.front, 0.05);
+    const expected = [0.0375, 0.06];
+    const missed = [base[3 * n / 8]!.front, base[13 * n / 16]!.front]
+      .filter((value, i) => !(Math.abs(value - expected[i]!) < 1e-12));
+    assert.deepEqual(read((x) => x), base);
+    return [copied, base.filter(({ front }, i) => Math.abs(front - shifted[i]!.front) > 1e-12).length, missed];
+  });
+  assert.deepEqual(work, [[0, 0, []], [0, 0, []]]);
+});
+
 test("a fit requires the tape used by its sections", () => {
   assert.throws(() => prepareHumanLimbFit(FORM, {}), { name: "RangeError", message: "Missing measure: neckCircumference" });
 });
