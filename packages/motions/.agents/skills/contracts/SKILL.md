@@ -1,10 +1,8 @@
 ---
 name: contracts
-description: Tests declared motion outcomes and records the evidence.
+description: Tests declared motion outcomes.
 ---
 
-# Motion contracts
+Check [primitives](primitives.md) and [templates](templates.md) against independent expectations at named moments. Read outcomes and misses from the compiler report at staging tolerance. Never calculate expectations in tests or require zero error. Reserve specific bodies for test inputs.
 
-Check [primitives](primitives.md) and [templates](templates.md) through independent effects at named moments. Read outcomes and misses from the compiler report at the staging tolerance. Never compute expected values in the test or require zero error. Supply specific bodies only as test inputs.
-
-In this repository, answer each clause under its public function in `predicate/` with a separate H2. End with `- satisfied: true` only after verifying the whole path. Otherwise locate the gap, name the repair and write `- satisfied: false`. Use `pnpm evidence` to find open sections. Check truth against source and fix the implementation.
+In this repository's `predicate/`, give each clause an H2 under its public function. Find open sections with `pnpm evidence`. Verify the whole call path before ending with `- satisfied: true`. Otherwise name the gap, location and repair before `- satisfied: false`. Fix the implementation.

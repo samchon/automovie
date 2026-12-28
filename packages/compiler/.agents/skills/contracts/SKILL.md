@@ -1,18 +1,24 @@
 ---
 name: contracts
-description: Checks SDK operations and explains evidence statements.
+description: Checks public SDK operations and defines contract statements.
 ---
 
-# Compiler contracts
-
-Apply both [clauses](clauses.md) to public services, facades, installers and readers. Give each explicit inputs.
+Answer both [clauses](clauses.md) for each public service, facade, installer and reader.
 
 ## Statements
 
-Trace public operations through helpers, aliases, bundles, inherited and proxy members, registrations and fallbacks. Test callbacks through consumers. Recheck changed paths and identify omissions.
+Trace helpers, aliases, bundles, inherited and proxy members, registrations and fallbacks. Test callbacks through consumers.
 
-In Compiler and the engines, write one JSDoc tag per clause. Use `@evidence .agents/skills/contracts/clauses.md#ownership-and-demand` and `@evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency`. Cite the implementation, public test and observed result. For work bounds, give the failing control and passing revision and run. End with `(satisfied: true)` only when fully proven. Otherwise locate the gap, name the repair and use `(satisfied: false)`.
+For Compiler and engines, write one JSDoc `@evidence` tag per clause. Cite its local path and anchor, implementation, public test and observed result.
 
-Where `evidenceFiles` is configured, group statements by source under file-qualified H1s such as `# src/services/example.ts#example`. Give each clause a separate `## @evidence` section with its address, reason and final `- satisfied: true` or `- satisfied: false` under the same standard.
+- Compose public APIs. Add and optimize algorithms at their owner. Justify the [method](../../../../../.agents/skills/optimization/work.md#method) by demand, including checks and findings.
+- Prove accuracy and [work bounds](../../../../../.agents/skills/development/testing/unit.md#work-count-guards) on the same path and inputs. Check results and ordered findings independently. Explain missing results.
+- Justify constants, tolerances and limits by source, unit, scale and outcome. Include rounding in error bounds.
+- Compare simpler formulas and approximations including preparation and fallback. Verify ordinary inputs skip unnecessary precision. Prepare each distinct input once. Recompute only affected spans and compare with fresh results.
+- Count nested starts and group sizes before and after coupling. Count evaluations, copies and storage at N and 2N. Cite the failing control and passing revision and run.
 
-Read all pages of `pnpm evidence` with `--page`. Verify claims against current source and tests. Fix the implementation.
+End proven tags with `(satisfied: true)`. Otherwise locate the gap, name the repair and end with `(satisfied: false)`.
+
+For `evidenceFiles`, group statements by source under file-qualified H1s. Give each clause a `## @evidence` section with its address, reason and equivalent final verdict, `- satisfied: true` or `- satisfied: false`.
+
+Check all `pnpm evidence` pages with `--page`. Recheck claims against source and tests after implementation or dependency changes. Fix the implementation.

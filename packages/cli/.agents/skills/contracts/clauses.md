@@ -2,15 +2,15 @@
 
 ## Complete scaffold and resolving instructions
 
-The same version and arguments must install identical files across machines. Resolve all links and anchors inside the installation. Reach every page from `AGENTS.md` and list every cited SDK package in the installed catalogs. Remove source notes, placeholders and repository details. Preserve user additions and edits on reinstall.
+Install identical files across machines for matching versions and arguments. Resolve links and anchors within the installation. Make every page reachable from `AGENTS.md`. Catalog every cited SDK package. Exclude source notes, placeholders and repository details. Preserve user edits and additions on reinstall.
 
 ## Deterministic commands and honest refusal
 
-Equal tokens, working directories and files must yield identical requests, output and exit status. Handle only `create`, `add`, version and help. Forward other tokens unread and in order. Before writing, reject unsupported arguments, names, folders, settings or records with their source and a failing status. Report only completed work as successful.
+Equal tokens, working directories and files must yield identical requests, output and exit status. Handle only `create`, `add`, version and help. Forward other tokens unread in order. Reject unsupported arguments, names, folders, settings or records before writing. Identify their source and exit with failure. Report success only for completed work.
 
 ## Explicit inputs and bounded effects
 
-Read only arguments, the working directory, named files and this package. Load only modules the command runs. Keep no state affecting later calls. Write only to the target and its workspace file. Report every change and leave none on refusal.
+Read only arguments, the working directory, named files and this package. Load only modules the command runs. Retain no state affecting later calls. Write only to the target and its workspace file. Report changes and leave none on refusal.
 
 ## Public verification on unrelated layouts
 
