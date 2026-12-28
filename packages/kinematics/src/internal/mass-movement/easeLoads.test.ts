@@ -155,6 +155,42 @@ test("the load taken from a lighter part of the push stays within what it bears"
   assert.ok(eased.read(0.15, "right").place.y < read(0.15).place.y);
 });
 
+test("a rise limited by the earlier reaction spreads the last peak before release", () => {
+  const { read, eased, stretches } = leave(-4.62);
+  const zero = { x: 0, y: 0, z: 0 };
+  const [record] = writeMassRecords(
+    Int32Array.of(0), stretches, { ...eased, seconds: sortSeconds(eased.seconds, 1e-9) },
+    { frame: prepareLevelFrame({ x: 0, y: 1, z: 0 }), gravity: { x: 0, y: -9.81, z: 0 }, near: 1e-9, tolerance: 0.001 },
+    () => ({ force: zero, moment: zero }),
+  );
+  const force = record!.load!.force;
+  const value = new Float64Array(3);
+  const peak = 20 * (3 * 9.81 + 4.62);
+  // The original linear reaction falls to a third of its maximum at the
+  // far end of the correction. Splitting its peak must preserve momentum.
+  for (const second of force.times)
+    for (const side of ["left", "right"] as const) {
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(force, second, side, value);
+      assert.ok(value[1]! >= -1e-8 && value[1]! <= 10 * peak / 9 + 1e-8, String(value[1]));
+      if (second < 0.2) assert.ok(value[1]! > 0, `lost support at ${second}`);
+      else assert.ok(Math.abs(value[1]!) <= 1e-8);
+    }
+  // The velocity and position integrals of the recorded force must
+  // reproduce the intended release independently of the playback reader.
+  let velocity = 0;
+  let height = read(0).place.y;
+  for (let i = 0; i + 1 < force.times.length; ++i) {
+    const dt = force.times[i + 1]! - force.times[i]!;
+    const acceleration = force.coefficients[12 * i + 4]! / 20 - 9.81;
+    const jerk = force.coefficients[12 * i + 5]! / 20;
+    height += dt * (velocity + dt * (acceleration / 2 + dt * jerk / 6));
+    velocity += dt * (acceleration + dt * jerk / 2);
+  }
+  assert.ok(Math.abs(height - read(0.2).place.y) < 1e-12);
+  assert.ok(Math.abs(velocity - read(0.2).rate.y) < 1e-12);
+  for (const t of [0, 0.2, 0.6]) assert.deepEqual(eased.read(t, "left"), read(t));
+});
+
 test("a push that already bears the full correction keeps all five pieces", () => {
   const { read, eased } = leave(-2);
   // The rise ends with 2 * 9.81 + 2 m/s² upward, all of which and the weight the flight lacks.
