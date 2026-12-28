@@ -217,6 +217,37 @@ export function playSteps(
     );
   if (timed.requests.length > 0)
     replay = replayLoads(declared.passes.solvePose);
+  const demandedSteps: ReadonlySet<number> | null = (() => {
+    if (timed.demand === undefined) return null;
+    const demandedBodies = new Set(timed.demand.unknowns.map(({ unknown }) => unknown.body));
+    const needed = new Set<number>();
+    for (let step = timed.steps.length - 1; step >= 0; --step) {
+      const { stretches, runs, after } = timed.steps[step]!;
+      let active = needed.has(step);
+      if (!active) {
+        for (let i = 0; i < stretches.length; ++i) {
+          if (demandedBodies.has(stretches[i]!.body)) {
+            active = true;
+            break;
+          }
+        }
+      }
+      if (!active) {
+        for (let i = 0; i < runs.length && !active; ++i) {
+          for (const body of bodiesOfRequest(timed.requests[runs[i]!.request]!)) {
+            if (demandedBodies.has(body)) {
+              active = true;
+              break;
+            }
+          }
+        }
+      }
+      if (!active) continue;
+      needed.add(step);
+      for (let i = 0; i < after.length; ++i) needed.add(after[i]!);
+    }
+    return needed;
+  })();
   const first: IPassed | IRetimed = playFrom("first", {
     step: 0,
     timed,
@@ -227,6 +258,7 @@ export function playSteps(
     },
     look: null,
     done: timed.steps.flatMap(({ stretches, runs }, step) =>
+      (demandedSteps !== null && !demandedSteps.has(step)) ||
       (leg !== null && ![...stretches.map(({ body }) => body), ...runs.flatMap((
         { request },
       ) => Array.from(bodiesOfRequest(timed.requests[request]!)))].some((

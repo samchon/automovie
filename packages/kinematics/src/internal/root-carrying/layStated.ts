@@ -74,8 +74,12 @@ function layOver(
   if (tell)
     findingsOf(locateFindings(staging, staging.statements, based)).forEach(tell);
   const stated: IAutoMovieResolvedPieces[] = [];
+  const demandedBodies: ReadonlySet<number> | null = demand === undefined
+    ? null
+    : new Set(demand.unknowns.map(({ unknown }) => unknown.body));
   const drivers = new Map<number, Set<number>>();
   for (const { body, coordinate } of timed.rates) {
+    if (demandedBodies !== null && !demandedBodies.has(body)) continue;
     const group = drivers.get(body);
     if (group) group.add(coordinate);
     else drivers.set(body, new Set([coordinate]));

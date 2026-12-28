@@ -3,8 +3,9 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieKinematicsBaseLaying } from "../../services/AutoMovieKinematicsBaseLaying";
-import type { AutoMovieKinematicsMotionDemand } from "../../services/AutoMovieKinematicsMotionDemand";
+import { AutoMovieKinematicsMotionDemand } from "../../services/AutoMovieKinematicsMotionDemand";
 import { layStated } from "../root-carrying/layStated";
+import { playSteps } from "./playSteps";
 import { acceptStaged } from "../test/acceptStaged";
 import { drawRig } from "../test/drawRig";
 import { evaluateStagedCurve } from "../test/evaluateStagedCurve";
@@ -214,5 +215,82 @@ describe("layStated demand forwarding", (): void => {
     assert.deepEqual(filtered[1], full[1]);
     assert.equal(evaluateStagedCurve(filtered[0]!.place!, 1)[0], 3);
     for (let b = 2; b < 6; ++b) assert.equal(filtered[b]!.place, null);
+  });
+
+  test("playSteps skips independent undemanded body steps under 1-body demand while matching demanded parity", (): void => {
+    const buildJointStaging = (count: number): IAutoMovieStaging => {
+      const rig = drawRig([-1, 0]);
+      return {
+        ...TRIAL_SETTING,
+        id: `demand-steps-${count}`,
+        end: atMoment("end"),
+        bodies: Array.from({ length: count }, (_, i) =>
+          placeBody(`body-${i}`, { ...rig, id: `body-${i}` }, { place: PLACE_0 }, false)),
+        statements: [
+          momentAt("begin", 0),
+          momentAt("end", 1),
+          ...Array.from({ length: count }, (_, i) => ({
+            type: "base" as const,
+            id: `swing-${i}`,
+            body: `body-${i}`,
+            during: spanOf(atMoment("begin"), atMoment("end")),
+            pace: { type: "keyed" as const },
+            keys: [
+              { at: atMoment("begin"), values: [{ of: "j1", value: 0 }] },
+              { at: atMoment("end"), values: [{ of: "j1", value: 0.2 * (i + 1) }] },
+            ],
+          })),
+        ],
+      };
+    };
+    const runSteps = (count: number, demandBodies: readonly number[] | null) => {
+      const timed = timeStaging(buildJointStaging(count));
+      let checks = 0;
+      const countingPasses: IPasses = {
+        ...timed.passes,
+        checkBase: (unit, props) => {
+          ++checks;
+          return timed.passes.checkBase(unit, props);
+        },
+      };
+      const demand = demandBodies === null
+        ? undefined
+        : AutoMovieKinematicsMotionDemand.trace({
+            staging: timed.staging,
+            reads: timed.reads,
+            outputs: demandBodies.map((body) => ({
+              body,
+              links: null,
+              channels: null,
+              from: timed.staging.bodies[body]!.from,
+              to: timed.staging.bodies[body]!.to,
+            })),
+          }).value ?? undefined;
+      const result = playSteps(
+        {
+          ...timed,
+          passes: countingPasses,
+          ...(demand === undefined ? {} : { demand }),
+        },
+        { durations: [], limits: new Map(), wanted: [], counts: new Map() },
+        null,
+      );
+      assert.equal(result.type, "played");
+      return { checks, result };
+    };
+
+    const full4 = runSteps(4, null);
+    const one4 = runSteps(4, [0]);
+    const one8 = runSteps(8, [0]);
+    assert.equal(one4.checks, one8.checks, `1-body demand checkBase count must stay constant as undemanded bodies double: ${one4.checks} vs ${one8.checks}`);
+    assert.ok(one4.checks < full4.checks, `1-body demand must run fewer checkBase calls than full playback: ${one4.checks} vs ${full4.checks}`);
+    assert.deepEqual(one4.result.movement.pieces[0], full4.result.movement.pieces[0]);
+    assert.ok(one4.result.movement.pieces[0]!.coordinates[0] !== null);
+    assert.ok(Math.abs(evaluateStagedCurve(one4.result.movement.pieces[0]!.coordinates[0]!, 1)[0]! - 0.2) < 1e-6);
+
+    // Positive control: demanding 2 independent bodies runs more step checks than 1 body.
+    const two8 = runSteps(8, [0, 7]);
+    assert.ok(two8.checks > one8.checks, `positive control: 2-body demand must check both bodies: ${two8.checks} vs ${one8.checks}`);
+    assert.deepEqual(two8.result.movement.pieces[7], runSteps(8, null).result.movement.pieces[7]);
   });
 });
