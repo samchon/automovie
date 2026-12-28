@@ -35,6 +35,16 @@ export function takePrefix(
       },
     };
   }
+  const visibleByEntry: Map<string, Set<string>> = new Map();
+  for (const event of events) {
+    if (!isDeclaredEvent(event)) continue;
+    let ids: Set<string> | undefined = visibleByEntry.get(event.entryId);
+    if (!ids) {
+      ids = new Set();
+      visibleByEntry.set(event.entryId, ids);
+    }
+    ids.add(event.id);
+  }
   const entries: unknown[] = [];
   for (const span of reader.bound.edit.spans) {
     if (!included(span.entry.activeStart)) break;
@@ -46,10 +56,9 @@ export function takePrefix(
       continue;
     }
     const { events: authored, source, ...shot } = binding.shot;
-    const visible: Set<string> = new Set();
-    for (const event of events)
-      if (event.entryId === span.entry.entryId && isDeclaredEvent(event))
-        visible.add(event.id);
+    const visible: ReadonlySet<string> | undefined = visibleByEntry.get(
+      span.entry.entryId,
+    );
     entries.push({
       shot,
       scene: binding.scene,
@@ -57,7 +66,7 @@ export function takePrefix(
       staging: binding.staging.selection,
       ...(binding.before.length ? { before: binding.before } : {}),
       environment: binding.environment,
-      events: authored?.filter((event): boolean => visible.has(event.id)),
+      events: authored?.filter((event): boolean => visible?.has(event.id) ?? false),
       entry: span.entry.entryId,
       start: span.entry.start,
       activeStart: span.entry.activeStart,

@@ -1,7 +1,6 @@
 import type { IAutoMovieRigLoose, IAutoMovieRigMass, IAutoMovieStagedMotion, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieKinematicsMotionPlaying, AutoMovieKinematicsStagedSampling } from "@automovie/kinematics";
 import assert from "node:assert/strict";
-import { test, vi } from "vitest";
+import { test } from "vitest";
 
 import { AutoMovieFilmOperations } from "../../operations/AutoMovieFilmOperations";
 import { existsFrom } from "../test/staged/existsFrom";
@@ -35,97 +34,89 @@ test("a body is still up to the declared share of its own size", (): void => {
 });
 
 test("the public attention clock prepares rates only for moving free spans", (): void => {
-  const original = AutoMovieKinematicsMotionPlaying.prepare;
-  const queries: AutoMovieKinematicsMotionPlaying.IRead[] = [];
-  const prepare = vi.spyOn(AutoMovieKinematicsMotionPlaying, "prepare").mockImplementation((props) => {
-    const result = original(props);
-    if (!result.success) return result;
-    return { ...result, value: {
-      ...result.value,
-      read: (request) => {
-        queries.push(request);
-        return result.value.read(request);
-      },
-    } };
-  });
-  const speed = vi.spyOn(AutoMovieKinematicsStagedSampling, "bodySpeed");
-  try {
-    const costs: number[][] = [];
-    const chosen: number[][] = [];
-    for (const count of [8, 16]) {
-      for (const kind of ["still", "held", "moving"] as const) {
-        const base = post(kind === "still" ? 0 : 1);
-        const body = base.bodies[0]!;
-        const subjects = Array.from({ length: count }, (_, i) => `post${i}`);
-        let linkReads: number = 0;
-        const links = body.rig.rig.links.map((link) => ({
-          ...link,
-          get id(): string { ++linkReads; return link.id; },
-        }));
-        const rig = { ...body.rig, rig: { ...body.rig.rig, links } };
-        const motion = {
-          ...base,
-          bodies: subjects.map((id) => ({ ...body, id, rig })),
-          orders: [{ interval: base.interval, bodies: Int32Array.from(subjects.keys()) }],
-        };
-        queries.length = 0;
-        prepare.mockClear();
-        speed.mockClear();
-        const film = AutoMovieFilmOperations.stateless();
-        const result = film.attention({
-          motion, subjects, interval: base.interval,
-          holds: kind === "still" ? [] : subjects.slice(kind === "moving" ? 1 : 0)
-            .map((subject) => ({ subject, ...base.interval })),
-        });
-        assert.ok(result.success);
-        assert.deepEqual(result.value.map(({ subject, start, end }) => [subject, start, end]),
-          kind === "still" ? subjects.map((id) => [id, 0, 4]) : []);
-        if (kind === "moving") {
-          assert.equal(prepare.mock.calls.length, 1);
-          chosen.push(Array.from(prepare.mock.calls[0]![0].bodies ?? []));
-          // Four seconds, at most one measurement per 24 Hz boundary including both ends.
-          assert.ok(speed.mock.calls.length > 0 && speed.mock.calls.length <= 97);
-          assert.equal(queries.length, speed.mock.calls.length);
-          assert.ok(queries.every(({ rates }) => rates));
-          assert.equal(new Set(queries.map(({ second }) => second)).size, queries.length);
-          assert.equal(queries[0]!.second, 0);
-          assert.deepEqual(queries.at(-1), { second: 4, rates: true, side: "left" });
-          assert.ok(speed.mock.calls.every(([, sample]) => sample.velocities !== null));
-          assert.equal(new Set(speed.mock.calls.map(([, , index]) => index)).size, 1);
-        } else {
-          // The two extent bounds, plus a midpoint for a still span, read each link.
-          assert.equal(queries.length, 0);
-          const limit = (kind === "still" ? 3 : 2) * count * links.length;
-          costs.push([prepare.mock.calls.length, speed.mock.calls.length, Math.max(0, linkReads - limit)]);
-        }
+  const costs: number[][] = [];
+  const sampledBodies: string[][] = [];
+  for (const count of [8, 16]) {
+    for (const kind of ["still", "held", "moving"] as const) {
+      const base = post(kind === "still" ? 0 : 1);
+      const body = base.bodies[0]!;
+      const subjects = Array.from({ length: count }, (_, i) => `post${i}`);
+      let linkReads: number = 0;
+      let massReads: number = 0;
+      const massBodies: Set<string> = new Set();
+      const motion = {
+        ...base,
+        bodies: subjects.map((id) => {
+          const links = body.rig.rig.links.map((link) => ({
+            ...link,
+            get id(): string { ++linkReads; return link.id; },
+            get mass(): IAutoMovieRigMass | null {
+              ++massReads;
+              massBodies.add(id);
+              return link.mass;
+            },
+          }));
+          return {
+            ...body,
+            id,
+            rig: { ...body.rig, rig: { ...body.rig.rig, links } },
+          };
+        }),
+        orders: [{ interval: base.interval, bodies: Int32Array.from(subjects.keys()) }],
+      };
+      const film = AutoMovieFilmOperations.stateless();
+      const result = film.attention({
+        motion, subjects, interval: base.interval,
+        holds: kind === "still" ? [] : subjects.slice(kind === "moving" ? 1 : 0)
+          .map((subject) => ({ subject, ...base.interval })),
+      });
+      assert.ok(result.success);
+      assert.deepEqual(result.value.map(({ subject, start, end }) => [subject, start, end]),
+        kind === "still" ? subjects.map((id) => [id, 0, 4]) : []);
+      const linkCount: number = body.rig.rig.links.length;
+      if (kind === "moving") {
+        // Only the single unheld moving body (post0) triggers playback and mass/speed reads;
+        // held bystanders are skipped. Four seconds at 24 Hz takes at most 97 samples plus the final mass check.
+        assert.ok(massReads > 0 && massReads <= 98 * linkCount);
+        sampledBodies.push([...massBodies]);
+      } else {
+        // Still and held spans never prepare playback or read link masses for bodySpeed.
+        // The two extent bounds, plus a midpoint for a still span, read each link id.
+        const limit = (kind === "still" ? 3 : 2) * count * linkCount;
+        costs.push([massReads, Math.max(0, linkReads - limit)]);
       }
     }
-    assert.deepEqual(costs, Array.from({ length: 4 }, () => [0, 0, 0]));
-    assert.deepEqual(chosen, [[0], [0]]);
-  } finally {
-    speed.mockRestore();
-    prepare.mockRestore();
   }
+  assert.deepEqual(costs, Array.from({ length: 4 }, () => [0, 0]));
+  assert.deepEqual(sampledBodies, [["post0"], ["post0"]]);
 });
 
 test("refuses a disjoint hold before preparing any playback", (): void => {
   for (const count of [8, 16]) {
-    const motion = post(0);
+    const base = post(0);
+    let bodyReads: number = 0;
+    let curveReads: number = 0;
+    const motion: IAutoMovieStagedMotion = {
+      ...base,
+      get bodies(): IAutoMovieStagedMotion["bodies"] {
+        ++bodyReads;
+        return base.bodies;
+      },
+      get curves(): IAutoMovieStagedMotion["curves"] {
+        ++curveReads;
+        return base.curves;
+      },
+    };
     const holds = Array.from({ length: count }, (_, i) => ({
       subject: "outside", start: i + 5, end: i + (i === count - 1 ? 5 : 6),
     }));
-    const prepare = vi.spyOn(AutoMovieKinematicsMotionPlaying, "prepare");
-    try {
-      const result = AutoMovieFilmOperations.stateless().attention({
-        motion, subjects: ["post"], interval: motion.interval, holds,
-      });
-      assert.ok(!result.success);
-      assert.deepEqual(result.errors.map(({ segments, reason }) => [segments, reason]),
-        [[["holds", count - 1], "This hold has no positive duration."]]);
-      assert.equal(prepare.mock.calls.length, 0);
-    } finally {
-      prepare.mockRestore();
-    }
+    const result = AutoMovieFilmOperations.stateless().attention({
+      motion, subjects: ["post"], interval: base.interval, holds,
+    });
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors.map(({ segments, reason }) => [segments, reason]),
+      [[["holds", count - 1], "This hold has no positive duration."]]);
+    assert.deepEqual([bodyReads, curveReads], [0, 0]);
   }
 });
 

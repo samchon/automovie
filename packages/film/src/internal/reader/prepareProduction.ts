@@ -79,13 +79,17 @@ export function prepareProduction(
       gather(found, playEvents(request, stages, edit, span, play.binding, play), place) ??
         [];
     for (const event of visible) events.push(event);
-    for (const [j, id] of (input.requiredEvents ?? []).entries())
-      if (
-        visible.filter((event): boolean => event.id === id && isDeclaredEvent(event)).length !==
-        1
-      )
-        found.errors.push(filmFinding("film.events", "edit", [...place, "requiredEvents", j], id,
-          "One visible shot event", "The event is missing or ambiguous in this play.", "Check this occurrence's trim and event id."));
+    const required: readonly string[] | undefined = input.requiredEvents;
+    if (required?.length) {
+      const declaredCounts: Map<string, number> = new Map();
+      for (const event of visible)
+        if (isDeclaredEvent(event))
+          declaredCounts.set(event.id, (declaredCounts.get(event.id) ?? 0) + 1);
+      for (const [j, id] of required.entries())
+        if (declaredCounts.get(id) !== 1)
+          found.errors.push(filmFinding("film.events", "edit", [...place, "requiredEvents", j], id,
+            "One visible shot event", "The event is missing or ambiguous in this play.", "Check this occurrence's trim and event id."));
+    }
     const prior: ISpan | undefined = edit.spans[i - 1];
     const previous: IShotReader | undefined = prior?.index === span.index - 1
       ? plays.get(prior.entry.entryId)

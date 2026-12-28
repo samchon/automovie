@@ -107,3 +107,31 @@ void test("refuses a duplicate stage, an undeclared stage, an empty span and an 
   );
   assert.match(refusal(resolveBuildup(DRESSING, "garden")), /no stage "garden"/);
 });
+
+void test("refuses a duplicate stage before reading or copying parts", (): void => {
+  for (const count of [8, 16]) {
+    let patternReads: number = 0;
+    const parts: IAutoMovieBuildup.IPart[] = Array.from({ length: count }, (_, i) => ({
+      get pattern(): string {
+        ++patternReads;
+        return `part-${i}`;
+      },
+      enters: "a",
+      leaves: null,
+    }));
+    const refused = prepareBuildup({
+      stages: [{ id: "a", label: "A" }, { id: "a", label: "A2" }],
+      parts,
+    });
+    assert.equal(refused.success, false);
+    assert.equal(patternReads, 0);
+
+    // Positive control: distinct stages copy all parts once and isolate caller edits.
+    const accepted = prepareBuildup({
+      stages: [{ id: "a", label: "A" }, { id: "b", label: "B" }],
+      parts,
+    });
+    assert.equal(accepted.success, true);
+    assert.equal(patternReads, count);
+  }
+});
