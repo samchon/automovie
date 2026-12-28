@@ -1,14 +1,18 @@
 import {
+  AutoMovieGeometryQuaternion,
   AutoMovieGeometryRigidTransform,
   type IAutoMovieGeometryPartSpaceCompiled,
 } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerRegistry,
   IAutoMovieModelReader,
+  IAutoMoviePartDeclaredFrame,
   IAutoMoviePartSlot,
   IAutoMoviePartSpace,
+  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { checkPartSlot } from "./checkPartSlot";
@@ -16,6 +20,8 @@ import type { createSlotExtentCache } from "./createSlotExtentCache";
 
 type Finding = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>;
 type Path = readonly (string | number)[];
+
+const IDENTITY_ROTATION: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
 /**
  * Apply slot demand checks, name remappings and mount-port alignment across all placements of
@@ -32,12 +38,17 @@ export function applySpaceSlots(
   interface ISlotEntry {
     readonly slot: IAutoMoviePartSlot;
     readonly at: Path;
+    /** Placement rotation in its receiving space, when computable without aim resolution. */
+    readonly localRotation: IAutoMovieQuaternion | undefined;
+    /** Enclosing receiving space's world rotation, when known from ancestor frames. */
+    readonly spaceWorldRotation: IAutoMovieQuaternion | undefined;
   }
   const slotByPath: Map<string, ISlotEntry> = new Map();
   const collect = (
     current: IAutoMoviePartSpace,
     spacePath: readonly string[],
     source: Path,
+    spaceWorldRotation: IAutoMovieQuaternion | undefined,
     active: Set<IAutoMoviePartSpace>,
   ): void => {
     if (active.has(current)) return;
@@ -45,40 +56,71 @@ export function applySpaceSlots(
     for (const [i, place] of current.places.entries()) {
       const slot = place.use.slot;
       if (slot !== undefined) {
+        const placeRot = declaredFrameRotation(place.frame);
         if (place.use.copies === undefined) {
           slotByPath.set(JSON.stringify([...spacePath, place.name]), {
             slot,
             at: [...source, "places", i, "use"],
+            localRotation: placeRot,
+            spaceWorldRotation,
           });
         } else {
           for (const [j, copy] of place.use.copies.entries()) {
+            const copyRot = declaredFrameRotation(copy.frame);
+            const localRotation =
+              placeRot !== undefined && copyRot !== undefined
+                ? AutoMovieGeometryQuaternion.multiply(placeRot, copyRot)
+                : undefined;
             slotByPath.set(JSON.stringify([...spacePath, place.name, copy.key]), {
               slot,
               at: [...source, "places", i, "use", "copies", j],
+              localRotation,
+              spaceWorldRotation,
             });
           }
         }
       }
     }
     for (const [i, child] of (current.children ?? []).entries()) {
-      collect(child.space, [...spacePath, child.name], [...source, "children", i, "space"], active);
+      const childRot = child.frame !== undefined ? declaredFrameRotation(child.frame) : undefined;
+      const nextSpaceWorldRot =
+        spaceWorldRotation !== undefined && childRot !== undefined
+          ? AutoMovieGeometryQuaternion.multiply(spaceWorldRotation, childRot)
+          : undefined;
+      collect(
+        child.space,
+        [...spacePath, child.name],
+        [...source, "children", i, "space"],
+        nextSpaceWorldRot,
+        active,
+      );
     }
     active.delete(current);
   };
-  collect(space, [], [], new Set());
+  collect(space, [], [], IDENTITY_ROTATION, new Set());
   if (slotByPath.size === 0) return { compiled: resolved, errors: [] };
 
   const errors: Finding[] = [];
   let changed: boolean = false;
-  const staticTransforms: Map<string, IAutoMovieTransform> = new Map();
+  // Map full generated static part IDs (`${JSON.stringify(path)}:${orig.id}`) directly to
+  // their aligned world transforms so colon-bearing placement names never mis-split.
+  const staticPartRewrites: Map<string, IAutoMovieTransform> = new Map();
   const occurrences = resolved.occurrences.map((occurrence) => {
     const key: string = JSON.stringify(occurrence.path);
     const entry = slotByPath.get(key);
     if (entry === undefined) return occurrence;
+    const localRotation: IAutoMovieQuaternion =
+      entry.localRotation ??
+      (entry.spaceWorldRotation !== undefined
+        ? AutoMovieGeometryQuaternion.multiply(
+            AutoMovieGeometryQuaternion.inverse(entry.spaceWorldRotation),
+            occurrence.worldFrame.rotation,
+          )
+        : occurrence.worldFrame.rotation);
     const outcome = checkPartSlot(
       occurrence.compiled,
       entry.slot,
-      occurrence.worldFrame.rotation,
+      localRotation,
       entry.at,
       measureExtent,
     );
@@ -104,7 +146,23 @@ export function applySpaceSlots(
         xyz: [composed.position.x, composed.position.y, composed.position.z],
         xyzw: [composed.rotation.x, composed.rotation.y, composed.rotation.z, composed.rotation.w],
       };
-      if (occurrence.activeStatic) staticTransforms.set(key, nextWorldFrame);
+      if (occurrence.activeStatic) {
+        const composeAligned = AutoMovieGeometryRigidTransform.prepareCompose({
+          position: nextWorldFrame.translation,
+          rotation: nextWorldFrame.rotation,
+        });
+        for (const orig of outcome.compiled.scene.parts) {
+          const local: IAutoMovieRigidTransform = orig.transform
+            ? { position: orig.transform.translation, rotation: orig.transform.rotation }
+            : { position: { x: 0, y: 0, z: 0 }, rotation: IDENTITY_ROTATION };
+          const placed = composeAligned(local);
+          staticPartRewrites.set(`${key}:${orig.id}`, {
+            translation: placed.position,
+            rotation: placed.rotation,
+            scale: orig.transform?.scale ?? { x: 1, y: 1, z: 1 },
+          });
+        }
+      }
       changed = true;
     }
     if (outcome.compiled !== occurrence.compiled) changed = true;
@@ -119,36 +177,113 @@ export function applySpaceSlots(
   });
 
   if (!changed) return { compiled: resolved, errors };
-  const staticParts = staticTransforms.size === 0
+  const staticParts = staticPartRewrites.size === 0
     ? resolved.staticParts
     : resolved.staticParts.map((part) => {
-        const sep: number = part.id.indexOf(":");
-        if (sep <= 0) return part;
-        const prefix: string = part.id.slice(0, sep);
-        const aligned = staticTransforms.get(prefix);
-        if (aligned === undefined) return part;
-        const occ = occurrences.find((o) => JSON.stringify(o.path) === prefix);
-        if (occ === undefined) return part;
-        const partId: string = part.id.slice(sep + 1);
-        const orig = occ.compiled.scene.parts.find((p) => p.id === partId);
-        const local: IAutoMovieRigidTransform = orig?.transform
-          ? { position: orig.transform.translation, rotation: orig.transform.rotation }
-          : { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
-        const placed = AutoMovieGeometryRigidTransform.prepareCompose({
-          position: aligned.translation,
-          rotation: aligned.rotation,
-        })(local);
-        return {
-          ...part,
-          transform: {
-            translation: placed.position,
-            rotation: placed.rotation,
-            scale: orig?.transform?.scale ?? { x: 1, y: 1, z: 1 },
-          },
-        };
+        const rewrite = staticPartRewrites.get(part.id);
+        return rewrite === undefined ? part : { ...part, transform: rewrite };
       });
   return {
     compiled: { ...resolved, occurrences, staticParts },
     errors,
   };
+}
+
+/**
+ * Compute the pure local rotation of an authored part frame when it does not require aim resolution.
+ * Returns `undefined` when a `facing` frame references an aim target.
+ */
+function declaredFrameRotation(
+  frame: IAutoMoviePartDeclaredFrame,
+): IAutoMovieQuaternion | undefined {
+  if (!("type" in frame)) {
+    const [x, y, z, w] = frame.xyzw;
+    return AutoMovieGeometryQuaternion.normalize({ x, y, z, w });
+  }
+  if (frame.type === "turns") {
+    let q: IAutoMovieQuaternion = IDENTITY_ROTATION;
+    for (const turn of frame.turns) {
+      const axis: IAutoMovieVector3 =
+        turn.axis === "x"
+          ? { x: 1, y: 0, z: 0 }
+          : turn.axis === "y"
+            ? { x: 0, y: 1, z: 0 }
+            : { x: 0, y: 0, z: 1 };
+      q = AutoMovieGeometryQuaternion.multiply(
+        q,
+        AutoMovieGeometryQuaternion.prepareAxisAngle(axis)(turn.degrees),
+      );
+    }
+    return AutoMovieGeometryQuaternion.normalize(q);
+  }
+  // Facing frame: only evaluate locally when both `out` and optional `along` are literal vectors.
+  if ("to" in frame.out) return undefined;
+  if (frame.along !== undefined && "to" in frame.along) return undefined;
+  const outVec: readonly [number, number, number] = frame.out;
+  const alongVec: readonly [number, number, number] = frame.along ?? [1, 0, 0];
+  const outLen: number = Math.hypot(outVec[0], outVec[1], outVec[2]);
+  const alongLen: number = Math.hypot(alongVec[0], alongVec[1], alongVec[2]);
+  if (!(outLen > 0) || !(alongLen > 0)) return undefined;
+  const yx: number = outVec[0] / outLen;
+  const yy: number = outVec[1] / outLen;
+  const yz: number = outVec[2] / outLen;
+  const ax: number = alongVec[0] / alongLen;
+  const ay: number = alongVec[1] / alongLen;
+  const az: number = alongVec[2] / alongLen;
+  const d: number = ax * yx + ay * yy + az * yz;
+  const px: number = ax - d * yx;
+  const py: number = ay - d * yy;
+  const pz: number = az - d * yz;
+  const pLen: number = Math.hypot(px, py, pz);
+  if (!(pLen > 1e-9)) return undefined;
+  const xx: number = px / pLen;
+  const xy: number = py / pLen;
+  const xz: number = pz / pLen;
+  const zx: number = xy * yz - xz * yy;
+  const zy: number = xz * yx - xx * yz;
+  const zz: number = xx * yy - xy * yx;
+  return basisToQuaternion(xx, xy, xz, yx, yy, yz, zx, zy, zz);
+}
+
+/** Convert an orthonormal right-handed column basis `(x, y, z)` to a unit quaternion. */
+function basisToQuaternion(
+  m00: number, m10: number, m20: number,
+  m01: number, m11: number, m21: number,
+  m02: number, m12: number, m22: number,
+): IAutoMovieQuaternion {
+  const trace: number = m00 + m11 + m22;
+  if (trace > 0) {
+    const s: number = Math.sqrt(trace + 1) * 2;
+    return AutoMovieGeometryQuaternion.normalize({
+      x: (m21 - m12) / s,
+      y: (m02 - m20) / s,
+      z: (m10 - m01) / s,
+      w: 0.25 * s,
+    });
+  }
+  if (m00 > m11 && m00 > m22) {
+    const s: number = Math.sqrt(1 + m00 - m11 - m22) * 2;
+    return AutoMovieGeometryQuaternion.normalize({
+      x: 0.25 * s,
+      y: (m01 + m10) / s,
+      z: (m02 + m20) / s,
+      w: (m21 - m12) / s,
+    });
+  }
+  if (m11 > m22) {
+    const s: number = Math.sqrt(1 + m11 - m00 - m22) * 2;
+    return AutoMovieGeometryQuaternion.normalize({
+      x: (m01 + m10) / s,
+      y: 0.25 * s,
+      z: (m12 + m21) / s,
+      w: (m02 - m20) / s,
+    });
+  }
+  const s: number = Math.sqrt(1 + m22 - m00 - m11) * 2;
+  return AutoMovieGeometryQuaternion.normalize({
+    x: (m02 + m20) / s,
+    y: (m12 + m21) / s,
+    z: 0.25 * s,
+    w: (m10 - m01) / s,
+  });
 }

@@ -14,7 +14,9 @@ import { describe, test, vi } from "vitest";
 import { AutoMovieCompiler } from "../../../AutoMovieCompiler";
 import { SALOON, cubeModel, saloonModel, saloonRooms } from "../../test/saloonRooms";
 import type { IPartModelSource } from "./IPartModelSource";
+import { applySpaceSlots } from "./applySpaceSlots";
 import { bindPartSpace } from "./bindPartSpace";
+import { createSlotExtentCache } from "./createSlotExtentCache";
 
 const CUBE: IAutoMoviePartUse = cubeModel("cube", 0.1).root;
 const MODELS: IPartModelSource = {
@@ -1156,5 +1158,126 @@ describe("bindPartSpace AC26", () => {
     assert.ok(lampBounds !== undefined && lampBounds !== null);
     assert.ok(Math.abs(lampBounds.min.y - 0.8) < 1e-6, `Expected lamp min.y=0.8, got ${lampBounds.min.y}`);
     assert.ok(Math.abs(lampBounds.max.y - 1.2) < 1e-6, `Expected lamp max.y=1.2, got ${lampBounds.max.y}`);
+  });
+
+  test("measures slot maxSize in receiving space coordinates and shifts colon-named static parts", () => {
+    const seatPart: IAutoMoviePart = {
+      type: "leaf",
+      element: {
+        shape: { type: "box", width: 0.65, height: 0.8, depth: 0.4 },
+        weight: { type: "measured", kg: 8 },
+      },
+      ports: {
+        foot: { frame: { xyz: [0, -0.4, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+      },
+    };
+    const q90Y: readonly [number, number, number, number] = [0, Math.SQRT1_2, 0, Math.SQRT1_2];
+    const widthLimit = { demand: { mount: "foot", maxSize: { x: 0.6 } } } as const;
+    const sceneFor = (space: IAutoMoviePartSpace): IAutoMoviePartScene => ({
+      space,
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      bodies: [{
+        id: "actor",
+        fixed: true,
+        rig: { type: "reference", target: "part-model", id: "actor" },
+        start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+      }],
+      body: "actor",
+      seconds: 1,
+      bindings: [],
+      attachments: [],
+      statements: [],
+      request: { ports: [], controls: [] },
+    });
+
+    using compiler = new AutoMovieCompiler();
+    assert.ok(compiler.parts.replace([cubeModel("actor", 0.1)]).success);
+
+    // 1. Unturned 0.65 x 0.40 seat inside a child room rotated 90 deg in its parent must still
+    //    fail its local 0.60 m X demand in the receiving space (not read 0.40 from worldFrame).
+    const rotatedRoomSpace: IAutoMoviePartSpace = {
+      type: "space",
+      id: "parent-hall",
+      places: [],
+      children: [{
+        name: "room",
+        frame: { xyz: [0, 0, 0], xyzw: q90Y },
+        space: {
+          type: "space",
+          id: "child-room",
+          places: [{
+            name: "seat",
+            frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] },
+            use: { part: seatPart, slot: widthLimit },
+          }],
+        },
+      }],
+    };
+    const failedRotated = compiler.parts.scene(sceneFor(rotatedRoomSpace));
+    assert.equal(failedRotated.success, false);
+    assert.ok(
+      failedRotated.errors.some((e) =>
+        e.path.endsWith("children[0].space.places[0].use.slot.demand.maxSize.x") ||
+        e.segments.join(".").endsWith("children.0.space.places.0.use.slot.demand.maxSize.x"),
+      ),
+      JSON.stringify(failedRotated.errors),
+    );
+
+    // 2. Control: turning the seat 90 deg locally inside the same rotated room satisfies local 0.60 X.
+    const turnedSeatSpace: IAutoMoviePartSpace = {
+      type: "space",
+      id: "parent-hall-turned",
+      places: [],
+      children: [{
+        name: "room",
+        frame: { xyz: [0, 0, 0], xyzw: q90Y },
+        space: {
+          type: "space",
+          id: "child-room-turned",
+          places: [{
+            name: "seat",
+            frame: { xyz: [0, 0, 0], xyzw: q90Y },
+            use: { part: seatPart, slot: widthLimit },
+          }],
+        },
+      }],
+    };
+    const passedTurned = compiler.parts.scene(sceneFor(turnedSeatSpace));
+    assert.ok(passedTurned.success, JSON.stringify(passedTurned.success ? null : passedTurned.errors));
+    passedTurned.value.close();
+
+    // 3. Colon-bearing placement name `desk:left` shifts its static part transform identically
+    //    to the mounted occurrence (y = +0.4 so its foot at local y = -0.4 stands at world y = 0).
+    const colonSpace: IAutoMoviePartSpace = {
+      type: "space",
+      id: "colon-space",
+      places: [{
+        name: "desk:left",
+        frame: { xyz: [2, 0, 0], xyzw: [0, 0, 0, 1] },
+        use: { part: seatPart, slot: { demand: { mount: "foot" } } },
+      }],
+    };
+    const raw = AutoMovieGeometryModel.resolvePartSpace({ space: colonSpace });
+    assert.ok(raw.success, JSON.stringify(raw.success ? null : raw.errors));
+    const applied = applySpaceSlots(colonSpace, raw.value, createSlotExtentCache());
+    assert.equal(applied.errors.length, 0, JSON.stringify(applied.errors));
+    const occ = applied.compiled.occurrences.find((o) => o.path.join("/") === "desk:left");
+    assert.ok(occ !== undefined);
+    assert.ok(Math.abs(occ.worldFrame.translation.x - 2) < 1e-6);
+    assert.ok(Math.abs(occ.worldFrame.translation.y - 0.4) < 1e-6);
+    const staticPart = applied.compiled.staticParts.find((p) =>
+      p.id.startsWith(`${JSON.stringify(["desk:left"])}:`),
+    );
+    assert.ok(staticPart !== undefined, JSON.stringify(applied.compiled.staticParts.map((p) => p.id)));
+    assert.ok(staticPart.transform !== undefined);
+    assert.ok(
+      Math.abs(staticPart.transform.translation.x - occ.worldFrame.translation.x) < 1e-6 &&
+        Math.abs(staticPart.transform.translation.y - occ.worldFrame.translation.y) < 1e-6 &&
+        Math.abs(staticPart.transform.translation.z - occ.worldFrame.translation.z) < 1e-6,
+      `Static part transform ${JSON.stringify(staticPart.transform.translation)} must match mounted occurrence ${JSON.stringify(occ.worldFrame.translation)}`,
+    );
+    const colonScene = compiler.parts.scene(sceneFor(colonSpace));
+    assert.ok(colonScene.success, JSON.stringify(colonScene.success ? null : colonScene.errors));
+    colonScene.value.close();
   });
 });
