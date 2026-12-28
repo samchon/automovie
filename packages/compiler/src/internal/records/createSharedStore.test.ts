@@ -1,11 +1,13 @@
-import type { IAutoMovieCompilerSharedStore } from "@automovie/interface";
+import type { IAutoMovieCompilerSharedStore, IAutoMoviePartModel } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieCompiler } from "../../AutoMovieCompiler";
+import type { IAutoMovieCompilerGenerator } from "../../session";
 import { box } from "../test/box";
 import { query } from "../test/query";
 import { read } from "../test/read";
+import { cubeModel } from "../test/saloonRooms";
 import { sequence } from "../test/sequence";
 import { SHARED_STORE } from "./SHARED_STORE";
 import { createDatabase } from "./createDatabase";
@@ -374,6 +376,143 @@ describe("Caller-owned bounded shared invariant store", (): void => {
       dbA.close();
       dbB.close();
       shared.close();
+    }
+  });
+
+  test("partitions shared answers by installed generators and model factories while reusing identical installations", (): void => {
+    const shared: IAutoMovieCompilerSharedStore = AutoMovieCompiler.createSharedStore({
+      version: "v1",
+      capacity: 1024 * 1024,
+    });
+    const runs: string[] = [];
+    const takeRuns = (): string[] => runs.splice(0);
+    const factoryA: NonNullable<AutoMovieCompiler.IProps["modelFactories"]>["human"] = {};
+    const factoryB: NonNullable<AutoMovieCompiler.IProps["modelFactories"]>["human"] = {};
+    const makeGenerator = (label: string): IAutoMovieCompilerGenerator => ({
+      products: {},
+      install: () => () => ({
+        product: () => ({ success: false, value: null, errors: [] }),
+      }),
+      durability: { [label]: 2 },
+    });
+    const genA: IAutoMovieCompilerGenerator = makeGenerator("genA");
+    const genB: IAutoMovieCompilerGenerator = makeGenerator("genB");
+    const open = (label: string, props: AutoMovieCompiler.IProps) => {
+      const db = createDatabase({ shared, ...props });
+      const ask = db.register<string, string, never>({
+        name: "shared.installed",
+        execute: (_context, { input }) => {
+          runs.push(`${label}:${input}`);
+          return { success: true, value: `${label}:${input}` };
+        },
+      });
+      return {
+        db,
+        ask: (input: string): string => {
+          const result = read(db, (context) => ask(context, { input }));
+          assert.ok(result.success);
+          return result.value;
+        },
+      };
+    };
+    const default1 = open("default-1", {});
+    const default2 = open("default-2", { generators: [], modelFactories: {} });
+    const facA1 = open("factory-a-1", { modelFactories: { human: factoryA } });
+    const facA2 = open("factory-a-2", { modelFactories: { human: factoryA } });
+    const facB = open("factory-b", { modelFactories: { human: factoryB } });
+    const withGenA1 = open("gen-a-1", { generators: [genA] });
+    const withGenA2 = open("gen-a-2", { generators: [genA] });
+    const withGenB = open("gen-b", { generators: [genB] });
+    try {
+      assert.equal(default1.ask("k"), "default-1:k");
+      assert.equal(default2.ask("k"), "default-1:k");
+      assert.deepEqual(takeRuns(), ["default-1:k"]);
+
+      assert.equal(facA1.ask("k"), "factory-a-1:k");
+      assert.equal(facA2.ask("k"), "factory-a-1:k");
+      assert.deepEqual(takeRuns(), ["factory-a-1:k"]);
+
+      assert.equal(facB.ask("k"), "factory-b:k");
+      assert.deepEqual(takeRuns(), ["factory-b:k"]);
+
+      assert.equal(withGenA1.ask("k"), "gen-a-1:k");
+      assert.equal(withGenA2.ask("k"), "gen-a-1:k");
+      assert.deepEqual(takeRuns(), ["gen-a-1:k"]);
+
+      assert.equal(withGenB.ask("k"), "gen-b:k");
+      assert.deepEqual(takeRuns(), ["gen-b:k"]);
+    } finally {
+      for (const session of [default1, default2, facA1, facA2, facB, withGenA1, withGenA2, withGenB])
+        session.db.close();
+      shared.close();
+    }
+  });
+
+  test.each([8, 16])("skips verifying untouched high-durability subgraphs across sibling edits at %i models", (count): void => {
+    const verified: string[] = [];
+    const executed: string[] = [];
+    const db = createDatabase({
+      observe(event) {
+        if (event.type === "verify") verified.push(event.name);
+        if (event.type === "execute") executed.push(event.name);
+      },
+    });
+    try {
+      const inner = query(db, "inner", (context, id): number => {
+        const shape = context.member("model", id)?.child("parts")?.child(0)?.child("shape")?.value;
+        return shape && "width" in shape && typeof shape.width === "number" ? shape.width : -1;
+      });
+      const outer = query(db, "outer", (context, id) => inner(context, id) * 10);
+      const modelOrder = query(db, "modelOrder", (context) =>
+        context.index("model").map((member) => member.id),
+      );
+      const ids: readonly string[] = Array.from({ length: count }, (_, i) => `m-${i}`);
+      const part: IAutoMoviePartModel = cubeModel("part-a", 0.2);
+      assert.ok(db.submit("", [...ids.map((id, i) => ({ ...box(i + 1), id })), part]).success);
+
+      for (const [i, id] of ids.entries())
+        assert.equal(read(db, (context) => outer(context, id)), (i + 1) * 10);
+      assert.equal(read(db, (context) => outer(context, "late")), -10);
+      assert.deepEqual(read(db, (context) => modelOrder(context, "")), ids);
+      assert.equal(executed.length, 2 * (count + 1) + 1);
+      verified.length = 0;
+      executed.length = 0;
+
+      // Editing one sibling tier-2 model skips verifying every untouched model subgraph and absent lookup.
+      assert.ok(db.submit("", { update: [{ ...box(99), id: "m-0" }] }).success);
+      for (let i: number = 1; i < count; ++i)
+        assert.equal(read(db, (context) => outer(context, ids[i]!)), (i + 1) * 10);
+      assert.equal(read(db, (context) => outer(context, "late")), -10);
+      assert.deepEqual(verified, []);
+      assert.deepEqual(executed, []);
+
+      // Positive control: the edited model itself invalidates and recomputes.
+      assert.equal(read(db, (context) => outer(context, "m-0")), 990);
+      assert.deepEqual(executed, ["inner", "outer"]);
+
+      // Positive control: adding a previously absent model invalidates its absent-root scope.
+      verified.length = 0;
+      executed.length = 0;
+      assert.ok(db.submit("", { add: [{ ...box(7), id: "late" }] }).success);
+      assert.equal(read(db, (context) => outer(context, "late")), 70);
+      assert.deepEqual(executed, ["inner", "outer"]);
+
+      // Editing another tier-2 kind (`part-model`) leaves `index("model")` verified in O(1) without verify.
+      assert.deepEqual(read(db, (context) => modelOrder(context, "")), [...ids, "late"]);
+      verified.length = 0;
+      executed.length = 0;
+      assert.ok(db.submit("", { update: [cubeModel("part-a", 0.4)] }).success);
+      assert.deepEqual(read(db, (context) => modelOrder(context, "")), [...ids, "late"]);
+      assert.deepEqual(verified, []);
+      assert.deepEqual(executed, []);
+
+      // Positive control: reordering models invalidates `index("model")`.
+      const reordered = [{ ...box(7), id: "late" }, ...ids.map((id, i) => ({ ...box(i === 0 ? 99 : i + 1), id })), cubeModel("part-a", 0.4)];
+      assert.ok(db.submit("", reordered).success);
+      assert.deepEqual(read(db, (context) => modelOrder(context, "")), ["late", ...ids]);
+      assert.deepEqual(executed, ["modelOrder"]);
+    } finally {
+      db.close();
     }
   });
 });

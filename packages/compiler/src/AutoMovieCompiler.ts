@@ -298,5 +298,7 @@ export declare namespace AutoMovieCompiler {
     isMap(item: object): boolean;
     isSet(item: object): boolean;
     isAnyArrayBuffer(item: object): boolean;
+    isArrayBuffer?(item: object): boolean;
+    isSharedArrayBuffer?(item: object): boolean;
   }
 }

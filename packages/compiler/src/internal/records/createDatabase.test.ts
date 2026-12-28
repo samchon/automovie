@@ -955,3 +955,35 @@ test("inputs of every scalar type are told apart, and what is no data is refused
   for (const input of [(): number => 1, Symbol("k")])
     assert.throws(() => read(db, (context) => probe(context, { input })), /function or symbol/);
 });
+
+test("close resets weak handle, verified-plain, immutable and identity tables", (): void => {
+  const db: IDatabase = createDatabase();
+  assert.ok(db.submit("", [{ ...box(2), id: "b" }]).success);
+  const root = [...db.snapshot("")!.roots.values()][0]!;
+  const pin: ISourcePin = db.pin("");
+  const make = db.register<string, readonly { readonly x: number }[], never>({
+    name: "weak.cleanup",
+    frozen: true,
+    execute: (context, { input }) => ({
+      success: true,
+      value: Array.from(
+        { length: 24 },
+        (_, i) => ({ x: i + (context.member("model", input) ? 1 : 0) }),
+      ),
+    }),
+  });
+  const answer = read(db, (context) => make(context, { input: "b" }));
+  assert.ok(answer.success);
+  const kept = [...db.store.kept.keys()][0]!;
+  assert.equal(db.store.handles.has(pin), true);
+  assert.equal(db.store.immutable.has(kept), true);
+  assert.equal(db.store.verifiedPlain.has(kept), true);
+  assert.ok(db.store.identities.has(root));
+
+  db.close();
+  assert.equal(db.store.handles.has(pin), false);
+  assert.equal(db.store.immutable.has(kept), false);
+  assert.equal(db.store.verifiedPlain.has(kept), false);
+  assert.equal(db.store.identities.has(root), false);
+  assert.equal(db.store.nextIdentity, 0);
+});

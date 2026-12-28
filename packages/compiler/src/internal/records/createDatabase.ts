@@ -340,6 +340,11 @@ export function createDatabase(
     store.kept.clear();
     store.partDigests.clear();
     store.queries.clear();
+    store.handles = new WeakSet();
+    store.verifiedPlain = new WeakMap();
+    store.immutable = new WeakSet();
+    store.identities = new WeakMap();
+    store.nextIdentity = 0;
     store.bytes = 0;
     store.peak = 0;
   }

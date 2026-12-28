@@ -112,7 +112,13 @@ export function inspectOpaque(
       for (const v of Set.prototype.values.call(obj)) visit(v);
     } else if (!store.brands || store.brands.isAnyArrayBuffer(obj) || !isRecord(obj)) {
       // Reading the intrinsic length identifies the storage and measures it in one pass.
-      const length = bufferByteLength(obj);
+      const kind: "ordinary" | "shared" | undefined =
+        store.brands?.isSharedArrayBuffer?.(obj)
+          ? "shared"
+          : store.brands?.isArrayBuffer?.(obj)
+            ? "ordinary"
+            : undefined;
+      const length = bufferByteLength(obj, kind);
       if (length !== null) retain(obj, length);
     }
     for (let i: number = first; i < keys.length; ++i)

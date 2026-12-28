@@ -36,23 +36,74 @@ export function createSharedStore(
   const entries: Map<string, IAnswer> = new Map();
   /** The objects that hold the bytes of the answers. One that several of them hold counts once. */
   const charged: Set<object> = new Set();
+  /** Per-store identities for custom generator objects and model factory functions. */
+  let tokens: WeakMap<object, number> = new WeakMap();
+  let nextToken: number = 0;
   let bytes: number = 0;
   let closed: boolean = false;
+
+  function tokenOf(item: object): number {
+    let token: number | undefined = tokens.get(item);
+    if (token === undefined) {
+      token = ++nextToken;
+      tokens.set(item, token);
+    }
+    return token;
+  }
+
+  function identify(
+    generators?: readonly unknown[],
+    modelFactories?: object,
+  ): string {
+    const hasGenerators: boolean = generators !== undefined && generators.length > 0;
+    const factoryEntries: [string, unknown][] = modelFactories === undefined
+      ? []
+      : Object.entries(modelFactories).filter(([, value]) => value !== undefined);
+    if (!hasGenerators && factoryEntries.length === 0) return "";
+    factoryEntries.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+    const parts: string[] = [];
+    if (hasGenerators) {
+      const encoded: string = generators!
+        .map((item) =>
+          item !== null && (typeof item === "object" || typeof item === "function")
+            ? String(tokenOf(item))
+            : String(item),
+        )
+        .join(",");
+      parts.push(`g:${encoded}`);
+    }
+    if (factoryEntries.length > 0) {
+      const encoded: string = factoryEntries
+        .map(([key, value]) => {
+          const id: string = value !== null && (typeof value === "object" || typeof value === "function")
+            ? String(tokenOf(value))
+            : String(value);
+          return `${key.length}:${key}=${id}`;
+        })
+        .join(",");
+      parts.push(`f:${encoded}`);
+    }
+    return parts.join("|");
+  }
 
   function compositeKey(
     name: string,
     codeVersion: string,
     inputVersion: string,
+    installation: string = "",
   ): string {
-    return `${name.length}:${name}|${version.length}:${version}|${codeVersion.length}:${codeVersion}|${inputVersion}`;
+    return `${name.length}:${name}|${version.length}:${version}|${codeVersion.length}:${codeVersion}|${installation.length}:${installation}|${inputVersion}`;
   }
 
   function read(
     name: string,
     codeVersion: string,
     inputVersion: string,
+    installation: string = "",
   ): IAnswer | undefined {
-    return entries.get(compositeKey(name, codeVersion, inputVersion));
+    return entries.get(
+      compositeKey(name, codeVersion, inputVersion, installation),
+    );
   }
 
   function write(
@@ -61,9 +112,15 @@ export function createSharedStore(
     inputVersion: string,
     answer: IAnswer,
     owners: ReadonlyMap<object, number>,
+    installation: string = "",
   ): void {
     if (closed || capacity === 0) return;
-    const key: string = compositeKey(name, codeVersion, inputVersion);
+    const key: string = compositeKey(
+      name,
+      codeVersion,
+      inputVersion,
+      installation,
+    );
     if (entries.has(key)) return;
     let owned: number = 0;
     let added: number = key.length > INLINE_KEY_LIMIT ? 2 * key.length : 0;
@@ -82,6 +139,8 @@ export function createSharedStore(
     closed = true;
     entries.clear();
     charged.clear();
+    tokens = new WeakMap();
+    nextToken = 0;
     bytes = 0;
   }
 
@@ -100,6 +159,7 @@ export function createSharedStore(
     },
     close,
     [SHARED_STORE]: {
+      identify,
       read,
       write,
     },

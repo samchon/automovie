@@ -25,6 +25,7 @@ export function createRecord(
     serial: 0,
     verified: 0,
     durability: 0,
+    scope: null,
     used: 0,
     readers: 0,
     spine: null,

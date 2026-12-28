@@ -33,10 +33,15 @@ export function createStore(props: AutoMovieCompiler.IProps): IStore {
     ...(shared && { shared }),
     ...(identity && { codeVersion: (entry: string): string => identity(entry).compilerDigest }),
     ...(props.brands && { brands: props.brands }),
+    installation: shared
+      ? shared[SHARED_STORE].identify(props.generators, props.modelFactories)
+      : "",
     queries: new Map(),
     handles: new WeakSet(),
     verifiedPlain: new WeakMap(),
     immutable: new WeakSet(),
+    identities: new WeakMap(),
+    nextIdentity: 0,
     records: new Map(),
     beside: new Map(),
     kept: new Map(),

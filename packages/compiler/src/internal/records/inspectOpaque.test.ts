@@ -4,6 +4,8 @@ import { test } from "vitest";
 
 import { read } from "../test/read";
 import { createDatabase } from "./createDatabase";
+import { collectionKind } from "./inputs/collectionKind";
+import { isArrayBuffer } from "./inputs/isArrayBuffer";
 import { inspectOpaque } from "./inspectOpaque";
 
 test("opaque buffer probes follow distinct storage even with multiple views and cycles", (): void => {
@@ -235,5 +237,49 @@ test("opaque inspection skips store-verified immutable lists and subtrees in O(1
     assert.equal(db.store.charges.get(got.value.points)?.references, 2);
   } finally {
     db.close();
+  }
+});
+
+test("hosted shared-buffer brand checks incur zero ordinary ArrayBuffer refusals", (): void => {
+  const shared = Object.setPrototypeOf(Object.assign(new SharedArrayBuffer(12), { x: 1 }), Object.prototype);
+  const ordinary = Object.setPrototypeOf(Object.assign(new ArrayBuffer(10), { x: 1 }), Object.prototype);
+  const getter = Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, "byteLength")!.get!;
+  let refusals: number = 0;
+  let sharedReads: number = 0;
+  const sharedGetter = Object.getOwnPropertyDescriptor(SharedArrayBuffer.prototype, "byteLength")!.get!;
+  Object.defineProperty(getter, "call", {
+    configurable: true,
+    value: (item: unknown): unknown => {
+      try {
+        return Reflect.apply(getter, item, []);
+      } catch (error) {
+        ++refusals;
+        throw error;
+      }
+    },
+  });
+  Object.defineProperty(sharedGetter, "call", {
+    configurable: true,
+    value: (item: unknown): unknown => {
+      const size: unknown = Reflect.apply(sharedGetter, item, []);
+      if (item === shared) ++sharedReads;
+      return size;
+    },
+  });
+  try {
+    assert.equal(collectionKind(shared, types, true), "shared");
+    assert.equal(collectionKind(ordinary, types, true), "buffer");
+    assert.equal(isArrayBuffer(shared, types), false);
+    assert.equal(isArrayBuffer(ordinary, types), true);
+    const retained: [object, number][] = [];
+    inspectOpaque({ handles: new WeakSet(), kept: new Map(), brands: types }, [shared, ordinary], (item, bytes) => {
+      retained.push([item, bytes]);
+    });
+    assert.equal(refusals, 0);
+    assert.equal(sharedReads, 1);
+    assert.deepEqual(retained, [[ordinary, 10], [shared, 12]]);
+  } finally {
+    Reflect.deleteProperty(getter, "call");
+    Reflect.deleteProperty(sharedGetter, "call");
   }
 });

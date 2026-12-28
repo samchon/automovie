@@ -8,6 +8,8 @@ import { inputHolds } from "./inputHolds";
 import { layOver } from "./layOver";
 import { refreshInputCharge } from "./refreshInputCharge";
 import { runRecord } from "./runRecord";
+import { scopeHolds } from "./scopeHolds";
+import { scopeOfEdges } from "./scopeOfEdges";
 import { workOf } from "./workOf";
 
 /**
@@ -34,7 +36,9 @@ export function testRecord(
       (record.durability === 1 || record.durability === 2) &&
       place.chain.length === 0 &&
       record.verified < place.forest.stamp &&
-      place.forest.changedAt[record.durability] <= record.verified
+      (place.forest.changedAt[record.durability] <= record.verified ||
+        (record.scope !== null &&
+          scopeHolds(request.store, record.scope, place.forest)))
     ) {
       record.verified = place.forest.stamp;
       record.used = request.number;
@@ -48,6 +52,9 @@ export function testRecord(
     }
     // A child can keep its answer while changing which inputs it reads.
     record.durability = durabilityOfEdges(record.edges, place.forest.kinds);
+    record.scope = place.chain.length === 0
+      ? scopeOfEdges(request.store, record.edges, place.forest)
+      : null;
   }
   record.verified = place.forest.stamp;
   record.used = request.number;

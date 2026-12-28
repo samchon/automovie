@@ -70,6 +70,7 @@ export function runRecord(
       record.query.name,
       codeVersion,
       version,
+      store.installation,
     );
     if (shared !== undefined) {
       try {

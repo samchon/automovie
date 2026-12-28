@@ -35,6 +35,7 @@ export function releaseRecord(store: IStore, record: IRecord): void {
         left.push(edge.record);
     next.edges = [];
     next.lent = [];
+    next.scope = null;
     next.inputObjects = undefined;
     charge(store, next, "input", NO_OWNERS);
     charge(store, next, "edges", NO_OWNERS);

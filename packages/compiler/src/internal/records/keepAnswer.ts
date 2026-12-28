@@ -14,6 +14,7 @@ import { measureValue } from "./measureValue";
 import { placeOf } from "./placeOf";
 import { refreshInputCharge } from "./refreshInputCharge";
 import { remainingNonKept } from "./remainingNonKept";
+import { scopeOfEdges } from "./scopeOfEdges";
 
 /** Keep an answer with what it read. `input` is given when the record held another version. */
 export function keepAnswer(request: IRequest, record: IRecord, place: IPlace, props: {
@@ -57,6 +58,9 @@ export function keepAnswer(request: IRequest, record: IRecord, place: IPlace, pr
   linkEdges(request, record, edges);
   record.lent = lent;
   record.durability = durabilityOfEdges(edges, place.forest.kinds);
+  record.scope = place.chain.length === 0
+    ? scopeOfEdges(store, edges, place.forest)
+    : null;
   record.verified = place.forest.stamp;
   record.used = request.number;
   request.admitted.add(record);
@@ -75,6 +79,7 @@ export function keepAnswer(request: IRequest, record: IRecord, place: IPlace, pr
       record.version,
       record.answer,
       record.owners.answer,
+      store.installation,
     );
   }
   return accepted;

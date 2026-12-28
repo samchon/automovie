@@ -22,10 +22,13 @@ export interface IStore {
   /** Optional host-injected brand tests for non-throwing plain-shape checks. */
   readonly brands?: IBrands;
 
+  /** Session-scoped provider and generator installation token for shared-store partitioning. */
+  readonly installation: string;
+
   readonly queries: Map<string, IQuery>;
 
   /** Objects that belong to a running request and may stand in no answer. */
-  readonly handles: WeakSet<object>;
+  handles: WeakSet<object>;
 
   /**
    * Lists, records and maps that hold own enumerable data alone all the way down, because the
@@ -35,13 +38,17 @@ export interface IStore {
    * The number is the bytes of a part all of whose own parts are small, which no later snapshot
    * walks again. Nobody writes into such a part any more. Any other part has 0 and is measured again.
    */
-  readonly verifiedPlain: WeakMap<object, number>;
+  verifiedPlain: WeakMap<object, number>;
 
   /**
    * Kept values and long lists that are frozen all the way down and hold no buffer and no map. An
    * answer that takes one over neither freezes it again nor looks for what could change in it.
    */
-  readonly immutable: WeakSet<object>;
+  immutable: WeakSet<object>;
+
+  /** Weak object identities for roots and collections tracked in `IRecord.scope`. */
+  identities: WeakMap<object, number>;
+  nextIdentity: number;
 
   /** The records by their address. */
   readonly records: Map<string, IRecord>;

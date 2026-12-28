@@ -22,6 +22,11 @@ export function collectionKind(
   if (brands) {
     if (!brands.isAnyArrayBuffer(item)) return null;
     if (!distinguishShared) return "buffer";
+    if (brands.isSharedArrayBuffer?.(item)) return "shared";
+    if (brands.isArrayBuffer?.(item)) {
+      bufferByteLength(item, "ordinary");
+      return "buffer";
+    }
   }
   if (bufferByteLength(item, "ordinary") !== null) return "buffer";
   if (bufferByteLength(item, "shared") === null) return null;

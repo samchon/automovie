@@ -3,6 +3,7 @@ import type { IAutoMovieCompilerContentKey } from "@automovie/interface";
 import type { IAnswer } from "./IAnswer";
 import type { IEdge } from "./IEdge";
 import type { IQuery } from "./IQuery";
+import type { IReadScope } from "./IReadScope";
 
 /** What stands under one computation, one view and one identity. It holds one version. */
 export interface IRecord {
@@ -50,6 +51,9 @@ export interface IRecord {
    * Records with tier `1` or `2` validate in O(1) when no declaration of `>= tier` changed.
    */
   durability: 0 | 1 | 2 | 3;
+
+  /** Transitive root/collection identity scope for O(1) sparse tier-1/2 validation, or `null`. */
+  scope: IReadScope | null;
 
   /** Number of the last request that used it. */
   used: number;
