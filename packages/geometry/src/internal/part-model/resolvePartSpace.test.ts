@@ -27,6 +27,99 @@ function near(actual: number, expected: number): void {
 }
 
 describe("resolvePartSpace", () => {
+  it("rejects ambiguous copy identities and missing mounts without dropping siblings", () => {
+    const base = saloonSpace("one").places[0]!;
+    const frame = base.frame;
+    const copies = [{ key: "a", frame }, { key: "a", frame }, { key: "b" }, { key: "", frame }, { key: "c", frame }];
+    const result = resolvePartSpace({ space: {
+      type: "space", id: "store",
+      places: [{ ...base, use: { ...base.use, copies } }],
+      children: [{ name: "crate", frame, space: {
+        type: "space", id: "store2", places: [{ ...base, name: "c" }],
+      } }],
+    } });
+    assert.ok(!result.success && result.value);
+    assert.deepEqual(result.value.occurrences.map(({ path }) => path), [["crate", "a"], ["crate", "c"]]);
+    assert.deepEqual(result.errors.map(({ kind, segments }) => [kind, ...segments]), [
+      ["duplicate", "places", 0, "use", "copies", 1, "key"],
+      ["missing", "places", 0, "use", "copies", 2, "frame"],
+      ["range", "places", 0, "use", "copies", 3, "key"],
+      ["duplicate", "children", 0, "space", "places", 0, "name"],
+    ]);
+  });
+
+  it("binds reordered copies independently before placing each in a rotated frame", () => {
+    const base = saloonSpace("plan").places[0]!;
+    for (const order of [["left", "right"], ["right", "left"], ["left", "right"]]) {
+      const space: IAutoMoviePartSpace = {
+        type: "space", id: "room", places: [{
+          name: "aisle", frame: { xyz: [3, 0, 0], xyzw: [0, 1, 0, 0] },
+          use: { ...base.use, seed: 19, values: { a: 2, b: 5 }, copies: order.map((key) => ({
+            key, frame: { xyz: [key === "left" ? 1 : -1, 0, 0], xyzw: [0, 0, 0, 1] },
+            ...(key === "left" && { seed: 0, detail: "high" as const, values: { b: 3 } }),
+          })) },
+        }],
+      };
+      const found: string[] = [];
+      const result = resolvePartSpace({
+        space,
+        resolveCopy: (internal, path) => {
+          assert.deepEqual(internal, [path.join("/")]);
+          found.push(path.join("/"));
+          return null;
+        },
+        assembleUse: (use, path) => {
+          const left = path[1] === "left";
+          assert.equal(use.copies, undefined);
+          assert.equal(use.seed, left ? 0 : 19);
+          assert.equal(use.detail, left ? "high" : undefined);
+          assert.deepEqual(use.values, { a: 2, b: left ? 3 : 5 });
+          return undefined;
+        },
+      });
+      assert.ok(result.success);
+      assert.deepEqual(found, order.map((name) => "aisle/" + name));
+      assert.equal(result.value.staticParts.length, 2);
+      assert.deepEqual(result.value.occurrences.map((item) => item.worldFrame.translation.x),
+        order.map((key) => key === "left" ? 2 : 4));
+    }
+  });
+
+  it("places keyed copies within nested spaces and replaces only a literal path", () => {
+    const base = saloonSpace("one").places[0]!;
+    const totals = [];
+    for (const n of [8, 16, 8, 0]) {
+      const copies = Array.from({ length: n }, (_, i) => ({
+        key: "b/" + i, frame: { ...base.frame, xyz: [i, 0, 0] as [number, number, number], xyzw: [0, 0, 0, 1] as [number, number, number, number] },
+      }));
+      const room: IAutoMoviePartSpace = {
+        type: "space", id: "room", places: [{ ...base, use: { ...base.use, copies } }],
+      };
+      const taken = ["r1", "crate", "b/2"];
+      const observed: string[] = [];
+      const made = resolvePartSpace({
+        space: row([room, room]), replacedPaths: [taken],
+        assembleUse: (_root, path) => {
+          observed.push(JSON.stringify(path));
+          return undefined;
+        },
+      });
+      assert.ok(made.value);
+      totals.push([made.value.occurrences.length, observed.length, made.value.replacedPaths.length]);
+      if (made.value.occurrences.length !== 2 * n) continue;
+      assert.ok(made.success);
+      for (const [i, item] of made.value.occurrences.entries()) {
+        const expected = ["r" + Math.floor(i / n), "crate", "b/" + i % n];
+        assert.deepEqual(item.path, expected);
+        assert.equal(observed[i], JSON.stringify(expected));
+        assert.equal(item.worldFrame.translation.x, 1 + 12 * Math.floor(i / n) + i % n);
+        assert.equal(item.replaced, i === n + 2);
+        assert.equal(item.activeStatic, !item.replaced);
+      }
+    }
+    assert.deepEqual(totals, [[16, 16, 1], [32, 32, 1], [16, 16, 1], [0, 0, 0]]);
+  });
+
   it("scopes unstated leaf looks to each placement while leaving child names alone", () => {
     const leaf = {
       type: "leaf", ports: {},

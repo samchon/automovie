@@ -71,6 +71,7 @@ function resolve(
   const openingsByPath: Record<string, IAutoMovieGeometryPartSpaceCompiled.IOpening> = {};
   const layouts: IAutoMovieGeometryPartSpaceCompiled.ILayout[] = [];
   const staticParts: IAutoMovieModelPart[] = [];
+  const occupied = new Set<string>();
   const owns: Map<IAutoMoviePartSpace, IOwn> = new Map();
   const assemblies = new Map<IAutoMoviePartUse, {
     readonly value: IAutoMovieGeometryPartCompiled;
@@ -124,11 +125,54 @@ function resolve(
       if (!named(names, name, at)) continue;
       const local = framed(frame, at, name);
       if (!local) continue;
-      const path: readonly string[] = [...spacePath, name];
-      const compiled = assemble(use, path, at);
-      if (!compiled) continue;
-      const worldFrame: IAutoMovieTransform = compose(world, local);
-      const replaced: boolean = stand(compiled, path, worldFrame);
+      const base = compose(world, local);
+      if (use.copies === undefined) {
+        put(use, [...spacePath, name], at, base);
+        continue;
+      }
+      if (use.course !== undefined) {
+        tell("conflict", [...at, "use", "course"], "A placed use cannot declare both copies and a course.", name);
+        continue;
+      }
+      const { copies, ...common } = use;
+      for (const [j, copy] of copies.entries()) {
+        const field = [...at, "use", "copies", j];
+        if (!copy.key) {
+          tell("range", [...field, "key"], "A placement copy needs a non-empty key.", copy.key);
+          continue;
+        }
+        if (!copy.frame) {
+          tell("missing", [...field, "frame"], "A placement copy has no join and needs its own frame.", copy.key);
+          continue;
+        }
+        const offset = framed(copy.frame, field, copy.key);
+        if (!offset) continue;
+        const path = [...spacePath, name, copy.key];
+        const supplied = input.resolveCopy?.([path.join("/")], path);
+        const root = supplied ?? (copy.seed === undefined && copy.detail === undefined && !copy.values
+          ? common
+          : {
+              ...common,
+              ...(copy.seed !== undefined && { seed: copy.seed }),
+              ...(copy.detail !== undefined && { detail: copy.detail }),
+              ...(copy.values && { values: { ...common.values, ...copy.values } }),
+            });
+        put(root, path, field, compose(base, offset), "key");
+      }
+    }
+
+    function put(
+      root: IAutoMoviePartUse,
+      path: readonly string[],
+      at: Path,
+      worldFrame: IAutoMovieTransform,
+      field = "name",
+    ): void {
+      const key = claim(path, at, field);
+      if (key === undefined) return;
+      const compiled = assemble(root, path, field === "key" ? at : [...at, "use"]);
+      if (!compiled) return;
+      const replaced = stand(compiled, path, worldFrame, key);
       occurrences.push({
         path,
         spacePath,
@@ -169,7 +213,9 @@ function resolve(
       const opening: IAutoMoviePartOpening = space.openings![i]!;
       const at: Path = [...source, "openings", i];
       const path: readonly string[] = [...spacePath, ...opening.path];
-      const compiled = assemble(opening.use, path, at);
+      const key = claim(path, at, "path");
+      if (key === undefined) continue;
+      const compiled = assemble(opening.use, path, [...at, "use"]);
       if (!compiled) continue;
       const fitted = fit(opening, compiled, ring(own.cuts.get(i)!), at);
       if (!fitted) continue;
@@ -194,12 +240,23 @@ function resolve(
         wallThickness: wall.wallThickness,
         endpoints: [scoped(from), to && scoped(to)],
         compiled,
-        replaced: stand(compiled, path, modelWorldFrame),
+        replaced: stand(compiled, path, modelWorldFrame, key),
         ...fitted,
       };
       openings.push(resolved);
-      openingsByPath[JSON.stringify(path)] = resolved;
+      openingsByPath[key] = resolved;
     }
+  }
+
+  /** A nested placement, a keyed copy and an opening share one replacement namespace. */
+  function claim(path: readonly string[], at: Path, field: string): string | undefined {
+    const key = JSON.stringify(path);
+    if (occupied.has(key)) {
+      tell("duplicate", [...at, field], "Another placement already occupies this path.", key);
+      return undefined;
+    }
+    occupied.add(key);
+    return key;
   }
 
   /** Enter the parts that stand still and tell whether a staged body stands for them. */
@@ -207,8 +264,8 @@ function resolve(
     compiled: IAutoMovieGeometryPartCompiled,
     path: readonly string[],
     frame: IAutoMovieTransform,
+    key: string,
   ): boolean {
-    const key: string = JSON.stringify(path);
     if (asked.has(key)) {
       replacedPaths.push(path);
       return true;
@@ -231,7 +288,7 @@ function resolve(
     const id = path.join("/");
     const from = (finding: Finding): Finding => ({
       ...finding,
-      segments: [...at, "use", ...finding.segments],
+      segments: [...at, ...finding.segments],
     });
     const supplied = input.assembleUse?.(root, path);
     if (supplied) {
