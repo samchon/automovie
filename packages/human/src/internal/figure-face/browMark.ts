@@ -34,14 +34,15 @@ export function browMark(
     });
     return strokeColumns(side === "left" ? points : points.reverse(), points.map(() => half));
   };
+  const raised = brow(2 * HALF, 0);
   return {
     id: `face.brow.${side}`,
     site: { x: eye.x + out * size.x * ASIDE, y: eye.y + size.y * OVER, z: eye.z },
     material: "ink",
     mesh: bandMesh(brow(0, 0), HEIGHT * size.z, DEPTH * size.z, [
-      { name: "brow.inner", columns: brow(2 * HALF, 0), factors: [follow("browInnerUp")] },
+      { name: "brow.inner", columns: raised, factors: [follow("browInnerUp")] },
       // One side raised alone adds nothing to a brow that both sides raise already.
-      { name: "brow.innerAlone", columns: brow(2 * HALF, 0), factors: [follow(`browInnerUp${named}`), follow("browInnerUp", 0, 1)] },
+      { name: "brow.innerAlone", columns: raised, factors: [follow(`browInnerUp${named}`), follow("browInnerUp", 0, 1)] },
       { name: "brow.outer", columns: brow(0, 2 * HALF), factors: [follow(`browOuterUp${named}`)] },
       { name: "brow.down", columns: brow(-FROWN.inner, FROWN.outer), factors: [follow(`browDown${named}`)] },
     ]),

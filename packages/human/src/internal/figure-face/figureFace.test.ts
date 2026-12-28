@@ -3,15 +3,23 @@ import {
   AutoMovieGeometryMeshBuildingOperations,
   AutoMovieGeometryMeshInspectionOperations,
 } from "@automovie/geometry";
-import type { IAutoMovieMesh, IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMesh,
+  IAutoMovieMeshMorphTarget,
+  IAutoMovieModelPart,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { HUMAN_FACE_BASE_NAMES } from "../face-channels/HUMAN_FACE_BASE_NAMES";
 import { HUMAN_FACE_STAND_INS } from "../face-channels/HUMAN_FACE_STAND_INS";
 import { poseFaceMark as posed } from "../test/polygon/poseFaceMark";
+import type { IFaceColumn } from "./IFaceColumn";
 import type { IFaceFrame } from "./IFaceFrame";
+import { bandMesh } from "./bandMesh";
 import { figureFace } from "./figureFace";
+import { listLidKeys } from "./listLidKeys";
 
 /** What the rig of a person states: weights of the face by channel, turns of the eyes in degrees. */
 type Pose = Readonly<Record<string, number>>;
@@ -49,6 +57,43 @@ function gap(mesh: IAutoMovieMesh, pose: Pose = {}): number {
 }
 
 describe("figureFace", (): void => {
+  test.each([16, 32])("Prepare lid rotations per shaft and share driver independent facial columns at %i stations", (n) => {
+    for (const side of ["Left", "Right"] as const) {
+      let reads = 0;
+      const columns = (height: number): IFaceColumn[] => Array.from({ length: n }, (_, j): IFaceColumn => ({
+        get low(): readonly [number, number] {
+          ++reads;
+          return [j / 1000, -height];
+        },
+        high: [j / 1000, height],
+      }));
+      const rest = columns(0.002);
+      const shut = columns(0.0001);
+      const keys = [...listLidKeys(side, shut, columns(0.004))];
+      keys.push({ ...keys[0]!, name: "lifted", ahead: 0.001 });
+      const mesh = bandMesh(rest, 0.003, 0.0005, keys);
+      const work = reads;
+      const expected = keys.map((key) => bandMesh(rest, 0.003, 0.0005, [key]).targets![0]!);
+      assert.deepEqual(mesh.targets, expected);
+      for (let i = 0; i < keys.length; ++i) {
+        const target: IAutoMovieMeshMorphTarget = mesh.targets![i]!;
+        assert.deepEqual(target.weight!.factors, keys[i]!.factors);
+        assert.equal(target.name, keys[i]!.name);
+      }
+      const first = mesh.targets![0]!.positions;
+      const second = mesh.targets![1]!.positions;
+      const original = second[0]!;
+      assert.deepEqual(first, second);
+      assert.notEqual(first, second);
+      assert.ok(Array.isArray(first));
+      first[0] = original + 1;
+      assert.equal(second[0], original);
+      assert.notDeepEqual(second, mesh.targets!.at(-1)!.positions);
+      // Three unique column arrays. The extra depth changes only Z.
+      assert.ok(work <= 3 * n, JSON.stringify({ n, work }));
+    }
+  });
+
   test("draws a neutral face on the front of any head, the left of the person at +X", (): void => {
     for (const [name, head, , front] of HEADS) {
       /** Heights over the head of the face of a mark, whose points come before those of its back. */
