@@ -301,7 +301,7 @@ interface ISaid {
   readonly times: AutoMovieMotionSign.IResolvedTimes;
   readonly near: Sign.IPose;
   readonly far: Sign.IPose | null;
-  readonly poses: readonly [Sign.IPose, ...Sign.IPose[]];
+  readonly roles: readonly Role[];
 
   readonly face: IShown;
   readonly looks: string | undefined;
@@ -323,15 +323,7 @@ function shown(props: IShow): IAutoMovieStagingGroup {
       index: number,
     ): IAutoMovieInstantNamed =>
       far === null ? shows(index) : at(names.shown(index), sum({ value: cycle, factor: passes }, ...(ends === undefined ? [] : [{ value: cycle, factor: 0.5 }])));
-    const used = (poses: readonly Sign.IPose[]): readonly Role[] => ROLES.filter((
-      role,
-    ) => poses.some((
-      pose,
-    ) => pose[role] !== undefined || pose.meets?.some((
-      { end },
-    ) => end.startsWith(role))));
-    const hands: readonly Role[] = used(said.flatMap(({ poses }) => poses));
-    const homes = back === null ? [] : hands.map((role) => grip.home({ body, side: sideOf(role, side), stood, arrives: back }));
+    const homes = back === null ? [] : ROLES.filter((role) => said.some((one) => one.roles.includes(role))).map((role) => grip.home({ body, side: sideOf(role, side), stood, arrives: back }));
     return {
       moments: [
         ...said.flatMap((one, index): readonly StatementDraft[] => [
@@ -342,10 +334,9 @@ function shown(props: IShow): IAutoMovieStagingGroup {
       ],
       way: [
         ...said.flatMap((one, index): readonly StatementDraft[] => {
-          const { times: { passes, cycle, ends, lasts }, near, far, poses, looks } = one;
+          const { times: { passes, cycle, ends, lasts }, near, far, roles, looks } = one;
           // What stands for a while is a touch, and what only passes is a place.
-          const touches: boolean = poses.length === 1 && lasts !== 0;
-          const roles: readonly Role[] = used(poses);
+          const touches: boolean = far === null && lasts !== 0;
           const suffix: string = said.length === 1 ? "" : String(index);
           const seen: IAutoMovieFrameReference | null = toward ?? (looks === undefined ? null : onPart(body, Sign.named(looks, side)));
           const homeReturns = said.length === 1 ? homes : [];
@@ -361,22 +352,26 @@ function shown(props: IShow): IAutoMovieStagingGroup {
           const motion: readonly StatementDraft[] = roles.length === 0 ? [] : cyclic
             ? periodicHand({ location, body, side, suffix, roles, from: from(index), shows: shows(index), left: left(index), passes, cycle, ends, lasts, near, far: far!, placesOf, homeReturns })
             : (() => {
-              const strokes = strokesOf(one);
-              const kept = keptShapes(one, roles, strokes.length);
+              // Only a single visit or one return reaches this branch. Longer signs use the cycle above.
+              const count = far === null ? 1 : passes === 0 ? 2 : ends === "far" ? 4 : 3;
+              const kept = keptShapes(one, roles, count);
               const varies: readonly Role[] = roles.filter((role) => !kept.some((
                 shape,
               ) => shape.role === role));
-              const [first, ...others] = strokes.map((
-                pose,
-                order,
-              ): AutoMovieMotionGesture.IStroke => ({
-                arrives: order === 0 ? shows(index) : oneWay(cycle), lasts: order < strokes.length - 1 || lasts === 0 ? 0 : left(index), shakes: [],
+              const stroke = (pose: Sign.IPose, order: number): AutoMovieMotionGesture.IStroke => ({
+                arrives: order === 0 ? shows(index) : oneWay(cycle), lasts: order < count - 1 || lasts === 0 ? 0 : left(index), shakes: [],
                 places: placesOf(pose),
                 shape: varies.flatMap((role) => grip.bends({ body, side: sideOf(role, side) }, pose[role]?.fingers ?? {})),
-              }));
+              });
+              const strokes: [AutoMovieMotionGesture.IStroke, ...AutoMovieMotionGesture.IStroke[]] = [stroke(near, 0)];
+              if (far !== null) {
+                strokes.push(stroke(far, 1));
+                if (count >= 3) strokes.push(stroke(near, 2));
+                if (count === 4) strokes.push(stroke(far, 3));
+              }
               return [
                 AutoMovieMotionGesture.gesture({
-                  id: `strokes${suffix}`, location, from: from(index), strokes: [first!, ...others], aims: [], stance: UNSTATED, returns: homeReturns,
+                  id: `strokes${suffix}`, location, from: from(index), strokes, aims: [], stance: UNSTATED, returns: homeReturns,
                 }),
                 ...kept.flatMap((
                   { role, order, fingers },
@@ -391,13 +386,13 @@ function shown(props: IShow): IAutoMovieStagingGroup {
             })();
           return [
             ...motion,
-            ...(touches ? (poses[0].meets ?? []) : []).map((
+            ...(touches ? (near.meets ?? []) : []).map((
               { end, hold = TURNED, ...meet },
               order,
             ): StatementDraft => AutoMovieMotionContact.rest({
               id: `meets${suffix}x${order}`, location, from: from(index), a: skin(body, side, meet), b: onPart(body, Sign.named(end, side)), hold, arrives: shows(index), lasts: left(index), stance: UNSTATED,
             })),
-            ...(seen === null ? [] : [AutoMovieMotionAttention.eyes({ id: `eyes${suffix}`, location, from: from(index), body, toward: seen, arrives: shows(index), lasts: poses.length === 1 && lasts === 0 ? 0 : left(index) })]),
+            ...(seen === null ? [] : [AutoMovieMotionAttention.eyes({ id: `eyes${suffix}`, location, from: from(index), body, toward: seen, arrives: shows(index), lasts: far === null && lasts === 0 ? 0 : left(index) })]),
           ];
         }),
         // A phrase may finish with the head alone. The hands return together when its last sign leaves.
@@ -573,20 +568,16 @@ function posed(
   const near: Sign.IPose = mirrored(given.near);
   const visited = passes === 0 && ends === undefined ? undefined : given.far;
   const far: Sign.IPose | null = visited === undefined ? null : mirrored(visited);
+  const uses = (pose: Sign.IPose, role: Role): boolean =>
+    pose[role] !== undefined || pose.meets?.some(({ end }) => end.startsWith(role)) === true;
   return {
     times,
     near,
     far,
     looks: given.looks,
     face: face === undefined ? (given.face ?? {}) : (face ?? {}),
-    poses: far === null ? [near] : [near, far],
+    roles: ROLES.filter((role) => uses(near, role) || (far !== null && uses(far, role))),
   };
-}
-
-/** Only an explicit sequence of strokes needs a position for every visit. */
-function strokesOf({ poses: [near, over], times: { passes, ends } }: ISaid): readonly Sign.IPose[] {
-  if (over === undefined) return [near];
-  return [near, ...Array.from({ length: passes }, () => [over, near]).flat(), ...(ends === "far" ? [over] : [])];
 }
 
 /**

@@ -442,6 +442,31 @@ describe("Signs by their names", (): void => {
     }
   });
 
+  test.each([8, 16])("the return reuses the hands named only by touches in %i signs", (count) => {
+    for (const back of [null, 0.3, null]) {
+      let reads = 0;
+      const one = (i: number): AutoMovieMotionSign.IPhrase.ISaid => ({
+        sign: {
+          near: { get meets() {
+            ++reads;
+            return [{ end: i === count - 1 ? "leadPalm" : "otherPalm", on: "chest" }];
+          } },
+          times: { arrives: 0.2, lasts: 0.3 },
+        },
+        times: { arrives: 0.2, lasts: 0.3, cycle: 0.5, keep: 1, passes: 0, back },
+      });
+      const group = AutoMovieMotionSign.phrase({
+        ...START, id: "touch", signs: [one(0), ...Array.from({ length: count - 1 }, (_, i) => one(i + 1))],
+      });
+      const way = findStatement(group, "way", "group");
+      assert.equal(idsOf(way).filter((name) => name.startsWith("meets")).length, count);
+      const homes = idsOf(way).filter((name) => name.startsWith("returns"));
+      assert.deepEqual(homes.map((id) => placed(way, `${id}/way/arrives`).frame),
+        back === null ? [] : [onPart("a", "rightPalm"), onPart("a", "leftPalm")]);
+      assert.ok(reads <= count * 3, `Read the touches ${reads} times for ${count} signs`);
+    }
+  });
+
   test.each([false, true])("a final tilt returns the raised palms to where they stood exactly once (both %s)", (both): void => {
     const stood = { ...STAGE_START, offset: 0.1 };
     const phrase = (back: number | null) => AutoMovieMotionSign.phrase({
