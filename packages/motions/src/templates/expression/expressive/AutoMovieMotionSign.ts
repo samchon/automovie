@@ -445,18 +445,21 @@ function periodicHand({
 }): readonly StatementDraft[] {
   const nearPlaces = placesOf(near);
   const farPlaces = placesOf(far);
-  const fingersVary: boolean = roles.some(
-    (role) => far[role]?.fingers !== undefined,
-  );
-  const nearBends: readonly IAutoMovieMotionBend[] = roles.flatMap((role) =>
-    grip.bends({ body, side: sideOf(role, side) }, near[role]?.fingers ?? {}),
-  );
-  const farBends: readonly IAutoMovieMotionBend[] = !fingersVary ? [] : roles.flatMap((role) =>
-    grip.bends(
-      { body, side: sideOf(role, side) },
-      far[role]?.fingers ?? near[role]?.fingers ?? {},
-    ),
-  );
+  const nearBends: IAutoMovieMotionBend[] = [];
+  const farBends: IAutoMovieMotionBend[] = [];
+  let fingersVary = false;
+  for (const role of roles) {
+    const hand = { body, side: sideOf(role, side) };
+    const fixed = near[role]?.fingers;
+    const change = far[role]?.fingers;
+    const first = fixed === undefined ? [] : grip.bends(hand, fixed);
+    if (change !== undefined) {
+      if (!fingersVary) farBends.push(...nearBends);
+      farBends.push(...grip.bends(hand, change));
+      fingersVary = true;
+    } else if (fingersVary) farBends.push(...first);
+    nearBends.push(...first);
+  }
   const repeatPlaces = [
     ...farPlaces.map((
       { stance: _s, ...place },

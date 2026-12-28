@@ -50,6 +50,25 @@ function metresOf({ terms, by = [] }: Pick<IAutoMovieNumberSum<IAutoMovieStaging
 }
 
 describe("Signs by their names", (): void => {
+  test.each([8, 16])("a changing partner reuses the fixed leading hand for %i passes", (passes) => {
+    let fixed = 0, changing = 0;
+    const sign: AutoMovieMotionSign.ISign = {
+      near: {
+        lead: { fingers: { get Index() { ++fixed; return [10, 20, 30] as const; } } },
+        other: { fingers: { Index: [20, 20, 20] } },
+      },
+      far: { other: { fingers: { get Index() { ++changing; return [70, 60, 30] as const; } } } },
+      times: { arrives: 0.3, passes, cycle: 0.4, lasts: 0.2, back: 0.3, ends: "far" },
+    };
+    const show = () => AutoMovieMotionSign.give({ ...START, id: "mixed", sign, times: timesOf(sign) });
+    const first = show();
+    const cycle = findStatement(first, "way/fingers/way/pass", "cycle");
+    assert.deepEqual(cycle.until, { type: "passes", count: passes });
+    findStatement(first, "way/tail", "group");
+    assert.deepEqual(show(), first);
+    assert.deepEqual([fixed, changing], [2, 2]);
+  });
+
   test.each(["left", "right"] as const)("a pointing thumb shows the %s hand at chest height without fixing its reach", (side) => {
     const group = AutoMovieMotionSign.point({
       ...START, side, id: "points", with: "thumb", toward: { type: "body", body: "target" },
