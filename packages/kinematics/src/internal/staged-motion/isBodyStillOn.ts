@@ -1,3 +1,4 @@
+import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieStagedBody,
@@ -38,10 +39,18 @@ export function isBodyStillOn(
       if (s >= start && s <= end) return false;
     }
   }
-  for (let i: number = 0; i < body.placements.length; ++i) {
+  let first = 0;
+  let after = body.placements.length;
+  while (first < after) {
+    const middle = Math.floor((first + after) / 2);
+    if (body.placements[middle]!.interval.end < start) first = middle + 1;
+    else after = middle;
+  }
+  let prior: { place: IAutoMovieStagedCurve; attitude: IAutoMovieStagedCurve } | undefined;
+  for (let i = first; i < body.placements.length; ++i) {
     const placement = body.placements[i]!;
-    if (placement.interval.end < start || placement.interval.start > end)
-      continue;
+    const interval = placement.interval;
+    if (interval.start > end) break;
     if (placement.type !== "free") return false;
     const placeCurve: IAutoMovieStagedCurve | undefined =
       motion.curves[placement.place];
@@ -50,11 +59,15 @@ export function isBodyStillOn(
     if (
       placeCurve === undefined ||
       attitudeCurve === undefined ||
-      !isCurveStillOn(placeCurve, start, end) ||
-      !isCurveStillOn(attitudeCurve, start, end)
+      !isCurveStillOn(placeCurve, Math.max(start, interval.start), Math.min(end, interval.end)) ||
+      !isCurveStillOn(attitudeCurve, Math.max(start, interval.start), Math.min(end, interval.end))
     )
       return false;
+    if (prior && (!sameAt(prior.place, placeCurve, interval.start) ||
+        !sameAt(prior.attitude, attitudeCurve, interval.start))) return false;
+    prior = { place: placeCurve, attitude: attitudeCurve };
   }
+  if (!prior) return false;
   for (let i: number = 0; i < body.coordinates.length; ++i) {
     const curveIndex: number = body.coordinates[i]!;
     if (curveIndex < 0) continue;
@@ -62,6 +75,16 @@ export function isBodyStillOn(
     if (curve === undefined || !isCurveStillOn(curve, start, end)) return false;
   }
   return true;
+}
+
+/** Opposite quaternion signs still describe the same rotation. */
+function sameAt(left: IAutoMovieStagedCurve, right: IAutoMovieStagedCurve, second: number): boolean {
+  const a = new Float64Array(left.width);
+  const b = new Float64Array(right.width);
+  Cubic.readStagedCurve(left, second, "left", a);
+  Cubic.readStagedCurve(right, second, "right", b);
+  return a.every((value, i) => value === b[i]) ||
+    (left.width === 4 && a.every((value, i) => value === -b[i]!));
 }
 
 /** Zero slopes alone do not exclude a jump between two pieces or at the held end. */

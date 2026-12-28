@@ -2,15 +2,13 @@ import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geome
 import type {
   AutoMovieStagingReportPart,
   IAutoMovieStagedBody,
-  IAutoMovieStagedCurve,
   IAutoMovieStagingSample,
 } from "@automovie/interface";
 
 import { auditContactSamples } from "../leg-solving/auditContactSamples";
 import { auditMotionSamples } from "../leg-solving/auditMotionSamples";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
-import { compareSides } from "../staged-motion/compareSides";
-import { unrollCurve } from "../staged-motion/unrollCurve";
+import { readSeams } from "../staged-motion/readSeams";
 
 /** Read only requested quantities from the finished motion, keeping both sides of every cut. */
 export function reportSamples(
@@ -78,7 +76,8 @@ export function reportSamples(
     }
     collect(breaks, index);
     const curve = motion.curves[body.coordinates[axis]!];
-    if (curve) addCuts(curve, start, end, breaks);
+    if (curve)
+      readSeams(curve).walk({ start, end }, coordinate.of, ({ second }) => breaks.push(second));
     const value = new Float64Array(1);
     const samples = auditMotionSamples({
       seconds, breaks, sampleRate, ...(drift && { drift }), ...(jerk && { jerk }),
@@ -111,16 +110,4 @@ function findAxis(body: IAutoMovieStagedBody, of: string, axis?: string): number
       found = index;
     }
   return found;
-}
-
-function addCuts(curve: IAutoMovieStagedCurve, start: number, end: number, breaks: number[]): void {
-  const { times, coefficients } = unrollCurve(curve, { start, end });
-  for (let i = 1; i + 1 < times.length; ++i) {
-    const second = times[i]!;
-    if (second <= start || second >= end) continue;
-    const seam = compareSides(1,
-      { coefficients, first: 4 * (i - 1), seconds: second - times[i - 1]! },
-      { coefficients, first: 4 * i, seconds: times[i + 1]! - second });
-    if (seam.value > seam.valueSpan || seam.rate > seam.rateSpan) breaks.push(second);
-  }
 }

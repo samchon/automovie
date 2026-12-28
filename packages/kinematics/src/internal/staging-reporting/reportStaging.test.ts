@@ -57,6 +57,28 @@ for (const rate of [8, 16])
     assert.equal(result.statements.length, played.staging.statements.length);
   });
 
+for (const count of [8, 16])
+  test(`rig motion audit separates a final held jump after ${count} passes`, () => {
+    const played = playStated({
+      end: 2, statements: [],
+      bodies: [{ id: "arm", rig: drawChain("arm", [{ length: 1 }]), fixed: true, values: { "joint-1": [0, 0] } }],
+    });
+    const curves = played.motion.curves.slice();
+    const index = played.motion.bodies[0]!.coordinates[0]!;
+    curves[index] = {
+      ...curves[index]!, times: Float64Array.of(0, 1 / count), terminal: Float64Array.of(8),
+      repeats: { count, rise: Float64Array.of(0) },
+    };
+    const { result, findings } = sampled({ ...played, motion: { ...played.motion, curves } }, [{
+      type: "coordinate-sampling", coordinate: { body: "arm", of: "joint-1" },
+      seconds: Array.from({ length: 65 }, (_, i) => i / 32), sampleRate: 32,
+      drift: { substeps: 1 }, jerk: { minHz: 2, maxHz: 8, maxWindowSeconds: 1, window: "rectangular" },
+    }]);
+    assert.deepEqual(findings, []);
+    assert.deepEqual(result.samples?.map((s) => [s.start, s.end, s.drift?.maxDrift, s.jerk?.correctedBandRms]),
+      [[0, 1, 0, 0], [1, 2, 0, 0]]);
+  });
+
 test("rig motion audit keeps the two inward limits at an unmarked step", () => {
   const played = playStated({
     end: 2, statements: [],
