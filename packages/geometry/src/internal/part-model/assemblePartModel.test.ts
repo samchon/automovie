@@ -1821,6 +1821,42 @@ test("resolves declarative facing, aim and turns frames on leaf ports and assemb
   assert.ok(2 * (x * x + z * z) < 1e-9);
 });
 
+test("a nested line follows its anchors without becoming a rigid part of its parent joint", () => {
+  const pedestal = block({ pin: port(0, 0, 0) });
+  const moving: IAutoMoviePartAssembly = {
+    type: "assembly", base: "post",
+    uses: {
+      post: { part: block({ pin: port(0, 0, 0), end: port(1, 0, 0) }) },
+      car: { part: pedestal },
+    },
+    ports: { pivot: { use: "post", name: "pin" } },
+    joins: { slide: {
+      type: "slide", range: [0, 1],
+      from: { use: "post", name: "end" }, to: { use: "car", name: "pin" },
+    } },
+    lines: { cord: {
+      from: { at: { use: "post", name: "pin" } },
+      to: { at: { use: "car", name: "pin" } },
+      radius: 0.01, color: "#222222", roughness: 0.7,
+    } },
+  };
+  const made = AutoMovieGeometryModel.assemblePart({
+    id: "carrier", root: { part: {
+      type: "assembly", base: "foot",
+      uses: { foot: { part: pedestal }, moving: { part: moving } },
+      joins: { swing: {
+        type: "hinge", range: [0, 90],
+        from: { use: "foot", name: "pin" }, to: { use: "moving", name: "pivot" },
+      } },
+    } },
+  });
+  assert.ok(made.success, JSON.stringify(made));
+  const { model, joints, fixedParts } = made.value;
+  assert.deepEqual(model.spans.map(({ id }) => id), ["moving:cord"]);
+  assert.deepEqual(fixedParts, ["foot:foot"]);
+  assert.deepEqual(joints.map(({ parts }) => parts), [["moving:post:post"], ["moving:car:car"]]);
+});
+
 test("compiles leaf emissive/decal, assembly look outputs with sibling isolation, lights and lines", (): void => {
   const bulbLeaf: IAutoMoviePartLeaf = {
     type: "leaf",

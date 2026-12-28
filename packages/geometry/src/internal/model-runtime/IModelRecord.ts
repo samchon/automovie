@@ -29,6 +29,8 @@ export interface IModelRecord {
   readonly links: Readonly<Record<string, string>>;
   readonly moments: Readonly<Record<string, IAutoMovieCombinePhysicalMassProperties.IPart>>;
   readonly unweighed: readonly string[];
+  /** All materials named by a provider, including those on lines and sites without solids. */
+  readonly substances?: IAutoMovieModelProducts["substances"];
   readonly rests?: AutoMovieModelMaterial;
   readonly statedRig?: IAutoMovieModelProducts.IStatedRig;
 }

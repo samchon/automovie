@@ -226,6 +226,8 @@ export function assemblePartModel(
     const features: IAutoMovieModelProducts.IFeature[] = [];
     const partLinks: Record<string, string> = {};
     const fixedParts: string[] = [];
+    const lineIds = rootTree.lines.length ? new Set<string>() : undefined;
+    if (lineIds) for (const { partId } of rootTree.lines) lineIds.add(partId);
     const partsByLink: Map<string, string[]> = new Map();
     const surfaces: Record<string, string> = {};
 
@@ -265,10 +267,13 @@ export function assemblePartModel(
       };
       parts.push(part);
       partLinks[item.id] = item.link;
-      if (item.link === rootTree.rootLink) fixedParts.push(item.id);
-      const linkList: string[] | undefined = partsByLink.get(item.link);
-      if (linkList) linkList.push(item.id);
-      else partsByLink.set(item.link, [item.id]);
+      // A line follows its two anchors, even when drawn in a link's rest frame.
+      if (!lineIds?.has(item.id)) {
+        if (item.link === rootTree.rootLink) fixedParts.push(item.id);
+        const linkList: string[] | undefined = partsByLink.get(item.link);
+        if (linkList) linkList.push(item.id);
+        else partsByLink.set(item.link, [item.id]);
+      }
       if (item.surface !== null) surfaces[item.id] = item.surface;
       if (!item.drawnOnly && item.cell !== null) cells.set(item.id, item.cell);
       if (!item.drawnOnly) publishSolids(item, linkFrame);

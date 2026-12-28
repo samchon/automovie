@@ -25,6 +25,7 @@ export function layModelTables(
       frictions: tables.frictions ?? model.frictions,
       yields: tables.yields ?? model.yields,
       fractures: tables.fractures ?? model.fractures,
+      spans: tables.lines ?? model.spans,
       stems: tables.beams ?? model.stems,
       drag: tables.drag ?? model.drag,
       contact: tables.outcome ?? model.contact,
@@ -40,6 +41,7 @@ export function layModelTables(
     contacts: tables.contacts ?? record.contacts,
     moments: tables.moments ?? record.moments,
     unweighed: tables.unweighed ?? record.unweighed,
+    ...(tables.substances && { substances: tables.substances }),
     ...(tables.statedRig && { statedRig: tables.statedRig }),
   };
 }

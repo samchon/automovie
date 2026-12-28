@@ -1,10 +1,13 @@
 import type {
+  IAutoMovieCompilerModel,
   IAutoMovieCompilerRegistry,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieGeometryModel } from "../../model/AutoMovieGeometryModel";
 import type { IEnvironmentInput } from "../environment-runtime/IEnvironmentInput";
 import { environmentKey } from "../environment-runtime/environmentKey";
 import { environmentLayout } from "../environment-runtime/environmentLayout";
@@ -16,6 +19,77 @@ import { digestTestContent } from "../test/model/digestTestContent";
 import { widgetModel } from "../test/model/widgetModel";
 
 describe("installModel products, findings, isolation, and caching", () => {
+  test("a supplied moving line keeps its material and stays out of the fixed parts across publications", () => {
+    const block: IAutoMoviePartLeaf = {
+      type: "leaf",
+      element: {
+        shape: { type: "box", width: 0.2, height: 0.2, depth: 0.2 },
+        material: "wood", weight: { type: "measured", kg: 1 },
+      },
+      ports: {
+        origin: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+        end: { frame: { xyz: [1, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+      },
+    };
+    const made = AutoMovieGeometryModel.assemblePart({
+      id: "pulley",
+      root: { part: {
+        type: "assembly", base: "base",
+        uses: { base: { part: block }, car: { part: block } },
+        joins: { slide: {
+          type: "slide", range: [0, 1],
+          from: { use: "base", name: "end" }, to: { use: "car", name: "origin" },
+        } },
+        lines: { cable: {
+          from: { at: { use: "base", name: "origin" } },
+          to: { at: { use: "car", name: "origin" } },
+          radius: 0.005, material: "steel",
+        } },
+      } },
+    });
+    assert.ok(made.success);
+    const { scene, joints, solids, substances, fixedParts, model } = made.value;
+    const offers = { scene, joints, solids, substances, fixedParts, lines: model.spans };
+    const product = (_source: unknown, { type }: { type: keyof typeof offers }) =>
+      ({ success: true as const, value: offers[type] });
+    const { view } = createCachedModelHarness(undefined, [{
+      products: { "part-model": ["scene", "joints", "solids", "substances", "fixedParts", "lines"] },
+      install: () => () => ({ product: product as IAutoMovieCompilerModel["product"] }),
+    }]);
+    const source = { target: "part-model", id: "pulley" } as const;
+    const original = view.compile(source);
+    assert.ok(original.success);
+    const preparation = { tables: ["span"], sites: [] } as const;
+    const reader = view.prepare(original.value, preparation);
+    assert.ok(reader.success);
+    const at = (slide: number) => ({ type: "span", line: "cable", state: { slide: [slide] } } as const);
+    const [rest, pulled, again] = reader.value.batch([at(0), at(0.75), at(0)]);
+    assert.ok(rest.success && pulled.success);
+    assert.equal(rest.value.span.length, 1);
+    assert.equal(pulled.value.span.length, 1.25);
+    assert.deepEqual(rest, again);
+    const ids = scene.parts.map(({ id }) => id);
+    const base = ids.filter((id) => id !== "cable" && !joints[0]!.parts.includes(id));
+    assert.equal(base.length, 1);
+    assert.ok(substances.wood && substances.steel);
+    assert.deepEqual([source, original.value].map((where) => ({
+      fixed: view.product(where, { type: "fixedParts" }).value,
+      steel: view.product(where, { type: "substances" }).value?.steel?.id,
+    })), [{ fixed: base, steel: "steel" }, { fixed: base, steel: "steel" }]);
+
+    // Changing only the table leaves the retained reader and its drawing intact.
+    offers.lines = [];
+    const cleared = view.compile(source);
+    assert.ok(cleared.success);
+    assert.notEqual(cleared.value.key, original.value.key);
+    assert.deepEqual(cleared.value.model.spans, []);
+    assert.deepEqual(reader.value.read(at(0.75)), pulled);
+    offers.lines = model.spans;
+    const restored = view.compile(source);
+    assert.ok(restored.success);
+    assert.equal(restored.value.key, original.value.key);
+  });
+
   test("a mounted product carries the wearer's warning exactly once across edits and failures", () => {
     const { set, view } = createCachedModelHarness();
     const shape = { type: "box", width: 1, height: 1, depth: 1 } as const;

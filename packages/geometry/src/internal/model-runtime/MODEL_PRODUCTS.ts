@@ -55,9 +55,8 @@ export const MODEL_PRODUCTS: {
       return surfaceOf(model, resolved);
     throw new RangeError(`No measured surface for ${part}`);
   },
-  // A supplied model names materials on its solids alone.
-  substances: ({ model, solids }) =>
-    namedSubstances(
+  substances: ({ model, solids, substances }) =>
+    substances ?? namedSubstances(
       [
         ...Object.values(model.surfaces),
         ...Object.values(solids).flatMap((shapes) =>
