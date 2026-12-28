@@ -121,10 +121,8 @@ export function evaluateLoftBoundaryEnd(
   }
 
   const endOutline = read.outlines[sectionIndex]!;
-  const liftLocal = (station: number, pt: IAutoMovieVector2): IAutoMovieVector3 => {
-    const f: IAutoMovieOrientedPlane = readSectionFrame(axis, station);
-    return add(f.origin, add(scale(f.x, pt.x), scale(f.y, pt.y)));
-  };
+  const liftLocal = (f: IAutoMovieOrientedPlane, pt: IAutoMovieVector2): IAutoMovieVector3 =>
+    add(f.origin, add(scale(f.x, pt.x), scale(f.y, pt.y)));
 
   const marks: ILoftBoundaryEnd["marks"][number][] = endSection.outline.map(
     (
@@ -132,7 +130,7 @@ export function evaluateLoftBoundaryEnd(
       index: number,
     ): ILoftBoundaryEnd["marks"][number] => {
       const phase: number = endOutline.phases[index]!;
-      const ptLocal: IAutoMovieVector3 = liftLocal(endStation, {
+      const ptLocal: IAutoMovieVector3 = liftLocal(secFrameLocal, {
         x: knot.point[0],
         y: knot.point[1],
       });
@@ -145,7 +143,20 @@ export function evaluateLoftBoundaryEnd(
     },
   );
 
+  // The end and two steps into the part, over which the slope along the stations is read.
   const hDeriv: number = Math.min(1e-5, axialSpan * 1e-4);
+  const inward: 1 | -1 = end === "first" ? 1 : -1;
+  const steps: readonly (readonly [number, IAutoMovieOrientedPlane])[] = [0, 1, 2].map((step) => {
+    const station: number = endStation + inward * step * hDeriv;
+    return [station, step === 0 ? secFrameLocal : readSectionFrame(axis, station)];
+  });
+  const read2D = (
+    phase: number,
+    within: number,
+  ): ReturnType<typeof endOutline.at> => {
+    const shift: number = Math.floor(within);
+    return endOutline.at(phase - shift, within - shift);
+  };
 
   return {
     ok: true,
@@ -159,54 +170,26 @@ export function evaluateLoftBoundaryEnd(
       outerCountAtEnd,
       turn,
       marks,
+      point(phase: number, within: number = phase): IAutoMovieVector3 {
+        const [[x, y]] = read2D(phase, within);
+        return toLinkPoint(liftLocal(secFrameLocal, { x: x / 1000, y: y / 1000 }));
+      },
       sample(
         phase: number,
-        within?: number,
+        within: number = phase,
       ): ReturnType<ILoftBoundaryEnd["sample"]> {
-        const wRaw: number = within === undefined ? phase : within;
-        const shift: number = Math.floor(wRaw);
-        const w: number = wRaw - shift;
-        const pInTurn: number = phase - shift;
-        const wrapped: number = ((phase % 1) + 1) % 1;
-        const [ptMm, dPhaseMm] = endOutline.at(pInTurn, w);
-        const pt2: IAutoMovieVector2 = { x: ptMm[0] / 1000, y: ptMm[1] / 1000 };
-        const pointLocal: IAutoMovieVector3 = liftLocal(endStation, pt2);
+        const [, dPhaseMm] = read2D(phase, within);
         const tRingLocal: IAutoMovieVector3 = add(
           scale(secFrameLocal.x, dPhaseMm[0] / 1000),
           scale(secFrameLocal.y, dPhaseMm[1] / 1000),
         );
 
-        const line = drawn.line(wrapped);
-        let tStatLocal: IAutoMovieVector3;
-        if (end === "last") {
-          const p0: IAutoMovieVector3 = liftLocal(endStation, line(endStation));
-          const p1: IAutoMovieVector3 = liftLocal(
-            endStation - hDeriv,
-            line(endStation - hDeriv),
-          );
-          const p2: IAutoMovieVector3 = liftLocal(
-            endStation - 2 * hDeriv,
-            line(endStation - 2 * hDeriv),
-          );
-          tStatLocal = scale(
-            add(subtract(scale(p0, 3), scale(p1, 4)), p2),
-            1 / (2 * hDeriv),
-          );
-        } else {
-          const p0: IAutoMovieVector3 = liftLocal(endStation, line(endStation));
-          const p1: IAutoMovieVector3 = liftLocal(
-            endStation + hDeriv,
-            line(endStation + hDeriv),
-          );
-          const p2: IAutoMovieVector3 = liftLocal(
-            endStation + 2 * hDeriv,
-            line(endStation + 2 * hDeriv),
-          );
-          tStatLocal = scale(
-            subtract(add(scale(p1, 4), scale(p0, -3)), p2),
-            1 / (2 * hDeriv),
-          );
-        }
+        const line = drawn.line(((phase % 1) + 1) % 1);
+        const [p0, p1, p2] = steps.map(([station, frame]) => liftLocal(frame, line(station)));
+        const tStatLocal: IAutoMovieVector3 = scale(
+          subtract(subtract(scale(p1!, 4), scale(p0!, 3)), p2!),
+          inward / (2 * hDeriv),
+        );
 
         const ringLen: number = length(tRingLocal);
         const statLen: number = length(tStatLocal);
@@ -224,7 +207,6 @@ export function evaluateLoftBoundaryEnd(
           ? { x: 0, y: 0, z: 0 }
           : toLinkDir(scale(normalRawLocal, 1 / normalLen));
         return {
-          point: toLinkPoint(pointLocal),
           ringTangent,
           stationDerivative: toLinkDir(tStatLocal),
           outwardNormal,

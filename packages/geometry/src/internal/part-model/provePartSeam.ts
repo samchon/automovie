@@ -1,48 +1,35 @@
 import type {
-  IAutoMovieMesh,
   IAutoMovieVector2,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IAutoMovieGeometryPartCompiled } from "../../model/IAutoMovieGeometryPartCompiled";
 import { acosBinary64 } from "../binary64/binary64Operations/acosBinary64";
-import { mergeMeshes } from "../mesh-building/mergeMeshes";
-import { transformMesh } from "../mesh-building/transformMesh";
-import { inspectMeshTopology } from "../mesh-inspection/inspectMeshTopology";
 import { weldDistance } from "../mesh-topology/weldDistance";
 import type { ModelIssues } from "../model-runtime/ModelIssues";
 import { invertFrame } from "../model-runtime/invertFrame";
-import { rotateVector } from "../rotation/quaternion/rotateVector";
-import { add, distance, dot, length, normalize, scale, subtract } from "../vectors/vector3";
+import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
+import { add, cross, distance, dot, length, normalize, scale, subtract } from "../vectors/vector3";
 import type { ILoftBoundaryEnd } from "./ILoftBoundaryEnd";
+import type { IProvenSeam } from "./IProvenSeam";
 import { evaluateLoftBoundaryEnd } from "./evaluateLoftBoundaryEnd";
 import { loftMatchesBoundary } from "./loftMatchesBoundary";
-import { meshLoftWithSeam } from "./meshLoftWithSeam";
+import { partRingKey } from "./partRingKey";
 
 /**
- * Validate and realize one optional planar G0 or G1 visual seam between two High boundaries
- * belonging to the same rigid link.
+ * Prove one optional planar G0 or G1 visual seam between two High boundaries that belong to
+ * the same rigid link, and say what it asks of the drawing on both sides.
  *
- * Returns `"inactive"` when both ends are Low, `"rejected"` (with deterministic findings
- * and untouched originals) when any geometric, kinematic, detail or tolerance proof fails,
- * or `"realized"` with replacement meshes for both sides sharing one exact seam ring.
+ * @returns `null` when both ends are Low, or when a geometric, kinematic, detail or tolerance
+ *   proof fails, which is told. Both parts then keep their own drawing here.
  */
-export function realizePartSeam(
+export function provePartSeam(
   seam: IAutoMovieGeometryPartCompiled.ISeam,
   detailA: "low" | "high",
   detailB: "low" | "high",
   claimedStrips: Map<string, [number, number][]>,
   issues: ModelIssues,
-):
-  | { readonly status: "inactive" }
-  | { readonly status: "rejected" }
-  | {
-      readonly status: "realized";
-      readonly meshA: IAutoMovieMesh;
-      readonly meshB: IAutoMovieMesh;
-      readonly maxG0: number;
-      readonly maxG1: number;
-    } {
+): IProvenSeam | null {
   const path: readonly (string | number)[] = seam.sourcePath;
   const { a, b, policy } = seam;
   if (a === null || b === null) {
@@ -53,12 +40,12 @@ export function realizePartSeam(
       `Seam endpoint boundary failed to resolve.`,
       a === null ? "a" : "b",
     );
-    return { status: "rejected" };
+    return null;
   }
 
   // Detail resolution: Low + Low is inactive; mixed Low/High reports unsatisfied requested join.
   if (detailA === "low" && detailB === "low") {
-    return { status: "inactive" };
+    return null;
   }
   if (detailA !== "high" || detailB !== "high") {
     issues.tell(
@@ -68,7 +55,7 @@ export function realizePartSeam(
       `Seam requires both ends at High detail; received (${detailA}, ${detailB}). Retaining separate drawings.`,
       `${detailA}/${detailB}`,
     );
-    return { status: "rejected" };
+    return null;
   }
 
   // Same rigid link, non-deforming, non-breakable, non-unmapped.
@@ -80,7 +67,7 @@ export function realizePartSeam(
       `Cannot join boundaries across different moving links ("${a.link}" vs "${b.link}").`,
       b.link,
     );
-    return { status: "rejected" };
+    return null;
   }
   if (a.deforming || b.deforming) {
     issues.tell(
@@ -90,7 +77,7 @@ export function realizePartSeam(
       `Cannot realize a rigid visual seam on a deforming mesh.`,
       null,
     );
-    return { status: "rejected" };
+    return null;
   }
   if (a.breakable || b.breakable) {
     issues.tell(
@@ -100,7 +87,7 @@ export function realizePartSeam(
       `Cannot realize a rigid visual seam across a breakable boundary.`,
       null,
     );
-    return { status: "rejected" };
+    return null;
   }
 
   // Policy & cap validation.
@@ -114,7 +101,7 @@ export function realizePartSeam(
       `Expected nonnegative seam distance tolerance in metres; received ${policy.distance} m.`,
       policy.distance,
     );
-    return { status: "rejected" };
+    return null;
   }
   if (policy.continuity === "G1") {
     if (
@@ -131,7 +118,7 @@ export function realizePartSeam(
         `G1 seam requires a nonnegative angle tolerance in degrees.`,
         policy.angle ?? null,
       );
-      return { status: "rejected" };
+      return null;
     }
   }
   if (a.boundary.cap !== b.boundary.cap) {
@@ -142,7 +129,7 @@ export function realizePartSeam(
       `Mismatched seam cap intent ("${a.boundary.cap}" vs "${b.boundary.cap}").`,
       a.boundary.cap,
     );
-    return { status: "rejected" };
+    return null;
   }
   if (a.boundary.strip < 0 || b.boundary.strip < 0) {
     issues.tell(
@@ -152,18 +139,18 @@ export function realizePartSeam(
       `Editable seam strip depth must be nonnegative in metres.`,
       Math.min(a.boundary.strip, b.boundary.strip),
     );
-    return { status: "rejected" };
+    return null;
   }
 
   const matchA = loftMatchesBoundary(a);
   if (!matchA.ok) {
     issues.tell("model.drawing", "unsupported", [...path, "a"], matchA.reason, a.boundary.feature);
-    return { status: "rejected" };
+    return null;
   }
   const matchB = loftMatchesBoundary(b);
   if (!matchB.ok) {
     issues.tell("model.drawing", "unsupported", [...path, "b"], matchB.reason, b.boundary.feature);
-    return { status: "rejected" };
+    return null;
   }
 
   const endARes = evaluateLoftBoundaryEnd(
@@ -174,7 +161,7 @@ export function realizePartSeam(
   );
   if (!endARes.ok) {
     issues.tell("model.drawing", "range", [...path, "a"], endARes.reason, a.boundary.loop);
-    return { status: "rejected" };
+    return null;
   }
   const endBRes = evaluateLoftBoundaryEnd(
     matchB.loft,
@@ -184,7 +171,7 @@ export function realizePartSeam(
   );
   if (!endBRes.ok) {
     issues.tell("model.drawing", "range", [...path, "b"], endBRes.reason, b.boundary.loop);
-    return { status: "rejected" };
+    return null;
   }
   const endA: ILoftBoundaryEnd = endARes.value;
   const endB: ILoftBoundaryEnd = endBRes.value;
@@ -200,8 +187,8 @@ export function realizePartSeam(
     b.boundary.end,
     b.boundary.strip,
   );
-  const keyA: string = JSON.stringify([a.occurrence, a.boundary.loop]);
-  const keyB: string = JSON.stringify([b.occurrence, b.boundary.loop]);
+  const keyA: string = partRingKey(a);
+  const keyB: string = partRingKey(b);
   if (
     overlapsClaimed(claimedStrips.get(keyA), stripIntervalA) ||
     overlapsClaimed(claimedStrips.get(keyB), stripIntervalB)
@@ -213,7 +200,7 @@ export function realizePartSeam(
       `Competing seam edits overlap on the same boundary strip.`,
       null,
     );
-    return { status: "rejected" };
+    return null;
   }
 
   if (a.boundary.strip > endA.axialSpan || b.boundary.strip > endB.axialSpan) {
@@ -224,7 +211,7 @@ export function realizePartSeam(
       `Declared editable strip exceeds loop axial span.`,
       Math.max(a.boundary.strip, b.boundary.strip),
     );
-    return { status: "rejected" };
+    return null;
   }
 
   // Common plane check (rejects angled axes / T-junctions).
@@ -241,7 +228,7 @@ export function realizePartSeam(
       `Boundary end planes are not coplanar (angle ${planeAngle} deg); angled transitions or T-junctions require an explicit transition.`,
       planeAngle,
     );
-    return { status: "rejected" };
+    return null;
   }
   const planeOffset: number = Math.abs(
     dot(subtract(endB.plane.origin, endA.plane.origin), endA.plane.normal),
@@ -254,7 +241,7 @@ export function realizePartSeam(
       `Boundary planes are separated by ${planeOffset} m along their normal, exceeding tolerance ${policy.distance} m.`,
       planeOffset,
     );
-    return { status: "rejected" };
+    return null;
   }
 
   // Require opposing outward axial directions so parts meet from opposite sides of the common plane.
@@ -267,7 +254,7 @@ export function realizePartSeam(
       `Boundaries lie on the same side of the common plane rather than meeting end-to-end.`,
       axialDot,
     );
-    return { status: "rejected" };
+    return null;
   }
 
   // Require matching loop kind (outer vs hole) and matching hole count on the common plane.
@@ -279,7 +266,7 @@ export function realizePartSeam(
       `Cannot join an outer boundary loop with a hole boundary loop.`,
       null,
     );
-    return { status: "rejected" };
+    return null;
   }
   if (
     a.boundary.cap === "remove" &&
@@ -293,7 +280,7 @@ export function realizePartSeam(
       `Hole-count or loop-count mismatch at seam plane (A: ${endA.outerCountAtEnd} outer/${endA.holeCountAtEnd} hole, B: ${endB.outerCountAtEnd} outer/${endB.holeCountAtEnd} hole).`,
       endB.holeCountAtEnd,
     );
-    return { status: "rejected" };
+    return null;
   }
 
   // Project both loops into A's common 2D basis (O_a, U, V) to align traversal, marks and corners.
@@ -317,7 +304,7 @@ export function realizePartSeam(
   const alignment = alignLoopSpans(endA, endB, reverseB);
   if (!alignment.ok) {
     issues.tell("model.drawing", "conflict", path, alignment.reason, null);
-    return { status: "rejected" };
+    return null;
   }
 
   // Sample every arc-length span to prove G0 positional separation and G1 tangent-plane angle.
@@ -330,39 +317,46 @@ export function realizePartSeam(
   let maxG1: number = 0;
   let worstG1Span: number = 0;
   let reach: number = 1;
-  const sharedPhasesA: number[] = [];
-  const sharedPhasesB: number[] = [];
+  const startsA: number[] = [];
+  const startsB: number[] = [];
+  const betweenA: number[] = [];
+  const betweenB: number[] = [];
+  /** Both sides at each place where the surface is smooth, for the slopes that they get. */
+  const smooth: (readonly [Sample, Sample])[] = [];
+  const spans: readonly (readonly [IArc, IArc])[] = alignment.spans.map(
+    ({ aStart, aEnd, bStart, bEnd }) => [
+      measureArc(endA, aStart, aEnd, false),
+      measureArc(endB, bStart, bEnd, reverseB),
+    ],
+  );
 
-  for (const [spanIdx, span] of alignment.spans.entries()) {
-    const arcA: readonly number[] = arcLengthTable(endA, span.aStart, span.aEnd, false, 64);
-    const arcB: readonly number[] = arcLengthTable(endB, span.bStart, span.bEnd, reverseB, 64);
-    const withinA: number = phaseAtArcFraction(span.aStart, span.aEnd, false, arcA, 0.5);
-    const withinB: number = phaseAtArcFraction(span.bStart, span.bEnd, reverseB, arcB, 0.5);
+  for (const [spanIdx, [arcA, arcB]] of spans.entries()) {
+    const span: ISpanPair = alignment.spans[spanIdx]!;
+    const withinA: number = phaseAt(arcA, 0.5);
+    const withinB: number = phaseAt(arcB, 0.5);
 
     for (let k: number = 0; k < samplesPerSpan; ++k) {
       const frac: number = k / samplesPerSpan;
-      const phaseA: number = phaseAtArcFraction(span.aStart, span.aEnd, false, arcA, frac);
-      const phaseB: number = phaseAtArcFraction(span.bStart, span.bEnd, reverseB, arcB, frac);
-
-      const sampleA: ReturnType<ILoftBoundaryEnd["sample"]> = endA.sample(phaseA, withinA);
-      const sampleB: ReturnType<ILoftBoundaryEnd["sample"]> = endB.sample(phaseB, withinB);
-      reach = Math.max(
-        reach,
-        length(sampleA.point),
-        length(sampleB.point),
-      );
-      const sep: number = distance(sampleA.point, sampleB.point);
+      const phaseA: number = phaseAt(arcA, frac);
+      const phaseB: number = phaseAt(arcB, frac);
+      const pointA: IAutoMovieVector3 = endA.point(phaseA, withinA);
+      const pointB: IAutoMovieVector3 = endB.point(phaseB, withinB);
+      reach = Math.max(reach, length(pointA), length(pointB));
+      const sep: number = distance(pointA, pointB);
       if (sep > maxG0) {
         maxG0 = sep;
         worstG0Span = spanIdx;
       }
 
-      sharedPhasesA.push(wrap01(phaseA));
-      sharedPhasesB.push(wrap01(phaseB));
+      (k === 0 ? startsA : betweenA).push(wrap01(phaseA));
+      (k === 0 ? startsB : betweenB).push(wrap01(phaseB));
 
       // Check G1 only on smooth interior samples (k > 0 avoids sharp corners at span endpoints).
       const isCornerEndpoint: boolean = k === 0 && (span.startCornerA || span.startCornerB);
       if (policy.continuity === "G1" && !isCornerEndpoint) {
+        const sampleA: Sample = endA.sample(phaseA, withinA);
+        const sampleB: Sample = endB.sample(phaseB, withinB);
+        smooth.push([sampleA, sampleB]);
         if (sampleA.degenerateTangent || sampleB.degenerateTangent) {
           issues.tell(
             "model.drawing",
@@ -371,13 +365,9 @@ export function realizePartSeam(
             `Zero tangent at span ${spanIdx} leaves G1 tangent plane direction unproven.`,
             spanIdx,
           );
-          return { status: "rejected" };
+          return null;
         }
-        const cosAngle: number = Math.max(
-          -1,
-          Math.min(1, dot(sampleA.outwardNormal, sampleB.outwardNormal)),
-        );
-        const angleDeg: number = acosBinary64(cosAngle) * (180 / Math.PI);
+        const angleDeg: number = angleBetween(sampleA.outwardNormal, sampleB.outwardNormal);
         if (angleDeg > maxG1) {
           maxG1 = angleDeg;
           worstG1Span = spanIdx;
@@ -395,7 +385,7 @@ export function realizePartSeam(
       `G0 separation ${maxG0} m on boundary span ${worstG0Span} exceeds tolerance ${policy.distance} m.`,
       maxG0,
     );
-    return { status: "rejected" };
+    return null;
   }
 
   let needStripBlend: boolean = false;
@@ -412,113 +402,123 @@ export function realizePartSeam(
           `G1 tangent-plane deviation ${maxG1} deg on span ${worstG1Span} exceeds tolerance ${allowedDeg} deg with zero strip allowance.`,
           maxG1,
         );
-        return { status: "rejected" };
+        return null;
       }
     }
   }
 
-  // Build shared target axial flow inside editable strip(s) if G1 smoothing is authorized.
-  const invA = invertFrame(a.frameInLink);
-  const invB = invertFrame(b.frameInLink);
-  const flowTargetLocalA =
-    needStripBlend && a.boundary.strip > 0
-      ? buildStripSlopeTarget(endA, endB, alignment, reverseB, a.boundary.end, b.boundary.end, invA.rotation, true)
-      : undefined;
-  const flowTargetLocalB =
-    needStripBlend && b.boundary.strip > 0
-      ? buildStripSlopeTarget(endA, endB, alignment, reverseB, a.boundary.end, b.boundary.end, invB.rotation, false)
-      : undefined;
-
-  const sortedA: readonly number[] = uniqueSortedPhases(sharedPhasesA);
-  const sortedB: readonly number[] = uniqueSortedPhases(sharedPhasesB);
-  const omitA: ReadonlySet<number> | undefined =
-    a.boundary.cap === "remove" ? new Set([endA.station]) : undefined;
-  const omitB: ReadonlySet<number> | undefined =
-    b.boundary.cap === "remove" ? new Set([endB.station]) : undefined;
-
-  let meshA: IAutoMovieMesh;
-  let meshB: IAutoMovieMesh;
-  try {
-    meshA = meshLoftWithSeam(matchA.loft, {
-      ...(omitA ? { omitCapsAt: omitA } : {}),
-      loopPhases: new Map([[a.boundary.loop, sortedA]]),
-      ...(flowTargetLocalA
-        ? {
-            stripBlend: {
-              loopName: a.boundary.loop,
-              end: a.boundary.end,
-              strip: a.boundary.strip,
-              targetSlope2D: flowTargetLocalA,
-            },
-          }
-        : {}),
-      uvMode: a.boundary.uv,
-    });
-    meshB = meshLoftWithSeam(matchB.loft, {
-      ...(omitB ? { omitCapsAt: omitB } : {}),
-      loopPhases: new Map([[b.boundary.loop, sortedB]]),
-      ...(flowTargetLocalB
-        ? {
-            stripBlend: {
-              loopName: b.boundary.loop,
-              end: b.boundary.end,
-              strip: b.boundary.strip,
-              targetSlope2D: flowTargetLocalB,
-            },
-          }
-        : {}),
-      uvMode: b.boundary.uv,
-    });
-  } catch (error) {
-    issues.tell(
-      "model.drawing",
-      "range",
-      path,
-      error instanceof Error ? error.message : `Seam meshing failed.`,
-      null,
-    );
-    return { status: "rejected" };
+  // Where a strip may bend, both sides take one flow through the seam: the mean of both, or
+  // that of the side which must keep its own.
+  const bendsA: boolean = needStripBlend && a.boundary.strip > 0;
+  const bendsB: boolean = needStripBlend && b.boundary.strip > 0;
+  const dirA: number = a.boundary.end === "last" ? 1 : -1;
+  const dirB: number = b.boundary.end === "first" ? 1 : -1;
+  const flowOf = (sampleA: Sample, sampleB: Sample): IAutoMovieVector3 => {
+    const flowA: IAutoMovieVector3 = normalize(scale(sampleA.stationDerivative, dirA));
+    const flowB: IAutoMovieVector3 = normalize(scale(sampleB.stationDerivative, dirB));
+    return bendsA && bendsB ? normalize(add(flowA, flowB)) : bendsA ? flowB : flowA;
+  };
+  if (needStripBlend) {
+    let left: number = 0;
+    let crosses: boolean = true;
+    for (const [sampleA, sampleB] of smooth) {
+      const flow: IAutoMovieVector3 = flowOf(sampleA, sampleB);
+      crosses &&= dot(flow, endA.outwardAxis) > LEAST_CROSSING;
+      left = Math.max(
+        left,
+        angleBetween(normalAlong(sampleA, scale(flow, dirA)), normalAlong(sampleB, scale(flow, dirB))),
+      );
+    }
+    if (!crosses || left > policy.angle! + 1e-9) {
+      issues.tell(
+        "model.drawing",
+        "range",
+        path,
+        crosses
+          ? `G1 tangent-plane deviation stays ${left} deg after the strips are bent, exceeding tolerance ${policy.angle} deg.`
+          : "The surface runs along the seam plane, so no strip can lead it across.",
+        left,
+      );
+      return null;
+    }
   }
 
-  // Verify combined topology in the shared link frame (manifold, non-degenerate, outward volume).
-  const combined: IAutoMovieMesh = mergeMeshes([
-    transformMesh(meshA, {
-      translation: a.frameInLink.translation,
-      rotation: a.frameInLink.rotation,
-    }),
-    transformMesh(meshB, {
-      translation: b.frameInLink.translation,
-      rotation: b.frameInLink.rotation,
-    }),
-  ]);
-  const topology = inspectMeshTopology(combined);
-  if (
-    !topology.triangles ||
-    topology.degenerate ||
-    topology.nonManifoldEdges ||
-    (topology.watertight && topology.volume <= 0)
-  ) {
-    issues.tell(
-      "model.drawing",
-      "range",
-      path,
-      `Realized seam failed manifold or winding verification; retaining original drawings.`,
-      null,
-    );
-    return { status: "rejected" };
-  }
+  const meetOf = (own: 0 | 1): ((phase: number) => number) => (phase) => {
+    // A phase lies in the one span whose length it does not pass.
+    const [[from, to], share] = spans
+      .map((pair) => {
+        const arc: IArc = pair[own];
+        return [[arc, pair[own === 0 ? 1 : 0]], turnFrom(arc, phase) / arc.delta] as const;
+      })
+      .reduce((best, one) => (one[1] < best[1] ? one : best));
+    return wrap01(phaseAt(to, arcShare(from, Math.min(1, share))));
+  };
+  const meetA: (phase: number) => number = meetOf(0);
+  const meetB: (phase: number) => number = meetOf(1);
 
   // Record claimed strips to reject competing overlapping seam edits.
   claimStrip(claimedStrips, keyA, stripIntervalA);
   claimStrip(claimedStrips, keyB, stripIntervalB);
 
+  const intoB = invertFrame(b.frameInLink);
+  const pointIntoB = preparePoint({ position: intoB.translation, rotation: intoB.rotation });
   return {
-    status: "realized",
-    meshA,
-    meshB,
-    maxG0,
-    maxG1: needStripBlend ? 0 : maxG1,
+    path,
+    ends: [
+      {
+        boundary: a, loft: matchA.loft, station: endA.station, starts: startsA, between: betweenA, meet: meetA,
+        ...(bendsA && {
+          bend: (phase: number) => {
+            const own: Sample = endA.sample(phase);
+            return bendToward(own, scale(flowOf(own, endB.sample(meetA(phase))), dirA), endA.plane);
+          },
+        }),
+      },
+      {
+        boundary: b, loft: matchB.loft, station: endB.station, starts: startsB, between: betweenB, meet: meetB,
+        ...(b.boundary.cap === "remove" && {
+          onto: (phase: number) => pointIntoB(endA.point(meetB(phase))),
+        }),
+        ...(bendsB && {
+          bend: (phase: number) => {
+            const own: Sample = endB.sample(phase);
+            return bendToward(own, scale(flowOf(endA.sample(meetB(phase)), own), dirB), endB.plane);
+          },
+        }),
+      },
+    ],
   };
+}
+
+type Sample = ReturnType<ILoftBoundaryEnd["sample"]>;
+
+/** Least cosine between the axis and a surface that a strip can lead across the seam. */
+const LEAST_CROSSING: number = 1e-6;
+
+function angleBetween(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
+  return acosBinary64(Math.max(-1, Math.min(1, dot(a, b)))) * (180 / Math.PI);
+}
+
+/** The outward normal of a side once its stations run `along`. */
+function normalAlong(
+  { ringTangent, stationDerivative, outwardNormal }: Sample,
+  along: IAutoMovieVector3,
+): IAutoMovieVector3 {
+  const turn: number = Math.sign(dot(cross(ringTangent, stationDerivative), outwardNormal));
+  return scale(normalize(cross(ringTangent, along)), turn);
+}
+
+/** What the slope of a side changes by in its section when its stations run `along`. */
+function bendToward(
+  { stationDerivative }: Sample,
+  along: IAutoMovieVector3,
+  { x, y, normal }: ILoftBoundaryEnd["plane"],
+): IAutoMovieVector2 {
+  const aside: IAutoMovieVector3 = subtract(
+    scale(along, dot(stationDerivative, normal) / dot(along, normal)),
+    stationDerivative,
+  );
+  return { x: dot(aside, x), y: dot(aside, y) };
 }
 
 interface ISpanPair {
@@ -588,13 +588,13 @@ function alignLoopSpans(
   }
 
   // Fallback when no named marks exist: align closest point on B to A(0) and split at corners.
-  const pA0: IAutoMovieVector3 = endA.sample(0, 0).point;
+  const pA0: IAutoMovieVector3 = endA.point(0);
   let bestBPhase: number = 0;
   let bestDist: number = Infinity;
   const probeCount: number = 128;
   for (let i: number = 0; i < probeCount; ++i) {
     const p: number = i / probeCount;
-    const d: number = distance(pA0, endB.sample(p, p).point);
+    const d: number = distance(pA0, endB.point(p));
     if (d < bestDist) {
       bestDist = d;
       bestBPhase = p;
@@ -626,109 +626,69 @@ function spanDelta(start: number, end: number, reverse: boolean): number {
   return d > 1e-12 ? d : d + 1;
 }
 
-function arcLengthTable(
+/** A span of a ring with its length from the start to each of equal steps of phase. */
+interface IArc {
+  readonly start: number;
+  /** Turns from its start to its end, always above zero. */
+  readonly delta: number;
+  readonly reverse: boolean;
+  readonly lengths: readonly number[];
+}
+
+/** Steps of phase in which a span is measured. */
+const ARC_STEPS: number = 64;
+
+function measureArc(
   end: ILoftBoundaryEnd,
   start: number,
   stop: number,
   reverse: boolean,
-  steps: number,
-): number[] {
+): IArc {
   const delta: number = spanDelta(start, stop, reverse);
-  const mid: number = reverse ? start - 0.5 * delta : start + 0.5 * delta;
+  const at = (share: number): number => (reverse ? start - share * delta : start + share * delta);
+  const mid: number = at(0.5);
   const lengths: number[] = [0];
-  let prev: IAutoMovieVector3 = end.sample(start, mid).point;
+  let prev: IAutoMovieVector3 = end.point(start, mid);
   let total: number = 0;
-  for (let i: number = 1; i <= steps; ++i) {
-    const t: number = i / steps;
-    const p: number = reverse ? start - t * delta : start + t * delta;
-    const cur: IAutoMovieVector3 = end.sample(p, mid).point;
+  for (let i: number = 1; i <= ARC_STEPS; ++i) {
+    const cur: IAutoMovieVector3 = end.point(at(i / ARC_STEPS), mid);
     total += distance(prev, cur);
     lengths.push(total);
     prev = cur;
   }
-  return lengths;
+  return { start, delta, reverse, lengths };
 }
 
-function phaseAtArcFraction(
-  start: number,
-  stop: number,
-  reverse: boolean,
-  arcTable: readonly number[],
-  frac: number,
-): number {
-  const delta: number = spanDelta(start, stop, reverse);
-  const total: number = arcTable.at(-1)!;
+/** The phase that a share of the length of a span lies at. */
+function phaseAt({ start, delta, reverse, lengths }: IArc, share: number): number {
+  const total: number = lengths.at(-1)!;
   if (total <= 0) return start;
-  const target: number = frac * total;
-  const steps: number = arcTable.length - 1;
+  const target: number = share * total;
   let lo: number = 0;
-  let hi: number = steps;
+  let hi: number = ARC_STEPS;
   while (lo + 1 < hi) {
     const mid: number = (lo + hi) >> 1;
-    if (arcTable[mid]! <= target) lo = mid;
+    if (lengths[mid]! <= target) lo = mid;
     else hi = mid;
   }
-  const segLen: number = arcTable[hi]! - arcTable[lo]!;
-  const localFrac: number = segLen > 0 ? (target - arcTable[lo]!) / segLen : 0;
-  const t: number = (lo + localFrac) / steps;
+  const segLen: number = lengths[hi]! - lengths[lo]!;
+  const localFrac: number = segLen > 0 ? (target - lengths[lo]!) / segLen : 0;
+  const t: number = (lo + localFrac) / ARC_STEPS;
   return reverse ? start - t * delta : start + t * delta;
 }
 
-function buildStripSlopeTarget(
-  endA: ILoftBoundaryEnd,
-  endB: ILoftBoundaryEnd,
-  alignment: { readonly ok: true; readonly spans: readonly ISpanPair[] },
-  reverseB: boolean,
-  whichA: "first" | "last",
-  whichB: "first" | "last",
-  invRot: { readonly x: number; readonly y: number; readonly z: number; readonly w: number },
-  forA: boolean,
-): (phase: number) => IAutoMovieVector2 {
-  // Average through-seam flow direction from A into B; map back into the chosen loft's local (u, v).
-  const dirA: number = whichA === "last" ? 1 : -1;
-  const dirB: number = whichB === "first" ? 1 : -1;
-  const targetPlane = forA ? endA.plane : endB.plane;
-  const localU: IAutoMovieVector3 = rotateVector(invRot, targetPlane.x);
-  const localV: IAutoMovieVector3 = rotateVector(invRot, targetPlane.y);
-  const localAxis: IAutoMovieVector3 = rotateVector(
-    invRot,
-    forA ? endA.outwardAxis : scale(endB.outwardAxis, -1),
-  );
-  return (phase: number): IAutoMovieVector2 => {
-    // Map phase on A/B to matching peer phase via nearest point on peer end.
-    const own = forA ? endA : endB;
-    const peer = forA ? endB : endA;
-    const ownSample = own.sample(phase, phase);
-    let peerPhase: number = phase;
-    let bestD: number = Infinity;
-    for (const span of alignment.spans) {
-      const sStart: number = forA ? span.bStart : span.aStart;
-      const sEnd: number = forA ? span.bEnd : span.aEnd;
-      const rev: boolean = forA ? reverseB : false;
-      const d: number = spanDelta(sStart, sEnd, rev);
-      for (let i: number = 0; i <= 16; ++i) {
-        const p: number = rev ? sStart - (i / 16) * d : sStart + (i / 16) * d;
-        const dist: number = distance(ownSample.point, peer.sample(p, p).point);
-        if (dist < bestD) {
-          bestD = dist;
-          peerPhase = p;
-        }
-      }
-    }
-    const sampleA = forA ? ownSample : peer.sample(peerPhase, peerPhase);
-    const sampleB = forA ? peer.sample(peerPhase, peerPhase) : ownSample;
-    const flowA: IAutoMovieVector3 = normalize(scale(sampleA.stationDerivative, dirA));
-    const flowB: IAutoMovieVector3 = normalize(scale(sampleB.stationDerivative, dirB));
-    const avgFlow: IAutoMovieVector3 = normalize(add(flowA, flowB));
-    const flowLocal: IAutoMovieVector3 = rotateVector(invRot, avgFlow);
-    const axialComp: number = dot(flowLocal, localAxis);
-    const invAxial: number = Math.abs(axialComp) > 1e-6 ? 1 / axialComp : 0;
-    const sign: number = forA ? dirA : dirB;
-    return {
-      x: sign * dot(flowLocal, localU) * invAxial,
-      y: sign * dot(flowLocal, localV) * invAxial,
-    };
-  };
+/** The share of the length of a span that lies before a share of its phases. */
+function arcShare({ lengths }: IArc, share: number): number {
+  const total: number = lengths.at(-1)!;
+  if (total <= 0) return 0;
+  const step: number = Math.min(ARC_STEPS - 1, Math.floor(share * ARC_STEPS));
+  const [before, after]: readonly [number, number] = [lengths[step]!, lengths[step + 1]!];
+  return (before + (after - before) * (share * ARC_STEPS - step)) / total;
+}
+
+/** Turns from the start of a span to a phase, in the direction of the span. */
+function turnFrom({ start, reverse }: IArc, phase: number): number {
+  return wrap01(reverse ? start - phase : phase - start);
 }
 
 function signedArea2D(points: readonly IAutoMovieVector2[]): number {
@@ -744,15 +704,6 @@ function signedArea2D(points: readonly IAutoMovieVector2[]): number {
 function wrap01(phase: number): number {
   const w: number = ((phase % 1) + 1) % 1;
   return w >= 1 - 1e-12 ? 0 : w;
-}
-
-function uniqueSortedPhases(raw: readonly number[]): number[] {
-  const sorted: number[] = [...raw].sort((a, b) => a - b);
-  const out: number[] = [];
-  for (const p of sorted) {
-    if (out.length === 0 || p - out.at(-1)! > 1e-9) out.push(p);
-  }
-  return out;
 }
 
 function stripInterval(

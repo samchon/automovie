@@ -18,8 +18,10 @@ import { invertFrame } from "../model-runtime/invertFrame";
 import { modelResult } from "../model-runtime/modelResult";
 import { modelSurface } from "../model-runtime/modelSurface";
 import { compose } from "../rigid-transforms/transform/compose";
+import type { IProvenSeam } from "./IProvenSeam";
 import { drawPartForm } from "./drawPartForm";
-import { realizePartSeam } from "./realizePartSeam";
+import { drawPartSeams } from "./drawPartSeams";
+import { provePartSeam } from "./provePartSeam";
 
 /**
  * Produce the display `IAutoMovieModel` of a compiled part-model honoring per-occurrence
@@ -53,8 +55,9 @@ export function realizePartAppearance(
     let clearMaterialId: string | undefined;
     const ensureClearMaterial = (): string => {
       if (clearMaterialId !== undefined) return clearMaterialId;
+      const taken: ReadonlySet<string> = new Set(materials.map((material) => material.id));
       let id: string = "undrawn";
-      while (materials.some((m) => m.id === id)) id = `#${id}`;
+      while (taken.has(id)) id = `#${id}`;
       clearMaterialId = id;
       materials.push({
         id,
@@ -214,51 +217,17 @@ export function realizePartAppearance(
 
     // Step 2: Realize optional G0/G1 visual seams between two High ends on one rigid link.
     const claimedStrips: Map<string, [number, number][]> = new Map();
-    for (const seam of compiled.seams) {
-      const detailA: "low" | "high" =
-        seam.a !== null
-          ? (effectiveDetailByKey.get(JSON.stringify(seam.a.occurrence)) ??
-            options?.detail ??
-            seam.a.detail)
-          : "low";
-      const detailB: "low" | "high" =
-        seam.b !== null
-          ? (effectiveDetailByKey.get(JSON.stringify(seam.b.occurrence)) ??
-            options?.detail ??
-            seam.b.detail)
-          : "low";
-
-      const realized = realizePartSeam(
-        seam,
-        detailA,
-        detailB,
-        claimedStrips,
-        issues,
-      );
-      if (realized.status !== "realized") continue;
-
-      const idxA: number | undefined =
-        seam.a !== null && seam.a.partIds.length > 0
-          ? indexByPartId.get(seam.a.partIds[0]!)
-          : undefined;
-      const idxB: number | undefined =
-        seam.b !== null && seam.b.partIds.length > 0
-          ? indexByPartId.get(seam.b.partIds[0]!)
-          : undefined;
-      if (idxA !== undefined) {
-        parts[idxA] = {
-          ...parts[idxA]!,
-          transform: seam.a!.restFrame,
-          geometry: { type: "mesh", mesh: realized.meshA },
-        };
-      }
-      if (idxB !== undefined) {
-        parts[idxB] = {
-          ...parts[idxB]!,
-          transform: seam.b!.restFrame,
-          geometry: { type: "mesh", mesh: realized.meshB },
-        };
-      }
+    const detailOf = (end: IAutoMovieGeometryPartCompiled.IBoundary | null): "low" | "high" =>
+      end === null
+        ? "low"
+        : (effectiveDetailByKey.get(JSON.stringify(end.occurrence)) ?? options?.detail ?? end.detail);
+    const proven: readonly IProvenSeam[] = compiled.seams.flatMap(
+      (seam) => provePartSeam(seam, detailOf(seam.a), detailOf(seam.b), claimedStrips, issues) ?? [],
+    );
+    for (const { boundary: { partIds, restFrame }, mesh } of drawPartSeams(proven, issues)) {
+      const index: number | undefined = indexByPartId.get(partIds[0]!);
+      if (index !== undefined)
+        parts[index] = { ...parts[index]!, transform: restFrame, geometry: { type: "mesh", mesh } };
     }
 
     return {

@@ -36,7 +36,7 @@ export function loftMatchesBoundary(
     };
   }
   if (boundary.boundary.feature === "drawing") {
-    if (!loftsEqual(profile, drawing)) {
+    if (!sameContent(profile, drawing)) {
       return {
         ok: false,
         reason: `Boundary profile does not match the leaf's bound drawing loft.`,
@@ -55,10 +55,12 @@ export function loftMatchesBoundary(
   return { ok: true, loft: profile };
 }
 
-function loftsEqual(
-  a: IAutoMovieConstructionLoft,
-  b: IAutoMovieConstructionLoft,
-): boolean {
+/** Whether two plain values state the same. A field that is `undefined` is one left out. */
+function sameContent(a: unknown, b: unknown): boolean {
   if (a === b) return true;
-  return JSON.stringify(a) === JSON.stringify(b);
+  if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  const [one, other] = [a as Record<string, unknown>, b as Record<string, unknown>];
+  return Object.keys(one).every((key) => sameContent(one[key], other[key]))
+    && Object.keys(other).every((key) => one[key] !== undefined || other[key] === undefined);
 }

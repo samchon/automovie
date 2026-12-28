@@ -9,7 +9,6 @@ import type {
 
 import { DRAWN_DEVIATION } from "../drawn-deviation/DRAWN_DEVIATION";
 import { creaseMesh } from "../mesh-building/creaseMesh";
-import { meshOf } from "../mesh-building/meshOf";
 import { measurePlanarArea } from "../planar-area/measurePlanarArea";
 import { triangulatePlanarGraph } from "../planar-triangulation/triangulatePlanarGraph";
 import type { IDrawnLoop } from "../section-form/IDrawnLoop";
@@ -24,11 +23,10 @@ import { add, dot, scale, subtract } from "../vectors/vector3";
 
 /**
  * Mesh a loft while optionally omitting authorized internal end caps, enforcing shared
- * seam boundary sample phases, and applying a C1 Hermite transition strictly inside an
- * editable strip adjacent to the seam ring.
+ * seam boundary sample phases, setting an end ring onto its neighbour and applying a C1
+ * Hermite transition strictly inside the editable strip at either end.
  *
- * Geometry at stations outside `[endStation - strip, endStation]` (or `[startStation,
- * startStation + strip]`) is evaluated identically to the unmodified loft.
+ * The wall outside the strips is that of the unmodified loft.
  */
 export function meshLoftWithSeam(
   loft: IAutoMovieConstructionLoft,
@@ -37,17 +35,17 @@ export function meshLoftWithSeam(
     readonly omitCapsAt?: ReadonlySet<number>;
     /** Optional per-loop shared ring phase overrides (sorted ascending in `[0, 1)`). */
     readonly loopPhases?: ReadonlyMap<string, readonly number[]>;
-    /**
-     * Optional Hermite slope adjustment confined strictly to `[station - strip, station]`
-     * (for `"last"`) or `[station, station + strip]` (for `"first"`).
-     */
-    readonly stripBlend?: {
-      readonly loopName: string;
+    /** Ends of loops that a seam changes. The strips of one loop never overlap. */
+    readonly ends?: readonly {
+      readonly loop: string;
       readonly end: "first" | "last";
+      /** Metres of station from the end within which `bend` may change the wall. */
       readonly strip: number;
-      /** Desired 2D slope `(dx/ds, dy/ds)` at the end ring for a given phase, in metres per metre. */
-      readonly targetSlope2D: (phase: number) => IAutoMovieVector2;
-    };
+      /** What the slope at the end changes by for a phase, in metres for each metre of station. */
+      readonly bend?: ((phase: number) => IAutoMovieVector2) | undefined;
+      /** The place that the end ring takes for a phase. */
+      readonly onto?: ((phase: number) => IAutoMovieVector3) | undefined;
+    }[];
     /** Optional UV policy (`"continuous"` aligns V continuously by station; `"split"` uses local `[0, 1]`). */
     readonly uvMode?: "split" | "continuous";
   },
@@ -125,39 +123,31 @@ export function meshLoftWithSeam(
             deviation,
           );
 
-    const blend =
-      options.stripBlend && options.stripBlend.loopName === loop.name
-        ? options.stripBlend
-        : undefined;
-    const endStation: number =
-      blend?.end === "first" ? marks[0]! : marks.at(-1)!;
-    const stripLimit: number = blend
-      ? blend.end === "first"
-        ? endStation + blend.strip
-        : endStation - blend.strip
-      : endStation;
+    const ends = options.ends?.filter((end) => end.loop === loop.name) ?? [];
+    const strips = ends.flatMap(({ end, strip, bend }) => {
+      if (!bend || strip <= 0) return [];
+      const station: number = end === "first" ? marks[0]! : marks.at(-1)!;
+      return [{ end, bend, s0: end === "first" ? station : station - strip, s1: end === "first" ? station + strip : station }];
+    });
 
     const lines: ((station: number) => IAutoMovieVector2)[] = phases.map(
-      (phase: number): ((station: number) => IAutoMovieVector2) => {
-        const baseLine = drawn.line(phase);
-        if (!blend || blend.strip <= 0) return baseLine;
-        const s0: number = blend.end === "first" ? endStation : stripLimit;
-        const s1: number = blend.end === "first" ? stripLimit : endStation;
+      (phase: number): ((station: number) => IAutoMovieVector2) => strips.reduce((baseLine, { end, bend, s0, s1 }) => {
         const span: number = s1 - s0;
-        if (span <= 0) return baseLine;
         const h: number = Math.min(1e-5, span * 1e-3);
         const pStart: IAutoMovieVector2 = baseLine(s0);
         const pEnd: IAutoMovieVector2 = baseLine(s1);
         const pStartNext: IAutoMovieVector2 = baseLine(s0 + h);
         const pEndPrev: IAutoMovieVector2 = baseLine(s1 - h);
-        const slopeStart: IAutoMovieVector2 =
-          blend.end === "first"
-            ? blend.targetSlope2D(phase)
-            : { x: (pStartNext.x - pStart.x) / h, y: (pStartNext.y - pStart.y) / h };
-        const slopeEnd: IAutoMovieVector2 =
-          blend.end === "last"
-            ? blend.targetSlope2D(phase)
-            : { x: (pEnd.x - pEndPrev.x) / h, y: (pEnd.y - pEndPrev.y) / h };
+        const change: IAutoMovieVector2 = bend(phase);
+        const [atStart, atEnd] = end === "first" ? [1, 0] : [0, 1];
+        const slopeStart: IAutoMovieVector2 = {
+          x: (pStartNext.x - pStart.x) / h + atStart! * change.x,
+          y: (pStartNext.y - pStart.y) / h + atStart! * change.y,
+        };
+        const slopeEnd: IAutoMovieVector2 = {
+          x: (pEnd.x - pEndPrev.x) / h + atEnd! * change.x,
+          y: (pEnd.y - pEndPrev.y) / h + atEnd! * change.y,
+        };
         return (station: number): IAutoMovieVector2 => {
           if (station <= s0 || station >= s1) return baseLine(station);
           // Cubic Hermite interpolation confined strictly to (s0, s1).
@@ -173,33 +163,23 @@ export function meshLoftWithSeam(
             y: h00 * pStart.y + h10 * slopeStart.y + h01 * pEnd.y + h11 * slopeEnd.y,
           };
         };
-      },
+      }, drawn.line(phase)),
     );
 
     const outlineAt = (at: number): IAutoMovieVector2[] =>
       lines.map((line) => tips.get(at) ?? line(at));
 
-    const effectiveMarks: number[] = blend && blend.strip > 0
-      ? [...new Set([...marks, stripLimit])].sort((a, b) => a - b)
-      : [...marks];
-    // Add intermediate rows inside the editable strip when blending so G1 curvature is resolved.
-    const rowMarks: number[] =
-      blend && blend.strip > 0
-        ? [
-            ...new Set([
-              ...effectiveMarks,
-              blend.end === "first"
-                ? endStation + blend.strip * 0.25
-                : endStation - blend.strip * 0.25,
-              blend.end === "first"
-                ? endStation + blend.strip * 0.5
-                : endStation - blend.strip * 0.5,
-              blend.end === "first"
-                ? endStation + blend.strip * 0.75
-                : endStation - blend.strip * 0.75,
-            ]),
-          ].sort((a, b) => a - b)
-        : effectiveMarks;
+    // Rows at the quarters of each strip show how its wall bends.
+    const rowMarks: number[] = [
+      ...new Set([
+        ...marks,
+        ...strips.flatMap(({ s0, s1 }) => [s0, 0.75 * s0 + 0.25 * s1, 0.5 * (s0 + s1), 0.25 * s0 + 0.75 * s1, s1]),
+      ]),
+    ].sort((a, b) => a - b);
+    const onto = (end: "first" | "last"): readonly IAutoMovieVector3[] | undefined => {
+      const place = ends.find((candidate) => candidate.end === end && candidate.onto)?.onto;
+      return place && phases.map(place);
+    };
 
     const rows: ISweepRow[] = divideSweepRows(
       {
@@ -220,7 +200,11 @@ export function meshLoftWithSeam(
     const sLen: number = sMax - sMin;
     let before: number[] = [];
 
-    for (const [r, { at, place: { loops: [outline] }, loops: [points] }] of rows.entries()) {
+    for (const [r, { at, place: { loops: [outline] }, loops: [own] }] of rows.entries()) {
+      const last: boolean = r === rows.length - 1;
+      const ownPoints: readonly IAutoMovieVector3[] = own!;
+      const points: readonly IAutoMovieVector3[] =
+        (r === 0 ? onto("first") : last ? onto("last") : undefined) ?? ownPoints;
       const [start] = outline!;
       const closed: boolean = outline!.every(
         ({ x, y }) => x === start!.x && y === start!.y,
@@ -231,11 +215,10 @@ export function meshLoftWithSeam(
           : sLen > 0
             ? (at - sMin) / sLen
             : 0;
-      const tip: number = closed ? write(points![0]!, 0, vCoord) : 0;
-      const ring: number[] = points!.map((point, j) =>
+      const tip: number = closed ? write(points[0]!, 0, vCoord) : 0;
+      const ring: number[] = points.map((point, j) =>
         closed ? tip : write(point, phases[j]!, vCoord),
       );
-      const last: boolean = r === rows.length - 1;
       const omitCap: boolean =
         options.omitCapsAt !== undefined &&
         hasStation(options.omitCapsAt, at);
@@ -305,12 +288,7 @@ export function meshLoftWithSeam(
     }
   }
 
-  const baseMesh: IAutoMovieMesh = meshOf(positions, indices);
-  const withUvs: IAutoMovieMesh = {
-    ...baseMesh,
-    uvs: new Float32Array(uvs),
-  };
-  return creaseMesh(withUvs);
+  return creaseMesh({ positions, normals: null, uvs, indices, skin: null });
 }
 
 interface IRim {
