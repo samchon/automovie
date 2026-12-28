@@ -1,22 +1,27 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryTolerance as T } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { humanApproximation } from "../../test/skin-rig/humanApproximation";
 import { squareHumanNeckTape } from "./squareHumanNeckTape";
 import { tapeHumanPlane } from "./tapeHumanPlane";
 
+/** Rotation of the tape plane about the transverse axis. */
+function tilt(degrees: number) {
+  const half = degrees * Math.PI / 360;
+  return { x: Math.sin(half), y: 0, z: 0, w: Math.cos(half) };
+}
+
 test("the oblique tape includes the final angular and relative size boundaries", () => {
   for (const [error, pass] of [[0.499, true], [0.5, true], [0.501, false]] as const) {
-    assert.equal(humanApproximation.angle(360 - error, 0), pass);
-    assert.equal(humanApproximation.size(100 - error, 100), pass);
+    assert.equal(T.withinRotation(tilt(360 - error), tilt(0)), pass);
+    assert.equal(T.withinSize(100 - error, 100), pass);
     // The nape lies on the axis in a centred local coordinate.
     // For a zero offset the reference extent is the neck diameter.
-    assert.equal(humanApproximation.size(error, 0, 100), pass);
-    assert.equal(humanApproximation.position([0, error, 0], [0, 0, 0], 100), pass);
+    assert.equal(T.withinSize(error, 0, 100), pass);
+    assert.equal(T.withinPosition({ x: 0, y: error, z: 0 }, { x: 0, y: 0, z: 0 }, 100), pass);
   }
-  assert.ok(humanApproximation.angle(-360, 0));
+  assert.ok(T.withinRotation(tilt(-360), tilt(0)));
 });
 
 test.each([24, 48])("share %i neck intervals across the fitted tape without changing its final cut", (count) => {
@@ -72,10 +77,10 @@ test.each([24, 48])("share %i neck intervals across the fitted tape without chan
     const y = diameter * Math.sin(angle) / Math.cos(angle - lean);
     const z = (y * s - diameter) / c;
     const miss = Math.hypot(y - diameter * s, z + diameter * c);
-    assert.ok(degrees !== axis && humanApproximation.angle(degrees, axis), JSON.stringify({ degrees, axis }));
-    assert.ok(miss > 0 && humanApproximation.position([0, y, z], [0, diameter * s, -diameter * c], diameter),
+    assert.ok(degrees !== axis && T.withinRotation(tilt(degrees), tilt(axis)), JSON.stringify({ degrees, axis }));
+    assert.ok(miss > 0 && T.withinPosition({ x: 0, y, z }, { x: 0, y: diameter * s, z: -diameter * c }, diameter),
       JSON.stringify({ miss, diameter }));
-    assert.ok(girth !== circumference && humanApproximation.size(girth, circumference),
+    assert.ok(girth !== circumference && T.withinSize(girth, circumference),
       JSON.stringify({ girth, circumference }));
   }
   assert.deepEqual(costs[0], costs[2]);
@@ -98,9 +103,9 @@ test("a steep rise into the skull cannot pull the final oblique tape off the nec
     probes.push(turn);
     return length;
   }, 35);
-  assert.ok(tape !== null && humanApproximation.size(tape, 406));
-  assert.ok(humanApproximation.angle(direction, 28), JSON.stringify(probes));
-  assert.ok(probes.slice(0, 7).every((turn) => !humanApproximation.angle(turn, 28)));
+  assert.ok(tape !== null && T.withinSize(tape, 406));
+  assert.ok(T.withinRotation(tilt(direction), tilt(28)), JSON.stringify(probes));
+  assert.ok(probes.slice(0, 7).every((turn) => !T.withinRotation(tilt(turn), tilt(28))));
   assert.ok(probes.length <= 8);
 });
 

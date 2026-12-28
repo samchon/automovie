@@ -574,8 +574,8 @@ export function closeHumanHead(
     // that rise into the floor as far as the back of the jaw.
     // Completing it already at the first side station makes adjacent
     // meridians run back across one another in horizontal sections.
-    const shelf = U.smoothstepBetween(0, HUMAN_HEAD_SITES.landmarks.jawBack.direction, direction);
-    if (shelf >= 1) return covered(section(direction, own).at(place), direction, shelf);
+    const t = direction / HUMAN_HEAD_SITES.landmarks.jawBack.direction;
+    if (t >= 1) return covered(section(direction, own).at(place), direction, 1);
     const point = faced(place, direction);
     const y = point[1];
     const rise = U.smoothstepBetween(leave, reached, y);
@@ -585,9 +585,17 @@ export function closeHumanHead(
       if (rise <= 0) return base;
       return V.combine([[1 - rise, base], [rise, cheek(place, direction, point)]]);
     };
-    if (shelf <= 0) return side();
+    if (t <= 0) return side();
     const { floor, at } = section(direction, own);
-    const end = floor.places[0];
+    const [end, over] = floor.places;
+    // The underside starts at the side with zero slope and
+    // curvature. The quartic t³(4 - 3t) does this with zero
+    // slope at the opposite end. Above the border the ramus
+    // already turns: keep the ordinary clamped cubic there.
+    // Their difference is 3t²(1-t)². Release that correction
+    // over the same floor, preserving both end tangents.
+    const bow = t * (1 - t);
+    const shelf = U.smoothstep(t) - 3 * bow * bow * U.smoothstepBetween(over, end, place);
     const blend = (): AutoMovieVector3Tuple => V.combine([[1 - shelf, side()], [shelf, at(place)]]);
     // Two stations on a curved neck do not have their chord on
     // the neck. Interpolate the station while both skins coincide

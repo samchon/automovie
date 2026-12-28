@@ -78,11 +78,18 @@ export function seatHumanHead(
   const rise = girdle / 2;
   const level = V.dot(atlas.along, atlas.origin);
   const below = (p: AutoMovieVector3Tuple): number => level - V.dot(atlas.along, p);
-  // A smoothstep moving the skin by the terminal gap over twice
-  // that distance has peak slope 3/4. Allow it that much height
-  // up to the full rise. Measuring anew on each lower row would
-  // shorten the transition as it runs and put a corner in it.
-  const nape = AutoMovieGeometryMath.clamp(2 * napeGap(head, trunk, atlas, below), rise / 2, rise);
+  // Two equal parabolas with a common tangent at half height
+  // move between parallel outlines with zero end slopes. For
+  // a gap g across height h their second derivative has magnitude
+  // 4g/h². Reserve the height needed for the same 10 mm round as
+  // under the jaw and at least twice the gap for unit peak slope.
+  // Where the required height would exceed the available rise
+  // the outlines are already diverging. Return continuously to
+  // the cubic release over the full rise there. A pair of
+  // parabolas turns too abruptly on an already curving surface.
+  const gapAtAtlas = Math.abs(napeGap(head, trunk, atlas, below));
+  const nape = Math.min(rise, Math.max(room, 2 * gapAtAtlas, Math.sqrt(4 * ROUND * gapAtAtlas)));
+  const parallel = U.smoothstepBetween(rise, rise / 2, nape);
   // The join runs from the first ring to the trunk tip on each
   // meridian. Its quadratic departure already has zero slope there.
   // Leaving a level band below the tip exposes the rear of the head
@@ -133,7 +140,11 @@ export function seatHumanHead(
         const free = gap < 0
           ? U.smoothstepBetween(0, room, -gap)
           : U.smoothstepBetween(room, rise, gap);
-        const weight = (1 - floor) * U.smoothstepBetween(0, band, distance) * (1 - free);
+        const t = Math.min(1, distance / band);
+        const smooth = U.smoothstep(t);
+        const arc = t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t);
+        const contactShare = smooth + parallel * back * back * (arc - smooth);
+        const weight = (1 - floor) * contactShare * (1 - free);
         seated = weight === 1 ? skin : V.combine([[weight, skin], [1 - weight, point]]);
       }
       if (place >= tip) return seated;
@@ -153,6 +164,9 @@ export function seatHumanHead(
   rows[0] = rays.map((ray) => V.add(centre, V.scale(ray, ring)));
   return { ...head, rows, start: centre };
 }
+
+/** Minimum radius of the fold under the jaw in millimetres. */
+const ROUND: number = 10;
 
 /** Separation along the posterior radius in the last section of the neck, in mm. */
 function napeGap(

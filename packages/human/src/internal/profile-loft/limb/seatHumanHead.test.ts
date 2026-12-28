@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 
-import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometryTolerance,
+} from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic } from "@automovie/interface";
 import { test } from "vitest";
 
@@ -12,11 +16,12 @@ import { humanSuprasternaleForward } from "../../head/head-joints/humanSupraster
 import { leanHumanNeckTape } from "../../measure-landmarks/leanHumanNeckTape";
 import { placeHumanNeckTape } from "../../measure-landmarks/placeHumanNeckTape";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
-import { humanApproximation } from "../../test/skin-rig/humanApproximation";
 import { drawHumanHead } from "../face/drawHumanHead";
 import { floorHumanChin } from "../face/floorHumanChin";
 import { layHumanFace } from "../face/layHumanFace";
 import { HUMAN_HEAD_REACH } from "./HUMAN_HEAD_REACH";
+import { frameHumanLimb } from "./frameHumanLimb";
+import { guideHumanTrunk } from "./guideHumanTrunk";
 import { layHumanTrunk } from "./layHumanTrunk";
 import { prepareHumanBodyDrawing } from "./prepareHumanBodyDrawing";
 import { prepareHumanLimbTube } from "./prepareHumanLimbTube";
@@ -219,6 +224,61 @@ test.each([12, 24])("the vault above the atlas costs no projections on %i meridi
   for (let i = 2; i < rows.length; ++i) assert.equal(seated.rows[i], rows[i]);
 });
 
+test("the nape of a rounded section keeps its tangent between a sloping back and a vertical neck", () => {
+  const frame = frameHumanLimb([[0, 0, 0], [0, 100, 0]], [0, 0, 1]);
+  const station = { girth: {}, front: 0, side: 0, ratio: 1, square: 0 };
+  const section = guideHumanTrunk({
+    middle: () => [0, 0],
+    radius: (p, turn) => turn >= 0 ? 50 : 50 + 5 * Math.max(0, 3 - p) ** 2,
+  }, {
+    stations: [
+      { ...station, place: 0, section: "waist", median: { behind: -95 } },
+      { ...station, place: 1, section: "chest" },
+      { ...station, place: 2, corner: "front" },
+      { ...station, place: 3, corner: "behind" },
+    ],
+    reach: { from: 0, root: 0, to: 5, tip: 4, depth: 0 },
+    swellings: {},
+  }, frame, 0, false);
+  // The back chord falls 45 mm over 300 mm. Continuing it to the
+  // landmark would leave a turn of atan(45/300) in the median.
+  const rear = (place: number) => section.radius(place, -90);
+  assert.ok(Math.abs(rear(2) - 65) < 1e-9);
+  assert.equal(rear(3), 50);
+  assert.equal(rear(3.5), 50);
+  const step = 1e-5;
+  const left = (rear(3) - rear(3 - step)) / (100 * step);
+  const right = (rear(3 + step) - rear(3)) / (100 * step);
+  assert.ok(Math.abs(left) < 1e-5 && Math.abs(right) < 1e-5, JSON.stringify({ left, right }));
+});
+
+test.each([12, 24])("the nape of a parallel offset leaves the fitted section only over its round on %i columns", (count) => {
+  // From rest at either end, a slope changing by at most 1/10
+  // per mm can cover 1.6 mm in 8 mm only with a triangular
+  // velocity profile. Its integral on each half is 0.8 mm.
+  const ring = (place: number, gap: number) => Array.from({ length: count }, (_, i) => {
+    const p = at(place, 360 * i / count - 90);
+    return V.add(p, V.scale(TRUNK.bearing(p, place).out, gap));
+  });
+  const rows = [ring(FIRST, 0), ...[8, 4, 0].map((below) => ring(TRUNK.reach.to - below / BONE, 1.6))];
+  let samples = 0;
+  const actual = seatHumanHead({ detail: 1, rows }, {
+    ...TRUNK,
+    at(place, turn) {
+      ++samples;
+      return at(place, turn);
+    },
+  }, NECK, NECK);
+  for (const [i, gap] of [0, 0.8, 1.6].entries()) {
+    const [x, y, z] = actual.rows[i + 1]![0]!;
+    assert.ok(Math.abs(z + DEEP.back + gap) < 1e-9, JSON.stringify({ x, y, z, gap }));
+    assert.equal(y, rows[i + 1]![0]![1]);
+  }
+  assert.equal(actual.rows[3], rows[3]);
+  // The measured terminal gap is shared by both transition rows.
+  assert.ok(samples <= 25 * 13 + 1, String(samples));
+});
+
 test.each(["parallel", "diverging"] as const)("the side leaves the neck for the ear without a ledge at the atlas on a %s profile", (profile) => {
   const root = TURNS.map((turn) => at(FIRST, turn));
   // A parallel skin 3 mm proud of the tube has no turn of its own.
@@ -317,7 +377,7 @@ function meridianOf({ rows }: Parameters<typeof seatHumanHead>[0], column: numbe
   return { line, along, at };
 }
 
-test.each(["averageWoman", "averageMan", "luiza", "karim", "caio"] as const)(
+test.each(["averageWoman", "averageMan", "luiza", "karim", "caio", "oscar", "jun"] as const)(
   "the nape of %s keeps its round through the last neck section",
   (name) => {
     const { body, joints, raw, seated, trunk: { tube } } = drawNeck(name);
@@ -497,8 +557,14 @@ test.each(["luiza", "karim", "kojo", "oscar", "jun"] as const)("the seated neck 
   const own = prepareHumanLimbTube({ ...form, reach: { ...form.reach, tipDepth: 0 } },
     way, [0, 0, 1], body, undefined, undefined, true);
   const tip = tube.reach.tip!;
+  const cervicale = form.stations.find((s) => s.level === "cervicale")!.place;
+  // Compare the two one-sided tangents at the measured back
+  // point before either sketch is sampled or the head is seated.
+  const back = own.at(cervicale, -90);
+  const incoming = V.unit(V.sub(back, own.at(cervicale - 1e-6, -90)))!;
+  const outgoing = V.unit(V.sub(own.at(cervicale + 1e-6, -90), back))!;
   const base = tapeHumanNeckBase(own.at, {
-    cervicale: form.stations.find((s) => s.level === "cervicale")!.place,
+    cervicale,
     sideNeck: body.sideNeckPointHeight,
     low: form.stations.find((s) => s.level === "suprasternale")!.place,
     high: tip,
@@ -609,11 +675,15 @@ test.each(["luiza", "karim", "kojo", "oscar", "jun"] as const)("the seated neck 
         return { turn, neck: cut(offset), collar: cut(above) };
       });
     };
-    const fits = humanApproximation.size(shortest, asked);
+    // Compare the complete section on each mesh diagonal against
+    // the same declared circumference, including the seated head.
+    const fits = AutoMovieGeometryTolerance.withinSize(shortest, asked);
     assert.ok(fits, fits ? undefined :
       JSON.stringify({ asked, point, flip, shortest, readings, notes, tip, coarse, fine, base, wall, hidden,
+        junction: { back, incoming, outgoing, jump: V.norm(V.sub(incoming, outgoing)) },
         support: best && support(best.normal), contacts: best && contacts(best), unburied: unburied && contacts(unburied) }));
   }
+  assert.ok(V.norm(V.sub(incoming, outgoing)) < 1e-3, JSON.stringify({ back, incoming, outgoing }));
   // The fitting budget is half of a tailor's 0.5 mm. Halving
   // the spacing cannot spend more than the other half.
   assert.ok(coarse.shortest !== null && fine.shortest !== null &&

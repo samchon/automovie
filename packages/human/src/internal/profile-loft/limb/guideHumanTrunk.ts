@@ -3,6 +3,7 @@ import {
   AutoMovieGeometryMath as M,
   AutoMovieGeometryPlanarHull,
   AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometryUnitStepOperations as U,
 } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
@@ -30,7 +31,7 @@ import { lineHumanStations } from "./lineHumanStations";
  */
 export function guideHumanTrunk(
   skin: IHumanLimbSkin, { stations, reach, breast, hip }: IHumanLimbForm, frame: Frame, first: number, bust: boolean,
-  body?: Partial<IHumanGirths>, backArc?: layHumanBack.IArc, onBreastbone?: () => void,
+  body?: Partial<IHumanGirths>, backArc?: layHumanBack.IArc,
 ): IHumanLimbSkin {
   const notch = stations.find((s) => s.corner === "front")?.place;
   const nape = stations.find((s) => s.corner === "behind")?.place;
@@ -77,7 +78,7 @@ export function guideHumanTrunk(
     const lower = !ordered
       ? undefined
       : sign > 0 && points.length === 3
-        ? breastbone(points, onBreastbone)
+        ? breastbone(points)
         : lineHumanStations(
             heights,
             points.map((p) => p[2]),
@@ -139,6 +140,17 @@ export function guideHumanTrunk(
       if (last !== place) {
         last = place;
         lift = sign * offset(place);
+        // The arc of the back and the straight nape meet at
+        // cervicale but usually with different slopes. Applying
+        // both offsets in full cuts through the tangent round
+        // already present in the cross sections. Keep that
+        // tangent at their measured point and blend back to the
+        // guides over the round itself. The sternum is unchanged.
+        if (sign < 0 && lift !== 0) {
+          const apart = Math.abs(place - corner);
+          if (apart < HUMAN_MEDIAN_CORNER.way)
+            lift *= U.smoothstep(apart / HUMAN_MEDIAN_CORNER.way);
+        }
         returned = undefined;
       }
       if (lift === 0) return 0;
@@ -314,7 +326,7 @@ function seatShift(skin: IHumanLimbSkin, frame: Frame, seat: number, span: numbe
  * demand even more turn, distribute it uniformly over the whole span.
  * Both chords must yield the same tangent at the chest.
  */
-function breastbone(points: readonly Point[], onStep?: () => void): (height: number) => number {
+function breastbone(points: readonly Point[]): (height: number) => number {
   const [, low, belly] = points[0]!;
   const [, middle, chest] = points[1]!;
   const [, high, notch] = points[2]!;
@@ -342,10 +354,7 @@ function breastbone(points: readonly Point[], onStep?: () => void): (height: num
   const end = Math.sign(bend) * Math.PI;
   // A slope mismatch ds shifts depth over span by at most span * |ds| / 2, so BREASTBONE_MARGIN / span stays well inside 0.1 mm skin accuracy.
   const turn = AutoMovieGeometryIllinois.root(
-    (value) => {
-      onStep?.();
-      return left(value) - right(value);
-    }, Math.min(0, end), Math.max(0, end), BREASTBONE_MARGIN / span, 40,
+    (value) => left(value) - right(value), Math.min(0, end), Math.max(0, end), BREASTBONE_MARGIN / span, 40,
   );
   if (!turn) return flat;
   const a = scale(turn);
