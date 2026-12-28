@@ -25,10 +25,25 @@ export function compareTrials(
   for (const [index, found] of cases.entries()) {
     const faults = issues[index]!;
     const reference = found.base[0];
-    for (const side of ["base", "head"] as const)
+    if (found.base.length !== found.head.length) faults.push("different numbers of trials");
+    for (const side of ["base", "head"] as const) {
+      const repeats = found.repeats[side];
+      if (repeats.length !== found[side].length || repeats.some((repeat, i) => repeat !== i + 1))
+        faults.push(side + " has missing or misordered trial numbers");
       for (const [i, row] of found[side].entries()) {
         if (row.outcome !== "measured") continue;
-        const at = side + ", trial " + found.repeats[side][i];
+        const at = side + ", trial " + repeats[i];
+        if (found.workload === "first-touch") {
+          if (typeof row.links !== "number" || !Number.isSafeInteger(row.links) || row.links < 1)
+            faults.push(at + " has no positive first-touch call count");
+          if (reference?.outcome === "measured" && reference.links !== row.links)
+            faults.push(at + " changed the first-touch call count");
+          const span = row.search;
+          if (!span || typeof span !== "object" || Object.keys(span).length !== 2 ||
+              !("wallMs" in span) || typeof span.wallMs !== "number" ||
+              !("cpuMs" in span) || typeof span.cpuMs !== "number")
+            faults.push(at + " has no complete first-touch search span");
+        }
         if (counted) {
           if (!row.work || typeof row.work !== "object" || Array.isArray(row.work))
             faults.push(at + " has no work record for the requested counts");
@@ -49,6 +64,7 @@ export function compareTrials(
         if (row.releaseMs !== undefined && !(row.closed as { witness?: string } | undefined)?.witness)
           faults.push(at + " has no closed witness");
       }
+    }
   }
   if (controls)
     for (const [index, found] of cases.entries()) {
@@ -65,7 +81,8 @@ export function compareTrials(
         faults.push("clean " + label + " control: " + problem);
       for (const side of ["base", "head"] as const) {
         const clean = reference[side][0];
-        if (reference[side].length !== 1 || !clean) {
+        if (reference[side].length !== 1 || !clean ||
+            reference.repeats[side].length !== 1 || reference.repeats[side][0] !== 1) {
           faults.push(side + " requires one clean " + label + " control");
           continue;
         }

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 
 import { callersOf } from "./callersOf.ts";
+import { markSites } from "./markSites.ts";
 import { SESSION_CHANNEL } from "./SESSION_CHANNEL.ts";
 
 /** Observe values at their existing calls. Both versions must expose each marked site exactly once. */
@@ -52,24 +53,29 @@ export function markSessions() {
     [movement + "leg-solving/runRounds.ts", 3],
   ]);
   function instrument(file: string, contents: string): string {
+    let indexed: ReturnType<typeof markSites> | undefined;
+    const sitesOf = () => indexed ??= markSites(contents);
+    const imports = (path: string) => contents.includes(path) && sitesOf().imports.has(path);
     if (file === compiler + "recordHolds.ts" ||
-        (file === compiler + "keepOwned.ts" && !contents.includes('from "./recordHolds"')))
+        (file === compiler + "keepOwned.ts" && !imports("./recordHolds")))
       expected.set(file, 1);
     if (file === clearance + "sweptApart.ts" ||
-        (file.startsWith(clearance) && contents.includes('from "./sweptApart"')))
+        (file.startsWith(clearance) && imports("./sweptApart")))
       expected.set(clearance + "sweptApart.ts", 4);
     if ((file === compiler + "shareLists.ts" ||
-        (file.startsWith(compiler) && contents.includes('from "./shareLists"'))) &&
+        (file.startsWith(compiler) && imports("./shareLists"))) &&
         !expected.has(compiler + "shareLists.ts"))
       expected.set(compiler + "shareLists.ts", 8);
-    if (file.startsWith(geometry) && contents.includes('/encloseCubicLevel"'))
+    if (file.startsWith(geometry) && contents.includes("/encloseCubicLevel") &&
+        [...sitesOf().imports].some((path) => path.endsWith("/encloseCubicLevel")))
       expected.set(geometry + "exact-polynomials/encloseCubicLevel.ts", 2);
     if (file === movement + "motion-measuring/readCubicEvidence.ts" ||
         file === geometry + "exact-polynomials/encloseCubicLevel.ts")
       expected.set(file, 2);
     if (!expected.has(file)) return contents;
     assert(!files.has(file), `Repeated session source ${file}`);
-    let source = contents.replaceAll("\r\n", "\n");
+    const code = sitesOf();
+    let extra = "";
     const sites = new Set<string>();
     const count = (name: string, amount = "1", mode = "add") =>
       `ownerProbe.publish({ name: "${name}", amount: ${amount}, mode: "${mode}" })`;
@@ -78,12 +84,7 @@ export function markSessions() {
     function replace(site: string, text: string): void {
       assert(!sites.has(site), `Repeated session site in ${file}: ${site}`);
       sites.add(site);
-      assert.equal(
-        source.split(site).length,
-        2,
-        `Unexpected site in ${file}: ${site}`,
-      );
-      source = source.replace(site, () => text);
+      code.replace(site, text, `Unexpected site in ${file}: ${site}`);
     }
     function before(site: string, kind: string, fields: string): void {
       replace(site, note(kind, fields) + "\n" + site);
@@ -101,8 +102,8 @@ export function markSessions() {
       }
       case compiler + "register.ts": {
         const lookup = "find(request, frame, query, asked)";
-        assert.equal(source.split(lookup).length, 2, "Unexpected site in " + file + ": " + lookup);
-        const borrowed = source.includes("const { record, answer, borrowed } = " + lookup);
+        assert.equal(code.find(lookup).length, 1, "Unexpected site in " + file + ": " + lookup);
+        const borrowed = code.has("const { record, answer, borrowed } = " + lookup);
         const call = "const { record, answer" + (borrowed ? ", borrowed" : "") + " } = " + lookup + ";";
         expected.set(compiler + (borrowed ? "recordHolds.ts" : "keepOwned.ts"), 1);
         const pose = 'if (query.name === "stagingCompilation.pose") ';
@@ -116,11 +117,10 @@ export function markSessions() {
       case compiler + "runRecord.ts": {
         // A record about to replace an older version still carries the older
         // stamp. The diagnostic belongs to the input being executed now.
-        const execution = source.match(
-          /\bworkOf\s*\(\s*(?:record|\{\s*\.\.\.record\s*,\s*key\s*,?\s*\})\s*,\s*"execute"\s*,/gu,
-        );
-        assert.equal(execution?.length, 1, "Unexpected execution site in " + file);
-        replace(execution![0]!, 'workOf({ ...record, key, version }, "execute",');
+        const execution = ['workOf(record, "execute",', 'workOf({ ...record, key }, "execute",',
+          'workOf({ ...record, key, }, "execute",'].filter(code.has);
+        assert.equal(execution.length, 1, "Unexpected execution site in " + file);
+        replace(execution[0]!, 'workOf({ ...record, key, version }, "execute",');
         tally("saved = restoreAnswer(request, record.query, version, place);", "store.restoreAttempts");
         // An external hit can replace a prior version in this same record.
         // Its key and answer are still the previous ones until keepAnswer.
@@ -128,12 +128,9 @@ export function markSessions() {
           ["saved", "saved.answer", "store.restoredHit"],
           ["shared !== undefined", "shared", "store.sharedHit"],
         ] as const) {
-          const boundary = condition === "saved" ? "" : "try \\{\\s*";
-          const site = new RegExp("if \\(" + condition + "\\) \\{\\s*" + boundary +
-            'store\\.observe\\?\\.\\(\\s*workOf\\(record, "reuse",', "gu");
-          const matches = [...source.matchAll(site)];
-          assert.equal(matches.length, 1, "Unexpected external reuse site: " + name);
-          const original = matches[0]![0];
+          const boundary = condition === "saved" ? "" : "try { ";
+          const original = "if (" + condition + ") { " + boundary + 'store.observe?.(workOf(record, "reuse",';
+          assert(code.has(original), "Unexpected external reuse site: " + name);
           const current = '{ ...record, key: asked?.live ?? record.key, version, answer: ' + answer + ' }';
           replace(original, original.replace("store.observe", count(name) + "; store.observe")
             .replace("workOf(record,", 'workOf(record.query.name === "stagingCompilation.pose" ? ' + current + " : record,"));
@@ -157,8 +154,8 @@ export function markSessions() {
         // Borrowing and retention share this walk. Count even the first rejecting edge.
         const visit = "record.edges.every((edge) => ";
         const probe = count("records.edgesVisited");
-        assert.equal(source.split(visit).length, 2, "Unexpected site in " + file + ": " + visit);
-        if (file === compiler + "recordHolds.ts" && source.includes(visit + "{"))
+        assert.equal(code.find(visit).length, 1, "Unexpected site in " + file + ": " + visit);
+        if (file === compiler + "recordHolds.ts" && code.has(visit + "{"))
           replace(visit + "{", visit + "{\n" + probe + ";");
         else if (file === compiler + "recordHolds.ts")
           replace(visit + "!edge.inner.length", visit + "(" + probe + ", !edge.inner.length)");
@@ -170,11 +167,11 @@ export function markSessions() {
         tally("const group: ICollection | undefined = forest.collections.get(", "records.inputsVisited");
         tally("const key: PropertyKey | undefined = selectChild(item, step, request);", "records.pathSteps");
         const digest = "Plain.digestPlainContent(item)";
-        const starts = source.includes("function nestedDigest(")
+        const starts = code.has("function nestedDigest(")
           ? ["if (!request.digests) return ", "const digest = "]
           : ["? "];
         expected.set(file, 2 + starts.length);
-        assert.equal(source.split(digest).length, starts.length + 1, "Unexpected site in " + file + ": " + digest);
+        assert.equal(code.find(digest).length, starts.length, "Unexpected site in " + file + ": " + digest);
         for (const start of starts)
           replace(start + digest, start + "(" + count("records.inputDigests") + ", " + digest + ")");
         break;
@@ -185,7 +182,7 @@ export function markSessions() {
           count("store.writeAttempts") + ";\nstore.shared[SHARED_STORE].write(");
         break;
       case compiler + "shareLists.ts": {
-        const descriptors = source.includes("Object.getOwnPropertyDescriptor(before, i)")
+        const descriptors = code.has("Object.getOwnPropertyDescriptor(before, i)")
           ? ["item, 0", "next, key", "parent, key", "before, i", "after, i"]
           : ["item, 0", "next, key", "parent, key", "after, i"];
         expected.set(file, descriptors.length + 4);
@@ -219,11 +216,11 @@ export function markSessions() {
           count("store.insertions") + "; " + count("store.insertedBytes", "added") + ";\nentries.set(key, answer);");
         break;
       case compiler + "measureValue.ts":
-        if (source.includes("options?.lists?.get(item)")) {
+        if (code.has("options?.lists?.get(item)")) {
           expected.set(file, 6);
           if (!expected.has(compiler + "shareLists.ts"))
             expected.set(compiler + "shareLists.ts", 8);
-          if (source.includes("function copyPrefix(") || source.includes("Reflect.ownKeys(item)")) {
+          if (code.has("function copyPrefix(") || code.has("Reflect.ownKeys(item)")) {
             expected.set(file, 9);
             tally("const result = new Array<unknown>(item.length);", "ownership.prefixSlots", "end");
             for (const limit of ["present + 1", "names.length"]) {
@@ -247,7 +244,7 @@ export function markSessions() {
           "if (!whole) { " + count("ownership.binaryCopies") + "; " +
           count("ownership.binaryBytes", "buffer.byteLength") + "; }\nowners.set(buffer, buffer.byteLength);");
         // A number in a list may be charged without a visit. Both forms count each slot once.
-        tally(source.includes('const next: unknown =\n        typeof part === "number"')
+        tally(code.has('const next: unknown =\n        typeof part === "number"')
           ? 'const next: unknown =\n        typeof part === "number" ? count(part) : visit(part);\n      if (own !== undefined) {'
           : "const next: unknown = visit(part);\n      if (own !== undefined) {", "ownership.listVisits");
         break;
@@ -294,7 +291,7 @@ export function markSessions() {
         break;
       case movement + "target-solving/recallPoses.ts":
         tally("const last = known.get(unit);", "components.lookups");
-        if (source.includes("components.push(prior)")) {
+        if (code.has("components.push(prior)")) {
           expected.set(file, 2);
           const hit = "return { success: true, value: prior.answer };";
           replace(hit, count("components.hit") + "; " +
@@ -319,7 +316,7 @@ export function markSessions() {
       case movement + "least-work/prepareParts.ts":
         replace("??= rig(body);", "??= (" + count("requirements.rig") + ", rig(body));");
         replace("??= statement(n);", "??= (" + count("requirements.statement") + ", statement(n));");
-        if (source.includes("next.wantedOf.origin")) {
+        if (code.has("next.wantedOf.origin")) {
           expected.set(file, 3);
           tally("const now = next.wantedOf.origin(number, slot);", "requirements.originChecks");
         }
@@ -334,7 +331,7 @@ export function markSessions() {
         tally("const stated = own.get(", "requirements.slotLookups");
         tally("if (!own.has(name)) own.set(name, one);", "requirements.directEntries");
         tally("const frame = frameOf(one.statement, one.target);", "requirements.indexEntries");
-        if (source.includes("const found: IWanted | null = source(number, target);")) {
+        if (code.has("const found: IWanted | null = source(number, target);")) {
           expected.set(file, 5);
           tally("const known: IWanted | null | undefined = row.get(target);", "requirements.slotVisits");
           tally("const middle = Math.floor((low + high) / 2);", "requirements.predecessorChecks");
@@ -342,7 +339,7 @@ export function markSessions() {
           replace("=> statement < number", "=> (" + count("requirements.predecessorChecks") + ", statement < number)");
         break;
       case movement + "motion-measuring/sourceCubics.ts": {
-        if (source.includes("known?.("))
+        if (code.has("known?.("))
           expected.set(movement + "motion-measuring/readCubicEvidence.ts", 2);
         replace("return curve;", "return (" + count("ranges.open") + ", curve);");
         const endpoint = "read: (second, side) => {";
@@ -359,7 +356,7 @@ export function markSessions() {
         const raw = "AutoMovieGeometryCubicPieceOperations.cubicRange(cubic, 0, 0, seconds, order)";
         replace(raw, "(" + count("ranges.boundRaw") + ", " + raw + ")");
         tally("const own: IBounds = bounds[order]!;", "ranges.boundOrders");
-        if (!source.includes("readCubicEvidence(")) {
+        if (!code.has("readCubicEvidence(")) {
           expected.set(file, 4);
           const query = "const evidence = ranges?.get(";
           replace(query, "if (ranges) " + count("ranges.lookup") + ";\n" + query);
@@ -382,7 +379,7 @@ export function markSessions() {
           "if (!askedRoots.has(asked)) { askedRoots.add(asked); " + count("roots.first") + "; }\n" +
           'else ownerProbe.publish({ name: "roots.again " + callersOf(new Error("asked again").stack), amount: 1, mode: "add" });\n' +
           "const initial: IMotionKeyFraction = subtractMotionKeyFractions(");
-        source += "\nconst askedRoots = new Set<string>();\n" + callersOf.toString() + "\n";
+        extra = "\nconst askedRoots = new Set<string>();\n" + callersOf.toString() + "\n";
         break;
       case geometry + "cubic-piece/cubicRange.ts":
         tally("const c1: number = coefficients[offset + 1]!;", "ranges.all");
@@ -446,9 +443,10 @@ export function markSessions() {
         );
         break;
       case movement + "mass-movement/leanMass.ts": {
-        const matches = [...source.matchAll(/const there: Vector = readWay\(\s*way\.filter\(\(\{ stretch \}\) => stretch === index\),\s*second,\s*"left",?\s*\)\.place;/gu)];
-        assert.equal(matches.length, 1, "Unexpected mass target site");
-        const site = matches[0]![0];
+        const prefix = 'const there: Vector = readWay(way.filter(({ stretch }) => stretch === index), second, "left"';
+        const variants = [prefix + ",).place;", prefix + ").place;"].filter(code.has);
+        assert.equal(variants.length, 1, "Unexpected mass target site");
+        const site = variants[0]!;
         replace(
           site,
           site + "\n" + note("mass-target", "index, second, there"),
@@ -505,9 +503,9 @@ export function markSessions() {
         throw new Error("Missing session transformation for " + file);
     }
     assert.equal(sites.size, expected.get(file), "Missing session site in " + file);
-    assert(!contents.includes("sessionProbe"), `Already marked ${file}`);
+    assert(!code.has("sessionProbe") && !code.has("ownerProbe"), `Already marked ${file}`);
     files.add(file);
-    return source +
+    return code.finish() + extra +
       `\nimport { channel as openProbe } from "node:diagnostics_channel";\nconst sessionProbe = openProbe("${SESSION_CHANNEL}");\nconst ownerProbe = openProbe("automovie.benchmark.owner");\n`;
   }
   return {
