@@ -239,12 +239,17 @@ export function prepareHumanSkinPaint(
     },
     dispose(): void {
       if (disposed) return;
-      disposed = true;
-      let foreign: boolean = false;
-      for (const entry of [...body, ...eyes.values()]) {
-        foreign ||= entry.attribute.array !== entry.original && entry.attribute.array !== entry.painted;
-        restore(entry);
+      // Releasing a lower layer must leave the entire upper layer intact,
+      // including pieces encountered before the first foreign buffer.
+      function check(entry: IHumanSkinPiece): void {
+        if (entry.attribute.array !== entry.original && entry.attribute.array !== entry.painted)
+          throw new Error("Skin paint was disposed beneath another paint layer; dispose layers in reverse order.");
       }
+      for (const entry of body) check(entry);
+      for (const entry of eyes.values()) check(entry);
+      disposed = true;
+      for (const entry of body) restore(entry);
+      for (const entry of eyes.values()) restore(entry);
       for (const surface of surfaces) {
         surface.material.color.copy(surface.color);
         surface.material.roughness = surface.roughness;
@@ -255,8 +260,8 @@ export function prepareHumanSkinPaint(
       eyes.clear();
       surfaces.length = 0;
       active = undefined;
-      if (foreign)
-        throw new Error("Skin paint was disposed beneath another paint layer; dispose layers in reverse order.");
+      written = undefined;
+      slots = [];
     },
   };
 }
