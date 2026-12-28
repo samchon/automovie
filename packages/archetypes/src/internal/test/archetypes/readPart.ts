@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import type { IPartFixture } from "./IPartFixture";
 import type { IPartReading } from "./IPartReading";
+import { assertMissingControls } from "./assertMissingControls";
 import { assertTriple } from "./assertTriple";
 import { openPartFixture } from "./openPartFixture";
 import { requireArchetypeFixture } from "./requireArchetypeFixture";
@@ -16,16 +17,18 @@ export function readPart(
   const fixture: IPartFixture = openPartFixture({ thing: part });
   type State = Readonly<Record<string, number>>;
   const check = (kind: "range" | "unsupported" | "conflict", states: readonly State[], from?: State) => {
-    const controls = [...new Set([...Object.keys(from ?? {}), ...states.flatMap(Object.keys)])];
+    const names = new Set(from && Object.keys(from));
+    for (const state of states)
+      for (const name of Object.keys(state)) names.add(name);
     const reader = requireArchetypeFixture(
-      fixture.compiler.parts.prepare("thing", { ports: [], controls }),
+      fixture.compiler.parts.prepare("thing", { ports: [], controls: [...names] }),
     );
     try {
       requireArchetypeFixture(reader.pose(from ?? {}));
       for (const state of states) {
         if (from) requireArchetypeFixture(reader.pose(state));
         const result = reader.pose(state, from);
-        assert.ok(!result.success, `${JSON.stringify(state)} is admitted`);
+        if (result.success) assert.fail(`${JSON.stringify(state)} is admitted`);
         const matches = result.errors.some((error) => {
           if (error.domain !== "compiler" || error.kind !== kind || error.producer !== "model.reader")
             return false;
@@ -35,7 +38,8 @@ export function readPart(
             error.value === (kind === "unsupported" ? name : state[name]) &&
             (kind !== "conflict" || error.reason.startsWith("Latch "));
         });
-        assert.ok(matches, `Expected ${kind} for ${JSON.stringify(state)}: ${JSON.stringify(result.errors)}`);
+        if (!matches)
+          assert.fail(`Expected ${kind} for ${JSON.stringify(state)}: ${JSON.stringify(result.errors)}`);
       }
     } finally {
       reader.close();
@@ -74,12 +78,7 @@ export function readPart(
           result.value.close();
           assert.fail(`Unexpected controls: ${controls.join(", ")}`);
         }
-        for (const [index, name] of controls.entries())
-          assert.ok(result.errors.some((error) =>
-            error.domain === "compiler" && error.kind === "reference" &&
-            error.producer === "model.prepare" && error.value === name &&
-            error.segments.at(-2) === "controls" && error.segments.at(-1) === index),
-          `Expected missing control ${name}: ${JSON.stringify(result.errors)}`);
+        assertMissingControls(controls, result.errors);
       },
       spans: (low, high) => {
         const { min, max } = fixture.extent("thing");
