@@ -35,6 +35,30 @@ function sheet(corners: readonly Point[], more: Partial<Part> = {}): Part {
   };
 }
 
+/** The same surface with four triangles for each, which share their corners. */
+function quarter(part: Part): Part {
+  const positions: number[] = Array.from(part.positions);
+  const middles: Map<string, number> = new Map();
+  const between = (a: number, b: number): number => {
+    const edge: string = `${Math.min(a, b)} ${Math.max(a, b)}`;
+    let middle: number | undefined = middles.get(edge);
+    if (middle === undefined) {
+      middle = positions.length / 3;
+      middles.set(edge, middle);
+      for (let axis: number = 0; axis < 3; ++axis)
+        positions.push((positions[3 * a + axis]! + positions[3 * b + axis]!) / 2);
+    }
+    return middle;
+  };
+  const indices: number[] = [];
+  for (let i: number = 0; i < part.indices.length; i += 3) {
+    const [a, b, c] = [part.indices[i]!, part.indices[i + 1]!, part.indices[i + 2]!];
+    const [ab, bc, ca] = [between(a, b), between(b, c), between(c, a)];
+    indices.push(a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca);
+  }
+  return { ...part, positions, indices };
+}
+
 /** The frames of parts that are only shifted. */
 function shifted(...origins: readonly Point[]): Float64Array {
   return Float64Array.from(
@@ -390,13 +414,14 @@ describe("AutoMoviePhysicsSurfaceCrossing.judge", () => {
   test("clears two bodies that touch along a face without a test, and tells a pair that sinks deeper", () => {
     const tolerance: number = 0.00001;
     const crate = AutoMoviePhysicsSurfaceCrossing.prepareShape(BIG);
+    const fine = AutoMoviePhysicsSurfaceCrossing.prepareShape(quarter(quarter(quarter(BIG))));
     const lid = AutoMoviePhysicsSurfaceCrossing.prepareShape({
       ...BIG, closed: false, indices: Array.from(BIG.indices).slice(6),
     });
     for (const turn of [0, 0.3])
       for (const away of [0, 1000]) {
         const [c, s]: readonly number[] = [Math.cos(turn), Math.sin(turn)];
-        const ask = (depth: number, upper: typeof crate) => {
+        const ask = (depth: number, upper: typeof crate, lower: typeof crate = crate) => {
           // The upper one slides along the slope, so no corner meets another.
           const [x, y]: readonly number[] = [0.3, 1 - depth];
           const at = (shape: typeof crate, origin: Point) => ({
@@ -405,7 +430,7 @@ describe("AutoMoviePhysicsSurfaceCrossing.judge", () => {
             }),
           });
           return judge({
-            a: at(crate, [away, 0, 0]),
+            a: at(lower, [away, 0, 0]),
             b: at(upper, [away + c! * x! - s! * y!, s! * x! + c! * y!, 0.2]),
             tolerance,
             budget: PLENTY,
@@ -416,6 +441,10 @@ describe("AutoMoviePhysicsSurfaceCrossing.judge", () => {
         const deep = ask(2 * tolerance, crate);
         assert.ok(deep.type === "beyond" && deep.tests > 0);
         near(deep.depth, 2 * tolerance, 1e-12 * Math.max(1, away));
+        // However many triangles touch, none of them is asked.
+        assert.deepEqual(ask(tolerance / 2, fine, fine), { type: "clear", tests: 0 });
+        const cut = ask(2 * tolerance, fine, fine);
+        assert.ok(cut.type === "beyond" && cut.tests > 0);
         // A sheet has no inside, so the boxes tell nothing about it.
         const open = ask(tolerance / 2, lid);
         assert.ok(open.type === "clear" && open.tests > 0);
