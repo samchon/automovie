@@ -17,6 +17,7 @@ export function emptyForest(
     roots: new Map(),
     collections: new Map(),
     bytes: 0,
+    admissions: new Map(),
     overlays: new Map(),
     used: 0,
   };

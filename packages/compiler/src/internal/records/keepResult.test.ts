@@ -446,6 +446,71 @@ describe("A result that another process kept", (): void => {
       secondCold.db.close();
     }
   });
+
+  test("preserves refusal storage warnings alongside prior errors when callback edits make the result stale (#8732)", async (): Promise<void> => {
+    const seeded = await made();
+    const [address, entry] = [...seeded.objects.entries()][0]!;
+    const [sumRow] = readArchive(entry.bytes);
+    assert.ok(sumRow !== undefined);
+    const corruptBytes = writeArchive([
+      { ...sumRow, answer: new Uint8Array([255, 255, 255]) },
+    ]);
+    const storage = createStorage();
+    storage.objects.set(address, { ...entry, bytes: corruptBytes, size: corruptBytes.length });
+
+    const session = open(DECLARED);
+    const priorError: IAutoMovieCompilerFinding = {
+      domain: "compiler",
+      producer: "test.prior",
+      kind: "range",
+      severity: "error",
+      path: "$.a",
+      segments: ["a"],
+      sources: [],
+      iterations: [],
+      value: 105,
+      expected: "Clean run",
+      reason: "Prior query failure.",
+      fix: "Fix the input.",
+    };
+    try {
+      const result = await keepResult<number, IAutoMovieCompilerFinding, number | null>({
+        store: session.db.store,
+        entry: "",
+        segments: [],
+        look: () => session.db.snapshot("") ?? null,
+        storage,
+        identity: () => ({
+          productionDigest: "changes with every edit",
+          compilerDigest: "one",
+          runtime: "runtime",
+          platform: "platform",
+          architecture: "architecture",
+        }),
+        request: {
+          key: "sum",
+          run: () => {
+            const value = session.sum();
+            assert.ok(session.db.submit("", { update: [sequence("a", "9")] }).success);
+            return { success: false, value, errors: [priorError] };
+          },
+        },
+      });
+      assert.ok(!result.success);
+      assert.equal(result.value, null);
+      assert.deepEqual(
+        result.errors.map(({ kind, severity }) => [kind, severity]),
+        [["range", "error"], ["stale", "error"]],
+      );
+      assert.deepEqual(
+        result.warnings?.map(({ kind, severity }) => [kind, severity]),
+        [["storage", "warning"]],
+      );
+      assert.deepEqual(storage.calls, ["read"]);
+    } finally {
+      session.db.close();
+    }
+  });
 });
 
 test("a context is worth nothing after its request", (): void => {

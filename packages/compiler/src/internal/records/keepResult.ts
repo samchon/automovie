@@ -135,6 +135,7 @@ export async function keepResult<
     noted: new Map(),
     bases: { stamp: 0, known: new Map() },
     refused: [],
+    validated: new WeakSet(),
   };
   const before: IArchive | undefined = store.archive;
   store.archive = archive;
@@ -144,9 +145,9 @@ export async function keepResult<
   } finally {
     store.archive = before;
   }
+  for (const reason of archive.refused) warn(reason);
   if (!isCurrent())
     return stale("The declarations changed while the request ran.", made);
-  for (const reason of archive.refused) warn(reason);
   if (!made.success && (made.value === null || made.value === undefined))
     return { ...made, value: null, ...beside(made.warnings) };
 
@@ -160,14 +161,30 @@ export async function keepResult<
       askedBuckets.add(archiveKey(row.name, row.version));
     let survivingCount: number = 0;
     const known: Map<string, Uint8Array> = new Map();
+    const encoded: Map<string, Uint8Array> = new Map();
     for (const [bucketKey, bucket] of saved) {
       survivingCount += bucket.length;
       if (!askedBuckets.has(bucketKey)) continue;
       for (let i: number = 0; i < bucket.length; ++i) {
         const row: IArchiveRow = bucket[i]!;
         const key: string = rowKey(row);
-        if (archive.asked.has(key) && !known.has(key))
-          known.set(key, row.answer);
+        if (!archive.asked.has(key) || known.has(key)) continue;
+        if (!archive.validated.has(row)) {
+          let expected: Uint8Array | undefined = encoded.get(key);
+          if (expected === undefined) {
+            expected = Plain.encodePlainContent(archive.asked.get(key)!.answer).bytes;
+            encoded.set(key, expected);
+          }
+          if (!sameBytes(row.answer, expected)) {
+            warn(
+              `Refused stored answer row "${row.name}" (${row.answer.byteLength} bytes): payload mismatch on warm verification.`,
+            );
+            --survivingCount;
+            continue;
+          }
+          archive.validated.add(row);
+        }
+        known.set(key, row.answer);
       }
     }
     isRestored =
@@ -178,7 +195,10 @@ export async function keepResult<
       const bytes: Uint8Array = writeArchive(
         [...archive.asked].map(([key, row]) => ({
           ...row,
-          answer: known.get(key) ?? Plain.encodePlainContent(row.answer).bytes,
+          answer:
+            known.get(key) ??
+            encoded.get(key) ??
+            Plain.encodePlainContent(row.answer).bytes,
         })),
       );
       const length: number = bytes.length;
@@ -224,4 +244,12 @@ function describeSession(
     identity.platform,
     identity.architecture,
   ]);
+}
+
+/** Exact byte-for-byte equality between two Uint8Array payloads. */
+function sameBytes(left: Uint8Array, right: Uint8Array): boolean {
+  if (left.byteLength !== right.byteLength) return false;
+  for (let i: number = 0; i < left.byteLength; ++i)
+    if (left[i] !== right[i]) return false;
+  return true;
 }

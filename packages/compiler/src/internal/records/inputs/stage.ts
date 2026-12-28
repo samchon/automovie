@@ -9,6 +9,7 @@ import type {
 
 import type { IAutoMovieCompilerEdit } from "../../../session";
 import { finding } from "../../diagnostics/finding";
+import { equalValues } from "../equalValues";
 import type { IForest } from "./IForest";
 import type { IRoot } from "./IRoot";
 import type { IRootEdit } from "./IRootEdit";
@@ -25,9 +26,10 @@ import { snapshotRoot } from "./snapshotRoot";
  * was handed in.
  *
  * What is wrong with one declaration takes nothing from the others: the edit is made without
- * it, and a declaration of the same name that was accepted before stays. A row that repeats
- * a name or has none, and a source position that is none, are told and take nothing else from
- * their declaration. Of two operations on one name the first counts.
+ * it, and a declaration of the same name that was accepted before stays with its admission
+ * findings attached until repaired or removed. A row that repeats a name or has none, and a
+ * source position that is none, are told and take nothing else from their declaration. Of
+ * two operations on one name the first counts.
  */
 export function stage(
   prior: IForest,
@@ -39,6 +41,23 @@ export function stage(
     ? { add: change as readonly IAutoMovieDeclaration[] }
     : change as IAutoMovieCompilerEdit;
   let roots: Map<string, IRoot> | undefined = replace ? new Map() : undefined;
+  let admissions:
+    | Map<string, readonly IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[]>
+    | undefined = replace && prior.admissions.size > 0 ? new Map() : undefined;
+  const setAdmission = (
+    key: string,
+    items: readonly IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[],
+  ): void => {
+    admissions ??= replace ? new Map() : new Map(prior.admissions);
+    admissions.set(key, items);
+  };
+  const clearAdmission = (key: string): void => {
+    if (admissions !== undefined) admissions.delete(key);
+    else if (!replace && prior.admissions.has(key)) {
+      admissions = new Map(prior.admissions);
+      admissions.delete(key);
+    }
+  };
   const edits: IRootEdit[] = [];
   let deltaBytes: number = 0;
   const touched: Map<string, readonly IAutoMovieCompilerLocation[]> = new Map();
@@ -77,7 +96,11 @@ export function stage(
               known,
             );
       const sound: boolean = errors.length === before;
-      errors.push(...told.splice(0));
+      const rootTold: typeof errors = told.splice(0);
+      const rootErrors: typeof errors = sound
+        ? rootTold
+        : [...errors.slice(before), ...rootTold];
+      errors.push(...rootTold);
       const sources: readonly IAutoMovieCompilerLocation[] = next?.node.sources ??
         existing?.node.sources ??
         [];
@@ -113,8 +136,12 @@ export function stage(
         continue;
       }
       if (!sound) {
-        if (replace && existing) roots!.set(key, existing);
+        if (existing !== undefined) {
+          if (replace) roots!.set(key, existing);
+          setAdmission(key, rootErrors);
+        }
       } else if (!next) {
+        clearAdmission(key);
         if (replace) roots!.delete(key);
         else if (existing !== undefined) {
           roots ??= new Map(prior.roots);
@@ -124,6 +151,8 @@ export function stage(
         }
       } else {
         const kept: IRoot = existing && unchanged(existing, next) ? existing : next;
+        if (rootTold.length > 0) setAdmission(key, rootTold);
+        else clearAdmission(key);
         if (replace) {
           roots!.set(key, kept);
         } else if (kept !== existing) {
@@ -135,16 +164,51 @@ export function stage(
       }
     }
   }
-  const value: IForest = replace
+  const nextAdmissions: IForest["admissions"] = admissions ?? prior.admissions;
+  const admissionsSame: boolean =
+    nextAdmissions === prior.admissions ||
+    sameAdmissions(prior.admissions, nextAdmissions);
+  const finalAdmissions: IForest["admissions"] = admissionsSame
+    ? prior.admissions
+    : nextAdmissions;
+  const rootsSame: boolean = replace
     ? isSameOrder(prior.roots, roots!)
+    : roots === undefined;
+  const value: IForest = rootsSame
+    ? admissionsSame
       ? prior
-      : indexForest(prior, roots!, stamp)
-    : roots === undefined
-      ? prior
-      : indexEditedForest(prior, roots, edits, deltaBytes, stamp);
+      : {
+          kinds: prior.kinds,
+          ...(prior.brands && { brands: prior.brands }),
+          stamp,
+          changedAt: prior.changedAt,
+          revision: prior.revision + 1,
+          roots: prior.roots,
+          collections: prior.collections,
+          bytes: prior.bytes,
+          admissions: finalAdmissions,
+          overlays: new Map(),
+          used: 0,
+        }
+    : replace
+      ? indexForest(prior, roots!, stamp, finalAdmissions)
+      : indexEditedForest(prior, roots!, edits, deltaBytes, stamp, finalAdmissions);
   return errors.length
     ? { success: false, value, errors }
     : { success: true, value };
+}
+
+/** Whether two admission-finding maps hold identical findings for every root key. */
+function sameAdmissions(
+  before: IForest["admissions"],
+  after: IForest["admissions"],
+): boolean {
+  if (before.size !== after.size) return false;
+  for (const [key, items] of before) {
+    const other = after.get(key);
+    if (other === undefined || !equalValues(items, other)) return false;
+  }
+  return true;
 }
 
 /** Keep the old declaration on a refused replacement without calling a collection's accessors. */

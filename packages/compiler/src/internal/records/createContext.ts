@@ -54,6 +54,8 @@ export function createContext(
         });
       }
     }
+    if (frame.admissions !== undefined && node !== undefined && frame.forest.admissions.has(root))
+      frame.admissions.roots.add(root);
     return node && projectMember(request, frame, check, { collection, root, node }) as
       IAutoMovieCompilerQueryContext.IMember<Extract<IAutoMovieDeclaration, Record<"type", Type>>>;
   }
@@ -80,6 +82,17 @@ export function createContext(
           inner: frame.inner,
           field: undefined,
         });
+      }
+    }
+    if (frame.admissions !== undefined && group !== undefined) {
+      if (scope?.[0] !== undefined) {
+        const key: string = rootKey(kinds, scope[0]);
+        if (frame.forest.admissions.has(key)) frame.admissions.roots.add(key);
+      } else {
+        for (const node of group.members.values()) {
+          const key: string = rootKey(kinds, node.scope[0] ?? node);
+          if (frame.forest.admissions.has(key)) frame.admissions.roots.add(key);
+        }
       }
     }
     return [...group?.members.values() ?? []].map((node) =>

@@ -1,3 +1,8 @@
+import type {
+  AutoMovieCompilerFindingKind,
+  IAutoMovieCompilerFinding,
+} from "@automovie/interface";
+
 import type { DeclarationKinds } from "./DeclarationKinds";
 import type { IBrands } from "./IBrands";
 import type { ICollection } from "./ICollection";
@@ -30,6 +35,12 @@ export interface IForest {
   readonly roots: ReadonlyMap<string, IRoot>;
   readonly collections: ReadonlyMap<string, ICollection>;
   readonly bytes: number;
+
+  /** Admission errors carried by retained or partially-admitted roots, keyed by root key. */
+  readonly admissions: ReadonlyMap<
+    string,
+    readonly IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[]
+  >;
 
   /** Latest overlay by root key, earlier versions by a hash prefixed with #. */
   readonly overlays: Map<string, IForest>;

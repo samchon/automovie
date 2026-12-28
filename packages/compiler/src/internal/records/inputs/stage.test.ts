@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryPicture,
+  AutoMovieGeometryPlainContentOperations as Plain,
+} from "@automovie/geometry";
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieEnvironmentDeclaration,
@@ -32,58 +36,119 @@ const sequence: IAutoMovieSequence = {
 };
 
 test("digestPositions encodes empty positions lazily once on cold demand and zero times on repeated demands", (): void => {
-  const unlocated: IAutoMovieSequence = {
+  const bareA: IAutoMovieSequence = {
     type: "sequence",
-    id: "bare",
+    id: "bareA",
     name: null,
     rate: { numerator: 24, denominator: 1 },
     entries: [],
   };
+  const bareB: IAutoMovieSequence = {
+    type: "sequence",
+    id: "bareB",
+    name: null,
+    rate: { numerator: 30, denominator: 1 },
+    entries: [],
+  };
+  const expectedEmpty: string = AutoMovieGeometryPicture.digestAutoMovieBytes(
+    Plain.encodePlainContent([]).bytes,
+  );
+  const expectedLocated: string = AutoMovieGeometryPicture.digestAutoMovieBytes(
+    Plain.encodePlainContent([[[], location]]).bytes,
+  );
   // Bundled files can share a warmed module digester across a worker. Exercise a fresh
-  // instance of the same implementation alongside the shared production reader.
+  // instance of the same implementation alongside actual unlocated `root.positions` reads.
   const freshDigestPositions = createPositionsDigester();
   assert.notEqual(freshDigestPositions, digestPositions);
   const subarraySpy = vi.spyOn(Uint8Array.prototype, "subarray");
   try {
-    // 1. Staging an unlocated root does not invoke `digestPositions` before `.positions` is demanded.
+    // 1. Staging two unlocated roots does not encode empty positions before `.positions` is demanded.
     subarraySpy.mockClear();
-    const staged = stage(emptyForest(DECLARATION_KINDS, 1), [unlocated], 2);
+    const staged = stage(emptyForest(DECLARATION_KINDS, 1), [bareA, bareB], 2);
     assert.ok(staged.success);
-    const root = [...staged.value.roots.values()][0]!;
-    const beforeDemand = subarraySpy.mock.calls.filter(([start, end]) => start === 0 && end === 2).length;
-    assert.equal(beforeDemand, 0);
+    const [rootA, rootB] = [...staged.value.roots.values()];
+    assert.ok(rootA !== undefined && rootB !== undefined);
+    assert.equal(
+      subarraySpy.mock.calls.filter(([start, end]) => start === 0 && end === 2).length,
+      0,
+    );
 
-    // 2. First cold empty demand encodes once (`[]` encodes to 2 bytes); repeated demands encode zero times.
+    // 2. Cold fresh digester encodes `[]` once on first empty demand and zero times across repeated/second-root demands,
+    // without touching any property of `data`.
+    let dataReads: number = 0;
+    const watchedData = new Proxy(rootA.node.data, {
+      get(target, prop, receiver) {
+        ++dataReads;
+        return Reflect.get(target, prop, receiver);
+      },
+      ownKeys(target) {
+        ++dataReads;
+        return Reflect.ownKeys(target);
+      },
+    });
     subarraySpy.mockClear();
-    const first = freshDigestPositions(root.node.data, root.locations);
-    const afterFirst = subarraySpy.mock.calls.filter(([start, end]) => start === 0 && end === 2).length;
-    assert.equal(afterFirst, 1);
+    const first = freshDigestPositions(watchedData, rootA.locations);
+    assert.equal(first, expectedEmpty);
+    assert.equal(dataReads, 0);
+    assert.equal(
+      subarraySpy.mock.calls.filter(([start, end]) => start === 0 && end === 2).length,
+      1,
+    );
 
     subarraySpy.mockClear();
-    for (let i: number = 0; i < 8; ++i)
-      assert.equal(freshDigestPositions(root.node.data, root.locations), first);
-    const afterRepeat = subarraySpy.mock.calls.filter(([start, end]) => start === 0 && end === 2).length;
-    assert.equal(afterRepeat, 0);
+    for (let i: number = 0; i < 4; ++i) {
+      assert.equal(freshDigestPositions(watchedData, rootA.locations), expectedEmpty);
+      assert.equal(freshDigestPositions(rootB.node.data, rootB.locations), expectedEmpty);
+    }
+    assert.equal(dataReads, 0);
+    assert.equal(
+      subarraySpy.mock.calls.filter(([start, end]) => start === 0 && end === 2).length,
+      0,
+    );
 
-    // Shared production reader produces the exact same digest and encodes zero times on repeats.
-    assert.equal(digestPositions(root.node.data, root.locations), first);
+    // 3. Real unlocated `root.positions` on two roots both equal the independently encoded empty digest;
+    // once warmed, subsequent root reads and repeats perform zero empty encodings.
+    assert.equal(rootA.positions, expectedEmpty);
     subarraySpy.mockClear();
-    for (let i: number = 0; i < 8; ++i)
-      assert.equal(digestPositions(root.node.data, root.locations), first);
-    const afterSharedRepeat = subarraySpy.mock.calls.filter(([start, end]) => start === 0 && end === 2).length;
-    assert.equal(afterSharedRepeat, 0);
+    assert.equal(rootB.positions, expectedEmpty);
+    for (let i: number = 0; i < 4; ++i) {
+      assert.equal(rootA.positions, expectedEmpty);
+      assert.equal(rootB.positions, expectedEmpty);
+    }
+    assert.equal(
+      subarraySpy.mock.calls.filter(([start, end]) => start === 0 && end === 2).length,
+      0,
+    );
 
-    // 3. Positive control: located roots encode their actual positions (distinct from empty) and cache per root.
+    // 4. Positive control & moved-line counterexample: located roots match independent `[[[], location]]` digest,
+    // cache per root, and change when their source line moves.
     const locatedStaged = stage(emptyForest(DECLARATION_KINDS, 1), [sequence], 2);
     assert.ok(locatedStaged.success);
     const locatedRoot = [...locatedStaged.value.roots.values()][0]!;
     subarraySpy.mockClear();
     const locDigest = locatedRoot.positions;
-    assert.notEqual(locDigest, first);
+    assert.equal(locDigest, expectedLocated);
+    assert.notEqual(locDigest, expectedEmpty);
     assert.ok(subarraySpy.mock.calls.length > 0);
     subarraySpy.mockClear();
     assert.equal(locatedRoot.positions, locDigest);
     assert.equal(subarraySpy.mock.calls.length, 0);
+
+    const movedLocation: IAutoMovieCompilerLocation = { ...location, line: 8 };
+    const movedStaged = stage(
+      locatedStaged.value,
+      [{ ...sequence, location: movedLocation }],
+      3,
+    );
+    assert.ok(movedStaged.success);
+    const movedRoot = [...movedStaged.value.roots.values()][0]!;
+    assert.notEqual(movedRoot.positions, locDigest);
+    assert.equal(
+      movedRoot.positions,
+      AutoMovieGeometryPicture.digestAutoMovieBytes(
+        Plain.encodePlainContent([[[], movedLocation]]).bytes,
+      ),
+    );
   } finally {
     subarraySpy.mockRestore();
   }
@@ -127,7 +192,12 @@ test.each([8, 16])("collection roots are refused before naming %i edits or overl
       const replaced = db.submit("", [Object.assign(new Map(), sequence)]);
       assert.ok(!replaced.success);
       assert.deepEqual(replaced.errors.map(({ kind, segments }) => [kind, segments]), [["unsupported", [0]]]);
-      assert.equal(db.snapshot(""), initial);
+      const seqKey = [...initial!.roots.keys()][0]!;
+      assert.equal(db.snapshot("")!.roots.get(seqKey), initial!.roots.get(seqKey));
+      assert.deepEqual(
+        db.snapshot("")!.admissions.get(seqKey)?.map(({ kind, segments }) => [kind, segments]),
+        [["unsupported", [0]]],
+      );
     } finally {
       db.close();
     }
@@ -386,7 +456,12 @@ test("unsupported collection rows keep the previous declaration and all ordered 
     assert.ok(!next.success);
     assert.deepEqual(next.errors.map(({ kind, segments }) => [kind, segments]),
       rows.map((_, i) => ["unsupported", [0, "entries", i]]));
-    assert.equal(next.value, initial.value);
+    const seqKey = [...initial.value.roots.keys()][0]!;
+    assert.equal(next.value.roots.get(seqKey), initial.value.roots.get(seqKey));
+    assert.deepEqual(
+      next.value.admissions.get(seqKey)?.map(({ kind, segments }) => [kind, segments]),
+      rows.map((_, i) => ["unsupported", [0, "entries", i]]),
+    );
   }
 });
 
@@ -652,7 +727,12 @@ test("fast unchanged root matching distinguishes -0 from +0, detects moved locat
   );
   assert.ok(!badDv.success);
   assert.equal(badDv.errors[0]!.kind, "unsupported");
-  assert.equal(badDv.value, sliceStaged.value);
+  const sliceKey = [...sliceStaged.value.roots.keys()][0]!;
+  assert.equal(badDv.value.roots.get(sliceKey), sliceStaged.value.roots.get(sliceKey));
+  assert.deepEqual(
+    badDv.value.admissions.get(sliceKey)?.map(({ kind }) => kind),
+    ["unsupported"],
+  );
 
   const foreignMap = vm.runInNewContext("new Map([['k', 7]])") as Map<string, number>;
   const foreignMapStaged = stage(

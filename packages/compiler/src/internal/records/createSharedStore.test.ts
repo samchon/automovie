@@ -276,14 +276,26 @@ describe("Caller-owned bounded shared invariant store", (): void => {
       assert.equal(read(db, (context) => volatile(context, "")), "box:two");
       assert.ok(executed.includes("asset"));
 
-      // Companion Item 13: mixed rejected replace retains prior valid root while valid sibling updates and omitted roots vanish.
+      // Companion Item 13: mixed rejected replace retains prior valid root with its rejection while valid sibling updates and omitted roots vanish.
       const badBox = { ...box(4), id: "box", illegal: (): void => {} } as unknown as ReturnType<typeof box>;
       const seqNext = sequence("play", "three");
       const mixed = db.submit("", [badBox, seqNext]);
       assert.ok(!mixed.success);
       assert.equal(mixed.errors[0]?.kind, "function");
-      assert.deepEqual(read(db, (context) => modelOrder(context, "")), ["box"]);
-      assert.equal(read(db, (context) => volatile(context, "")), "box:three");
+      const orderAfter = db.bind("", [])<readonly string[], never, readonly string[] | null>(
+        {},
+        (context) => ({ success: true, value: modelOrder(context, "") }),
+      );
+      assert.ok(!orderAfter.success);
+      assert.deepEqual(orderAfter.value, ["box"]);
+      assert.deepEqual(orderAfter.errors.map(({ kind }) => kind), ["function"]);
+      const volatileAfter = db.bind("", [])<string, never, string | null>(
+        {},
+        (context) => ({ success: true, value: volatile(context, "") }),
+      );
+      assert.ok(!volatileAfter.success);
+      assert.equal(volatileAfter.value, "box:three");
+      assert.deepEqual(volatileAfter.errors.map(({ kind }) => kind), ["function"]);
     } finally {
       db.close();
     }

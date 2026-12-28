@@ -326,18 +326,29 @@ test("two rows of one name are told, submitted or inline, and their declaration 
   assert.equal(db.snapshot("")!.revision, 2);
   const parts = (context: IAutoMovieCompilerQueryContext): IAutoMovieResult<number | undefined, never> =>
     ({ success: true, value: context.member("model", model.id)?.field("parts")?.value.length });
-  assert.equal(db.bind("", [])({}, parts).value, 2);
+  const submittedRead = db.bind("", [])({}, parts);
+  assert.ok(!submittedRead.success);
+  assert.equal(submittedRead.value, 2);
 
   const inline = [
     db.bind("", [])({ local: model }, parts),
     db.bind("", [model])({}, parts),
   ];
-  for (const { value } of inline) assert.equal(value, 2);
+  for (const res of inline) {
+    assert.ok(!res.success);
+    assert.equal(res.value, 2);
+  }
   // The first row owns the name, whether its position or its content is read.
   const twice: IAutoMovieModelDeclaration = { ...model, parts: [{ ...front, color: "#112233" }, { ...back, color: "#445566" }] };
-  assert.equal(db.bind("", [twice])({}, (context) =>
-    ({ success: true, value: context.member("model", model.id)?.child("parts")?.named(part.id)?.child("color")?.value })).value, "#112233");
-  for (const told of [submitted.errors, ...inline.map(({ warnings }) => warnings ?? [])]) {
+  const twiceRead = db.bind("", [twice])({}, (context) =>
+    ({ success: true, value: context.member("model", model.id)?.child("parts")?.named(part.id)?.child("color")?.value }));
+  assert.ok(!twiceRead.success);
+  assert.equal(twiceRead.value, "#112233");
+  for (const told of [
+    submitted.errors,
+    submittedRead.errors,
+    ...inline.map((res) => (res.success ? [] : res.errors)),
+  ]) {
     assert.deepEqual(told.map(({ kind }) => kind), ["duplicate"]);
     assert.deepEqual(told[0]!.segments.slice(-3), ["parts", 1, "id"]);
     assert.deepEqual(told[0]!.sources.map((source) => source.file), ["front.ts", "back.ts"]);
@@ -1233,5 +1244,212 @@ test("distinct literal field names and nested paths never collide in input dedup
     assert.equal(read(db, (c) => sum(c, "")), 6);
   } finally {
     db.close();
+  }
+});
+
+test("retained declaration rejection surfaces on live dependent reads, keep/restore, and omitted-row admission while sparing pins, siblings, and clean repair (#8732)", async (): Promise<void> => {
+  const storage = createStorage();
+  const identity = () => ({
+    productionDigest: "p",
+    compilerDigest: "p0-retained-rejection",
+    runtime: "r",
+    platform: "p",
+    architecture: "a",
+  });
+  const baseTarget = sequence("target", "accepted");
+  const sibling = sequence("sibling", "steady");
+  const badLocation = { file: "bad.ts", line: 7, column: 2 } as const;
+  const rejectedTarget = {
+    ...baseTarget,
+    name: "broken",
+    location: badLocation,
+    extra: (): void => {},
+  } as unknown as IAutoMovieDeclaration;
+
+  const openSession = () => {
+    const db: IDatabase = createDatabase();
+    const runs: string[] = [];
+    const leaf = query(db, "p0.leaf", (context, id: string) => {
+      runs.push(`leaf:${id}`);
+      return context.member("sequence", id)?.field("name")?.value ?? null;
+    });
+    const dependent = query(db, "p0.dependent", (context) => {
+      runs.push("dependent");
+      // Read the same retained root twice through leaf + direct member to prove single deduplicated error.
+      const a = leaf(context, "target");
+      const b = context.member("sequence", "target")?.field("name")?.value ?? null;
+      return `${a}:${b}`;
+    });
+    const unrelated = query(db, "p0.unrelated", (context) => {
+      runs.push("unrelated");
+      return leaf(context, "sibling");
+    });
+    const askDependent = (pin?: ISourcePin) =>
+      db.bind(pin ?? "", [])<string, never, string | null>({}, (context) => ({
+        success: true,
+        value: dependent(context, ""),
+      }));
+    const askUnrelated = (pin?: ISourcePin) =>
+      db.bind(pin ?? "", [])<string | null, never, string | null>({}, (context) => ({
+        success: true,
+        value: unrelated(context, ""),
+      }));
+    return { db, runs, dependent, askDependent, askUnrelated };
+  };
+
+  const live = openSession();
+  const cold = openSession();
+  const cleanReload = openSession();
+  let pin: ISourcePin | undefined;
+  try {
+    assert.ok(live.db.submit("", [baseTarget, sibling]).success);
+    const warmDep = live.askDependent();
+    const warmSib = live.askUnrelated();
+    assert.deepEqual(warmDep, { success: true, value: "accepted:accepted" });
+    assert.deepEqual(warmSib, { success: true, value: "steady" });
+    pin = live.db.pin("");
+
+    // Reject replacement of `target` with a function at bad.ts:7:2.
+    live.runs.length = 0;
+    const rejected = live.db.submit("", [rejectedTarget, sibling]);
+    assert.ok(!rejected.success);
+    assert.equal(rejected.errors.length, 1);
+    assert.equal(rejected.errors[0]!.kind, "function");
+    assert.deepEqual(rejected.errors[0]!.sources, [badLocation]);
+
+    // Dependent answer returns usable old value WITH exactly one located error and ZERO recomputation.
+    const liveDepAfter = live.askDependent();
+    assert.ok(!liveDepAfter.success);
+    assert.equal(liveDepAfter.value, "accepted:accepted");
+    assert.equal(liveDepAfter.errors.length, 1);
+    assert.equal(liveDepAfter.errors[0]!.kind, "function");
+    assert.deepEqual(liveDepAfter.errors[0]!.sources, [badLocation]);
+    assert.deepEqual(live.runs, []);
+
+    // Cold replay of identical acceptance + rejection matches live dependent answer verbatim.
+    assert.ok(cold.db.submit("", [baseTarget, sibling]).success);
+    assert.ok(!cold.db.submit("", [rejectedTarget, sibling]).success);
+    const coldDepAfter = cold.askDependent();
+    assert.deepEqual(liveDepAfter, coldDepAfter);
+
+    // Unaffected sibling and pre-edit pin stay completely clean with zero recomputation.
+    assert.deepEqual(live.askUnrelated(), { success: true, value: "steady" });
+    assert.deepEqual(live.askDependent(pin), { success: true, value: "accepted:accepted" });
+    assert.deepEqual(live.runs, []);
+
+    // Clean inline overlay shadowing `target` does not inherit the base rejection.
+    const inlineClean = live.db.bind("", [baseTarget])<string, never, string | null>(
+      {},
+      (context) => ({ success: true, value: live.dependent(context, "") }),
+    );
+    assert.deepEqual(inlineClean, { success: true, value: "accepted:accepted" });
+
+    // Keep/restore across sessions preserves usable value + located rejection, with zero runs on cold restore.
+    const keptLive = await keepResult({
+      store: live.db.store,
+      entry: "",
+      segments: [],
+      look: () => live.db.snapshot("") ?? null,
+      storage,
+      identity,
+      request: { key: "p0-dep", run: () => live.askDependent() },
+    });
+    assert.ok(!keptLive.success && keptLive.value !== null);
+    assert.equal(keptLive.value.type, "rebuilt");
+    assert.equal(keptLive.value.value, "accepted:accepted");
+    assert.equal(keptLive.errors.length, 1);
+    assert.equal(keptLive.errors[0]!.kind, "function");
+    assert.deepEqual(keptLive.errors[0]!.sources, [badLocation]);
+
+    const restoredCold = openSession();
+    try {
+      assert.ok(restoredCold.db.submit("", [baseTarget, sibling]).success);
+      assert.ok(!restoredCold.db.submit("", [rejectedTarget, sibling]).success);
+      const keptCold = await keepResult({
+        store: restoredCold.db.store,
+        entry: "",
+        segments: [],
+        look: () => restoredCold.db.snapshot("") ?? null,
+        storage,
+        identity,
+        request: { key: "p0-dep", run: () => restoredCold.askDependent() },
+      });
+      assert.ok(!keptCold.success && keptCold.value !== null);
+      assert.equal(keptCold.value.type, "restored");
+      assert.equal(keptCold.value.value, "accepted:accepted");
+      assert.deepEqual(keptCold.errors, keptLive.errors);
+      assert.deepEqual(restoredCold.runs, []);
+    } finally {
+      restoredCold.db.close();
+    }
+
+    // Clean repair with identical accepted bytes clears rejection with zero recomputation and identical archive bytes.
+    live.runs.length = 0;
+    const repaired = live.db.submit("", [baseTarget, sibling]);
+    assert.ok(repaired.success);
+    assert.equal(repaired.value, true);
+    assert.deepEqual(live.askDependent(), { success: true, value: "accepted:accepted" });
+    assert.deepEqual(live.runs, []);
+
+    assert.ok(cleanReload.db.submit("", [baseTarget, sibling]).success);
+    const keptRepaired = await keepResult({
+      store: cleanReload.db.store,
+      entry: "",
+      segments: [],
+      look: () => cleanReload.db.snapshot("") ?? null,
+      storage,
+      identity,
+      request: { key: "p0-dep", run: () => cleanReload.askDependent() },
+    });
+    assert.ok(keptRepaired.success);
+    assert.equal(keptRepaired.value.type, "restored");
+    assert.equal(keptRepaired.value.value, "accepted:accepted");
+    assert.deepEqual(cleanReload.runs, []);
+
+    // Omitted invalid row (soft admission `told`) also marks dependent reads until repaired.
+    const partialEnv = {
+      type: "environment",
+      id: "yard",
+      location: { file: "yard.ts", line: 3, column: 1 },
+      entries: [{ type: "place" }, { type: "place", id: "stop" }],
+    } as unknown as IAutoMovieDeclaration;
+    const cleanEnv = {
+      type: "environment",
+      id: "yard",
+      location: { file: "yard.ts", line: 3, column: 1 },
+      entries: [{ type: "place", id: "stop" }],
+    } as unknown as IAutoMovieDeclaration;
+    const envIds = query(live.db, "p0.envIds", (context) => {
+      const entries = context.member("environment", "yard")?.field("entries")?.value as
+        | readonly { readonly id: string }[]
+        | undefined;
+      return entries?.map(({ id }) => id) ?? [];
+    });
+    const submittedPartial = live.db.submit("", [partialEnv, sibling]);
+    assert.ok(!submittedPartial.success);
+    const partialRead = live.db.bind("", [])<readonly string[], never, readonly string[] | null>(
+      {},
+      (context) => ({ success: true, value: envIds(context, "") }),
+    );
+    assert.ok(!partialRead.success);
+    assert.deepEqual(partialRead.value, ["stop"]);
+    assert.deepEqual(partialRead.errors.map(({ kind, path }) => [kind, path]), [["range", "$[0].entries[0].id"]]);
+    assert.deepEqual(live.askUnrelated(), { success: true, value: "steady" });
+    assert.ok(live.db.submit("", [cleanEnv, sibling]).success);
+    assert.deepEqual(
+      live.db.bind("", [])<readonly string[], never, readonly string[] | null>(
+        {},
+        (context) => ({ success: true, value: envIds(context, "") }),
+      ),
+      {
+        success: true,
+        value: ["stop"],
+      },
+    );
+  } finally {
+    pin?.release();
+    live.db.close();
+    cold.db.close();
+    cleanReload.db.close();
   }
 });

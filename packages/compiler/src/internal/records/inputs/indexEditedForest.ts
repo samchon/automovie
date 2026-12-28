@@ -17,6 +17,7 @@ export function indexEditedForest(
   edits: readonly IRootEdit[],
   deltaBytes: number,
   stamp: number,
+  admissions: IForest["admissions"] = previous.admissions,
 ): IForest {
   const changed: IRoot[] = [];
   const collections: Map<string, ICollection> = new Map(previous.collections);
@@ -105,6 +106,7 @@ export function indexEditedForest(
     roots,
     collections,
     bytes: previous.bytes + deltaBytes,
+    admissions,
     overlays: new Map(),
     used: 0,
   };

@@ -1551,3 +1551,107 @@ test("partial answer copies a mutable part once and describes a frozen part once
       db.close();
     }
 });
+
+test("opaque equals is invoked only on two successes and never on opaque fallback previews (#8732)", (): void => {
+  const db = createDatabase();
+  try {
+    let equalsCalls: number = 0;
+    let downstreamRuns: number = 0;
+    const fixedError = {
+      domain: "compiler" as const,
+      producer: "opaque.preview",
+      kind: "range" as const,
+      severity: "error" as const,
+      path: "" as const,
+      segments: [] as const,
+      sources: [] as const,
+      iterations: [] as const,
+      value: null,
+      expected: "Valid rows",
+      reason: "Rows are unavailable.",
+      fix: "Supply valid rows.",
+    };
+    const warn = (reason: string) => ({
+      ...fixedError,
+      severity: "warning" as const,
+      reason,
+    });
+    const op = db.register<
+      null,
+      { readonly rows: readonly number[] },
+      "range",
+      { readonly preview: number }
+    >({
+      name: "opaque.preview",
+      opaque: true,
+      equals(before, after) {
+        ++equalsCalls;
+        // Intentionally accesses `rows.length` which only exists on `Value`, never on `Fallback`.
+        return before.rows.length === after.rows.length;
+      },
+      execute(context) {
+        const mode: string = context.member("sequence", "a")?.field("name")?.value ?? "";
+        if (mode.startsWith("fail:")) {
+          return {
+            success: false,
+            value: { preview: Number(mode.slice(5)) },
+            errors: [fixedError],
+          };
+        }
+        const [rawCount, note] = mode.split("|");
+        const count = Number(rawCount);
+        return {
+          success: true,
+          value: { rows: Array.from({ length: count }, (_, i) => i) },
+          ...(note ? { warnings: [warn(note)] } : {}),
+        };
+      },
+    });
+    const reader = db.register<null, string, never>({
+      name: "opaque.previewReader",
+      execute(context) {
+        ++downstreamRuns;
+        const res = op(context, { input: null });
+        return {
+          success: true,
+          value: res.success
+            ? `ok:${res.value.rows.length}:${res.warnings?.[0]?.reason ?? ""}`
+            : `fail:${res.value.preview}`,
+        };
+      },
+    });
+
+    // Two failed opaque previews must never call `equals` (would throw accessing `.rows.length`) and must notify downstream.
+    assert.ok(db.submit("", [sequence("a", "fail:1")]).success);
+    assert.equal(read(db, (c) => reader(c, { input: null }).value), "fail:1");
+    assert.equal(equalsCalls, 0);
+    assert.equal(downstreamRuns, 1);
+
+    assert.ok(db.submit("", [sequence("a", "fail:2")]).success);
+    assert.equal(read(db, (c) => reader(c, { input: null }).value), "fail:2");
+    assert.equal(equalsCalls, 0);
+    assert.equal(downstreamRuns, 2);
+
+    // Recovery from failure to success never calls `equals` and notifies downstream.
+    assert.ok(db.submit("", [sequence("a", "2|w1")]).success);
+    assert.equal(read(db, (c) => reader(c, { input: null }).value), "ok:2:w1");
+    assert.equal(equalsCalls, 0);
+    assert.equal(downstreamRuns, 3);
+
+    // Two successes with equal warnings and equal rows.length invoke `equals` once and backdate downstream.
+    assert.ok(db.submit("", [sequence("a", "2|w1")]).success);
+    // Force an actual input change with same row count + same warning.
+    assert.ok(db.submit("", [sequence("a", "02|w1")]).success);
+    assert.equal(read(db, (c) => reader(c, { input: null }).value), "ok:2:w1");
+    assert.equal(equalsCalls, 1);
+    assert.equal(downstreamRuns, 3);
+
+    // Warning-only change on success invalidates downstream without false backdating.
+    assert.ok(db.submit("", [sequence("a", "2|w2")]).success);
+    assert.equal(read(db, (c) => reader(c, { input: null }).value), "ok:2:w2");
+    assert.equal(equalsCalls, 1);
+    assert.equal(downstreamRuns, 4);
+  } finally {
+    db.close();
+  }
+});

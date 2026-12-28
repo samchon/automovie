@@ -51,6 +51,8 @@ export function register<Key, Value, Kind extends string, Fallback>(
     const asked: IAsked = readInput(store, query, key);
     const { record, answer, borrowed } = find(request, frame, query, asked);
     noteAsked(request, record);
+    if (frame.admissions !== undefined && record.edges.length > 0)
+      frame.admissions.records.add(record);
     if (frame.edges)
       if (record.edges.length) note(frame, record, borrowed);
       else frame.lent.add(record);

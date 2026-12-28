@@ -19,7 +19,11 @@ export function layOver(
   for (const root of roots) {
     view += `|${root.key}`;
     const existing: IRoot | undefined = forest.roots.get(root.key);
-    if (existing === root || (existing && existing.content === root.content)) continue;
+    if (
+      !forest.admissions.has(root.key) &&
+      (existing === root || (existing && existing.content === root.content))
+    )
+      continue;
     const versions = forest.overlays;
     let next = versions.get(root.key);
     if (next) {

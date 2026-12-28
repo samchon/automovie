@@ -22,4 +22,7 @@ export interface IArchive {
 
   /** Reasons why stored rows were refused during restoration. */
   readonly refused: string[];
+
+  /** Stored rows whose answer bytes passed validation during this keep call. */
+  readonly validated: WeakSet<IArchiveRow>;
 }

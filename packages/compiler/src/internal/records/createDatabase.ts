@@ -18,9 +18,11 @@ import type { IDatabase } from "./IDatabase";
 import type { IFrame } from "./IFrame";
 import type { IMemory } from "./IMemory";
 import type { IPlace } from "./IPlace";
+import type { IRecord } from "./IRecord";
 import type { IRequest } from "./IRequest";
 import type { ISourcePin } from "./ISourcePin";
 import type { IStore } from "./IStore";
+import { collectAdmissions } from "./collectAdmissions";
 import { createContext } from "./createContext";
 import { createStore } from "./createStore";
 import { dropOverlays } from "./dropOverlays";
@@ -249,6 +251,9 @@ export function createDatabase(
       request.bases.add(base);
       try {
         const seen: IPlace = layOver(request, place, laid);
+        const trackedAdmissions = seen.forest.admissions.size > 0
+          ? { roots: new Set<string>(), records: new Set<IRecord>() }
+          : undefined;
         const frame: IFrame = {
           ...seen,
           start: seen,
@@ -259,10 +264,15 @@ export function createDatabase(
           called: new Map(),
           inputs: new Map(),
           lent: new Set(),
+          ...(trackedAdmissions !== undefined && { admissions: trackedAdmissions }),
         };
+        const reported = report(frame.forest, site, enter(request, frame, operation));
+        const retained = trackedAdmissions !== undefined
+          ? collectAdmissions(frame.forest, trackedAdmissions.roots, trackedAdmissions.records)
+          : [];
         return tell(
-          told,
-          report(frame.forest, site, enter(request, frame, operation)),
+          retained.length > 0 ? [...told, ...retained] : told,
+          reported,
         );
       } catch (error) {
         if (request.refusal && error === request.refusal)
@@ -423,17 +433,16 @@ interface IAdmission {
 
 /** Hand on an answer with what was told of the declarations that it read. */
 function tell<Value, Kind extends string, Fallback>(
-  told: IAdmission["told"],
+  told: readonly IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[],
   result: IAutoMovieResult<Value, IAutoMovieCompilerFinding<Kind>, Fallback>,
-): IAutoMovieResult<Value, IAutoMovieCompilerFinding<Kind | AutoMovieCompilerFindingKind>, Fallback> {
+): IAutoMovieResult<Value, IAutoMovieCompilerFinding<Kind | AutoMovieCompilerFindingKind>, Fallback | null> {
   if (!told.length) return result;
   return result.success
     ? {
-        ...result,
-        warnings: [
-          ...told.map((one) => ({ ...one, severity: "warning" as const })),
-          ...(result.warnings ?? []),
-        ],
+        success: false,
+        value: result.value as unknown as Fallback | null,
+        errors: [...told],
+        ...(result.warnings ? { warnings: result.warnings } : {}),
       }
     : { ...result, errors: [...told, ...result.errors] };
 }

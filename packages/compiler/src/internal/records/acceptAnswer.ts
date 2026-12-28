@@ -82,7 +82,8 @@ interface IFresh {
 
 /** Two runtime objects cannot be compared here, so only their computation can say that they are equal. */
 function equalObjects(query: IQuery, before: IAnswer, after: IAnswer): boolean {
-  return query.equals !== undefined && before.value !== null && after.value !== null &&
+  return query.equals !== undefined && before.success && after.success &&
+    before.value !== null && after.value !== null &&
     equalValues({ ...before, value: null }, { ...after, value: null }) &&
     query.equals(before.value, after.value);
 }

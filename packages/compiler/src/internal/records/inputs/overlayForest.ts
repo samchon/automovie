@@ -18,6 +18,12 @@ export function overlayForest(
     (!prior || prior.node.type === root.node.type)
     ? replaceMember(base, root.node)
     : replaceTree(base, roots, root, prior);
+  let admissions: IForest["admissions"] = base.admissions;
+  if (base.admissions.has(root.key)) {
+    const next = new Map(base.admissions);
+    next.delete(root.key);
+    admissions = next;
+  }
   return {
     kinds: base.kinds,
     ...(base.brands && { brands: base.brands }),
@@ -32,6 +38,7 @@ export function overlayForest(
     roots,
     collections,
     bytes: base.bytes + root.bytes - (prior?.bytes ?? 0),
+    admissions,
     overlays: new Map(),
     used: 0,
   };

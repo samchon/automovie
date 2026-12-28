@@ -53,6 +53,7 @@ export function restoreAnswer(
       --i;
       continue;
     }
+    request.store.archive?.validated.add(row);
     return {
       answer: decoded,
       edges: row.reads.map(
@@ -73,26 +74,35 @@ function isArchiveAnswer(value: unknown): value is IAnswer {
     return false;
   const answer = value as Readonly<Record<string, unknown>>;
   if (typeof answer.success !== "boolean" || !("value" in answer)) return false;
-  if (!answer.success) {
+  if (answer.success) {
+    if ("errors" in answer && answer.errors !== undefined) return false;
+  } else {
     if (
       !Array.isArray(answer.errors) ||
-      !everyDense(answer.errors, isArchiveFinding)
+      answer.errors.length === 0 ||
+      !everyDense(answer.errors, isArchiveErrorFinding)
     )
       return false;
-  } else if (
-    answer.errors !== undefined &&
-    (!Array.isArray(answer.errors) ||
-      !everyDense(answer.errors, isArchiveFinding))
-  ) {
-    return false;
   }
   if (
     answer.warnings !== undefined &&
     (!Array.isArray(answer.warnings) ||
-      !everyDense(answer.warnings, isArchiveFinding))
+      !everyDense(answer.warnings, isArchiveWarningFinding))
   )
     return false;
   return true;
+}
+
+function isArchiveErrorFinding(value: unknown): boolean {
+  return isArchiveFinding(value, "error");
+}
+
+function isArchiveWarningFinding(value: unknown): boolean {
+  return isArchiveFinding(value, "warning");
+}
+
+function isArchiveCauseFinding(value: unknown): boolean {
+  return isArchiveFinding(value);
 }
 
 function everyDense(
@@ -119,27 +129,54 @@ function isHop(value: unknown): boolean {
   );
 }
 
-function isArchiveFinding(value: unknown): boolean {
+function isArchiveLocation(value: unknown): boolean {
+  if (value === null || typeof value !== "object" || Array.isArray(value))
+    return false;
+  const loc = value as Readonly<Record<string, unknown>>;
+  return (
+    typeof loc.file === "string" &&
+    typeof loc.line === "number" &&
+    Number.isSafeInteger(loc.line) &&
+    loc.line >= 1 &&
+    typeof loc.column === "number" &&
+    Number.isSafeInteger(loc.column) &&
+    loc.column >= 1
+  );
+}
+
+function isArchiveIteration(value: unknown): boolean {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+}
+
+function isArchiveFinding(
+  value: unknown,
+  expectedSeverity?: "error" | "warning",
+): boolean {
   if (value === null || typeof value !== "object" || Array.isArray(value))
     return false;
   const finding = value as Readonly<Record<string, unknown>>;
   return (
-    typeof finding.domain === "string" &&
+    finding.domain === "compiler" &&
     typeof finding.producer === "string" &&
     typeof finding.kind === "string" &&
-    (finding.severity === "error" || finding.severity === "warning") &&
+    (expectedSeverity !== undefined
+      ? finding.severity === expectedSeverity
+      : finding.severity === "error" || finding.severity === "warning") &&
+    "value" in finding &&
+    typeof finding.path === "string" &&
     typeof finding.reason === "string" &&
     typeof finding.expected === "string" &&
     typeof finding.fix === "string" &&
     Array.isArray(finding.segments) &&
     everyDense(finding.segments, isSegment) &&
-    (finding.path === undefined || typeof finding.path === "string") &&
-    (finding.sources === undefined || Array.isArray(finding.sources)) &&
-    (finding.iterations === undefined || Array.isArray(finding.iterations)) &&
+    Array.isArray(finding.sources) &&
+    everyDense(finding.sources, isArchiveLocation) &&
+    Array.isArray(finding.iterations) &&
+    everyDense(finding.iterations, isArchiveIteration) &&
     (finding.via === undefined ||
       (Array.isArray(finding.via) && everyDense(finding.via, isHop))) &&
     (finding.causes === undefined ||
       (Array.isArray(finding.causes) &&
-        everyDense(finding.causes, isArchiveFinding)))
+        everyDense(finding.causes, isArchiveCauseFinding)))
   );
 }

@@ -82,22 +82,45 @@ test.each([8, 16])("Preserve reader isolation and edited space ownership through
     assert.deepEqual(changed, cold.update(rejected));
     assert.deepEqual(changed.errors.map(({ kind }) => kind), ["unsupported"]);
     assert.ok(compiler.update(cubeModel("other", 0.8)).success);
+    assert.ok(cold.update(cubeModel("other", 0.8)).success);
     events.length = 0;
     const active = compiler.parts.scene(scene);
     const reference = cold.parts.scene(scene);
-    assert.ok(active.success && reference.success);
+    assert.ok(!active.success && !reference.success);
+    assert.equal(active.value, null);
+    assert.equal(reference.value, null);
+    assert.ok(active.motion !== undefined && reference.motion !== undefined);
+    assert.deepEqual(active.errors, reference.errors);
+    assert.ok(active.errors.length >= 1 && active.errors.every(({ kind }) => kind === "unsupported"));
+    const appearance = compiler.parts.appearance("box");
+    assert.ok(!appearance.success && appearance.value !== null);
+    assert.deepEqual(appearance.errors.map(({ kind, path }) => [kind, path]), [["unsupported", "$.update[0]"]]);
+    assert.deepEqual(active.motion, reference.motion);
+    for (let i = 0; i < count; ++i) {
+      const at = i / count;
+      assert.deepEqual(saved.value.sample(at), original);
+    }
+    assert.deepEqual(events.filter((name) => name === "partModel.space" || name === "partModel.assembleUse" ||
+      name === "partModel.compile" || name === "stagingCompilation.played"), []);
+    // Clean repair with identical accepted bytes clears the rejection without rerunning geometry/kinematics.
+    assert.ok(compiler.update(model).success);
+    assert.ok(cold.update(model).success);
+    events.length = 0;
+    const repaired = compiler.parts.scene(scene);
+    const coldRepaired = cold.parts.scene(scene);
+    assert.ok(repaired.success && coldRepaired.success);
     try {
       for (let i = 0; i < count; ++i) {
         const at = i / count;
         assert.deepEqual(saved.value.sample(at), original);
-        assert.deepEqual(active.value.sample(at), reference.value.sample(at));
-        assert.deepEqual(active.value.world("moving", at), saved.value.world("moving", at));
+        assert.deepEqual(repaired.value.sample(at), coldRepaired.value.sample(at));
+        assert.deepEqual(repaired.value.world("moving", at), saved.value.world("moving", at));
       }
       assert.deepEqual(events.filter((name) => name === "partModel.space" || name === "partModel.assembleUse" ||
         name === "partModel.compile" || name === "stagingCompilation.played"), []);
     } finally {
-      active.value.close();
-      reference.value.close();
+      repaired.value.close();
+      coldRepaired.value.close();
     }
   } finally {
     saved.value.close();
@@ -448,7 +471,11 @@ test("a shared buffer cannot stand in for a record even with matching own fields
       const refused = stage(start.value, [incoming], 3);
       assert.ok(!refused.success);
       assert.deepEqual(refused.errors.map(({ kind, segments }) => [kind, segments]), [["unsupported", [0, "data"]]]);
-      assert.equal(refused.value, start.value);
+      assert.equal(refused.value.roots.get(root.key), root);
+      assert.deepEqual(
+        refused.value.admissions.get(root.key)?.map(({ kind, segments }) => [kind, segments]),
+        [["unsupported", [0, "data"]]],
+      );
       const bytes = new Uint8Array(shared);
       bytes[0] = 7;
       const accepted = stage(start.value, [declare({ data: bytes })], 4);

@@ -10,6 +10,7 @@ export function indexForest(
   previous: IForest,
   roots: ReadonlyMap<string, IRoot>,
   stamp: number,
+  admissions: IForest["admissions"] = previous.admissions,
 ): IForest {
   const groups: Map<string, Map<string, IMember>> = new Map();
   const changed: IRoot[] = [];
@@ -65,6 +66,7 @@ export function indexForest(
     roots,
     collections,
     bytes,
+    admissions,
     overlays: new Map(),
     used: 0,
   };

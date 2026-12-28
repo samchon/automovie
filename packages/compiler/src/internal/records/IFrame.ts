@@ -32,4 +32,10 @@ export interface IFrame extends IPlace {
 
   /** The answers that read nothing and were asked for. They are no reading, and belong to the running computation. */
   readonly lent: Set<IRecord>;
+
+  /** Present on outermost frames when `forest.admissions.size > 0` to collect admission errors of read roots. */
+  readonly admissions?: {
+    readonly roots: Set<string>;
+    readonly records: Set<IRecord>;
+  };
 }
