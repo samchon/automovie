@@ -419,6 +419,7 @@ describe("AutoMoviePhysicsSurfaceCrossing.judge", () => {
         // A sheet has no inside, so the boxes tell nothing about it.
         const open = ask(tolerance / 2, lid);
         assert.ok(open.type === "clear" && open.tests > 0);
+        assert.deepEqual(ask(-tolerance, lid), { type: "clear", tests: 0 });
       }
   });
 
