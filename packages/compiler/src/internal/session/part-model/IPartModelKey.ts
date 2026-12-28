@@ -9,4 +9,7 @@ export interface IPartModelKey {
 
   /** What an occurrence gives to it. Absent, it stands as it is declared. */
   readonly given?: IPartGiven;
+
+  /** An enclosing assembly can provide a total for this model's open shares. */
+  readonly reference?: true;
 }

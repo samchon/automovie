@@ -151,6 +151,7 @@ export function registerPartModelQueries(
         AutoMovieGeometryModel.assemblePart({
           id: input.id,
           mass: "omit",
+          ...(input.reference && { reference: input.reference }),
           root: bound.root,
           ...readers,
         }),
@@ -187,9 +188,17 @@ export function registerPartModelQueries(
       return { success: true, value: root && readPartFacts(root) };
     },
   });
-  // Each acyclic edge reads its child's summary. A cycle has no bottom-up
-  // order, so settle that component from the declarations themselves.
-  type Outline = IPartOutline & Pick<IPartFacts, "seeded">;
+  // A single-reference path can end at an active ancestor. Keep the suffix up
+  // to that name. Its result depends only on the path, even after an edit to
+  // the ancestor. Only the record that closes the ring owns its membership.
+  interface Path {
+    readonly id: string;
+    readonly next?: Path;
+  }
+  type Outline = IPartOutline & Pick<IPartFacts, "seeded"> & {
+    readonly open?: { readonly target: string; readonly path: Path; readonly reached: boolean };
+    readonly ring?: Readonly<Record<string, true>>;
+  };
   const outlining = new Set<string>();
   const outlineQuery = registry.register<IPartModelKey, Outline, Finding>({
     name: "partModel.outline",
@@ -208,10 +217,35 @@ export function registerPartModelQueries(
       outlining.add(input.id);
       try {
         for (const { id, reached } of facts.references) {
-          if (outlining.has(id)) return { success: true, value: complete() };
+          if (outlining.has(id)) {
+            if (facts.references.length !== 1) return { success: true, value: complete() };
+            if (id === input.id)
+              return { success: true, value: { seeded, draws, cyclic: true, ring: { [id]: true } } };
+            return { success: true, value: {
+              seeded, draws, cyclic: false, open: { target: id, path: { id: input.id }, reached },
+            } };
+          }
           const child = outlineQuery(context, { input: { ...input, id } }).value;
-          if (!child || child.cyclic) return { success: true, value: complete() };
+          if (!child || (child.cyclic && (!child.ring || Object.hasOwn(child.ring, input.id))))
+            return { success: true, value: complete() };
           draws ||= reached && !child.seeded && child.draws;
+          if (!child.open) continue;
+          const { target, path } = child.open;
+          if (facts.references.length !== 1 || !outlining.has(target))
+            return { success: true, value: complete() };
+          if (target === input.id) {
+            const ring: Record<string, true> = Object.create(null);
+            ring[target] = true;
+            for (let one: Path | undefined = path; one; one = one.next) ring[one.id] = true;
+            return { success: true, value: { seeded, draws, cyclic: true, ring } };
+          }
+          return { success: true, value: {
+            seeded, draws, cyclic: false,
+            open: {
+              target, path: { id: input.id, next: path },
+              reached: reached && !child.seeded && child.open.reached,
+            },
+          } };
         }
         return { success: true, value: { seeded, draws, cyclic: false } };
       } finally {
@@ -394,8 +428,14 @@ export function registerPartModelQueries(
           let outline: IPartOutline | undefined = outlines.get(id);
           if (outline === undefined) {
             // Reading the declarations finds nothing wrong, so an answer without a value is none.
-            outline = outlineQuery(context, { input: { id, ...scoped } }).value ??
-              { cyclic: false, draws: false };
+            const answer = outlineQuery(context, { input: { id, ...scoped } }).value;
+            if (answer?.open) {
+              // A previously interior member can become an independent entry.
+              const anchor = outlineQuery(context, { input: { id: answer.open.target, ...scoped } }).value;
+              outline = anchor?.ring && Object.hasOwn(anchor.ring, id)
+                ? { cyclic: true, draws: answer.draws || (answer.open.reached && !anchor.seeded && anchor.draws) }
+                : outlinePartModel(id, (next) => factsQuery(context, { input: { id: next, ...scoped } }).value);
+            } else outline = answer ?? { cyclic: false, draws: false };
             outlines.set(id, outline);
           }
           return outline;
@@ -410,7 +450,7 @@ export function registerPartModelQueries(
             return null;
           const { at = [], given } = occurrences.referenceAt(path) ?? {};
           const made = (own === null ? massQuery : compileQuery)(context, {
-            input: { id, ...scoped, ...(given && { given }) },
+            input: { id, ...scoped, ...(given && { given }), ...(own !== null && { reference: true }) },
           });
           // Equal occurrences share one answer, and so what is told of it.
           const answer: IAutoMovieGeometryPartCompiled | string = made.value ?? JSON.stringify([id, given]);

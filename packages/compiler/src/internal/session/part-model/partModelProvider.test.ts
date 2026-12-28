@@ -55,6 +55,56 @@ function openRig(capacity?: number) {
 }
 
 const source = { target: "part-model", id: "tank" } as const;
+
+test.each([8, 16])("shares of a referenced assembly follow each of %i enclosing budgets", (n) => {
+  const leaf = (share: number): IAutoMoviePartLeaf => ({
+    ...BLOCK,
+    element: { ...BLOCK.element, weight: { type: "allocated", share } },
+    ports: {
+      ...BLOCK.ports,
+      top: { frame: { xyz: [0, 0.5, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+    },
+  });
+  const inner: IAutoMoviePartAssembly = {
+    type: "assembly", base: "low",
+    uses: { low: { part: leaf(1) }, high: { part: leaf(3) } },
+    joins: { seat: { type: "fixed", from: { use: "low", name: "top" }, to: { use: "high", name: "base" } } },
+    ports: { base: { use: "low", name: "base" } },
+  };
+  const outer = (id: string, totalKg: number, inline: boolean): IAutoMoviePartModel => ({
+    type: "part-model", id,
+    root: { part: {
+      type: "assembly", base: "low", totalKg,
+      uses: {
+        low: { part: leaf(1) },
+        barrel: { part: inline ? inner : { type: "reference", target: "part-model", id: "inner" } },
+      },
+      joins: { seat: { type: "fixed", from: { use: "low", name: "top" }, to: { use: "barrel", name: "base" } } },
+      ports: {},
+      balance: { at: { use: "low", name: "base" }, offset: 0.35, against: ["barrel"] },
+    } },
+  });
+  using compiler = new AutoMovieCompiler();
+  const parents = Array.from({ length: n }, (_, i) => outer("p" + i, 3 * (i + 1), false));
+  assert.ok(compiler.parts.replace([{ type: "part-model", id: "inner", root: { part: inner } }, ...parents]).success);
+  const read = (id: string) => compiler.model.product({ target: "part-model", id }, { type: "masses" });
+  const standalone = read("inner");
+  assert.ok(!standalone.success);
+  for (const [i, parent] of parents.entries()) {
+    using fresh = new AutoMovieCompiler({ capacity: 0 });
+    assert.ok(fresh.parts.replace([outer(parent.id, 3 * (i + 1), true)]).success);
+    const expected = fresh.model.product({ target: "part-model", id: parent.id }, { type: "masses" });
+    assert.ok(expected.success, JSON.stringify(expected.success || expected.errors));
+    const result = read(parent.id);
+    assert.deepEqual(result, expected);
+    assert.ok(result.success);
+    for (const [name, kg] of Object.entries({ "low:low": 1.8, "barrel:low:low": 0.3, "barrel:high:high": 0.9 }))
+      assert.ok(nclose(result.value[name]!, kg * (i + 1), 1e-12));
+    assert.deepEqual(read(parent.id), expected);
+  }
+  assert.deepEqual(read("inner"), standalone);
+});
+
 const tank = (density: number | undefined, rest: number, color = "#808080", width = 0.2, share = 0.5): IAutoMoviePartModel => ({
   type: "part-model",
   id: source.id,

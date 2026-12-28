@@ -15,6 +15,7 @@ import { AutoMovieCompiler } from "../../../AutoMovieCompiler";
 import type { IBoundPartTree } from "./IBoundPartTree";
 import type { IPartModelSource } from "./IPartModelSource";
 import { bindPartTree } from "./bindPartTree";
+import { resolvePartDraw } from "./resolvePartDraw";
 
 const source = { type: "estimate", reason: "test fixture" } as const;
 const METRES = { width: "m", height: "m" } as const;
@@ -340,6 +341,51 @@ describe("bindPartTree, the draw of a part", () => {
     // Nothing is chosen on this axis, so the test cannot hold.
     const lost: IAutoMoviePartUse = row({ post: post({ fixed: { width: 1, height: 1 } }), flag });
     assert.ok(read({ lost }, ["post"]).refused.includes("reference.root.part.uses.flag.when.axis"));
+  });
+
+  test.each([8, 16])("one draw per unseeded part for %i mixed choices and bands", (n) => {
+    let calls = 0;
+    for (let i = 0; i < n; ++i) {
+      const result = resolvePartDraw({
+        get family() { ++calls; return "post"; },
+        units: METRES,
+        bands: { width: band(1, 3), height: band(1, 2, "kg") },
+        choices: { size: { options: { small: {}, large: {} } } },
+      }, undefined, {});
+      assert.ok(result.errors.some((error) => error.kind === "range"));
+      assert.ok(result.warnings.some((warning) => warning.kind === "missing"));
+    }
+    assert.equal(calls, n);
+  });
+
+  test.each([8, 16])("bounds facts reads for a ring of %i references reached by a chain", (n) => {
+    const costs: number[] = [];
+    for (const seeded of [false, true]) {
+      let reads = 0;
+      using compiler = new AutoMovieCompiler({
+        observe({ type, name }) {
+          if (name === "partModel.facts" && (type === "execute" || type === "reuse")) ++reads;
+        },
+      });
+      const models: IAutoMoviePartModel[] = Array.from({ length: n }, (_, i) => ({
+        type: "part-model", id: `p${i}`,
+        root: refer(`p${(i + 1) % n}`, seeded && i === 2 ? { seed: 9 } : {}),
+      }));
+      models.push({ type: "part-model", id: "start", root: refer("p0") });
+      assert.ok(compiler.parts.replace(models).success);
+      const first = compiler.parts.appearance("start");
+      assert.ok(!first.success);
+      costs.push(reads);
+      assert.deepEqual(compiler.parts.appearance("start"), first);
+      assert.equal(reads, costs.at(-1));
+      assert.ok(compiler.parts.update({
+        type: "part-model", id: `p${n - 1}`, root: post({ fixed: { width: 1, height: 1 } }),
+      }).success);
+      assert.ok(compiler.parts.appearance("start").success);
+      assert.ok(compiler.parts.update(models[n - 1]!).success);
+      assert.deepEqual(compiler.parts.appearance("start"), first);
+    }
+    assert.deepEqual(costs, [n, n]);
   });
 
   test.each([8, 16])("shares the suffixes of %i references across outlines and edits", (length) => {

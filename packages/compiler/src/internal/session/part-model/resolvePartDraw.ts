@@ -21,24 +21,14 @@ export function resolvePartDraw(
   seed: number | undefined,
   stated: Readonly<Record<string, number>>,
 ): IResolvedPartDraw {
-  const ask = (
-    unseeded: IAutoMovieModelDraw["unseeded"],
-  ): ReturnType<typeof AutoMovieGeometryModel.resolveDraw> =>
-    AutoMovieGeometryModel.resolveDraw({ ...draw, seed, fixed: stated, unseeded });
-  const drawn = ask(draw.unseeded);
+  const drawn = AutoMovieGeometryModel.resolveDraw({ ...draw, seed, fixed: stated });
   const errors: Finding[] = [];
   const warnings: Finding[] = [...(drawn.warnings ?? [])];
-  if (!drawn.success) {
-    // The same draw with the policy stated finds all but the missing seed.
-    const settled =
-      seed === undefined && draw.unseeded === undefined ? ask("midpoint") : drawn;
-    const wrong: ReadonlySet<string> = new Set(
-      settled.success ? [] : settled.errors.map(textOf),
-    );
+  if (!drawn.success)
     for (const error of drawn.errors)
-      if (wrong.has(textOf(error))) errors.push(error);
-      else warnings.push({ ...error, kind: "missing", severity: "warning" });
-  }
+      if (error.kind === "missing" && seed === undefined && draw.unseeded === undefined)
+        warnings.push({ ...error, severity: "warning" });
+      else errors.push(error);
   const values: Record<string, number> = {};
   for (const [name, value] of Object.entries(drawn.value?.dimensions ?? {}))
     if (value !== undefined) values[name] = value;
@@ -60,8 +50,4 @@ interface IResolvedPartDraw {
   /** What is wrong, at its place in the draw. */
   readonly errors: readonly Finding[];
   readonly warnings: readonly Finding[];
-}
-
-function textOf({ segments, reason }: Finding): string {
-  return JSON.stringify([segments, reason]);
 }
