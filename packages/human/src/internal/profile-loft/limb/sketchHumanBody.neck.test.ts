@@ -1,4 +1,4 @@
-import { AutoMovieGeometryLoftAssembly, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryLoftAssembly, AutoMovieGeometrySolidVector as V, AutoMovieGeometryTolerance } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic, IAutoMovieHumanBodyMeasures, IAutoMovieHumanParameters, IAutoMovieVector3,
 } from "@automovie/interface";
@@ -456,8 +456,8 @@ describe.each(PEOPLE)("the neck of %s", (_, stated): void => {
       neckBack: { x: 0, y: cervicaleHeight, z: around(neck, cervicaleHeight).back },
       sideNeckCenter: { x: 0, y: sideNeckPointHeight, z: (back + Math.min(front, throat)) / 2 },
     }).girth;
-    assert.ok(Math.abs(girth - neckBaseCircumference) <= Math.max(BUDGET, 0.005 * neckBaseCircumference),
-      Math.abs(girth - neckBaseCircumference) <= Math.max(BUDGET, 0.005 * neckBaseCircumference) ? undefined : `${girth.toFixed(1)} mm for ${neckBaseCircumference.toFixed(1)}\n${tell(neck)}`);
+    const fits = AutoMovieGeometryTolerance.withinSize(girth, neckBaseCircumference);
+    assert.ok(fits, fits ? undefined : `${girth.toFixed(1)} mm for ${neckBaseCircumference.toFixed(1)}\n${tell(neck)}`);
   });
 
   test("passes through the back and the front neck point", (): void => {
