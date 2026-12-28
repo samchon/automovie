@@ -25,10 +25,7 @@ export function prepareWaveSum(
   steepness: number,
   maximumWavenumber: number,
   waves: readonly IFluidWave[],
-  reach: number = waves.reduce(
-    (sum, wave) => sum + AutoMovieGeometryMath.hypot(wave.shiftX, wave.shiftZ),
-    0,
-  ),
+  suppliedReach?: number,
 ): AutoMoviePhysicsFluidWaves.IPrepared {
   const count: number = waves.length;
   const ampArr = new Float64Array(count);
@@ -47,6 +44,8 @@ export function prepareWaveSum(
   const xzArr = new Float64Array(count);
   const zzArr = new Float64Array(count);
   const displacedList: number[] = [];
+  let reach = suppliedReach ?? 0;
+  let slope = 0;
   for (let i: number = 0; i < count; ++i) {
     const wave: IFluidWave = waves[i]!;
     ampArr[i] = wave.amplitude;
@@ -64,7 +63,11 @@ export function prepareWaveSum(
     xxArr[i] = wave.xx;
     xzArr[i] = wave.xz;
     zzArr[i] = wave.zz;
-    if (wave.shiftX !== 0 || wave.shiftZ !== 0) displacedList.push(i);
+    const dx = shiftXArr[i]!;
+    const dz = shiftZArr[i]!;
+    if (dx !== 0 || dz !== 0) displacedList.push(i);
+    if (suppliedReach === undefined) reach += AutoMovieGeometryMath.hypot(dx, dz);
+    slope += AutoMovieGeometryMath.hypot(slopeXArr[i]!, slopeZArr[i]!);
   }
   const displacedArr = Int32Array.from(displacedList);
   const displacedCount: number = displacedArr.length;
@@ -84,9 +87,6 @@ export function prepareWaveSum(
   // A rest-coordinate error d moves height by at most slope*d. The unit
   // normal changes by at most k*(slope + steepness)*d / least, from the
   // changes to the vertical gradient and the horizontal Jacobian.
-  let slope: number = 0;
-  for (let i: number = 0; i < count; ++i)
-    slope += AutoMovieGeometryMath.hypot(slopeXArr[i]!, slopeZArr[i]!);
   const target: number = Math.min(
     tolerance,
     (least * (SURFACE_RATIO * seaScale)) / slope,

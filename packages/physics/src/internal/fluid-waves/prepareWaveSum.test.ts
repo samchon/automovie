@@ -41,6 +41,27 @@ function closeVector(actual: IAutoMovieVector3, expected: IAutoMovieVector3, tol
 /** h = 0.5 + cos(x - 2t): a = 1, k = 1 along +X, ω = 2, no displacement. */
 const flat: IFluidWave = wave({ amplitude: 1, kx: 1, frequency: 2, slopeX: 1, riseRate: 2 });
 
+test.each([8, 16])("packs the shifts of %i waves once for reach, displacement and all readers", (count): void => {
+  let reads = 0;
+  const waves = Array.from({ length: count }, () => ({
+    ...flat,
+    get shiftX() { ++reads; return 0; },
+    get shiftZ() { ++reads; return 0; },
+  }));
+  const surface = prepareWaveSum(0, count, 0, 1, waves);
+  const fixed = prepareWaveSum(0, count, 0, 1, waves, 0);
+  const position = new Float64Array(3);
+  const plan = surface.lagrangian([0, 0]);
+  for (const t of [0, 0.25]) {
+    assert.deepEqual(surface.at(0, 0, t), fixed.at(0, 0, t));
+    assert.deepEqual(surface.particle(0, 0, t), fixed.particle(0, 0, t));
+    plan(t).sampleInto(0, position);
+    assert.equal(position[1], surface.ground(t).height(0, 0));
+  }
+  assert.equal(surface.reach, 0);
+  assert.equal(reads, 4 * count);
+});
+
 test("reads an undisplaced wave in closed form", () => {
   const surface = prepareWaveSum(0.5, 1, 0, 1, [flat]);
   assert.equal(surface.crest, 1);
