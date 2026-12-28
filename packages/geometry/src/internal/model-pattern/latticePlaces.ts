@@ -21,11 +21,14 @@ export function latticePlaces(
 ): IAutoMovieVector3[] {
   if (!shifts.length)
     throw new RangeError("A lattice that moves its rows needs at least one shift");
+  if (![step.x, step.y, step.z, row.x, row.y, row.z].every(Number.isFinite) ||
+      !shifts.every(Number.isFinite))
+    throw new RangeError("A lattice needs finite steps and shifts");
   let rows: readonly [number, number];
   let columns: (shift: number) => readonly [number, number];
   if ("outline" in fill) {
     const determinant: number = step.x * row.y - step.y * row.x;
-    if (determinant === 0)
+    if (determinant === 0 || !Number.isFinite(determinant))
       throw new RangeError("Rows that cover an area lie side by side, so the step and the row differ in direction");
     const span = (
       read: (p: IAutoMovieVector2) => number,
@@ -43,6 +46,10 @@ export function latticePlaces(
     rows = [Math.ceil(across[0]), Math.floor(across[1])];
     columns =
       (shift) => [Math.ceil(along[0] - shift), Math.floor(along[1] - shift)];
+    // A short interval far from the origin can begin where adding one no longer advances.
+    if (!rows.every(Number.isSafeInteger) ||
+        shifts.some((shift) => !columns(shift).every(Number.isSafeInteger)))
+      throw new RangeError("Lattice row and column indices must be safe integers");
     // A row holds at most one place more than the span has steps.
     admit(rows[1] - rows[0] + 1, Math.floor(along[1] - along[0]) + 1);
   } else {
@@ -60,18 +67,19 @@ export function latticePlaces(
     const [first, last] = columns(shift);
     for (let c: number = first; c <= last; ++c) {
       const t: number = c + shift;
-      places.push({
-        x: t * step.x + r * row.x,
-        y: t * step.y + r * row.y,
-        z: t * step.z + r * row.z,
-      });
+      const x: number = t * step.x + r * row.x;
+      const y: number = t * step.y + r * row.y;
+      const z: number = t * step.z + r * row.z;
+      if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z))
+        throw new RangeError("Lattice positions must be finite");
+      places.push({ x, y, z });
     }
   }
   return places;
 
   function admit(rows: number, columns: number): void {
     // Steps far shorter than the area can ask for more places than an array holds.
-    if (rows * columns >= 0xffffffff)
+    if (!Number.isSafeInteger(rows * columns) || rows * columns >= 0xffffffff)
       throw new RangeError("The lattice has more places than can be listed");
   }
 }
