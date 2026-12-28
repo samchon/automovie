@@ -23,6 +23,8 @@ Take segments, keys, evaluation times and rebasing from the compiler, and never 
 
 ## Qualify a recipient
 
+Test both glTF and GLB. Run Render's [export suites](../../../../render/src/internal/export-gltf) to check reimport through Three.js.
+
 - Move the delivery to another directory to expose references to its original location.
 - Require an untruncated Khronos validator report with zero errors and warnings. Then decode with an independent library and reimport with the reader each consumer uses, playing animation through its mixer.
 - Sample keys and interior instants. A recipient's nonlinear conversion, such as focal length from a field of view, can agree at the keys and drift between them.

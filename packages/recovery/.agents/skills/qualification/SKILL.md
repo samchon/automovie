@@ -7,11 +7,15 @@ description: Decides what a fitted or reconstructed result may claim, from held-
 
 A converged fit proves only that the solver stopped. Check every claim apart from the cost that produced it.
 
+Never tune a seed, weight or threshold to fit one photo or object. Correct the camera or shape model, or name the missing evidence. Check the change on observations it did not use.
+
 - Return `complete` coverage, or `partial` with the established part, the undecided domains and their residual or bound. Report an exhausted budget or a failed start that established nothing as `failed`, never as `refused`.
 - Never fill a missing domain with a default or a neighbor's value.
 - Set aside validation views or corners before the first fit. Score the result on them without refitting the lens. Never discard a held-out error. Report errors beyond tolerance alongside the result. Without held-out evidence, return `null` for error, never zero. Validation covers only the measured region and capture mode.
 
 ## Learned corrections
+
+After changing the face sampler, training law or packaged coefficients, reproduce the model locally with `pnpm --filter @automovie/recovery check:face <absolute-hm08-asset-dir>`. Use a clean CC0 HM08 asset checkout matching [the HM08 design](../../../scripts/photo-training/mpfb/HM08_BODY_DESIGN.ts).
 
 - Split the validation faces before training. Use one half to choose which corrections to enable, and report error on the other half and on the boundary faces separately.
 - Enable a correction only when it beats both the uncorrected projection and the training-mean correction.

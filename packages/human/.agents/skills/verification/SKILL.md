@@ -24,7 +24,7 @@ Check the complete person alongside the [pictures](../inspection/SKILL.md#views)
 
 ## Cost
 
-Set the environment variable `AUTOMOVIE_HUMAN_CONSTRUCTION_PROFILE` to `1` to profile construction, realization and skin preparation. Only the host's preparation child reports phases on standard error. Require `prepared: host` at the page's last `human.skin` stage. A reused archive measures no preparation.
+For construction, realization and skin preparation, follow the [profiling limits](../../../../../.agents/skills/optimization/measurement.md#find-the-cause). When profiling is authorized, set `AUTOMOVIE_HUMAN_CONSTRUCTION_PROFILE` to `1`. Only the host's preparation child reports phases on standard error. Require `prepared: host` at the page's last `human.skin` stage. A reused archive measures no preparation.
 
 ## Accept a change
 

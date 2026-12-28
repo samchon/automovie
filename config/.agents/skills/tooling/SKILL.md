@@ -5,6 +5,15 @@ description: Maintains the shared test runner, comparison helpers, the SDK bound
 
 # Shared tooling
 
+Keep programs out of Config. Export plain functions with unprefixed names. Node and Vite load the sources directly, so include `.ts` in relative value imports and declare no `enum` or value `namespace`.
+
+## Configuration
+
+Vary a setting by package only for a reason that holds for the whole package. Never add an exception for one file or test to pass a check.
+
+- Set `format.severity` to `"off"` so `pnpm format` rewrites files without failing lint checks.
+- Pass `{ deterministicPow: true }` in the lint configurations of Compiler, Geometry, Physics, Kinematics, Film and Human. Exclude the type-only Interface. Route [powers other than squares](../../../../.agents/skills/development/implementation.md#determinism) through `AutoMovieGeometryMath.pow`, or `powBinary64` inside Geometry.
+
 ## Test runner
 
 - Load each module once across all test files in a run. Let Node load installed packages. Bundling a second copy can install an addon into a different `three`. Declare each imported installed package in the importing package's manifest.

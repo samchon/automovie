@@ -5,6 +5,10 @@ description: Assembles installed production trees from scaffold sources, decides
 
 # Scaffold
 
+Edit `scaffold/`, never `generated/`. Ship only what serves every production. Repair failures at their owner. Never ship an instruction, setting or helper that works around a failure or lists passing cases.
+
+Check every production command and option in scaffold scripts and instructions against the host's [command table](../../../../host/src/internal/command/HOST_COMMANDS.ts).
+
 ## What a production owns
 
 A production owns its dependency versions and every scaffold file except `AGENTS.md` and `.agents/**`. It also owns every instruction a user added or changed.

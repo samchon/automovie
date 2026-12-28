@@ -1,6 +1,10 @@
 # Motion declarations
 
-A primitive declares goals, contacts, paths, cycles, constraints, freedoms and timing dependencies. A template composes declarations on a shared clock. The compiler combines them and tracks dependencies so it can reuse results. The engine solves only what the declared motion leaves open.
+Return only declaration nodes and references from every public function. In shipped package source, import only `@automovie/interface`, which owns the authoring types.
+
+A primitive declares goals, contacts, paths, cycles, constraints, freedoms and timing dependencies. A template composes primitives, other templates or both on a shared clock. Write each for every body it accepts without changing a number.
+
+Start with a path, cycle, constraint or base motion with a target. A flight needs only a wing beat on a path. The compiler combines declarations and tracks dependencies for reuse. Leave only the remaining joint, contact and partner requirements to the engine.
 
 - Use one function for declarations that differ only in values. Keep the other names as search terms in its documentation.
 - Expose a missing design choice as an authored parameter. A value that a study found for some bodies is an input with its source, never a default. Never substitute a provisional value for a missing law or coefficient.
@@ -42,9 +46,9 @@ Never widen a tolerance or shorten a contact beyond the intended outcome to remo
 
 ## When a capability is missing
 
-If a path, cycle, constraint, channel or base motion with a target gives the picture, declare it. For example, flight needs only the path and wing beat.
+If a declared path, cycle, constraint, channel or base motion cannot show the outcome, report the missing capability to the compiler owner. Keep the intended declaration even while a case fails. The compiler plays the nearest motion and reports what it misses.
 
-Never substitute a calculation in a declaration for a missing compiler capability, even temporarily. Report the capability to the compiler owner.
+Never work around an engine defect in a motion or its helpers, even temporarily. This holds here and in productions. Never add a branch, feature, type or option for one motion to `@automovie/interface`, `@automovie/compiler`, `@automovie/kinematics` or any other engine package.
 
 1. Describe the outcome by frames, constraints, contacts, paths, time and dependencies, with the action's data as input. Name no action and no body part.
 2. Attach the declaration and another for a different action on a different kind of body. If no second example exists, generalize the description.
