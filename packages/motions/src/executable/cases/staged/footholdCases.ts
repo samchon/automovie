@@ -18,6 +18,7 @@ import { footing } from "./footing";
 import { handCase } from "./handCase";
 import { limbs } from "./limbs";
 import { onSides } from "./onSides";
+import { partModel } from "./partModel";
 import { setCase } from "./setCase";
 import { HANGING } from "../../../internal/whole-body/HANGING";
 
@@ -52,7 +53,7 @@ function stepsOver(lead: AutoMovieBodySide): IStagedCase {
   const stood = (side: AutoMovieBodySide, z: number, from: string, until: string | null) => FOOT_PARTS.map((part) => footing(`${side}${part}`, { z }, { from, to: until, sets: null }));
   return setCase(`standing-step-over-${lead}`, {
     // The front of the kerb looks at the person.
-    beside: () => [placeModel({ declaration: AutoMovieArchetypeKerb.create({ location: here(), id: "kerb", kind: "kerb", height }), at: { x: 0, y: 0, z: near + 0.125 }, facing: 180, fixed: true })],
+    beside: () => [placeModel({ declaration: partModel("kerb", AutoMovieArchetypeKerb.part({ kind: "kerb", height })), at: { x: 0, y: 0, z: near + 0.125 }, facing: 180, fixed: true })],
     positions: [
       { hips: to(trail, 0.01), arms: HANGING, name: "leadToeOff", arrives: 0.25 }, { hips: to(trail, 0.1), arms: HANGING, feet: [raised(lead)], name: "lead over", arrives: 0.32 },
       { hips: { y: limbs.leg(-0.07), z: far * 0.5 }, arms: HANGING, name: "leadContact", arrives: 0.31 }, { hips: to(lead, far * 0.8), arms: HANGING, name: "trailToeOff", arrives: 0.25 },

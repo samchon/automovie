@@ -2,7 +2,6 @@ import { AutoMovieArchetypeBaseballBat } from "@automovie/archetypes";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
-import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { v } from "../../../internal/statement/v";
@@ -18,6 +17,7 @@ import { hitAct } from "./hitAct";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
 import { oneFootWay } from "./oneFootWay";
+import { partModel } from "./partModel";
 import { strideWay } from "./strideWay";
 
 /** A ball is met with the forehead, the instep, the chest, the thigh and a bat. */
@@ -101,7 +101,7 @@ function baseballHit(): IStagedCase {
   const { gripTurn } = hitAct;
   return companyCase("sport-baseball-hit", {
     seconds: 3.6, persons: [{ id: "a", moves: true }],
-    things: () => [ballAct.ball("baseball"), inHand.loose(AutoMovieArchetypeBaseballBat.create({ location: here(), id: "bat", model: "s154", diameter: 0.064, handleDiameter: 2 * HANDLE }, 1))],
+    things: () => [ballAct.ball("baseball"), inHand.loose(partModel("bat", AutoMovieArchetypeBaseballBat.part({ model: "s154", diameter: 0.064, handleDiameter: 2 * HANDLE })))],
     does: () => [
       strideWay({ side: "left", to: limbs.metres({ x: 0.2 }), loads: 0.5, sinks: 0.07 }), inHand.round("right", "bat", "primaryGrip", HANDLE),
       ...hitAct.hits({

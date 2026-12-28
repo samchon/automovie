@@ -1,7 +1,6 @@
 import { AutoMovieArchetypeWall } from "@automovie/archetypes";
 
 import { shifted } from "../../../internal/statement/shifted";
-import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
@@ -20,6 +19,7 @@ import { idleCase } from "./idleCase";
 import { limbs } from "./limbs";
 import { onSides } from "./onSides";
 import { pair } from "../../../internal/expression/pair";
+import { partModel } from "./partModel";
 import type { playRows } from "./playRows";
 import { tableAt } from "./tableAt";
 import { tilted } from "../../../internal/whole-body/tilted";
@@ -203,5 +203,5 @@ const TALL: number = 2.4;
 const THICK: number = 0.12;
 
 function wall({ x, z }: { readonly x: number; readonly z: number }, facing: number = 0): IPlacedModel {
-  return placeModel({ declaration: AutoMovieArchetypeWall.create({ location: here(), id: "wall", kind: "full", height: TALL, length: 1.6, thickness: THICK, mass: 200 }), at: { x, y: 0, z }, facing, fixed: true });
+  return placeModel({ declaration: partModel("wall", AutoMovieArchetypeWall.part({ kind: "full", height: TALL, length: 1.6, thickness: THICK, mass: 200 })), at: { x, y: 0, z }, facing, fixed: true });
 }

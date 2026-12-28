@@ -87,7 +87,7 @@ const PLAIN: ILoad = {
 
 /** The fingers go under both ends of a tray and the thumbs lie on its rim. */
 const TRAY: ILoad = {
-  thing: () => placeModel({ declaration: AutoMovieArchetypeServingTray.create({ location: here(), id: "load", mass: 0.7, wall: 0.012 }, 1), at: TOP }),
+  thing: () => placeModel({ declaration: partModel("load", AutoMovieArchetypeServingTray.part({ kg: 0.7, wall: 0.012 })), at: TOP }),
   grip: (side) => gripOf({ side, on: onPart("load", `${side}Grip`), at: ORIGIN, out: AXES.up, fingers: AXES.left, before: { y: 0.006, z: 0.04 } }),
 };
 

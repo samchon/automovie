@@ -152,9 +152,9 @@ function confused(asks: boolean): IStagedCase {
 }
 
 function puddle(z: number, half: number, along: number): IPlacedModel {
-  return inHand.lying(AutoMovieArchetypeFloorHazardPatch.create({
-    ...AutoMovieArchetypeFloorHazardPatch.REFERENCE.puddle, kind: "puddle", id: "puddle", location: here(), footprint: [{ x: -half, z: -along }, { x: half, z: -along }, { x: half, z: along }, { x: -half, z: along }],
-  }), { at: { x: 0, y: 0, z }, fixed: true });
+  return inHand.lying(partModel("puddle", AutoMovieArchetypeFloorHazardPatch.part({
+    ...AutoMovieArchetypeFloorHazardPatch.REFERENCE.puddle, kind: "puddle", footprint: [{ x: -half, z: -along }, { x: half, z: -along }, { x: half, z: along }, { x: -half, z: along }],
+  })), { at: { x: 0, y: 0, z }, fixed: true });
 }
 
 /** One long stride over half a metre of water, from two short steps or out of a walk, and on. */

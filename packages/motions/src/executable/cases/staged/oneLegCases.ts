@@ -17,6 +17,7 @@ import { bodySeen as seen } from "./bodySeen";
 import { exerciseCase } from "./exerciseCase";
 import { legSeen } from "./legSeen";
 import { limbs } from "./limbs";
+import { partModel } from "./partModel";
 import { promised } from "./promised";
 import { setCase } from "./setCase";
 import { weightHeld as weight } from "./weightHeld";
@@ -73,7 +74,7 @@ function splitSquat(name: string, side: AutoMovieBodySide, height?: number): ISt
 
 function stepUp(name: string, side: AutoMovieBodySide, alternates: boolean): IStagedCase {
   return exerciseCase(`one-leg-${name}`, { kind: "stepUp", side, alternates, on: { site: onPart("box", "top") } }, {
-    beside: () => [placeModel({ declaration: AutoMovieArchetypePlyoBox.create({ location: here(), id: "box", height: BOX, width: 0.7, depth: 0.5, mass: 19 }), at: { x: 0, y: 0, z: 0.5 }, fixed: true })],
+    beside: () => [placeModel({ declaration: partModel("box", AutoMovieArchetypePlyoBox.part({ height: BOX, width: 0.7, depth: 0.5, massKg: 19 })), at: { x: 0, y: 0, z: 0.5 }, fixed: true })],
     also: setCase.TWICE.flatMap((n) => {
       const lead: AutoMovieBodySide = alternates && n === 2 ? otherOf(side) : side;
       return [

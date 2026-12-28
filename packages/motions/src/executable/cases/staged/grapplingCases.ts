@@ -24,6 +24,7 @@ import { goesHome } from "./goesHome";
 import { graspOf } from "./graspOf";
 import { inHand } from "./inHand";
 import { laidOn } from "./laidOn";
+import { partModel } from "./partModel";
 import { pivotsTo } from "./pivotsTo";
 import { propAct } from "./propAct";
 import { standsUntil } from "./standsUntil";
@@ -194,7 +195,7 @@ function disarmed(taken: boolean): IStagedCase {
 }
 
 function knife(): IPlacedModel {
-  return inHand.loose(AutoMovieArchetypeSword.create({ location: here(), id: "knife", kind: "knife", bladeLength: 0.14, bladeWidth: 0.025, hiltLength: 0.11, balance: 0.04, mass: 0.22 }));
+  return inHand.loose(partModel("knife", AutoMovieArchetypeSword.part({ kind: "knife", bladeLength: 0.14, bladeWidth: 0.025, hiltLength: 0.11, kg: 0.22 })));
 }
 
 /** The knife is in the right hand from the begin on, its blade beyond the thumb. */

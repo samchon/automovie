@@ -27,6 +27,7 @@ import { inHand } from "./inHand";
 import { limbs } from "./limbs";
 import { pair } from "../../../internal/expression/pair";
 import { onSides } from "./onSides";
+import { partModel } from "./partModel";
 import { playRows } from "./playRows";
 import { pulsed } from "./pulsed";
 import { standingCase } from "./standingCase";
@@ -120,7 +121,7 @@ function wipes(): IStagedCase {
     }),
     playRows.once("wears", feltCase.BEGIN, BREATH_FACES.weep, [approach, sum(WEEPING), recover]),
     bursts("sobs", feltCase.BEGIN + approach, WEEPING),
-  ], undefined, () => [inHand.loose(AutoMovieArchetypeTissue.create({ location: here(), id: "tissue", length: 0.2, width: 0.2, thickness: 0.0004, mass: 0.0016 }))]);
+  ], undefined, () => [inHand.loose(partModel("tissue", AutoMovieArchetypeTissue.part({ length: 0.2, width: 0.2, thickness: 0.0004, kg: 0.0016 })))]);
 }
 
 /** The mouth opens for a shout, a scream, a call or a note, and the head goes back. */
