@@ -13,11 +13,12 @@ export function traceBearings(
     ...report.statements.flatMap(({ statement, answers, wish }) =>
       wish ? [] : answers.flatMap(({ outcome, wish, interval, worst, part }) =>
         wish || outcome.type === "met" ? [] : [{ name: statement.path.join("/"), part, interval, worst }])),
-    ...report.limits.flatMap(({ limit, answer }) => limit.body === body
+    ...report.limits.flatMap(({ limit, answer }) => limit.body === body && answer.outcome.type !== "met"
       ? [{ name: limit.field, part: limit.part, interval: answer.interval, worst: answer.worst }]
       : []),
   ].sort((a, b) => a.interval.start - b.interval.start);
-  const first = missed[0];
+  // An undecided support interval can precede the first measured miss.
+  const first = missed.find(({ worst }) => worst !== null) ?? missed[0];
   const times = new Set<number>();
   if (first) {
     times.add(first.interval.start);
@@ -40,7 +41,7 @@ export function traceBearings(
   const changes = report.corrections?.filter((one) => one.body === body && first &&
     one.interval.start <= first.interval.end && first.interval.start <= one.interval.end);
   return JSON.stringify({
-    first, samples,
+    earliest: missed[0], first, samples,
     clock: motion.instants.map(({ statement, second }) => [statement.path.join("/"), second]),
     corrections: changes?.map(({ coordinate, interval, most, worst }) => [coordinate, interval, most, worst]),
     rounds: report.rounds,

@@ -15,6 +15,7 @@ import { placeWalker } from "../../../internal/test/staging/placeWalker";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
+import { traceBearings } from "../../../internal/test/staging/traceBearings";
 import { walkerSteps } from "../../../internal/test/staging/walkerSteps";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
@@ -175,7 +176,7 @@ describe("Things that are let go and loads that are worked against", (): void =>
           lasts: null, balanced: [], pose: UNSTATED,
         }),
       ],
-    });
+    }, (one) => traceBearings(one, "walker", ["foot0", "foot1", "foot2", "foot3"]));
     assertNear(played.second("pushes/end"), last + 0.5, "end");
     assertNear(distanceOf(played.frame("helper", "tip", last + 0.5).position, back), 0, "it comes back");
   });

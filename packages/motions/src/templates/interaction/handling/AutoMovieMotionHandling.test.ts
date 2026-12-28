@@ -40,7 +40,7 @@ const LIES: IAutoMovieVector3 = { x: 0.15, y: 0.64, z: 0.6 };
 const CARRIED: IAutoMovieVector3 = { x: -0.2, y: 0.9, z: 0.5 };
 
 /** Read the first and worst misses of the guide and its driven load in one forward pass. */
-function readRamMiss(played: Required<IPlayedActs>): string {
+function readRamMiss(played: Required<IPlayedActs>, failed = false): string {
   const contact = played.second("rams/contact");
   const home = played.second("rams/home");
   const misses = new Map<string, { second: number; miss: number; tip: IAutoMovieVector3; load: number }>();
@@ -58,7 +58,22 @@ function readRamMiss(played: Required<IPlayedActs>): string {
       if (miss > (misses.get(axis + " peak")?.miss ?? 0)) misses.set(axis + " peak", point);
     }
   }
-  return Array.from(misses, ([name, point]) => name + " " + JSON.stringify(point)).join("\n");
+  const lines = Array.from(misses, ([name, point]) => name + " " + JSON.stringify(point));
+  if (lines.length === 0 && !failed) return "";
+  const { motion } = played;
+  const knots = (label: string, index: number) => {
+    const curve = motion.curves[index];
+    if (curve) lines.push(label + " " + JSON.stringify(Array.from(curve.times)));
+  };
+  for (const { id, rig, coordinates, placements } of motion.bodies) {
+    if (id === "arm") rig.coordinates.forEach(({ of }, i) => {
+      if (of === "lift" || of === "bend") knots(of, coordinates[i]!);
+    });
+    if (id === "cube") for (const placement of placements)
+      if (placement.type === "free") knots("load", placement.place);
+  }
+  lines.push("refinement " + JSON.stringify(played.report.rounds.filter(({ work }) => work === "refinement")));
+  return lines.join("\n");
 }
 
 /** A cup that slides up a mast and tips about its lip. */
@@ -254,7 +269,7 @@ describe("Things that are taken, used and put down", (): void => {
         home: { end: tip, target: worldAt(along(0.8)), arrives: 0.6, stance: UNSTATED }, dwell: 0.2, out: { end: tip, target: worldAt(mouth), arrives: 0.5, stance: UNSTATED },
         pushes: { guide: { a: worldAt(mouth), b: onPart("cube", "middle"), hold: {} }, along: "z", waits: 0.1, stays: 0.34, rows: [{ tool: 0.06, thing: 0.1 }, { tool: 0.3, thing: 0.34 }], holds: null },
       })],
-    }, readRamMiss);
+    }, (one) => readRamMiss(one, true));
     assertNear(distanceOf(played.frame("arm", "tip", played.second("rams/contact")).position, mouth), 0, "at the mouth");
     assert.equal(readRamMiss(played), "");
     readHeldKnots(played, "arm", "tip", ["rams/contact", "rams/home", "rams/leaves", "rams/end", "close"]);
@@ -471,7 +486,7 @@ describe("Things that are taken, used and put down", (): void => {
         out: { end: tip, target: worldAt(mouth), arrives: 0.4, stance: UNSTATED },
         pushes: { guide: { a: worldAt(mouth), b: onPart("cube", "middle"), hold: {} }, along: "z", waits: 0.1, stays: 0.34, rows: [{ tool: 0.06, thing: 0.1 }, { tool: 0.3, thing: 0.34 }], holds: { type: "instant", id: "rams/end" } },
       })],
-    }, readRamMiss);
+    }, (one) => readRamMiss(one, true));
     assertNear(distanceOf(played.frame("arm", "tip", played.second("rams/contact")).position, mouth), 0, "at the mouth");
     assert.equal(readRamMiss(played), "");
     for (const second of [1.5, 1.7]) assertNear(played.frame("cube", null, second).position.z, 0.84, `it stays at ${second}`);
