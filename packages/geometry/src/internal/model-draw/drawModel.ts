@@ -278,6 +278,8 @@ export function drawModel(
         `Supply a seed or a fixed ${name}; drawn at midpoint ${chosen}`,
         undefined,
         chosen,
+        undefined,
+        "missing",
       );
     values.set(name, chosen);
   }
@@ -586,11 +588,12 @@ export function drawModel(
     path: (string | number)[], reason: string,
     fix: string = `Correct the named measurement or option in ${draw.family}.`,
     value: number | null = null, feasible?: IAutoMovieErrorFeasible,
+    kind: "range" | "missing" = "range",
   ): void {
     if (typeof path[1] === "string" && unavailable.has(path[1]) &&
       ["fixed", "bands", "laws", "limits", "wearer"].includes(String(path[0]))) return;
     errors.push({
-      ...familyFinding("model.draw", "range", path, value, reason, fix),
+      ...familyFinding("model.draw", kind, path, value, reason, fix),
       ...(feasible && { feasible }),
     });
   }

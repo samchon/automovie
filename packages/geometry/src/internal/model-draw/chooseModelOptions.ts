@@ -110,7 +110,7 @@ export function chooseModelOptions(
       draw.seed === undefined &&
       draw.unseeded !== "midpoint"
     )
-      errors.push(familyFinding("model.draw", "range", ["choices", axis], null,
+      errors.push(familyFinding("model.draw", "missing", ["choices", axis], null,
         "The axis has no selection policy.", "Supply a choice, a seed or the unseeded midpoint policy."));
     let name: string | undefined = choice.value;
     if (name !== undefined && !Object.hasOwn(choice.options, name)) {

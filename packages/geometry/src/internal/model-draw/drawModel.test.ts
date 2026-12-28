@@ -22,6 +22,17 @@ const box: IAutoMovieModelDraw = {
   laws: { sum: { operator: "+", left: { dimension: "width" }, right: { dimension: "height" } } },
 };
 
+test("only absent draw policies report missing on both axes and bands", () => {
+  const result = drawModel({
+    ...box, choices: { finish: { options: { plain: {}, bright: {} } } },
+    fixed: { height: 0 },
+  });
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors.filter((e) => e.kind === "missing").map((e) => e.segments),
+    [["choices", "finish"], ["bands", "width"]]);
+  assert.ok(result.errors.some((e) => e.kind === "range" && e.segments[0] === "fixed"));
+});
+
 test("an explicit unseeded policy respects fixed choices and constrained bands", () => {
   const result = drawModel({
     ...box, unseeded: "midpoint",
