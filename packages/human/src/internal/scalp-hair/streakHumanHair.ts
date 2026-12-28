@@ -5,6 +5,7 @@ import type { IHumanHairAtlas } from "./IHumanHairAtlas";
 import type { IHumanHairStrands } from "./IHumanHairStrands";
 import { chartHumanHairCore } from "./chartHumanHairCore";
 import { halveHumanHairTurn } from "./halveHumanHairTurn";
+import { prepareHumanTexelFill } from "./prepareHumanTexelFill";
 
 /**
  * Draw the streaks, the edge and the direction of a cut's hairs on the chart of its core.
@@ -86,8 +87,8 @@ export function streakHumanHair(
   let tones: Float32Array = sum!.map((value: number, i: number): number =>
     Math.max(-LOUDEST, Math.min(LOUDEST, value / Math.sqrt(1 + mass![i]!))),
   );
-  for (const field of [cosines!, sines!]) fill(field, mass!, SIZE);
-  for (const field of [shown!, light!, plain!]) fill(field, area, SIZE);
+  [cosines!, sines!].forEach(prepareHumanTexelFill(mass!, SIZE));
+  [shown!, light!, plain!].forEach(prepareHumanTexelFill(area, SIZE));
   // The way on the chart, whose texels are not square.
   const turn: number = 2 * Math.PI * RADIUS / height;
   const [across, down]: Float64Array[] = [
@@ -230,29 +231,6 @@ function lay(
     over,
     (outward * y - step[1]! * aside) / Math.sqrt(aside * aside + y * y),
   ];
-}
-
-/**
- * Turn sums into means, and give a texel without weight the mean of the nearest square
- * around it that has some.
- */
-function fill(field: Float32Array, weights: Float32Array, size: number): void {
-  if (size > 1) {
-    const half: number = size / 2;
-    const [sums, masses]: Float32Array[] = [
-      new Float32Array(half * half),
-      new Float32Array(half * half),
-    ];
-    field.forEach((value: number, i: number): void => {
-      const to: number = half * (Math.floor(i / size) >> 1) + ((i % size) >> 1);
-      sums![to]! += value;
-      masses![to]! += weights[i]!;
-    });
-    fill(sums!, masses!, half);
-    field.forEach((value: number, i: number): void => {
-      field[i] = weights[i]! > 0 ? value / weights[i]! : sums![half * (Math.floor(i / size) >> 1) + ((i % size) >> 1)]!;
-    });
-  } else field[0]! /= weights[0]! || 1;
 }
 
 /** Edge of the pictures, texels. */

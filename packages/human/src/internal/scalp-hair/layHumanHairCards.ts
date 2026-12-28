@@ -3,7 +3,9 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanHairGroup } from "./IHumanHairGroup";
 import type { IHumanHairLockCard } from "./IHumanHairLockCard";
+import type { IHumanHairRowDraft } from "./IHumanHairRowDraft";
 import type { IHumanHairStrands } from "./IHumanHairStrands";
+import { chooseHumanHairRows } from "./chooseHumanHairRows";
 
 /**
  * Lay strips over every lock of hair.
@@ -32,8 +34,7 @@ export function layHumanHairCards(
 ): IHumanHairLockCard[] {
   const least: number = Math.min(ROWS, strands.points);
   const allowance: number = vertices / groups.length;
-  const drafts: IDraft[] = [];
-  const candidates: { readonly draft: IDraft; readonly at: number; readonly error: number }[] = [];
+  const cards: (IHumanHairLockCard & Pick<IHumanHairRowDraft, "rows">)[] = [];
   let left: number = vertices;
   for (const group of groups) {
     const lock: ILock = frame(strands, group, centre);
@@ -44,30 +45,17 @@ export function layHumanHairCards(
     )
       shapes = [{ deep: shapes[0]!.deep, columns: 2 }];
     for (const { deep, columns } of shapes) {
-      const draft: IDraft = lay(lock, centre, deep, columns, shapes.length > 1);
-      drafts.push(draft);
+      cards.push(lay(lock, centre, deep, columns, shapes.length > 1));
       left -= least * columns;
-      const weight: number = Math.sqrt(group.members.length) / columns;
-      for (const { at, error } of rank(draft))
-        if (draft.rows.length < least) draft.rows.push(at);
-        else candidates.push({ draft, at, error: error * weight });
     }
   }
-  candidates.sort((a, b): number => b.error - a.error);
-  for (const { draft, at, error } of candidates) {
-    if (left < 2 || error < 1e-9) break;
-    if (left < draft.columns) continue;
-    draft.rows.push(at);
-    left -= draft.columns;
-  }
-  for (const { rows } of drafts)
-    rows.sort((a: number, b: number): number => a - b);
-  return drafts;
-}
-
-/** A strip whose rows are still being chosen. */
-interface IDraft extends IHumanHairLockCard {
-  readonly rows: number[];
+  chooseHumanHairRows(
+    cards.map(({ along, columns, rails, rows, group }): IHumanHairRowDraft =>
+      ({ along, columns, rails, rows, weight: Math.sqrt(group.members.length) / columns })),
+    least,
+    left,
+  );
+  return cards;
 }
 
 /** What a strip of a lock spans. */
@@ -98,55 +86,6 @@ interface IFrame {
   readonly across: Float64Array;
   readonly out: Float64Array;
   readonly down: Float64Array;
-}
-
-/** Rows between the ends in the order that repairs the strip best. */
-function rank(
-  { rails, along, columns }: IDraft,
-): { readonly at: number; readonly error: number }[] {
-  const out: { at: number; error: number }[] = [];
-  const size: number = 3 * columns;
-  function divide(low: number, high: number, bound: number): void {
-    if (high <= low + 1) return;
-    let error: number = -1;
-    let at: number = low + 1;
-    let off: number = Infinity;
-    for (let j: number = low + 1; j < high; ++j) {
-      const t: number = (along[j]! -
-        along[low]!) /
-        (along[high]! - along[low]! ||
-        1);
-      for (let rail: number = 0; rail < size; rail += 3) {
-        // A straight lock needs rows too, or it could not bend with its hair.
-        const spacing: number = Math.max(0, (j - low) * (high - j) - 4) / 5;
-        let sum: number = 1e-6 * (spacing * spacing);
-        for (let i: number = rail; i < rail + 3; ++i) {
-          const delta: number = rails[j * size +
-            i]! -
-            rails[low * size +
-            i]! * (1 -
-            t) -
-            rails[high * size +
-            i]! * t;
-          sum += delta * delta;
-        }
-        if (sum > error || sum === error && Math.abs(t - 0.5) < off) {
-          error =
-          sum;
-          at =
-          j;
-          off =
-          Math.abs(t - 0.5);
-        }
-      }
-    }
-    const own: number = Math.min(bound, error);
-    out.push({ at, error: own });
-    divide(low, at, own);
-    divide(at, high, own);
-  }
-  divide(0, along.length - 1, Infinity);
-  return out.sort((a, b): number => b.error - a.error);
 }
 
 /** Measure the hairs of a lock in the frame of its leader. */
@@ -474,7 +413,7 @@ function lay(
   deep: boolean,
   columns: number,
   crossed: boolean,
-): IDraft {
+): IHumanHairLockCard & Pick<IHumanHairRowDraft, "rows"> {
   const n: number = along.length;
   const last: number = n - 1;
   const { members }: IHumanHairGroup = group;
