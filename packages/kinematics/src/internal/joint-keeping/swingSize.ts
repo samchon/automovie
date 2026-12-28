@@ -193,11 +193,11 @@ const BRACKET_ROUNDS: number = 48;
 
 /**
  * Default caller-derived stopping tolerances:
- * - `angle = 5e-4 deg`: 1% stage share of a 0.05 deg angular fit allowance.
+ * - `angle = 5e-3 deg`: 10% stage share of a 0.05 deg angular fit allowance.
  * - `share = 1e-7`: 10x tighter than `keepSwings`'s `1e-6` hard-border rounding guard.
  */
 const DEFAULT_TOLERANCE: ISwingSizeTolerance = {
-  angle: 5e-4,
+  angle: 5e-3,
   share: 1e-7,
 };
 

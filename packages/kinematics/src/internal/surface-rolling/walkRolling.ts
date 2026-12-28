@@ -27,8 +27,8 @@ type State = Float64Array;
  */
 const TURN: number = 1 / 16;
 
-/** Upper bound on step turn (radians) so composed quarter-turn error stays within 0.5 deg / 0.5%. */
-const MAX_TURN: number = 0.16;
+/** Upper bound on step turn (radians) keeping RK2 quaternion integration stable for coarse budgets. */
+const MAX_TURN: number = 0.5;
 
 /** Lower bound on step turn (radians) to avoid excessive subdivisions on ultra-tight tolerances. */
 const MIN_TURN: number = 1 / 64;
@@ -166,6 +166,7 @@ export function walkRolling({
     );
   }
 
+  const totalDuration: number = Math.max(cuts.at(-1)! - cuts[0]!, 0);
   const stretches: IRollView[][] = [[view(cuts[0]!, here)]];
   /** How fast the way of each lead turned in the last step. */
   let bends: readonly number[] = here.headings.map((): number => 0);
@@ -214,7 +215,8 @@ export function walkRolling({
       const spin: number = 2 * lengthOf(still.subarray(3, 7));
       const extent: number = before.reach > MIN_EXTENT ? before.reach : MIN_EXTENT;
       // Allocate half the caller's rotation/rim budget to RK2 integration (leaving half for writeRolled's
-      // fitCurve) so the composed end result never compounds past the target (e.g. <= 0.5 deg / <= 0.5%).
+      // fitCurve) and scale by total stretch rotation so multi-turn error never compounds past the budget.
+      const totalTurn: number = Math.max(Math.PI / 2, spin * totalDuration);
       const turnLimit: number = turnBudget === undefined
         ? TURN
         : Math.min(
@@ -222,7 +224,8 @@ export function walkRolling({
             Math.max(
               MIN_TURN,
               Math.sqrt(
-                6 * Math.min(turnBudget.angle, turnBudget.distance / extent) * 0.5,
+                (3 * Math.min(turnBudget.angle, turnBudget.distance / extent) * (Math.PI / 2)) /
+                  totalTurn,
               ),
             ),
           );

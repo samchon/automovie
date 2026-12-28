@@ -140,24 +140,41 @@ test("walkRolling merges only floating-point smooth splits and preserves small r
 });
 
 test("walkRolling turnBudget reduces high-spin substeps while keeping composed rotation <= 0.5 deg and rim error <= 0.5%", (): void => {
-  // Nonlinear angle-dependent angular velocity d(theta)/dt = 4 + 2*sin(theta) on [0, 0.5] s
-  // over local contact extent reach = 0.5 m (never world origin).
-  // Closed-form exact integral: t(theta) = integral_0^theta du / (4 + 2*sin(u)),
-  // evaluated by dense reference RK4 (1000 steps) to < 1e-13 rad.
+  // Nonlinear angle-dependent angular velocity d(theta)/dt = 8 + 6*sin(2*theta) on [0, 0.5] s
+  // with coupled rolling translation dx/dt = reach * omega(theta), over local contact extent
+  // reach = 0.5 m (never world origin; zero reach falls back to nonzero characteristic extent 1e-3 m).
   const reach = 0.5;
   const duration = 0.5;
-  const omegaOf = (theta: number): number => 4 + 2 * AutoMovieGeometryMath.sin(theta);
+  const omegaOf = (theta: number): number => 8 + 6 * AutoMovieGeometryMath.sin(2 * theta);
   let exactTheta = 0;
-  const refSteps = 2000;
+  let exactX = 0;
+  const refSteps = 4000;
   const refH = duration / refSteps;
   for (let i = 0; i < refSteps; ++i) {
     const k1 = omegaOf(exactTheta);
     const k2 = omegaOf(exactTheta + 0.5 * refH * k1);
     const k3 = omegaOf(exactTheta + 0.5 * refH * k2);
     const k4 = omegaOf(exactTheta + refH * k3);
-    exactTheta += (refH / 6) * (k1 + 2 * k2 + 2 * k3 + k4);
+    const dTheta = (refH / 6) * (k1 + 2 * k2 + 2 * k3 + k4);
+    exactTheta += dTheta;
+    exactX += reach * dTheta;
   }
-  const runBudget = (turnBudget?: { readonly angle: number; readonly distance: number }) => {
+  const measureRollingPolicy = (
+    candTheta: number,
+    candX: number,
+    extent: number,
+  ): { readonly degErr: number; readonly relPosErr: number; readonly passes: boolean } => {
+    const rawDiff = candTheta - exactTheta;
+    const radErr = Math.abs(rawDiff - 2 * Math.PI * Math.round(rawDiff / (2 * Math.PI)));
+    const degErr = AutoMovieGeometryMath.degrees(radErr);
+    const localExtent = extent > 1e-3 ? extent : 1e-3;
+    const relPosErr = Math.abs(candX - exactX) / localExtent;
+    return { degErr, relPosErr, passes: degErr <= 0.5 && relPosErr <= 0.005 };
+  };
+  const runBudget = (
+    turnBudget?: { readonly angle: number; readonly distance: number },
+    bodyReach: number = reach,
+  ) => {
     let moves = 0;
     const walked = walkRolling({
       rig,
@@ -172,43 +189,81 @@ test("walkRolling turnBudget reduces high-spin substeps while keeping composed r
         return {
           root: TRIAL_ORIGIN,
           stated: TRIAL_ORIGIN,
-          reach,
+          reach: bodyReach,
           values: Float64Array.of(0),
           headings: [],
           move: () => {
             ++moves;
-            // qdot = 0.5 * (0,0,w,0) * q for z-axis rotation q = (0,0,qz,qw).
-            return Float64Array.of(0, 0, 0, 0, 0, 0.5 * w * state[6]!, -0.5 * w * state[5]!, 0);
+            return Float64Array.of(
+              bodyReach * w,
+              0,
+              0,
+              0,
+              0,
+              0.5 * w * state[6]!,
+              -0.5 * w * state[5]!,
+              0,
+            );
           },
         };
       },
     });
     assert.ok(typeof walked !== "string");
-    const qz = walked.state[5]!;
-    const qw = walked.state[6]!;
-    const finalTheta = 2 * AutoMovieGeometryMath.atan2(qz, qw);
-    // Shortest orientation error (degrees) and local-extent relative displacement error.
-    const rawDiff = finalTheta - exactTheta;
-    const radErr = Math.abs(rawDiff - 2 * Math.PI * Math.round(rawDiff / (2 * Math.PI)));
-    const degErr = AutoMovieGeometryMath.degrees(radErr);
-    const relPosErr = (reach * radErr) / reach;
-    return { moves, degErr, relPosErr };
+    const finalTheta = 2 * AutoMovieGeometryMath.atan2(walked.state[5]!, walked.state[6]!);
+    const finalX = walked.state[0]!;
+    return { moves, ...measureRollingPolicy(finalTheta, finalX, bodyReach) };
   };
 
-  // Baseline fixed TURN = 1/16 vs policy budget (0.5 deg rotation, 0.5% of local extent reach).
+  // Real walkRolling runs through the SAME measured error check:
+  // 1) Below policy limit (tight fixed 1/16 and 0.05 deg budget): passes well under 0.5 deg / 0.5%.
   const tight = runBudget(undefined);
+  const below = runBudget({
+    angle: AutoMovieGeometryMath.radians(0.05),
+    distance: 0.0005 * reach,
+  });
+  assert.equal(tight.passes, true);
+  assert.equal(below.passes, true);
+  assert.ok(below.degErr < 0.05 && below.relPosErr < 0.0005);
+
+  // 2) At policy budget (0.5 deg rotation, 0.5% local extent reach): passes with nonzero error and fewer moves.
   const policy = runBudget({
     angle: AutoMovieGeometryMath.radians(0.5),
     distance: 0.005 * reach,
   });
-  assert.ok(policy.degErr > 0, "nonzero approximation error on nonlinear spin");
-  assert.ok(policy.degErr <= 0.5, `rotation error ${policy.degErr} deg > 0.5 deg`);
-  assert.ok(policy.relPosErr <= 0.005, `relative rim displacement ${policy.relPosErr} > 0.5%`);
+  assert.equal(
+    policy.passes,
+    true,
+    `policy failed: degErr=${policy.degErr}, relPosErr=${policy.relPosErr}`,
+  );
+  assert.ok(policy.degErr > 0 && policy.relPosErr > 0, "nonzero approximation error on nonlinear spin");
   assert.ok(tight.degErr < policy.degErr, "tighter baseline has strictly smaller error");
   assert.ok(
     policy.moves < tight.moves,
     `expected policy turnBudget (${policy.moves} moves) < default 1/16 (${tight.moves} moves)`,
   );
-  // Above-policy discriminating control: a 1.0 deg angle error fails the 0.5 deg policy gate.
-  assert.ok(!(1.0 <= 0.5));
+
+  // 3) Real over-budget walkRolling run (15 deg / 25%): fails the SAME policy check with fewer moves.
+  const overBudget = runBudget({
+    angle: AutoMovieGeometryMath.radians(15),
+    distance: 0.25 * reach,
+  });
+  assert.equal(
+    overBudget.passes,
+    false,
+    `expected over-budget walkRolling to exceed policy: degErr=${overBudget.degErr}, relPosErr=${overBudget.relPosErr}`,
+  );
+  assert.ok(overBudget.moves < policy.moves);
+
+  // 4) Exact inclusive boundaries (=== 0.5 deg, === 0.5% local extent) and just-above through the same check:
+  assert.equal(measureRollingPolicy(exactTheta + AutoMovieGeometryMath.radians(0.5), exactX, reach).passes, true);
+  assert.equal(measureRollingPolicy(exactTheta, exactX + 0.005 * reach, reach).passes, true);
+  assert.equal(measureRollingPolicy(exactTheta + AutoMovieGeometryMath.radians(0.501), exactX, reach).passes, false);
+  assert.equal(measureRollingPolicy(exactTheta, exactX + 0.00501 * reach, reach).passes, false);
+
+  // 5) Zero-reach characteristic extent fallback (never divides by 0 or uses world origin):
+  const zeroExtent = runBudget({
+    angle: AutoMovieGeometryMath.radians(0.5),
+    distance: 0.005 * 1e-3,
+  }, 0);
+  assert.ok(zeroExtent.degErr <= 0.5);
 });

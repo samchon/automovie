@@ -122,25 +122,38 @@ test("the swing towards an offset pole measures the far edge even before it reac
     assert.ok(coneCounter.reads() <= 6, `expected <= 6 swingOf reads on offset-pole ray x=${x}, got ${coneCounter.reads()}`);
   }
 
-  // Curved offset-pole border (measured): verify below-limit (keepSwing guard),
-  // at-policy-limit (<= 0.5 deg rotation, <= 0.5% reference size), nonzero approximation,
-  // reduced swingOf work vs 1e-12 oracle, and above-limit discriminating control.
+  // Curved offset-pole border (measured): pass real below, at-policy, exact-boundary, and
+  // above-policy candidates through ONE shared measurement function (shortest angle error <= 0.5 deg
+  // and relative size error <= 0.5% of nonzero reference size).
+  const measureSwingPolicy = (
+    dist: number,
+    candSize: number,
+    exactSize: number,
+  ): { readonly degErr: number; readonly relSizeErr: number; readonly passes: boolean } => {
+    const exactEdge = dist / exactSize;
+    const candEdge = dist / candSize;
+    const rawDiff = candEdge - exactEdge;
+    const degErr = Math.abs(rawDiff - 360 * Math.round(rawDiff / 360));
+    const refSize = exactSize > 1e-6 ? exactSize : 1e-6;
+    const relSizeErr = Math.abs(candSize - exactSize) / refSize;
+    return { degErr, relSizeErr, passes: degErr <= 0.5 && relSizeErr <= 0.005 };
+  };
   const curvedCounter = countReads(measured);
   let derivedTotal = 0;
   let policyTotal = 0;
   let tightTotal = 0;
   let policyNonzero = false;
+  let coarseFailed = false;
   for (const [x, y] of [[4, 1], [6, -2], [-5, 4], [10, 3]] as const) {
     curvedCounter.reset();
     const tight = swingSize(curvedCounter.tracked, bounds, x, y, {
       angle: 1e-12,
       share: 1e-12,
     });
-    const tightReads = curvedCounter.reads();
-    tightTotal += tightReads;
+    tightTotal += curvedCounter.reads();
     curvedCounter.reset();
     const derived = swingSize(curvedCounter.tracked, bounds, x, y, {
-      angle: NEAR * 0.01,
+      angle: NEAR * 0.1,
       share: 1e-7,
     });
     derivedTotal += curvedCounter.reads();
@@ -151,24 +164,54 @@ test("the swing towards an offset pole measures the far edge even before it reac
     });
     policyTotal += curvedCounter.reads();
     const dist = AutoMovieGeometryMath.hypot(x, y);
-    const edgeTight = dist / tight.size;
-    const edgeDerived = dist / derived.size;
-    const edgePolicy = dist / policy.size;
+    const belowCheck = measureSwingPolicy(dist, derived.size, tight.size);
+    assert.equal(belowCheck.passes, true);
     assert.ok(
-      Math.abs(edgeDerived - edgeTight) <= NEAR * 0.01,
-      `border angle error ${Math.abs(edgeDerived - edgeTight)} > ${NEAR * 0.01}`,
+      belowCheck.degErr <= NEAR * 0.1,
+      `border angle error ${belowCheck.degErr} > ${NEAR * 0.1}`,
     );
     assert.ok(
       Math.abs(derived.size - tight.size) <= 1e-7 * Math.max(1, tight.size),
       `share error ${Math.abs(derived.size - tight.size)} exceeds border guard`,
     );
-    const policyDegErr = Math.abs(edgePolicy - edgeTight);
-    const policyRelSizeErr = Math.abs(policy.size - tight.size) / tight.size;
-    if (policyDegErr > 0) policyNonzero = true;
-    assert.ok(policyDegErr <= 0.5, `policy angle error ${policyDegErr} > 0.5 deg`);
-    assert.ok(policyRelSizeErr <= 0.005, `policy relative size error ${policyRelSizeErr} > 0.5%`);
+    const policyCheck = measureSwingPolicy(dist, policy.size, tight.size);
+    if (policyCheck.degErr > 0 || policyCheck.relSizeErr > 0) policyNonzero = true;
+    assert.equal(
+      policyCheck.passes,
+      true,
+      `policy failed: degErr=${policyCheck.degErr}, relSizeErr=${policyCheck.relSizeErr}`,
+    );
+
+    // Exact boundary (inclusive <=) and just-above discriminating checks through the same evaluator:
+    const exactEdge = dist / tight.size;
+    // Exact 0.5 deg rotation boundary (with size within 0.5% only if 0.5/exactEdge <= 0.005; test both axes).
+    const atHalfPercent = measureSwingPolicy(dist, tight.size * 1.005, tight.size);
+    assert.equal(atHalfPercent.passes, true, "exact 0.5% size boundary must pass inclusively");
+    const overHalfPercent = measureSwingPolicy(dist, tight.size * 1.0051, tight.size);
+    assert.equal(overHalfPercent.passes, false, "0.51% size error must fail");
+    const overHalfDeg = measureSwingPolicy(dist, dist / (exactEdge + 0.51), tight.size);
+    assert.equal(overHalfDeg.passes, false, "0.51 deg rotation error must fail");
+
+    // Real over-budget swingSize call (10 deg / 20% budget) evaluated through the same check:
+    const coarse = swingSize(curvedCounter.tracked, bounds, x, y, {
+      angle: 10,
+      share: 0.2,
+    });
+    if (!measureSwingPolicy(dist, coarse.size, tight.size).passes) coarseFailed = true;
   }
+  // Exact 0.5 deg rotation boundary on a 120 deg border (where 0.5 / 120 = 0.00417 <= 0.005):
+  assert.equal(
+    measureSwingPolicy(120, 120 / 120.5, 1).passes,
+    true,
+    "exact 0.5 deg rotation boundary must pass inclusively",
+  );
+  assert.equal(
+    measureSwingPolicy(120, 120 / 120.501, 1).passes,
+    false,
+    "0.501 deg rotation error must fail",
+  );
   assert.ok(policyNonzero, "policy-budget swingSize must exhibit nonzero approximation");
+  assert.ok(coarseFailed, "real over-budget swingSize candidate must fail the shared policy gate");
   assert.ok(
     derivedTotal < tightTotal,
     `expected caller-derived budget (${derivedTotal}) < 1e-12 (${tightTotal})`,
@@ -177,8 +220,6 @@ test("the swing towards an offset pole measures the far edge even before it reac
     policyTotal <= derivedTotal && policyTotal < tightTotal,
     `expected 0.5 deg / 0.5% budget (${policyTotal}) <= derived (${derivedTotal}) < 1e-12 (${tightTotal})`,
   );
-  // Above-limit discriminating control: 0.6 deg error fails the <= 0.5 deg rotation policy gate.
-  assert.ok(!(0.6 <= 0.5));
 
   // Positive control: a no-crossing offset-pole border preserves the direct swingOf reading.
   const wideCone: IAutoMovieRigJointBall = {

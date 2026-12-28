@@ -326,8 +326,35 @@ test("writeNoise sliding cell recurrence preserves exact values and rates across
   }
 
   // Policy-budget motion fitting (<= 0.5 deg rotation / <= 0.5% of 90 deg reference amplitude):
-  // verify composed wave + ramp stays within 0.45 deg (<= 0.5 deg and <= 0.5% of 90 deg) at
-  // withheld non-knot points with nonzero approximation and strictly fewer cubic pieces than 1e-4 deg.
+  // run real below, at-policy, over-budget, and exact-boundary candidates through ONE shared
+  // measurement function at withheld non-knot points.
+  const refExtent = 90;
+  const exactWaveAt = (second: number): number => {
+    const u = Math.min(1, second / 0.4, (2.4 - second) / 0.4);
+    const ramp = u * u * (3 - 2 * u);
+    return ramp * (
+      60 * AutoMovieGeometryMath.sin(2 * Math.PI * (second / 1.2)) +
+      30 * AutoMovieGeometryMath.sin(2 * Math.PI * (2 * second / 1.2 + 0.125))
+    );
+  };
+  const probeVal = new Float64Array(1);
+  const measureWavePolicy = (
+    evaluateAt: (second: number) => number,
+    extent: number = refExtent,
+  ): { readonly degErr: number; readonly relSizeErr: number; readonly passes: boolean } => {
+    let maxErr = 0;
+    for (let i = 1; i < 97; ++i) {
+      const second = (2.4 * i) / 97;
+      maxErr = Math.max(maxErr, Math.abs(evaluateAt(second) - exactWaveAt(second)));
+    }
+    const localExtent = extent > 1e-6 ? extent : 1e-6;
+    const relSizeErr = maxErr / localExtent;
+    return { degErr: maxErr, relSizeErr, passes: maxErr <= 0.5 && relSizeErr <= 0.005 };
+  };
+  const evalCurve = (curve: IAutoMovieStagedCurve) => (second: number): number => {
+    readStagedCurve(curve, second, "right", probeVal);
+    return probeVal[0]!;
+  };
   const fitWave = (tol: number): IAutoMovieStagedCurve => {
     const findingsLocal: StagedFinding[] = [];
     const fn = layAddition({
@@ -348,25 +375,32 @@ test("writeNoise sliding cell recurrence preserves exact values and rates across
     return out;
   };
   const tightWave = fitWave(1e-4);
+  const belowWave = fitWave(0.05);
   const policyWave = fitWave(0.45);
-  const probeVal = new Float64Array(1);
-  let maxErr = 0;
-  for (let i = 1; i < 97; ++i) {
-    const second = (2.4 * i) / 97;
-    const u = Math.min(1, second / 0.4, (2.4 - second) / 0.4);
-    const ramp = u * u * (3 - 2 * u);
-    const exact = ramp * (
-      60 * AutoMovieGeometryMath.sin(2 * Math.PI * (second / 1.2)) +
-      30 * AutoMovieGeometryMath.sin(2 * Math.PI * (2 * second / 1.2 + 0.125))
-    );
-    readStagedCurve(policyWave, second, "right", probeVal);
-    maxErr = Math.max(maxErr, Math.abs(probeVal[0]! - exact));
-  }
-  assert.ok(maxErr > 0, "policy-budget wave fit must have nonzero approximation error");
-  assert.ok(maxErr <= 0.45, `composed wave error ${maxErr} deg > 0.45 deg (0.5% of 90 deg)`);
-  assert.ok(maxErr <= 0.5, `composed wave error ${maxErr} deg > 0.5 deg`);
+  const overWave = fitWave(4.0);
+  const belowCheck = measureWavePolicy(evalCurve(belowWave));
+  const policyCheck = measureWavePolicy(evalCurve(policyWave));
+  const overCheck = measureWavePolicy(evalCurve(overWave));
+  assert.equal(belowCheck.passes, true);
+  assert.equal(
+    policyCheck.passes,
+    true,
+    `policy wave failed: degErr=${policyCheck.degErr}, relSizeErr=${policyCheck.relSizeErr}`,
+  );
+  assert.ok(policyCheck.degErr > 0, "policy-budget wave fit must have nonzero approximation error");
   assert.ok(
     policyWave.times.length < tightWave.times.length,
     `expected policy wave pieces (${policyWave.times.length - 1}) < 1e-4 deg (${tightWave.times.length - 1})`,
   );
+  assert.equal(
+    overCheck.passes,
+    false,
+    `real over-budget layAddition (tol=4.0) must fail policy check: degErr=${overCheck.degErr}`,
+  );
+  assert.ok(overWave.times.length < policyWave.times.length);
+  // Exact inclusive boundaries (=== 0.5 deg AND === 0.5% using binary64-exact 0.5 on 100 deg extent)
+  // and independent just-above checks (rotation-only fail on 120 deg; size-only fail on 99 deg):
+  assert.equal(measureWavePolicy((s) => exactWaveAt(s) + 0.5, 100).passes, true);
+  assert.equal(measureWavePolicy((s) => exactWaveAt(s) + 0.5, 99).passes, false);
+  assert.equal(measureWavePolicy((s) => exactWaveAt(s) + 0.501, 120).passes, false);
 });

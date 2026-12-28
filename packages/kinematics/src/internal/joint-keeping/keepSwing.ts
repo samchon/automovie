@@ -64,10 +64,10 @@ export function keepSwing(
     side: "left" | "right",
   ): readonly [ICurveKnot, ICurveKnot] =>
     [readKnot(curves[0], second, side), readKnot(curves[1], second, side)];
-  // Allocate 1% of the caller's angular budget and 10% of the hard-border rounding guard
-  // to border finding so swingSize never flips keepRange's 1 + slack check or inflates fitCurve.
+  // Allocate 10% of the caller's angular budget (leaving 90% for fitCurve's two passes)
+  // and 10% of the hard-border rounding guard so swingSize never flips keepRange's 1 + slack check.
   const swingTolerance = {
-    angle: near * 0.01,
+    angle: near * 0.1,
     share: slack * 0.1,
   };
   const sizeAt = (second: number, side: "left" | "right"): ICurveKnot => {
