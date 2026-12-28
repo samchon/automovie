@@ -66,7 +66,8 @@ mat3 automovieBendTurn(const in mat4 place, out vec3 base) {
   float s = slope * c;
   vec3 k = normalize(cross(d, across));
   mat3 K = mat3(0.0, k.z, -k.y, -k.z, 0.0, k.x, k.y, -k.x, 0.0);
-  return mat3(1.0) + s * K + (1.0 - c) * (K * K);
+  // Rodrigues outer-product form avoids a full 3x3 matrix product.
+  return c * mat3(1.0) + (1.0 - c) * outerProduct(k, k) + s * K;
 }
 `;
 }

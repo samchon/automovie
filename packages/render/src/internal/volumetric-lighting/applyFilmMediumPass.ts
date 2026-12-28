@@ -14,6 +14,7 @@ import { collectMediumLights } from "./collectMediumLights";
 import { prepareFilmHaze } from "./prepareFilmHaze";
 import { prepareFilmMediumProgram } from "./prepareFilmMediumProgram";
 import { prepareFilmMediumTarget } from "./prepareFilmMediumTarget";
+import { readMediumLightSignature } from "./readMediumLightSignature";
 import { readSceneMedia } from "./readSceneMedia";
 
 /**
@@ -51,12 +52,25 @@ export function applyFilmMediumPass(
         props.shown,
       );
       updateWorldPlacement(props.camera);
-      const program: THREE.RawShaderMaterial = prepareFilmMediumProgram(
-        pass,
-        lights,
-        media.length,
-        buildFilmMediumUniforms(props, media, lights, patterns),
-      );
+      const signature: string = `${media.length}|${readMediumLightSignature(lights)}`;
+      const cached: THREE.RawShaderMaterial | undefined =
+        pass.programs.get(signature);
+      const program: THREE.RawShaderMaterial =
+        cached !== undefined
+          ? (buildFilmMediumUniforms(
+              props,
+              media,
+              lights,
+              patterns,
+              cached.uniforms,
+            ),
+            cached)
+          : prepareFilmMediumProgram(
+              pass,
+              lights,
+              media.length,
+              buildFilmMediumUniforms(props, media, lights, patterns),
+            );
       const target: THREE.WebGLRenderTarget = prepareFilmMediumTarget(
         pass,
         linear.width,

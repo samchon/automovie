@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import type { IAutoMovieRenderFilmIndirectRenderer } from "../../scene/lighting/IAutoMovieRenderFilmIndirectRenderer";
 import type { IAutoMovieRenderFormationClip } from "../../scene/formation/IAutoMovieRenderFormationClip";
@@ -18,6 +18,7 @@ import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
 import { readSparseMorphUniforms } from "../skeletal-pose/readSparseMorphUniforms";
 import { compileMaterialShaderSource } from "../test/render/compileMaterialShaderSource";
 import { drawShadowMaps } from "../test/render/drawShadowMaps";
+import { FILM_OCCLUSION_SHADERS } from "./FILM_OCCLUSION_SHADERS";
 import type { IFilmIndirectStage } from "./IFilmIndirectStage";
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import { applyFilmIndirectPatch } from "./applyFilmIndirectPatch";
@@ -740,5 +741,81 @@ describe("occludeFilmIndirectStage", (): void => {
       original.dispose();
       disposeFilmIndirectStage(stage);
     }
+  });
+
+  test("applyFilmIndirectPatch hoists SH basis outside the 8-corner loop and reuses texel 0", (): void => {
+    const stage: IFilmIndirectStage = createFilmIndirectStage();
+    const material: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial();
+    try {
+      assert.equal(applyFilmIndirectPatch(material, stage.uniforms), true);
+      const { fragmentShader } = compileMaterialShaderSource(material);
+      const fnStart: number = fragmentShader.indexOf("vec3 autoMovieProbeIrradiance(");
+      const loopStart: number = fragmentShader.indexOf("for ( int c = 0; c < 8; ++ c )", fnStart);
+      const basisPos: number = fragmentShader.indexOf("float basis[ 9 ]", fnStart);
+      assert.ok(fnStart >= 0 && basisPos > fnStart && basisPos < loopStart);
+      assert.equal(fragmentShader.includes("autoMovieProbeAt("), false);
+      const texel0Matches = fragmentShader.slice(loopStart, fragmentShader.indexOf("return total > 0.0", loopStart))
+        .match(/ivec2\(\s*0\s*,\s*index\s*\)/gu);
+      assert.equal(texel0Matches?.length, 1);
+    } finally {
+      material.dispose();
+      disposeFilmIndirectStage(stage);
+    }
+  });
+
+  test("reuses one omitted material across frames and skips scene.traverse when shown is provided", (): void => {
+    const stage: IFilmIndirectStage = createFilmIndirectStage();
+    const scene: THREE.Scene = new THREE.Scene();
+    const geometry: THREE.BoxGeometry = new THREE.BoxGeometry();
+    const blended: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial({
+      transparent: true,
+      depthWrite: false,
+    });
+    const sheet: THREE.Mesh = new THREE.Mesh(geometry, blended);
+    scene.add(sheet);
+    const seenOmitted: Set<THREE.Material> = new Set();
+    const renderer: IAutoMovieRenderFilmIndirectRenderer = createFakeRenderer(
+      (root: THREE.Object3D): void => {
+        if (root !== scene) return;
+        seenOmitted.add(sheet.material as THREE.Material);
+      },
+    );
+    const shown: readonly THREE.Object3D[] = [scene, sheet];
+    const traverseSpy = vi.spyOn(scene, "traverse");
+    let disposedOmitted: number = 0;
+    try {
+      for (let frame: number = 0; frame < 5; ++frame)
+        occludeFilmIndirectStage(
+          stage,
+          renderer,
+          scene,
+          new THREE.PerspectiveCamera(),
+          OCCLUSION,
+          { width: 16, height: 16, sample: 0 },
+          shown,
+        );
+      assert.equal(seenOmitted.size, 1);
+      assert.equal(traverseSpy.mock.calls.length, 0);
+      assert.ok(stage.omitted !== null);
+      stage.omitted.addEventListener("dispose", (): void => {
+        ++disposedOmitted;
+      });
+    } finally {
+      traverseSpy.mockRestore();
+      disposeFilmIndirectStage(stage);
+      geometry.dispose();
+      blended.dispose();
+    }
+    assert.equal(disposedOmitted, 1);
+    assert.equal(stage.omitted, null);
+
+    // Occlusion shader hoists slice trig and logPixels outside the step loop and guards onScreen before viewAt.
+    const shader: string = FILM_OCCLUSION_SHADERS.occlusion;
+    const stepLoop: number = shader.indexOf("for ( int step_ = 0; step_ < uSteps; ++ step_ )");
+    assert.ok(stepLoop > 0);
+    const stepBody: string = shader.slice(stepLoop);
+    assert.equal(stepBody.includes("pow("), false);
+    assert.ok(stepBody.indexOf("onScreen( uv0 )") < stepBody.indexOf("viewAt( uv0 )"));
+    assert.ok(stepBody.indexOf("onScreen( uv1 )") < stepBody.indexOf("viewAt( uv1 )"));
   });
 });

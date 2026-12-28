@@ -55,13 +55,8 @@ export function applyFilmIndirectPatch(
     return false;
   const patches: readonly IAutoMovieRenderMaterialShaderPatch[] =
     readMaterialShaderPatches(material);
-  if (
-    patches.some(
-      (patch: IAutoMovieRenderMaterialShaderPatch): boolean =>
-        patch.key === "automovie-film-indirect",
-    )
-  )
-    return true;
+  for (let i: number = 0; i < patches.length; ++i)
+    if (patches[i]!.key === "automovie-film-indirect") return true;
   if (
     material.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile &&
     patches.length === 0
@@ -93,15 +88,10 @@ export function applyFilmIndirectPatch(
             "uniform vec3 uFilmProbeMin;",
             "uniform float uFilmProbeSpacing;",
             "uniform vec3 uFilmProbeCounts;",
-            // One probe's irradiance at a world normal, as irradianceOf.
-            "vec3 autoMovieProbeAt( int index, vec3 n ) {",
-            "\tfloat basis[ 9 ] = float[ 9 ]( 0.282095, 0.488603 * n.y, 0.488603 * n.z, 0.488603 * n.x, 1.092548 * n.x * n.y, 1.092548 * n.y * n.z, 0.315392 * ( 3.0 * n.z * n.z - 1.0 ), 1.092548 * n.x * n.z, 0.546274 * ( n.x * n.x - n.y * n.y ) );",
-            "\tvec3 e = vec3( 0.0 );",
-            "\tfor ( int k = 0; k < 9; ++ k ) e += texelFetch( uFilmProbes, ivec2( k, index ), 0 ).rgb * basis[ k ];",
-            "\treturn e;",
-            "}",
-            // Trilinear over the eight valid neighbours, as sampleIrradianceVolume.
+            // Trilinear over the eight valid neighbours, evaluating the SH basis once
+            // per fragment and reusing texel 0 from the validity check.
             "vec3 autoMovieProbeIrradiance( vec3 p, vec3 n ) {",
+            "\tfloat basis[ 9 ] = float[ 9 ]( 0.282095, 0.488603 * n.y, 0.488603 * n.z, 0.488603 * n.x, 1.092548 * n.x * n.y, 1.092548 * n.y * n.z, 0.315392 * ( 3.0 * n.z * n.z - 1.0 ), 1.092548 * n.x * n.z, 0.546274 * ( n.x * n.x - n.y * n.y ) );",
             "\tvec3 g = clamp( ( p - uFilmProbeMin ) / uFilmProbeSpacing, vec3( 0.0 ), uFilmProbeCounts - 1.0 );",
             "\tvec3 low = min( floor( g ), max( uFilmProbeCounts - 2.0, vec3( 0.0 ) ) );",
             "\tvec3 high = min( low + 1.0, uFilmProbeCounts - 1.0 );",
@@ -113,9 +103,13 @@ export function applyFilmIndirectPatch(
             "\t\tvec3 cell = mix( low, high, pick );",
             "\t\tvec3 w3 = mix( 1.0 - f, f, pick );",
             "\t\tfloat w = w3.x * w3.y * w3.z;",
+            "\t\tif ( w <= 0.0 ) continue;",
             "\t\tint index = int( cell.x + uFilmProbeCounts.x * ( cell.y + uFilmProbeCounts.y * cell.z ) + 0.5 );",
-            "\t\tif ( w > 0.0 && texelFetch( uFilmProbes, ivec2( 0, index ), 0 ).a > 0.5 ) {",
-            "\t\t\tsum += w * autoMovieProbeAt( index, n );",
+            "\t\tvec4 c0 = texelFetch( uFilmProbes, ivec2( 0, index ), 0 );",
+            "\t\tif ( c0.a > 0.5 ) {",
+            "\t\t\tvec3 e = c0.rgb * basis[ 0 ];",
+            "\t\t\tfor ( int k = 1; k < 9; ++ k ) e += texelFetch( uFilmProbes, ivec2( k, index ), 0 ).rgb * basis[ k ];",
+            "\t\t\tsum += w * e;",
             "\t\t\ttotal += w;",
             "\t\t}",
             "\t}",

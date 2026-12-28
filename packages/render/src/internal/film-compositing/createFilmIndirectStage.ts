@@ -90,6 +90,7 @@ export function createFilmIndirectStage(): IFilmIndirectStage {
     cell,
     uniforms,
     normal,
+    omitted: null,
     normalVariants: new Map(),
     deformationIds: new Map(),
     lastNormalVariants: new Set(),

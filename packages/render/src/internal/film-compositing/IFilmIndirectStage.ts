@@ -63,6 +63,9 @@ export interface IFilmIndirectStage {
   /** The double-sided view-space normal material of the occlusion prepass. */
   readonly normal: THREE.MeshNormalMaterial;
 
+  /** Lazily created invisible material reused for blended non-depth-writing meshes. */
+  omitted: THREE.MeshNormalMaterial | null;
+
   /**
    * Cached view-space normal materials with a mesh's vertex deformations,
    * keyed by those deformations, mask layout and concurrent slot.

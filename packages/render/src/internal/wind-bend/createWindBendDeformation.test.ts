@@ -32,9 +32,32 @@ describe("createWindBendDeformation", (): void => {
       const { vertexShader } = compileMaterialShaderSource(material);
       assert.ok(vertexShader.includes(`uniform vec3 automovieBendGusts[${count}];`));
       assert.ok(vertexShader.includes(`i < ${count};`));
+      assert.ok(vertexShader.includes("outerProduct(k, k)"));
+      assert.equal(vertexShader.includes("K * K"), false);
       return material.customProgramCacheKey();
     });
     assert.notEqual(programs[0], programs[1]);
+    // Verify Rodrigues algebraic identity: c*I + (1-c)*outer(k,k) + s*K === I + s*K + (1-c)*(K*K).
+    for (const [axis, slope] of [
+      [new THREE.Vector3(1, 2, -3).normalize(), 0.7],
+      [new THREE.Vector3(-0.4, 0.8, 0.2).normalize(), -2.1],
+    ] as const) {
+      const c: number = 1 / Math.sqrt(1 + slope * slope);
+      const s: number = slope * c;
+      const K: number[][] = [
+        [0, -axis.z, axis.y],
+        [axis.z, 0, -axis.x],
+        [-axis.y, axis.x, 0],
+      ];
+      const kVec: number[] = [axis.x, axis.y, axis.z];
+      for (let r: number = 0; r < 3; ++r)
+        for (let col: number = 0; col < 3; ++col) {
+          const k2: number = K[r]![0]! * K[0]![col]! + K[r]![1]! * K[1]![col]! + K[r]![2]! * K[2]![col]!;
+          const oldVal: number = (r === col ? 1 : 0) + s * K[r]![col]! + (1 - c) * k2;
+          const newVal: number = (r === col ? c : 0) + (1 - c) * kVec[r]! * kVec[col]! + s * K[r]![col]!;
+          assert.ok(Math.abs(newVal - oldVal) < 1e-15);
+        }
+    }
   });
 
   test("marks wind-bend deformations with explicit kind so shallow copies stay classified without global WeakSet", (): void => {

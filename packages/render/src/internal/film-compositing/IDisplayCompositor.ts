@@ -34,6 +34,18 @@ export interface IDisplayCompositor {
   /** A camera the quad's clip-space vertices ignore. */
   readonly camera: THREE.OrthographicCamera;
 
+  /** Reusable window-outline texture grown on demand across composite calls. */
+  outline: THREE.DataTexture | null;
+
+  /** Scratch clear colour reused across composite calls. */
+  readonly clearColor: THREE.Color;
+
+  /** Scratch viewport vector reused across composite calls. */
+  readonly viewport: THREE.Vector4;
+
+  /** Scratch layer weight buffer reused across composite calls. */
+  readonly weights: number[];
+
   /** Whether the compositor is closed. */
   disposed: boolean;
 

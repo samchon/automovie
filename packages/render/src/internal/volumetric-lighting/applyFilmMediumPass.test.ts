@@ -142,4 +142,51 @@ describe("applyFilmMediumPass", (): void => {
     assert.equal(renderer.getRenderTarget(), null);
     assert.equal(renderer.autoClear, false);
   });
+
+  test("updates cached march program uniforms in place without cloning camera matrices per sample", (): void => {
+    const pass: IFilmMediumPass = createFilmMediumPass();
+    const { renderer } = host(pass, null);
+    const scene: THREE.Scene = new THREE.Scene();
+    applySceneMedia(scene, [
+      {
+        scattering: 0.1,
+        absorption: 0.2,
+        anisotropy: 0.3,
+        within: {
+          center: { x: 1, y: 2, z: 3 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+          radii: { x: 2, y: 2, z: 2 },
+        },
+      },
+    ]);
+    scene.add(new THREE.PointLight(0xffffff, 2, 10));
+    const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera();
+    const linear: THREE.WebGLRenderTarget = new THREE.WebGLRenderTarget(6, 4);
+    try {
+      applyFilmMediumPass(pass, { renderer, scene, camera, linear, index: 0 });
+      const program = pass.programs.get("1|point:none")!;
+      const projInv = program.uniforms.uProjectionInverse!.value;
+      const camWorld = program.uniforms.uCameraWorld!.value;
+      const eye = program.uniforms.uEye!.value;
+      const scattering = program.uniforms.uScattering!.value;
+      const toPlace = (program.uniforms.uToPlace!.value as THREE.Matrix4[])[0]!;
+
+      for (let sample: number = 1; sample <= 4; ++sample) {
+        camera.position.set(sample, 0, 0);
+        camera.updateMatrixWorld();
+        applyFilmMediumPass(pass, { renderer, scene, camera, linear, index: sample });
+      }
+      // Old code cloned uProjectionInverse, uCameraWorld, uEye, uScattering and uToPlace[0] on every sample,
+      // replacing every uniform value reference on sample 1..4.
+      assert.strictEqual(program.uniforms.uProjectionInverse!.value, projInv);
+      assert.strictEqual(program.uniforms.uCameraWorld!.value, camWorld);
+      assert.strictEqual(program.uniforms.uEye!.value, eye);
+      assert.strictEqual(program.uniforms.uScattering!.value, scattering);
+      assert.strictEqual((program.uniforms.uToPlace!.value as THREE.Matrix4[])[0], toPlace);
+      assert.deepEqual((eye as THREE.Vector3).toArray(), [4, 0, 0]);
+    } finally {
+      disposeFilmMediumPass(pass);
+      linear.dispose();
+    }
+  });
 });
