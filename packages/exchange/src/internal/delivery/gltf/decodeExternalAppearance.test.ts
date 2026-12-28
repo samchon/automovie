@@ -1211,6 +1211,8 @@ describe("decodeExternalAppearance", (): void => {
         .listNodes()
         .filter((node: Node): boolean => node.getMesh() !== null);
       assert.equal(meshNodes.length, 2);
+      // Both nodes of the file show the one mesh that was written.
+      assert.equal(exportedDoc.getRoot().listMeshes().length, 1);
       // Instance 0 inherits mesh.weights [0.5, 0.25]; instance 1 overrides via node.weights [0.125, 0.75].
       assert.deepEqual(
         meshNodes.map((node: Node): number[] => node.getWeights()),

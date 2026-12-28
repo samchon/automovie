@@ -9,10 +9,12 @@ import type { IBakedUvTransform } from "./IBakedUvTransform";
 /**
  * Remap sparse `TEXCOORD_n` indices and bake non-uniform-scale+rotation
  * `KHR_texture_transform` matrices into dedicated UV sets when needed.
+ *
+ * @param primitive Name of the primitive within the file, for a material of its own.
  */
 export function resolveGltfPrimitiveMaterial(
   materialId: string,
-  partIndex: number,
+  primitive: string,
   materials: Map<string, IAutoMovieMaterial>,
   bakedUvTransforms: ReadonlyMap<string, ReadonlyMap<string, IBakedUvTransform>>,
   uvSlotMap: ReadonlyMap<number, number>,
@@ -33,7 +35,7 @@ export function resolveGltfPrimitiveMaterial(
 
   const cloned: IAutoMovieMaterial = {
     ...base,
-    id: `${materialId}_p${partIndex}`,
+    id: `${materialId}_p${primitive}`,
   };
   function adjustSlot(
     slotKey: string,

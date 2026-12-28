@@ -1,9 +1,7 @@
 import { AutoMovieGeometryMatrix4 } from "@automovie/geometry";
 import type {
   IAutoMovieExportError,
-  IAutoMovieMesh,
-  IAutoMovieMeshMorphTarget,
-  IAutoMovieMeshSkin,
+  IAutoMovieMeshGeometry,
   IAutoMovieModel,
   IAutoMovieModelPart,
   IAutoMovieTransform,
@@ -11,26 +9,18 @@ import type {
 
 import type { IAutoMovieGltfInspection } from "../../../model/IAutoMovieGltfInspection";
 import type { IAutoMovieJointMapping } from "../../../motion/IAutoMovieJointMapping";
-import { takePart } from "../../fault/takePart";
-import { readAccessorFloat32 } from "../../gltf/accessor/readAccessorFloat32";
-import { decodeGltfMaterials } from "../../gltf/material/decodeGltfMaterials";
-import { resolveGltfPrimitiveMaterial } from "../../gltf/material/resolveGltfPrimitiveMaterial";
-import { isGltfDracoOnly } from "../../gltf/mesh/isGltfDracoOnly";
-import { readGltfMorphTargets } from "../../gltf/mesh/readGltfMorphTargets";
 import { readGltfMorphWeights } from "../../gltf/mesh/readGltfMorphWeights";
-import { readGltfTargetNames } from "../../gltf/mesh/readGltfTargetNames";
-import { readGltfTriangleIndices } from "../../gltf/mesh/readGltfTriangleIndices";
-import { readGltfVertexColors } from "../../gltf/mesh/readGltfVertexColors";
-import { reportGltfRequirements } from "../../gltf/reportGltfRequirements";
 import { selectGltfSceneRoots } from "../../gltf/scene/selectGltfSceneRoots";
 import { splitNodeMatrix } from "../../gltf/scene/splitNodeMatrix";
 import type { IExportAppearance } from "../admission/IExportAppearance";
 import { exportError } from "../admission/exportError";
 import type { IExternalAsset } from "./IExternalAsset";
+import type { IExternalPrimitive } from "./IExternalPrimitive";
 import type { IResolvedExternalRig } from "./IResolvedExternalRig";
 import { bakeExternalMatrix } from "./bakeExternalMatrix";
 import { decodeExternalPrimitiveSkin } from "./decodeExternalPrimitiveSkin";
 import { findExternalCarrierLink } from "./findExternalCarrierLink";
+import { readExternalPrimitive } from "./readExternalPrimitive";
 import { resolveExternalRig } from "./resolveExternalRig";
 
 /**
@@ -41,6 +31,9 @@ import { resolveExternalRig } from "./resolveExternalRig";
  * Returns `null` when the bytes cannot be parsed as glTF 2.0 or yield no
  * drawable geometry, leaving the caller to report the missing appearance
  * without substituting the measurement proxy.
+ *
+ * Nodes that show one mesh by a transform get the same geometry object. Only a skin or a
+ * matrix that no transform can hold gives a node vertices of its own.
  *
  * @param asset The file as `readExternalAsset` read it, for every model that shows it.
  * @param jointMapping Optional explicit caller node-to-link mapping for `model.rig`.
@@ -72,13 +65,9 @@ export function decodeExternalAppearance(
     skins,
     mappings,
     images: imageBytes,
+    materials: { materials },
   }: IExternalAsset = asset;
   const findings: IAutoMovieGltfInspection.IFinding[] = [...asset.findings];
-  reportGltfRequirements(structure, findings);
-  const { materials, bakedUvTransforms } = decodeGltfMaterials(
-    structure,
-    findings,
-  );
 
   // Compute model-space world matrices for all reachable nodes.
   const childrenByIndex: number[][] = nodes.map((): number[] => []);
@@ -138,7 +127,7 @@ export function decodeExternalAppearance(
 
   const parts: IAutoMovieModelPart[] = [];
   const partMorphWeights: Map<string, readonly number[]> = new Map();
-  let partCounter: number = 0;
+  const told: Set<IExternalPrimitive> = new Set();
 
   for (const [nodeIndex, world] of worldMatrices) {
     if (!activeNodes.has(nodeIndex)) continue;
@@ -151,8 +140,11 @@ export function decodeExternalAppearance(
       meshIndex
     ] as Record<string, unknown> | undefined;
     if (!rawMesh || !Array.isArray(rawMesh.primitives)) continue;
+    const primitives: readonly unknown[] = rawMesh.primitives;
+    const shown: Record<string, unknown> & {
+      readonly primitives: readonly unknown[];
+    } = { ...rawMesh, primitives };
     const nodeName: string = nodes[nodeIndex]!.name ?? `node_${nodeIndex}`;
-    const targetNames: readonly string[] = readGltfTargetNames(rawMesh);
     const defaultMorphWeights: readonly number[] | undefined =
       readGltfMorphWeights(rawNode.weights) ??
       readGltfMorphWeights(rawMesh.weights);
@@ -167,140 +159,45 @@ export function decodeExternalAppearance(
 
     for (
       let primitiveIndex: number = 0;
-      primitiveIndex < rawMesh.primitives.length;
+      primitiveIndex < primitives.length;
       ++primitiveIndex
     ) {
-      const primitive: unknown = rawMesh.primitives[primitiveIndex];
-      if (typeof primitive !== "object" || primitive === null) continue;
-      const record: Record<string, unknown> = primitive as Record<
-        string,
-        unknown
-      >;
-      const mode: number = typeof record.mode === "number" ? record.mode : 4;
-      if (mode !== 4 && mode !== 5 && mode !== 6) {
-        findings.push({
-          path: `meshes[${rawNode.mesh}].primitives[${primitiveIndex}].mode`,
-          reason: `Primitive mode ${mode} is not a triangle mesh and was left out.`,
-        });
-        continue;
-      }
-      const attributes: Record<string, unknown> | undefined =
-        typeof record.attributes === "object" && record.attributes !== null
-          ? (record.attributes as Record<string, unknown>)
-          : undefined;
-      if (!attributes || typeof attributes.POSITION !== "number") continue;
-      if (isGltfDracoOnly(structure, record)) {
-        findings.push({
-          path: `meshes[${meshIndex}].primitives[${primitiveIndex}].extensions.KHR_draco_mesh_compression`,
-          reason:
-            "Only the Draco stream holds the mesh, and it is not read. The primitive was left out.",
-        });
-        continue;
-      }
-
-      const posAccessor: number = attributes.POSITION;
-      const posDecoded: Float32Array | null = takePart(
-        findings,
-        (): Float32Array => readAccessorFloat32(structure.source, posAccessor),
-        null,
-        "The primitive was left out.",
-      );
-      if (posDecoded === null) continue;
-      const vertexCount: number = posDecoded.length / 3;
-      if (vertexCount === 0) continue;
-
-      let positions: Float32Array = posDecoded;
-      let normals: Float32Array | null = null;
-      if (typeof attributes.NORMAL === "number") {
-        const normalAccessor: number = attributes.NORMAL;
-        normals = takePart(
-          findings,
-          (): Float32Array =>
-            readAccessorFloat32(structure.source, normalAccessor),
-          null,
-          "Vertex normals were left out.",
-        );
-      }
-
-      const presentUvSets: number[] = [];
-      for (const key of Object.keys(attributes)) {
-        const match: RegExpExecArray | null = /^TEXCOORD_(\d+)$/u.exec(key);
-        if (match !== null && typeof attributes[key] === "number")
-          presentUvSets.push(Number(match[1]));
-      }
-      presentUvSets.sort((a: number, b: number): number => a - b);
-      const compactUvs: Float32Array[] = [];
-      const uvSlotMap: Map<number, number> = new Map();
-      const uvByOriginalSlot: Map<number, Float32Array> = new Map();
-      for (const set of presentUvSets) {
-        const uvAccessor: number = attributes[`TEXCOORD_${set}`] as number;
-        const uvArray: Float32Array | null = takePart(
-          findings,
-          (): Float32Array => readAccessorFloat32(structure.source, uvAccessor),
-          null,
-          `TEXCOORD_${set} was left out.`,
-        );
-        if (uvArray === null) continue;
-        uvSlotMap.set(set, compactUvs.length);
-        uvByOriginalSlot.set(set, uvArray);
-        compactUvs.push(uvArray);
-      }
-
-      const colors: Float32Array | undefined = readGltfVertexColors(
-        structure,
-        attributes.COLOR_0,
-        vertexCount,
+      const primitive: IExternalPrimitive = readExternalPrimitive(
+        asset,
+        shown,
         meshIndex,
         primitiveIndex,
-        findings,
       );
-      let indices: Uint32Array | null | undefined = readGltfTriangleIndices(
-        structure,
-        record.indices,
-        vertexCount,
-        mode,
-        findings,
-      );
-      if (indices === undefined) continue;
-      let targets: IAutoMovieMeshMorphTarget[] | undefined =
-        readGltfMorphTargets(
-          structure,
-          record.targets,
-          targetNames,
-          meshIndex,
-          primitiveIndex,
-          findings,
-        );
+      if (!told.has(primitive)) {
+        told.add(primitive);
+        findings.push(...primitive.findings);
+      }
+      if (primitive.geometry === null) continue;
+      const { mesh }: IExternalPrimitive.IGeometry = primitive.geometry;
 
-      let meshSkin: IAutoMovieMeshSkin | null = null;
+      let geometry: IAutoMovieMeshGeometry = primitive.geometry;
       let transform: IAutoMovieTransform | null = null;
       let attachedBone: string | null = null;
 
       if (rawSkin && gltfSkin && gltfSkin.joints.length > 0) {
         const decodedSkin = decodeExternalPrimitiveSkin(
           structure,
-          attributes,
+          primitive.attributes,
           rawSkin,
           gltfSkin,
           world,
           nodeToLink,
           skinRestMatrices,
-          positions,
-          normals,
-          targets,
-          vertexCount,
+          mesh.positions,
+          mesh.normals,
+          mesh.targets,
+          mesh.positions.length / 3,
           findings,
         );
-        if (decodedSkin) {
-          meshSkin = decodedSkin.skin;
-          positions = decodedSkin.positions;
-          normals = decodedSkin.normals;
-          targets = decodedSkin.targets;
-          transform = null;
-        }
+        if (decodedSkin) geometry = own(mesh, decodedSkin);
       }
 
-      if (meshSkin === null) {
+      if (geometry === primitive.geometry) {
         const carrier: { readonly link: string; readonly local: number[] } | null =
           findExternalCarrierLink(
             nodeIndex,
@@ -309,94 +206,37 @@ export function decodeExternalAppearance(
             world,
             rigWorldMatrices,
           );
-        if (carrier) {
-          attachedBone = carrier.link;
-          const split = splitNodeMatrix(carrier.local);
-          if (split.exact) {
-            transform = split.transform;
-          } else {
-            const baked = bakeExternalMatrix(
-              positions,
-              normals,
-              targets,
-              indices,
-              carrier.local,
-            );
-            positions = baked.positions;
-            normals = baked.normals;
-            targets = baked.targets;
-            indices = baked.indices;
-            transform = null;
-          }
-        } else {
-          const split = splitNodeMatrix(world);
-          if (split.exact) {
-            transform = split.transform;
-          } else {
-            const baked = bakeExternalMatrix(
-              positions,
-              normals,
-              targets,
-              indices,
-              world,
-            );
-            positions = baked.positions;
-            normals = baked.normals;
-            targets = baked.targets;
-            indices = baked.indices;
-            transform = null;
-          }
-        }
+        attachedBone = carrier?.link ?? null;
+        const matrix: number[] = carrier?.local ?? world;
+        const split = splitNodeMatrix(matrix);
+        if (split.exact) transform = split.transform;
+        else
+          geometry = own(
+            mesh,
+            bakeExternalMatrix(
+              mesh.positions,
+              mesh.normals,
+              mesh.targets,
+              mesh.indices,
+              matrix,
+            ),
+          );
       }
 
-      let materialId: string | null =
-        typeof record.material === "number" &&
-        materials.has(`__ext_mat_${record.material}`)
-          ? `__ext_mat_${record.material}`
-          : null;
-      if (record.material !== undefined && materialId === null)
-        findings.push({
-          path: `meshes[${meshIndex}].primitives[${primitiveIndex}].material`,
-          reason: `The file has no material ${JSON.stringify(record.material)}. The primitive gets the default surface.`,
-        });
-      const partIndex: number = partCounter++;
+      const partIndex: number = parts.length;
       const partId: string =
-        rawMesh.primitives.length === 1
+        primitives.length === 1
           ? `${nodeName}_${partIndex}`
           : `${nodeName}_${primitiveIndex}_${partIndex}`;
-      if (materialId !== null) {
-        materialId = resolveGltfPrimitiveMaterial(
-          materialId,
-          partIndex,
-          materials,
-          bakedUvTransforms,
-          uvSlotMap,
-          uvByOriginalSlot,
-          compactUvs,
-        );
-      }
-
-      const uvs: Float32Array | null = compactUvs[0] ?? null;
-      const moreUvs: Float32Array[] = compactUvs.slice(1);
-      const mesh: IAutoMovieMesh = {
-        positions,
-        normals,
-        uvs,
-        ...(moreUvs.length > 0 ? { moreUvs } : {}),
-        ...(colors ? { colors } : {}),
-        indices,
-        skin: meshSkin,
-        ...(targets && targets.length > 0 ? { targets } : {}),
-      };
       parts.push({
         id: partId,
         name: nodeName,
-        geometry: { type: "mesh", mesh },
-        material: materialId,
+        geometry,
+        material: primitive.material,
         attachedBone,
         transform,
       });
-      if (targets && targets.length > 0 && defaultMorphWeights !== undefined)
+      if (mesh.targets && defaultMorphWeights !== undefined)
         partMorphWeights.set(partId, defaultMorphWeights);
     }
   }
@@ -423,5 +263,16 @@ export function decodeExternalAppearance(
     imageBytes,
     ...(partMorphWeights.size > 0 ? { partMorphWeights } : {}),
     ...(externalRig ? { externalRig } : {}),
+  };
+}
+
+/** The mesh with the streams that its node moves, sharing the others with the primitive. */
+function own(
+  mesh: IExternalPrimitive.IMesh,
+  { targets, ...moved }: Partial<IExternalPrimitive.IMesh>,
+): IAutoMovieMeshGeometry {
+  return {
+    type: "mesh",
+    mesh: { ...mesh, ...moved, ...(targets ? { targets } : {}) },
   };
 }

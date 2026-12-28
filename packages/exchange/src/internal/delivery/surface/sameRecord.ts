@@ -10,7 +10,14 @@ export function sameRecord(a: unknown, b: unknown): boolean {
     return false;
   const left: Record<string, unknown> = { ...a };
   const right: Record<string, unknown> = { ...b };
-  return [...Object.keys(left), ...Object.keys(right)].every(
-    (key: string): boolean => sameRecord(left[key], right[key]),
+  // A member of both is compared once, so the work grows with the members and not with the depth.
+  return (
+    Object.keys(left).every((key: string): boolean =>
+      sameRecord(left[key], right[key]),
+    ) &&
+    Object.keys(right).every(
+      (key: string): boolean =>
+        right[key] === undefined || Object.hasOwn(left, key),
+    )
   );
 }
