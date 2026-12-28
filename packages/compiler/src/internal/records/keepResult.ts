@@ -133,6 +133,7 @@ export async function keepResult<
     saved,
     asked: new Map(),
     noted: new Map(),
+    bases: { stamp: 0, known: new Map() },
     refused: [],
   };
   const before: IArchive | undefined = store.archive;

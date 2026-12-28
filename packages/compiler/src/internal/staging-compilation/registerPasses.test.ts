@@ -1,5 +1,6 @@
 import type {
   IAutoMovieCompilerQueryContext,
+  IAutoMovieCompilerRecords,
   IAutoMovieResolvedPose,
   IAutoMovieResolvedRig,
   IAutoMovieResolvedStaging,
@@ -23,9 +24,13 @@ import { describe, test } from "vitest";
 
 import { AutoMovieCompilerRecording } from "../../services/AutoMovieCompilerRecording";
 import { createDatabase } from "../records/createDatabase";
+import { freezePlain } from "../records/freezePlain";
 import { readStaging } from "../staging/readStaging";
+import { query } from "../test/query";
 import { read } from "../test/read";
 import { createBlockRig } from "../test/trial/createBlockRig";
+import { stageLimbWalk } from "../test/trial/stageLimbWalk";
+import { watchStaging } from "../test/watchStaging";
 import { borrowSurfaces } from "./borrowSurfaces";
 import { registerPasses } from "./registerPasses";
 import { registerSurfaces } from "./registerSurfaces";
@@ -211,6 +216,65 @@ const openStaging = (session: ReturnType<typeof open>, angle: number) => {
 };
 
 describe("The recorded passes of a compilation", (): void => {
+  test("the session keeps what a pass built, and nobody writes into it afterwards", (): void => {
+    const play = (promised: boolean, guarded: boolean) => {
+      const built: Set<unknown> = new Set();
+      const names: Set<string> = new Set();
+      let kept: number = 0;
+      const copied: string[] = [];
+      const { compile, database } = watchStaging({
+        wrap: (records) => ({
+          record: <Input, Output, Kind extends string, Fallback>(
+            definition: IAutoMovieCompilerRecords.IDefinition<Input, Output, Kind, Fallback>,
+          ) => {
+            const call = records.record<Input, Output, Kind, Fallback>({
+              ...definition,
+              settled: promised && definition.settled === true,
+              compute: (context, input, before) => {
+                const answer = definition.compute(context, input, before);
+                if (!definition.settled) return answer;
+                names.add(definition.name);
+                built.add(answer.value);
+                // What is frozen as soon as it is answered refuses every later write.
+                if (guarded) freezePlain(answer);
+                return answer;
+              },
+            });
+            return (context: IAutoMovieCompilerQueryContext, input: Input) => {
+              const answer = call(context, input);
+              if (definition.settled)
+                if (built.has(answer.value)) ++kept;
+                else copied.push(definition.name);
+              return answer;
+            };
+          },
+        }),
+      });
+      try {
+        // The session compiles inside a computation. Whoever asks from outside gets copies.
+        const stagings: Readonly<Record<string, IAutoMovieStaging>> = {
+          first: hingedStaging(30), edited: hingedStaging(45), walk: stageLimbWalk("flat", "walk"),
+        };
+        const whole = query(database, "whole", (context, name) => compile(context, { staging: stagings[name]! }));
+        const answers = Object.keys(stagings).map((name) => read(database, (context) => whole(context, name)));
+        return { answers, names, kept, copied };
+      } finally {
+        database.close();
+      }
+    };
+    const promised = play(true, false);
+    assert.deepEqual(promised.copied, []);
+    assert.ok(promised.kept > 0);
+    for (const pass of ["reading", "times", "base", "pose", "approach", "motion", "report"])
+      assert.ok(promised.names.has(`stagingCompilation.${pass}`), pass);
+    const guarded = play(true, true);
+    assert.deepEqual(guarded.answers, promised.answers);
+    // Without the promise the session has to take copies.
+    const copying = play(false, false);
+    assert.ok(copying.copied.length > 0);
+    assert.deepEqual(copying.answers, promised.answers);
+  });
+
   test("a recorded base keeps a finished edition across a changed key, a jump and a return", () => {
     const session = open();
     const initial = hingedStaging(0);

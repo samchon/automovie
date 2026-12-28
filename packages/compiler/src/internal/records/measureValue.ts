@@ -12,7 +12,9 @@ import { ownBinary } from "./ownBinary";
 interface IMeasured {
   readonly value: unknown;
   readonly bytes: number;
-  readonly owners: ReadonlyMap<object, number>;
+
+  /** Made for this walk alone, so the caller may go on with it. */
+  readonly owners: Map<object, number>;
 }
 
 /**

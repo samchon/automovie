@@ -4,6 +4,7 @@ import type { IMember } from "./IMember";
 import type { IRoot } from "./IRoot";
 import { advanceDurability } from "./advanceDurability";
 import { collectionKey } from "./collectionKey";
+import { reviseCollection } from "./reviseCollection";
 
 /** Lay one root over a forest without walking the roots that it does not touch. */
 export function overlayForest(
@@ -40,7 +41,11 @@ export function overlayForest(
   const collections: Map<string, ICollection> = new Map(base.collections);
   for (const [collection, members] of edited)
     if (members.size === 0) collections.delete(collection);
-    else collections.set(collection, { members });
+    else
+      collections.set(
+        collection,
+        reviseCollection(base.collections.get(collection), members),
+      );
   return {
     kinds: base.kinds,
     stamp,

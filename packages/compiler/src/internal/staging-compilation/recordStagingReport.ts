@@ -40,6 +40,7 @@ export function recordStagingReport<Input extends Compilation.IRequest | ICompil
   >({
     name: "stagingCompilation.reportResult",
     frozen: true,
+    settled: true,
     identity,
     compute(context, input) {
       const result = run(context, input);

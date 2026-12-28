@@ -1,0 +1,99 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import type { IBasis } from "./IBasis";
+import type { IEdge } from "./IEdge";
+import type { IInputEdge } from "./IInputEdge";
+import type { IRead } from "./IRead";
+import type { IRecord } from "./IRecord";
+import type { IRecordEdge } from "./IRecordEdge";
+import { collectInputs } from "./collectInputs";
+
+const input = (id: string | undefined, root: string = "base"): IInputEdge => ({
+  type: "input",
+  collection: "5:model",
+  root,
+  id,
+  path: [],
+  mode: id === undefined ? "index" : "value",
+  digest: "seen",
+  inner: [],
+  field: undefined,
+});
+
+const record = (...edges: readonly IEdge[]): IRecord => ({ edges }) as unknown as IRecord;
+
+/** Reads a record, with a declaration of that root laid over its reads when one is named. */
+const link = (to: IRecord, laid?: string): IRecordEdge => ({
+  type: "record",
+  record: to,
+  version: "",
+  serial: 1,
+  inner: (laid === undefined ? [] : [{ key: laid }]) as unknown as IRecordEdge["inner"],
+});
+
+const idsOf = (reads: readonly IRead[] | null): readonly (string | undefined)[] | null =>
+  reads && reads.map(({ id }) => id);
+
+test("answers that share what they rest on walk below it once", (): void => {
+  for (const length of [5, 10]) {
+    let looks: number = 0;
+    const counted = <Edge extends IEdge>(edge: Edge): Edge => {
+      const { inner } = edge;
+      return Object.defineProperty({ ...edge }, "inner", {
+        get: (): Edge["inner"] => {
+          ++looks;
+          return inner;
+        },
+      });
+    };
+    let shared: IRecord = record(counted(input("deep")));
+    for (let i: number = 1; i < length; ++i) shared = record(counted(link(shared)));
+    const asked: readonly IRecord[] = [
+      record(counted(link(shared))),
+      record(counted(link(shared)), counted(input("own"))),
+    ];
+    const expected = [["deep"], ["deep", "own"]];
+
+    const known: Map<IRecord, IBasis> = new Map();
+    assert.deepEqual(asked.map((one) => idsOf(collectInputs(one, known))), expected);
+    assert.equal(looks, length + 3);
+    // Asked again over the same declarations, nothing is walked.
+    assert.deepEqual(asked.map((one) => idsOf(collectInputs(one, known))), expected);
+    assert.equal(looks, length + 3);
+
+    // Without what the first one found, the shared part is walked for each.
+    looks = 0;
+    assert.deepEqual(asked.map((one) => idsOf(collectInputs(one, new Map()))), expected);
+    assert.equal(looks, 2 * length + 3);
+  }
+});
+
+test("a record that ran again is walked again", (): void => {
+  const below: IRecord = record(input("before"));
+  const known: Map<IRecord, IBasis> = new Map();
+  assert.deepEqual(idsOf(collectInputs(below, known)), ["before"]);
+  below.edges = [input("after")];
+  assert.deepEqual(idsOf(collectInputs(below, known)), ["after"]);
+});
+
+test("a read under a declaration of the reader is left out there and listed where it is free", (): void => {
+  const below: IRecord = record(input("a", "inline"), input("b"));
+  const known: Map<IRecord, IBasis> = new Map();
+  assert.deepEqual(idsOf(collectInputs(record(link(below, "inline")), known)), ["b"]);
+  // The order in which the two ways are met decides nothing.
+  for (const edges of [
+    [link(below, "inline"), link(below)],
+    [link(below), link(below, "inline")],
+  ])
+    assert.deepEqual([...idsOf(collectInputs(record(...edges), known))!].sort(), ["a", "b"]);
+});
+
+test("a list of ids under a declaration of the reader cannot be told, and without one it can", (): void => {
+  const list: IRecord = record(input(undefined));
+  const known: Map<IRecord, IBasis> = new Map();
+  const hidden: IRecord = record(link(list, "inline"));
+  assert.equal(collectInputs(hidden, known), null);
+  assert.equal(collectInputs(record(link(hidden)), known), null);
+  assert.deepEqual(idsOf(collectInputs(record(link(list)), known)), [undefined]);
+});

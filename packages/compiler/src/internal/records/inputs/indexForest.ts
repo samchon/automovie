@@ -4,6 +4,7 @@ import type { IMember } from "./IMember";
 import type { IRoot } from "./IRoot";
 import { advanceDurability } from "./advanceDurability";
 import { collectionKey } from "./collectionKey";
+import { reviseCollection } from "./reviseCollection";
 
 /** Make the forest that stands after an accepted edit. */
 export function indexForest(
@@ -39,7 +40,11 @@ export function indexForest(
   for (const [key, before] of previous.roots)
     if (!roots.has(key)) changed.push(before);
   const collections: Map<string, ICollection> = new Map();
-  for (const [key, members] of groups) collections.set(key, { members });
+  for (const [key, members] of groups)
+    collections.set(
+      key,
+      reviseCollection(previous.collections.get(key), members),
+    );
   return {
     kinds: previous.kinds,
     stamp,

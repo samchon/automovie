@@ -86,6 +86,7 @@ export function installStaging(
   >({
     name: "stagingCompilation.motionResult",
     frozen: true,
+    settled: true,
     identity: ({ id, scope }) =>
       JSON.stringify([...scope.map((owner) => [owner.type, owner.id]), id]),
     compute(context, { id, scope, continues, demand }) {

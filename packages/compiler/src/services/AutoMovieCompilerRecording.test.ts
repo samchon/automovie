@@ -40,6 +40,27 @@ describe("Records of a session", (): void => {
     db.close();
   });
 
+  test("a record that promises settled answers keeps what it built, and any other one a copy", (): void => {
+    for (const settled of [false, true]) {
+      const db = createDatabase();
+      const made = { points: [1, 2, 3] };
+      const { record } = AutoMovieCompilerRecording.create({ registry: db });
+      const inner = record<number, typeof made, never>({
+        name: "test.made", settled, key: (input) => input, compute: () => ({ success: true, value: made }),
+      });
+      const same = record<null, boolean, never>({
+        name: "test.same",
+        compute: (context) => ({ success: true, value: inner(context, 1).value === made }),
+      });
+      assert.equal(read(db, (context) => same(context, null)).value, settled);
+      // Whoever asks from outside may write into what it gets.
+      const lent = read(db, (context) => inner(context, 1)).value!;
+      lent.points[0] = 9;
+      assert.deepEqual([made.points, read(db, (context) => inner(context, 1)).value], [[1, 2, 3], made]);
+      db.close();
+    }
+  });
+
   test("a name used twice is a fault of the program", (): void => {
     const db = createDatabase();
     const records: IAutoMovieCompilerRecords = AutoMovieCompilerRecording.create({ registry: db });

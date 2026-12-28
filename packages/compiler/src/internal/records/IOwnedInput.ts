@@ -4,7 +4,12 @@ import type { IAutoMovieCompilerContentKey } from "@automovie/interface";
 export interface IOwnedInput {
   readonly key: IAutoMovieCompilerContentKey<unknown>;
   readonly bytes: number;
-  readonly owners: ReadonlyMap<object, number>;
+
+  /** Made for this input alone, so the record that keeps the input goes on with it. */
+  readonly owners: Map<object, number>;
+
+  /** `IStore.keptIds` when the input was walked. */
+  readonly scanned: number;
 
   /** Owned plain/binary objects visited in `key.input` (used to detect newly-kept overlap in O(1)). */
   readonly objects: ReadonlySet<object>;

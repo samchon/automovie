@@ -26,6 +26,7 @@ export function installRigReading(
   ]);
   const read = props.records.record({
     name: "rigReading.rig",
+    settled: true,
     identity,
     compute: (context, key: IDeclarationKey) =>
       readRig(context, key, {
@@ -37,6 +38,7 @@ export function installRigReading(
   // The drawing changes without the rig, so what is measured on it has a record of its own.
   const drawn = props.records.record({
     name: "rigReading.drawn",
+    settled: true,
     identity,
     compute: (context, key: IDeclarationKey) =>
       readDrawn(context, key, read(context, key).value, drawnReaders),
@@ -44,6 +46,7 @@ export function installRigReading(
   // Keep the merged rig without `location` so downstream admission receives a kept handle.
   const withDrawn = props.records.record({
     name: "rigReading.withDrawn",
+    settled: true,
     identity,
     compute: (
       context,

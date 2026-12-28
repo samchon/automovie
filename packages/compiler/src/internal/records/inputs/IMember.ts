@@ -15,6 +15,9 @@ export interface IMember {
   readonly sources: readonly IAutoMovieCompilerLocation[];
   readonly fields: ReadonlyMap<string, IField>;
 
-  /** Objects in `data` whose entire subtree is frozen plain data and needs no clone on read. */
+  /**
+   * Objects whose entire subtree is frozen plain data and needs no clone on read: all those in
+   * `data`, beside those of the other declarations of the same root.
+   */
   readonly immutable?: ReadonlySet<object>;
 }

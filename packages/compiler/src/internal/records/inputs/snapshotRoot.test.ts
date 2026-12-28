@@ -7,7 +7,10 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import type { DeclarationKinds } from "./DeclarationKinds";
+import type { ICollection } from "./ICollection";
+import type { IMember } from "./IMember";
 import type { IRoot } from "./IRoot";
+import { collectionKey } from "./collectionKey";
 import { snapshotRoot } from "./snapshotRoot";
 
 const KINDS: DeclarationKinds = new Map([["sequence", { rows: { rows: { type: "row" } } }]]);
@@ -37,6 +40,70 @@ function apart(value: unknown): unknown {
   if (value === null || typeof value !== "object" || ArrayBuffer.isView(value)) return value;
   return Object.fromEntries(Object.entries(value).map(([name, item]) => [name, apart(item)]));
 }
+
+test("a value inside nested declarations is compared with its earlier version once, however deep it lies", (): void => {
+  /** A declaration that holds the next one, with one leaf in the innermost. */
+  const nest = (depth: number, value: number): object => {
+    let inner: object = { leaf: { value }, still: { value: 0 } };
+    for (let level: number = depth; level > 1; --level)
+      inner = { inner: declare({ id: `level${level}`, ...inner }) };
+    return inner;
+  };
+  const snapshot = (previous: ReadonlyMap<string, ICollection>, fields: object): IRoot => {
+    const errors: IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[] = [];
+    const root: IRoot = snapshotRoot(KINDS, previous, declare(fields), [], errors);
+    assert.deepEqual(errors, []);
+    return root;
+  };
+  for (const depth of [1, 2, 4]) {
+    const first: IRoot = snapshot(new Map(), nest(depth, 1));
+    // The same earlier version, whose innermost values count how often they are read.
+    let reads: number = 0;
+    const watched: Map<unknown, unknown> = new Map();
+    const watch = (value: unknown): unknown => {
+      if (value === null || typeof value !== "object") return value;
+      const known: unknown = watched.get(value);
+      if (known !== undefined) return known;
+      const own: unknown = Array.isArray(value) ? value.map(watch) : {};
+      watched.set(value, own);
+      if (!Array.isArray(value))
+        for (const [name, item] of Object.entries(value))
+          Object.defineProperty(own, name, {
+            enumerable: true,
+            get: (): unknown => {
+              if (name === "value") ++reads;
+              return watch(item);
+            },
+          });
+      return own;
+    };
+    const previous: Map<string, ICollection> = new Map();
+    for (const member of [first.node, ...first.children])
+      previous.set(collectionKey(member.type, member.scope), {
+        members: new Map([[member.id, { ...member, data: watch(member.data) as IMember["data"] }]]),
+      });
+    assert.equal(previous.size, depth);
+    // What cannot change any more is known to all of them together.
+    for (const { immutable, data } of first.children) {
+      assert.equal(immutable, first.node.immutable);
+      assert.ok(immutable?.has(data));
+    }
+
+    const same: IRoot = snapshot(previous, nest(depth, 1));
+    assert.equal(reads, 2, `${depth} levels`);
+    for (const [i, member] of [same.node, ...same.children].entries())
+      assert.deepEqual([...member.fields.values()], [...[first.node, ...first.children][i]!.fields.values()]);
+
+    // An edit of the innermost leaf gives a new revision to what holds it, and to nothing else.
+    reads = 0;
+    const edited: IRoot = snapshot(previous, nest(depth, 2));
+    assert.equal(reads, 2, `${depth} levels`);
+    const kept = [first.node, ...first.children];
+    for (const [i, member] of [edited.node, ...edited.children].entries())
+      for (const [name, field] of member.fields)
+        assert.equal(field === kept[i]!.fields.get(name), name !== "leaf" && name !== "inner", name);
+  }
+});
 
 describe("an object that stands at several places of a declaration", (): void => {
   /** Rows that all hold one form of `size` points, which counts how often it is read. */

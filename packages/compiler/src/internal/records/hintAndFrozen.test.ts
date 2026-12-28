@@ -458,8 +458,8 @@ describe("Record hint separation, O(1) kept keying and frozen projections", (): 
       assert.notEqual(storedInput, unstableWrapper);
       assert.equal(storedInput.frozen, frozenSibling);
 
-      // 2. Normal held reuse runs refreshInputCharge at most once (zero double scan),
-      // and zero scans once inputObjects is empty.
+      // 2. Held reuse looks through the input only after the store kept something new,
+      // and never once inputObjects is empty.
       let keptHasCalls: number = 0;
       const origHas = db.store.kept.has.bind(db.store.kept);
       db.store.kept.has = (obj: object): boolean => {
@@ -470,7 +470,20 @@ describe("Record hint separation, O(1) kept keying and frozen projections", (): 
         keptHasCalls = 0;
         const hit = read(db, (context) => passObj(context, { input: unstableWrapper }));
         assert.ok(hit.success && hit.value === 10);
-        assert.equal(keptHasCalls, 1);
+        // Nothing was kept since the input was looked through, so it is not looked through again.
+        assert.equal(keptHasCalls, 0);
+
+        // Any newly kept object may be a part of it, so that asks for one look, and no second one.
+        const other = db.register<string, { readonly made: string }, never>({
+          name: "other.object",
+          execute: (_context, { input }) => ({ success: true, value: { made: input } }),
+        });
+        assert.ok(read(db, (context) => other(context, { input: "new" })).success);
+        for (const looks of [1, 0]) {
+          keptHasCalls = 0;
+          assert.ok(read(db, (context) => passObj(context, { input: unstableWrapper })).success);
+          assert.equal(keptHasCalls, looks);
+        }
 
         // Once inputObjects is empty, held reuse performs 0 scans.
         rec.inputObjects = new Set();

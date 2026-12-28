@@ -1396,6 +1396,53 @@ test("an answer that is promised to be settled is kept as it was built, and one 
   }
 });
 
+test("a settled answer that equals the one before is read by the comparison alone", () => {
+  for (const settled of [false, true]) {
+    const db = createDatabase();
+    const reads: number[] = [];
+    let kept = 0;
+    const letters = db.register<string, { readonly count: number }, never>({
+      name: "letters", settled,
+      execute: (context) => {
+        const name: string = context.member("sequence", "a")!.field("name")!.value!;
+        const run: number = reads.push(0) - 1;
+        return { success: true, value: { get count(): number { ++reads[run]!; return name.length; } } };
+      },
+    });
+    const taken = query(db, "taken", (context) => {
+      ++kept;
+      return letters(context, { input: "" }).value!.count;
+    });
+    for (const [name, count] of [["red", 3], ["tan", 3], ["blue", 4]] as const) {
+      assert.ok(db.submit("", [sequence("a", name)]).success);
+      assert.equal(read(db, (context) => taken(context, "")), count);
+    }
+    assert.equal(reads[1], 1);
+    // The equal answer left the object and the number of the one before, and the other one did not.
+    assert.equal(kept, 2);
+    db.close();
+  }
+});
+
+test("an answer behind a projected key is copied unless it is promised to be settled", () => {
+  for (const settled of [false, true]) {
+    const db = createDatabase();
+    const made = { points: [1, 2, 3], box: { width: 1 } };
+    const call = db.register<number, typeof made, never>({
+      name: "keyed", settled, key: () => 0, execute: () => ({ success: true, value: made }),
+    });
+    const same = query(db, "same", (context): readonly boolean[] => {
+      const { value } = call(context, { input: 5 });
+      return [value === made, value!.points === made.points, value!.box === made.box];
+    });
+    assert.deepEqual(read(db, (context) => same(context, "")), [settled, settled, settled]);
+    const lent = read(db, (context) => call(context, { input: 5 }).value!);
+    assert.notEqual(lent.points, made.points);
+    assert.deepEqual(lent, made);
+    db.close();
+  }
+});
+
 test("a broken promise is no refusal, since the accessor stays one in the kept answer", () => {
   const db = createDatabase();
   let reads = 0;

@@ -114,6 +114,28 @@ describe("matchesRoot fast-path, lazy field digests, and inputHolds leaf isolati
     assert.equal(samePlainValue(clones[0]!.rate, edited[0]!.rate), true);
   });
 
+  test("where a declaration stands is digested only when an edit leaves its content", (): void => {
+    const first = stage(emptyForest(DECLARATION_KINDS, 1), [seq("s1", "alpha", 1)], 2);
+    assert.ok(first.success);
+    const root = [...first.value.roots.values()][0]!;
+    const positions = countGetter(root, "positions");
+    const nodeAfter = (name: string, line: number): typeof root => {
+      const next = stage(first.value, { update: [seq("s1", name, line)] }, 3);
+      assert.ok(next.success);
+      const [made, ...others] = [...next.value.roots.values()];
+      assert.ok(made !== undefined && made !== root && others.length === 0);
+      return made;
+    };
+    const edited = nodeAfter("beta", 2);
+    assert.equal(positions.count(), 0);
+    // An equal content alone does not tell that the declaration moved.
+    const moved = nodeAfter("alpha", 2);
+    assert.equal(positions.count(), 1);
+    assert.deepEqual([...moved.node.fields.values()], [...root.node.fields.values()]);
+    assert.notEqual(moved.positions, root.positions);
+    assert.equal(edited.positions, moved.positions);
+  });
+
   test("alternating shared branches compare each distinct pair once, including a last mismatch", () => {
     for (const depth of [4, 8, 12]) {
       let reads: number = 0;

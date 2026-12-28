@@ -1,3 +1,4 @@
+import type { IAutoMovieCompilerRecords } from "@automovie/interface";
 import type { AutoMovieKinematicsStepPlaying } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 
@@ -15,15 +16,19 @@ type Passes = AutoMovieKinematicsStepPlaying.IPasses;
  *
  * @param props.watch Gives the passes that the test hands on by itself. The play takes all others as they are.
  * @param props.asked Hears of every record that is asked for, whether it is computed or found.
+ * @param props.wrap Stands between the session and the passes, which register with what it gives.
  */
 export function watchStaging(props: {
   readonly watch?: (passes: Passes) => Partial<Passes>;
   readonly asked?: (name: string, unit: string) => void;
   readonly observe?: AutoMovieCompiler.IProps["observe"];
+  readonly wrap?: (records: IAutoMovieCompilerRecords) => IAutoMovieCompilerRecords;
 }): ReturnType<typeof registerStaging> & { readonly database: IDatabase } {
-  const { watch, asked, observe } = props;
+  const { watch, asked, observe, wrap = (records) => records } = props;
   const database: IDatabase = createDatabase(observe === undefined ? {} : { observe });
-  const inner = AutoMovieCompilerRecording.create({ registry: database });
+  const inner: IAutoMovieCompilerRecords = wrap(
+    AutoMovieCompilerRecording.create({ registry: database }),
+  );
   const records: typeof inner = {
     record: (definition) => {
       const call = inner.record(definition);

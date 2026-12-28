@@ -223,6 +223,7 @@ export function ownInput(store: IStore, value: unknown): IOwnedInput {
     key: { input },
     bytes,
     owners,
+    scanned: store.keptIds,
     objects,
     ...(sawAccessor ? { sawAccessor: true } : {}),
   };

@@ -89,6 +89,7 @@ export function registerPasses(
       Fallback
     >({
       name: `stagingCompilation.${name}`,
+      settled: true,
       identity: (input) => input.unit,
       compute: (context, input) => service(stand(context, input.props)),
     });
@@ -108,6 +109,7 @@ export function registerPasses(
     IAutoMovieResolvedRig | null
   >({
     name: "stagingCompilation.canonicalRig",
+    settled: true,
     compute: (_context, rig) => AutoMovieKinematicsRigAdmission.admit({ rig }),
   });
   // Tier 2: Lightweight staging `keep` mask over a canonical rig with follower couplings.
@@ -123,6 +125,7 @@ export function registerPasses(
     IAutoMovieResolvedRig | null
   >({
     name: "stagingCompilation.rig",
+    settled: true,
     key: ({ rig, digest, keep }) => (digest ? [digest, keep] : { rig, keep }),
     compute: (_context, { rig, prepared, keep }) =>
       prepared
@@ -138,6 +141,7 @@ export function registerPasses(
     AutoMovieKinematicsClearanceMeasuring.IPrepared
   >({
     name: "stagingCompilation.rigClearance",
+    settled: true,
     key: (rig) => rig.digest || rig,
     compute: (_context, rig) =>
       AutoMovieKinematicsClearanceMeasuring.prepare({ rigs: [rig] }),
@@ -156,6 +160,7 @@ export function registerPasses(
     AutoMoviePhysicsClearancePreparing.IPrepared
   >({
     name: "stagingCompilation.clearanceBodies",
+    settled: true,
     key: ({ rigs }) => rigs.map((rig) => rig.digest || rig),
     compute: (_context, { parts }) => ({
       success: true,
@@ -175,6 +180,7 @@ export function registerPasses(
     AutoMovieKinematicsClearanceMeasuring.IPrepared
   >({
     name: "stagingCompilation.clearanceAssembly",
+    settled: true,
     key: (rigs) => rigs.map((rig) => rig.digest || rig),
     compute: (context, rigs) => {
       const parts = rigs.map((rig) => prepareRigClearance(context, rig));
@@ -198,6 +204,7 @@ export function registerPasses(
     IBase, AutoMovieStagingFindingKind, IBase
   >({
     name: "stagingCompilation.base",
+    settled: true,
     identity: ({ unit }) => unit,
     compute: (context, { props }, before) =>
       AutoMovieKinematicsBaseLaying.revise(
@@ -226,6 +233,7 @@ export function registerPasses(
     AutoMovieKinematicsPoseSolve.ISolved, AutoMovieStagingFindingKind, AutoMovieKinematicsPoseSolve.ISolved
   >({
     name: "stagingCompilation.pose",
+    settled: true,
     identity: ({ unit }) => unit,
     compute: (current, input) => solving(current, input.props),
   });

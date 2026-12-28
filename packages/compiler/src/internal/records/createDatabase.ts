@@ -155,18 +155,23 @@ export function createDatabase(
     const admission: IAdmission = { errors: [], told: [] };
     return bindRoots(
       source,
-      locals.map((node): IRoot =>
-        snapshotRoot(
-          kinds,
-          new Map(),
-          node,
-          [],
-          admission.errors,
-          admission.told,
-        ),
-      ),
+      locals.map((node): IRoot => take(source, [], node, admission)),
       admission,
     );
+  }
+
+  /** The root of an inline declaration. One that lies there already, or did in the last request, is taken as it is. */
+  function take(
+    source: string | ISourcePin,
+    bound: readonly IRoot[],
+    local: IAutoMovieDeclaration,
+    { errors, told }: IAdmission,
+  ): IRoot {
+    const base: IForest | undefined = typeof source === "string"
+      ? entries.get(source)
+      : pins.get(source);
+    return (base && matchLocalRoot(base, bound, local)) ??
+      snapshotRoot(kinds, new Map(), local, [], errors, told);
   }
 
   function bindRoots(
@@ -268,10 +273,7 @@ export function createDatabase(
         };
         return bindRoots(
           source,
-          [
-            ...bound,
-            snapshotRoot(kinds, new Map(), local, [], next.errors, next.told),
-          ],
+          [...bound, take(source, bound, local, next)],
           next,
         );
       },

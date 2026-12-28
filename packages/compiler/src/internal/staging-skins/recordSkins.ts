@@ -42,6 +42,7 @@ export function recordSkins(
     IAutoMovieStagedMotion | null
   >({
     name: `${NAME}.motion`,
+    settled: true,
     identity: identify,
     compute(context, { staging, body, interval }) {
       const compiled = readMotion(context, staging);
@@ -115,6 +116,7 @@ export function recordSkins(
     ISkinInput, readonly IAutoMovieSkinTrack[], AutoMovieStagingFindingKind, readonly IAutoMovieSkinTrack[] | null
   >({
     name: NAME,
+    settled: true,
     identity: (input) => JSON.stringify([identify(input), input.model]),
     compute(context, { model, ...input }) {
       const motion: ReturnType<typeof follow> = follow(context, input);

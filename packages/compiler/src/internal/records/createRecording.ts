@@ -22,6 +22,7 @@ export function createRecording(
         name: definition.name,
         ...(definition.opaque === undefined ? {} : { opaque: definition.opaque }),
         ...(definition.frozen === undefined ? {} : { frozen: definition.frozen }),
+        ...(definition.settled === undefined ? {} : { settled: definition.settled }),
         ...(definition.shareable === undefined ? {} : { shareable: definition.shareable }),
         ...(definition.key === undefined ? {} : { key: definition.key }),
         ...(definition.identity === undefined ? {} : { identity: definition.identity }),

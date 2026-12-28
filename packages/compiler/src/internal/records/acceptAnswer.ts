@@ -33,19 +33,18 @@ export function acceptAnswer(
   previous: IAnswer | null = record.answer,
 ): IAnswer {
   const { query, answer: before }: IRecord = record;
-  // Compare the snapshot. Comparing the raw result first would call an
-  // accessor twice whenever this record actually changed.
-  const fresh: {
-    readonly answer: IAnswer;
-    readonly owners: ReadonlyMap<object, number>;
-    readonly valueOwners: ReadonlyMap<object, number>;
-    readonly spine?: Set<object> | undefined;
-  } = query.opaque
+  // A settled answer gives the same values at every read, so an equal one goes before anything
+  // of it is walked for the store. Of any other one compare the snapshot. Comparing the raw
+  // result first would call an accessor twice whenever this record actually changed.
+  if (before && query.settled && !query.opaque && equalValues(before, answer, query.frozen))
+    return before;
+  const fresh: IFresh = query.opaque
     ? ownOpaque(store, answer)
     : ownPlain(store, answer, query, previous);
   if (before && (query.opaque
     ? equalObjects(query, before, fresh.answer)
-    : equalValues(before, fresh.answer, query.frozen)))
+    : !(query.settled && fresh.isAsBuilt) &&
+      equalValues(before, fresh.answer, query.frozen)))
     return before;
   const spine: Set<object> | null = fresh.spine ?? null;
   const value = fresh.answer.value;
@@ -67,11 +66,26 @@ export function acceptAnswer(
   if (!same) ++record.serial;
   record.digest = null;
   record.answer = fresh.answer;
-  const charged: Map<object, number> = new Map(fresh.owners);
-  if (!charged.has(fresh.answer)) charged.set(fresh.answer, 8);
-  if (spine?.size) charged.set(spine, 8 * spine.size);
-  charge(store, record, "answer", charged);
+  const { owners }: IFresh = fresh;
+  if (!owners.has(fresh.answer)) owners.set(fresh.answer, 8);
+  if (spine?.size) owners.set(spine, 8 * spine.size);
+  charge(store, record, "answer", owners);
   return fresh.answer;
+}
+
+/** An answer as the session keeps it. */
+interface IFresh {
+  readonly answer: IAnswer;
+
+  /** What holds its bytes. Made for this answer, so its record goes on with it. */
+  readonly owners: Map<object, number>;
+
+  /** The same for its value alone. */
+  readonly valueOwners: ReadonlyMap<object, number>;
+  readonly spine?: Set<object> | undefined;
+
+  /** Whether the value and the findings are the objects that were built, down to the last part. */
+  readonly isAsBuilt: boolean;
 }
 
 /** Two runtime objects cannot be compared here, so only their computation can say that they are equal. */
@@ -81,21 +95,14 @@ function equalObjects(query: IQuery, before: IAnswer, after: IAnswer): boolean {
     query.equals(before.value, after.value);
 }
 
-function ownOpaque(
-  store: IStore,
-  answer: IAnswer,
-): {
-  readonly answer: IAnswer;
-  readonly owners: ReadonlyMap<object, number>;
-  readonly valueOwners: ReadonlyMap<object, number>;
-} {
+function ownOpaque(store: IStore, answer: IAnswer): IFresh {
   const owners: Map<object, number> = new Map();
   const measured: number = inspectOpaque(store, answer, (item, known) => {
     const bytes: number | null = known ?? readBufferByteLength(item);
     if (bytes !== null) owners.set(item, bytes);
   });
   owners.set(answer, measured > 8 ? measured : 8);
-  return { answer, owners, valueOwners: new Map() };
+  return { answer, owners, valueOwners: new Map(), isAsBuilt: true };
 }
 
 /** Read intrinsic byteLength across realms via ArrayBuffer/SharedArrayBuffer internal slots, ignoring shadowed own properties. */
@@ -134,12 +141,7 @@ function ownPlain(
   answer: IAnswer,
   query: IQuery,
   previous: IAnswer | null,
-): {
-  readonly answer: IAnswer;
-  readonly owners: ReadonlyMap<object, number>;
-  readonly valueOwners: ReadonlyMap<object, number>;
-  readonly spine: Set<object> | undefined;
-} {
+): IFresh {
   const findings = { ...answer };
   const raw = findings.value;
   findings.value = null;
@@ -149,7 +151,9 @@ function ownPlain(
     : undefined;
   const spine: Set<object> | undefined = query.frozen ? new Set() : undefined;
   const value = measureValue(store, raw, {
-    detach: query.key !== undefined,
+    // A computation behind a projected key reads the caller's own objects, and its answer may hold
+    // them. A settled one holds nothing that anybody still writes into.
+    detach: query.key !== undefined && !query.settled,
     // Even a non-frozen child can be the value of a frozen parent. Every
     // root admitted to store.kept must already consist of data properties.
     snapshot: true,
@@ -164,14 +168,16 @@ function ownPlain(
     : undefined;
   // Keep value owners strictly separate from answer-only diagnostic metadata so an
   // invariant parent returning a child's kept value never retains the child's warnings.
-  const valueOwners: Map<object, number> = new Map(value.owners);
+  const valueOwners: Map<object, number> = value.owners;
   const valueHolder: boolean =
     !kept &&
     value.value !== null &&
     typeof value.value === "object" &&
     !valueOwners.has(value.value);
   if (valueHolder) valueOwners.set(value.value as object, value.bytes);
-  const owners: Map<object, number> = new Map([...valueOwners, ...rest.owners]);
+  // The value keeps its owners apart, so the answer needs one map of its own.
+  const owners: Map<object, number> = new Map(valueOwners);
+  for (const [owner, size] of rest.owners) owners.set(owner, size);
   const restCharge: number = valueHolder || kept
     ? rest.bytes
     : value.bytes + rest.bytes;
@@ -187,5 +193,11 @@ function ownPlain(
     // The record of the findings goes into the answer, and is no part of it itself.
     if (spine.delete(rest.value as object) || changing) spine.add(whole);
   }
-  return { answer: whole, owners, valueOwners, spine };
+  return {
+    answer: whole,
+    owners,
+    valueOwners,
+    spine,
+    isAsBuilt: value.value === raw && rest.value === findings,
+  };
 }

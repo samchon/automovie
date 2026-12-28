@@ -25,6 +25,7 @@ export function openStagingCompilation(
   >({
     name: COMPILATION,
     frozen: true,
+    settled: true,
     identity,
     compute: operations.compile,
   });
