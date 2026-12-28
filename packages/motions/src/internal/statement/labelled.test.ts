@@ -119,6 +119,23 @@ describe("Names that mean nothing where they stand", (): void => {
     }
   });
 
+  test.each([8, 16])("qualified names count %i passes from either end", (count) => {
+    for (const total of [count, count - 1, count]) {
+      const passes = [-count - 1, -count, -1, 0, 0.5, count - 1, count];
+      const names = passes.map((_, i) => `walk/step${i}`);
+      const faults = misnamed([
+        { type: "instant", id: "start" },
+        { type: "group", id: "walk", statements: [{
+          type: "cycle", id: "stride", from: at("start"), period: { least: 1, most: 1 }, until: { type: "passes", count: total },
+          members: [{ phase: 0, statements: passes.map((_, i) => ({ type: "instant", id: `step${i}` })) }],
+        }] },
+        ...passes.map((pass, i) => after(`check${i}`, { ...at(names[i]!), pass }, 0)),
+      ]);
+      const invalid = total === count ? [0, 4, 6] : [0, 1, 4, 5, 6];
+      assert.deepEqual(faults, invalid.map((index) => names[index]));
+    }
+  });
+
   test("a name of a builder without its label, and one that nobody states", (): void => {
     const unlabelled = act({ id: "case", from: at("begin") }, () => ({ moments: [after("low", own("begin"), 1), after("end", at("low"), 0)], way: [] }));
     assert.deepEqual(misnamed([{ type: "instant", id: "begin" }, unlabelled]), ["low"]);

@@ -19,7 +19,8 @@ export function misnamed(statements: readonly IAutoMovieStagingStatement[]): rea
   const faults: string[] = [];
   // Inspect a cycle's declared members just once per scope reached by a pass.
   // Two owners of the same name make the reference ambiguous.
-  type PassNames = Map<string, IAutoMovieStagingStatement | null>;
+  type Member = { readonly statement: IAutoMovieStagingStatement; readonly count: number | undefined };
+  type PassNames = Map<string, Member | null>;
   let passesByScope: Map<IScope["statements"], PassNames> | undefined;
   function passNames(statements: IScope["statements"]): PassNames {
     const known = passesByScope?.get(statements);
@@ -29,26 +30,33 @@ export function misnamed(statements: readonly IAutoMovieStagingStatement[]): rea
       if (one.type === "cycle")
         for (const member of one.members)
           for (const each of member.statements)
-            result.set(each.id, result.has(each.id) ? null : each);
+            result.set(each.id, result.has(each.id) ? null : {
+              statement: each, count: one.until.type === "passes" ? one.until.count : undefined,
+            });
     passesByScope ??= new Map();
     passesByScope.set(statements, result);
     return result;
   }
 
   /** The first step owned by a cycle selects the pass. Groups can stand on either side. */
-  function passes(name: string, around: readonly IScope[]): boolean {
+  function passes(name: string, pass: unknown, around: readonly IScope[]): boolean {
+    if (typeof pass !== "number" || !Number.isInteger(pass)) return false;
     const { scopes, path } = scopesOfName(name, around);
     let within = scopes;
     for (let index = 0; index < path.length; ++index) {
       const step = path[index]!;
-      let owner: IAutoMovieStagingStatement | undefined;
+      let owner: Member | undefined;
       for (const { statements } of within) {
         const candidate = passNames(statements).get(step);
         if (candidate === undefined) continue;
         if (candidate === null || owner !== undefined) return false;
         owner = candidate;
       }
-      if (owner) return descend(owner, path, index + 1);
+      if (owner) {
+        // Only a fixed pass count is known before the staging clock runs.
+        if (owner.count !== undefined && (pass < -owner.count || pass >= owner.count)) return false;
+        return descend(owner.statement, path, index + 1);
+      }
       const group = among(within, step);
       if (group?.type !== "group") return false;
       within = [{ statements: statementsOf(group) }];
@@ -99,7 +107,7 @@ export function misnamed(statements: readonly IAutoMovieStagingStatement[]): rea
   function names(value: unknown, around: readonly IScope[]): void {
     if (typeof value !== "object" || value === null) return;
     const { type, id, pass, statement, relation, without } = value as Readonly<Record<string, unknown>>;
-    if (type === "instant" && typeof id === "string" && !(pass === undefined ? stands(id, around) : passes(id, around))) faults.push(id);
+    if (type === "instant" && typeof id === "string" && !(pass === undefined ? stands(id, around) : passes(id, pass, around))) faults.push(id);
     for (const name of [statement, relation, ...(Array.isArray(without) ? without : [])])
       if (typeof name === "string" && !stands(name, around)) faults.push(name);
     for (const inner of Object.values(value)) names(inner, around);

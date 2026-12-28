@@ -5,7 +5,7 @@ import { OPEN } from "../../../internal/statement/OPEN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
-import { keptFrom } from "../../../internal/statement/keptFrom";
+import { AutoMovieMotionFrame as Frame } from "../../../templates/AutoMovieMotionFrame";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
@@ -77,7 +77,7 @@ function pedalled(): IStagedCase {
         ends: [
           { a: seatOf.TOP, b: onPart("a", "seat"), hold: placeOnSeat.LEANS }, ...placeOnSeat.soles({ left: GROUND_TOP }),
           // The foot tips over its heel, which stays.
-          { a: GROUND_TOP, b: onPart("a", "rightHeel"), hold: { ...keptFrom(STAGE_START), turnX: OPEN } },
+          { a: GROUND_TOP, b: onPart("a", "rightHeel"), hold: { ...Frame.kept(STAGE_START), turnX: OPEN } },
         ],
       }),
       curved(), ...played(),

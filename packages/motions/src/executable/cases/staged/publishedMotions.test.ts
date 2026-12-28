@@ -31,10 +31,11 @@ function tokensOf(code: string): readonly string[] {
   }
 }
 
-/** A public builder has a named function in its motion namespace returning an act. */
+/** Alongside groups, the public frame, grip, variation, attachment and step builders supply parts of acts. */
+const PARTS = new Set(["AutoMovieMotionGrip.closes", "AutoMovieMotionControl.attach", "AutoMovieMotionWalk.evenSteps"]);
 function unstaged(paths: readonly string[], read: (path: string) => string): string[] {
   const published = new Map<string, string>();
-  // One referring module, or null when two distinct modules already refer to the same member.
+  // One calling module, or null when two distinct modules already call the same member.
   const used = new Map<string, string | null>();
   for (const path of paths) {
     const code = read(path);
@@ -51,13 +52,15 @@ function unstaged(paths: readonly string[], read: (path: string) => string): str
         for (let j = i + 3; j < tokens.length; ++j) {
           if (tokens[j] === "(") ++depth;
           if (tokens[j] === ")" && --depth === 0) {
-            if (tokens[j + 1] === ":" && tokens[j + 2] === "IAutoMovieStagingGroup" && tokens[j + 3] === "{")
-              published.set(`${owner}.${tokens[i + 2]}`, path);
+            const motion = `${owner}.${tokens[i + 2]}`;
+            if ((tokens[j + 1] === ":" && tokens[j + 2] === "IAutoMovieStagingGroup" && tokens[j + 3] === "{") ||
+              owner === "AutoMovieMotionFrame" || owner === "AutoMovieMotionVariation" || PARTS.has(motion))
+              published.set(motion, path);
             break;
           }
         }
       }
-      if (tokens[i + 1] !== ".") continue;
+      if (tokens[i + 1] !== "." || tokens[i + 3] !== "(") continue;
       const source = names.get(name) ?? name;
       if (!source.startsWith("AutoMovieMotion")) continue;
       const motion = `${source}.${tokens[i + 2]}`;
@@ -67,6 +70,24 @@ function unstaged(paths: readonly string[], read: (path: string) => string): str
   }
   return [...published].flatMap(([motion, owner]) => !used.has(motion) || used.get(motion) === owner ? [motion] : []);
 }
+
+test.each([8, 16])("Require an invoked public motion for every advertised catalogue entry, %i callers", (count) => {
+  const sources = new Map([["templates/AutoMovieMotionA.ts", `export namespace AutoMovieMotionA {
+    export function hold(): IAutoMovieStagingGroup { return AutoMovieMotionA.hold(); }
+  }`]]);
+  for (let i = 0; i < count; ++i)
+    sources.set(`case${i}.ts`, 'import { AutoMovieMotionA as A } from "./A"; const unused = A.hold;');
+  for (const call of ["A.hold()", "A.hold", "A.hold()"]) {
+    sources.set("case0.ts", `import { AutoMovieMotionA as A } from "./A"; const use = ${call};`);
+    let reads = 0;
+    const missing = unstaged([...sources.keys()], (file) => {
+      ++reads;
+      return sources.get(file)!;
+    });
+    assert.deepEqual(missing, call === "A.hold" ? ["AutoMovieMotionA.hold"] : []);
+    assert.equal(reads, count + 1);
+  }
+});
 
 test("every published motion has a staged use", (): void => {
   const paths = readdirSync(SOURCE, { recursive: true, encoding: "utf8" })
