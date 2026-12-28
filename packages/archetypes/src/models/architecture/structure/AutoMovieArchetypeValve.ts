@@ -2,8 +2,10 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import { declareValvePart } from "../../../internal/architecture-parts/declareValvePart";
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { VALVE_COLORS } from "../../../internal/plumbing-fixtures/VALVE_COLORS";
@@ -193,4 +195,30 @@ export namespace AutoMovieArchetypeValve {
       mass: 105,
     },
   } as const;
+
+  /** Parameters for declaring a gate valve as a reusable part. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Dimension, IAutoMovieModelDeclaration.IBind<number, string>>>
+    > {
+    /** Published valve size (`"4in"` or `"6in"`). Defaults to `"4in"`. */
+    readonly model?: Model;
+
+    /** `"published"` (default) uses catalogue bore/height/wheel; `"specimen"` takes authored values. */
+    readonly source?: "published" | "specimen";
+
+    /** Number of handwheel spokes. Default `4`. */
+    readonly spokes?: number;
+
+    /** Colors in place of {@link COLORS}, `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a gate valve as a reusable part exposing `wheel` control/site and coupled `gate` follower.
+   * Supports `detail: "low"` and `detail: "high"` (ringed bonnet and sleeved spokes) on its use.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareValvePart(params);
+  }
 }

@@ -3,8 +3,10 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import { declarePayStationPart } from "../../../internal/architecture-parts/declarePayStationPart";
 import { MACHINE_UNITS } from "../../../internal/cabinet-and-appliance/MACHINE_UNITS";
 import { PAY_STATION_BUILD } from "../../../internal/cabinet-and-appliance/PAY_STATION_BUILD";
 import { PAY_STATION_COLORS } from "../../../internal/cabinet-and-appliance/PAY_STATION_COLORS";
@@ -182,4 +184,29 @@ export namespace AutoMovieArchetypePayStation {
 
   /** Reference empty mass in kilograms. */
   export const REFERENCE = { mass: 75 } as const;
+
+  /** Parameters for declaring a parking pay station as a reusable part. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Dimension, IAutoMovieModelDeclaration.IBind<number, string>>>
+    > {
+    /** `"published"` (default) uses StradaPAL cabinet sizes; `"specimen"` takes authored dimensions. */
+    readonly sizes?: "published" | "specimen";
+
+    /** Component overrides over {@link BUILD}. */
+    readonly build?: Partial<IBuild>;
+
+    /** Colors in place of {@link COLORS}, `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a parking pay station as a reusable part exposing `front`, `side`, `face`, `coinSlot`,
+   * `cardReader`, `ticket` sites and independent button controls (`keyPlus`, `keyMinus`,
+   * `keyCancel`, `keyOk`).
+   * Supports `detail: "low"` and `detail: "high"` (sheet cabinet/head, display pane and bevelled discs) on its use.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declarePayStationPart(params);
+  }
 }

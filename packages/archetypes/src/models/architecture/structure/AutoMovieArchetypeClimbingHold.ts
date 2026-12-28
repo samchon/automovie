@@ -2,8 +2,10 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import { declareClimbingHoldPart } from "../../../internal/architecture-parts/declareClimbingHoldPart";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { CLIMBING_HOLD_COLOR } from "../../../internal/mounted-fixtures/CLIMBING_HOLD_COLOR";
 import { CLIMBING_HOLD_UNITS } from "../../../internal/mounted-fixtures/CLIMBING_HOLD_UNITS";
@@ -86,4 +88,21 @@ export namespace AutoMovieArchetypeClimbingHold {
     depth: 0.11,
     mass: 0.6,
   } as const;
+
+  /** Parameters for declaring a climbing hold as a reusable part. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Dimension, IAutoMovieModelDeclaration.IBind<number, string>>>
+    > {
+    /** Flat sRGB color in place of {@link COLOR}, `#rrggbb`. */
+    readonly color?: string;
+  }
+
+  /**
+   * Declare a wall-mounted climbing hold as a reusable part exposing `grip` and `toe` sites.
+   * Supports `detail: "low"` and `detail: "high"` (undercut sculpted ledge) on its use.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareClimbingHoldPart(params);
+  }
 }

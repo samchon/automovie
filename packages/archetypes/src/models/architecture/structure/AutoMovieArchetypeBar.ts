@@ -4,8 +4,10 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import { declareBarPart } from "../../../internal/architecture-parts/declareBarPart";
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
@@ -212,4 +214,33 @@ export namespace AutoMovieArchetypeBar {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** Parameters for declaring a horizontal bar as a reusable part. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Dimension, IAutoMovieModelDeclaration.IBind<number, string>>>
+    > {
+    /** Bar kind (`"high"`, `"grab"`, or `"rail"`). Defaults to `"high"` when `form` is absent. */
+    readonly kind?: Kind;
+
+    /** Custom traits in place of a named `kind`. */
+    readonly form?: IForm;
+
+    /** `"published"` (default) draws from bands; `"specimen"` takes authored dimensions. */
+    readonly source?: Source;
+
+    /** Grab bar wall (`"rear"` or `"side"`). Defaults to `"rear"`. */
+    readonly wall?: Wall;
+
+    /** Colors in place of the authored ones, by part. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a horizontal bar as a reusable part exposing the `bar` grip site.
+   * Supports `detail: "low"` and `detail: "high"` (turned pull bar and rose supports) on its use.
+   */
+  export function part(params: IPartParams = { kind: "high" }): IAutoMoviePartAssembly {
+    return declareBarPart(params);
+  }
 }
