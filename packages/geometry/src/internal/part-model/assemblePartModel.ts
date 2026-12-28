@@ -104,12 +104,11 @@ export function assemblePartModel(
     const unstatedLooks: Map<"color" | "roughness", IUnstatedLook> = new Map();
     const baseValues: Readonly<Record<string, number>> = input.bindings ?? {};
     const baseUnits: Readonly<Record<string, string>> = input.units ?? {};
-    const rootDetail: "low" | "high" = input.detail ?? "low";
     const rootTree: ISubtree = buildUse(
       input.root,
       [input.id],
       ["root"],
-      rootDetail,
+      { detail: input.detail ?? "low", detailStated: false },
       baseValues,
       baseUnits,
       issues,
@@ -426,6 +425,7 @@ export function assemblePartModel(
             frameInLink: occ.frameInLink,
             restFrame: compose(linkFrame, occ.frameInLink),
             detail: occ.detail,
+            detailStated: occ.detailStated,
             partIds: occ.partIds,
             drawingForm: occ.drawingForm,
             requiresDrawing: occ.requiresDrawing,
@@ -579,7 +579,7 @@ export function assemblePartModel(
       use: IAutoMoviePartUse,
       occPath: readonly string[],
       sourcePath: readonly (string | number)[],
-      enclosingDetail: "low" | "high",
+      enclosingDetail: IDetail,
       enclosingValues: Readonly<Record<string, number>>,
       enclosingUnits: Readonly<Record<string, string>>,
       issues: ModelIssues,
@@ -615,6 +615,13 @@ export function assemblePartModel(
           mergedValues[k] = v;
       }
 
+      // A copy comes before its use, then the root that the use refers to, then what encloses it.
+      const detailOf = (referred?: "low" | "high"): IDetail => {
+        const own: "low" | "high" | undefined = copyOverride?.detail ?? use.detail ?? referred;
+        return own === undefined
+          ? enclosingDetail
+          : { detail: own, detailStated: occPath.length > 1 };
+      };
       const part = use.part;
       if (part.type === "reference") {
         const refId: string = part.id;
@@ -631,13 +638,11 @@ export function assemblePartModel(
         const precompiled: IAutoMovieGeometryPartCompiled | null =
           input.resolveCompiled?.(refId, occPath) ?? null;
         if (precompiled !== null) {
-          const resolvedDetail: "low" | "high" =
-            copyOverride?.detail ?? use.detail ?? enclosingDetail;
           return subtreeFromCompiled(
             precompiled,
             occPath,
             sourcePath,
-            resolvedDetail,
+            detailOf(input.resolve?.(refId)?.detail),
             issues,
           );
         }
@@ -652,19 +657,14 @@ export function assemblePartModel(
           );
           return emptySubtree();
         }
-        // Detail priority: copy.detail ?? use.detail ?? refRoot.detail ?? enclosingDetail ?? "low".
-        const resolvedDetail: "low" | "high" =
-          copyOverride?.detail ??
-          use.detail ??
-          resolvedUse.detail ??
-          enclosingDetail;
+        const { detail: referred, ...rest } = resolvedUse;
         activeRefs.add(refId);
         try {
           return buildUse(
-            resolvedUse,
+            rest,
             occPath,
             [...sourcePath, "part"],
-            resolvedDetail,
+            detailOf(referred),
             mergedValues,
             mergedUnits,
             issues,
@@ -674,13 +674,11 @@ export function assemblePartModel(
         }
       }
 
-      const resolvedDetail: "low" | "high" =
-        copyOverride?.detail ?? use.detail ?? enclosingDetail;
       return buildPart(
         part,
         occPath,
         sourcePath,
-        resolvedDetail,
+        detailOf(),
         mergedValues,
         mergedUnits,
         issues,
@@ -691,7 +689,7 @@ export function assemblePartModel(
       part: IAutoMoviePart,
       occPath: readonly string[],
       sourcePath: readonly (string | number)[],
-      detail: "low" | "high",
+      detail: IDetail,
       values: Readonly<Record<string, number>>,
       units: Readonly<Record<string, string>>,
       issues: ModelIssues,
@@ -738,12 +736,17 @@ export function assemblePartModel(
       leaf: IAutoMoviePartLeaf,
       occPath: readonly string[],
       sourcePath: readonly (string | number)[],
-      detail: "low" | "high",
+      detail: IDetail,
       values: Readonly<Record<string, number>>,
       units: Readonly<Record<string, string>>,
       issues: ModelIssues,
     ): ISubtree {
       const tree: ISubtree = emptySubtree();
+      const leafName: string = occPath.at(-1)!;
+      if (leaf.yields !== undefined)
+        leaveOut("yields", `"${leafName}" is compiled as a rigid part, because how it gives way is not read yet.`);
+      if (leaf.form !== undefined)
+        leaveOut("form", `"${leafName}" keeps its own shape, because the shapes of its control are not read yet.`);
       const boundElement: IAutoMoviePartLeaf.IElement | undefined = issues.attempt(
         "model.bind",
         [...sourcePath, "element"],
@@ -1094,7 +1097,7 @@ export function assemblePartModel(
             occurrence: occPath,
             partIds,
             frameInLink: identity(),
-            detail,
+            ...detail,
             boundary: boundBoundary,
             drawingForm: boundDrawing,
             deforming,
@@ -1109,7 +1112,7 @@ export function assemblePartModel(
         path: occPath,
         link: tree.rootLink,
         frameInLink: identity(),
-        detail,
+        ...detail,
         partIds,
         drawingForm: boundDrawing,
         requiresDrawing: boundaryEntries.length > 0,
@@ -1120,13 +1123,25 @@ export function assemblePartModel(
       });
 
       return tree;
+
+      /** Tell a stated field that the compiled part does not follow. */
+      function leaveOut(field: "yields" | "form", reason: string): void {
+        issues.warn(
+          "model.assembly",
+          "unsupported",
+          [...sourcePath, field],
+          reason,
+          leafName,
+          `Leave out \`${field}\`, or take the part as it stands without it.`,
+        );
+      }
     }
 
     function buildFrame(
       framePart: IAutoMoviePartFrameOnly,
       occPath: readonly string[],
       sourcePath: readonly (string | number)[],
-      detail: "low" | "high",
+      detail: IDetail,
       values: Readonly<Record<string, number>>,
       units: Readonly<Record<string, string>>,
       issues: ModelIssues,
@@ -1217,7 +1232,7 @@ export function assemblePartModel(
         path: occPath,
         link: tree.rootLink,
         frameInLink: identity(),
-        detail,
+        ...detail,
         partIds: [],
         drawingForm: null,
         requiresDrawing: false,
@@ -1233,7 +1248,7 @@ export function assemblePartModel(
       imported: IAutoMoviePartImport,
       occPath: readonly string[],
       sourcePath: readonly (string | number)[],
-      detail: "low" | "high",
+      detail: IDetail,
       values: Readonly<Record<string, number>>,
       units: Readonly<Record<string, string>>,
       issues: ModelIssues,
@@ -1509,7 +1524,7 @@ export function assemblePartModel(
           occurrence: occPath,
           partIds,
           frameInLink: identity(),
-          detail,
+          ...detail,
           boundary: rawBoundary,
           drawingForm: rawBoundary.profile,
           deforming,
@@ -1523,7 +1538,7 @@ export function assemblePartModel(
         path: occPath,
         link: tree.rootLink,
         frameInLink: identity(),
-        detail,
+        ...detail,
         partIds,
         drawingForm: null,
         requiresDrawing: false,
@@ -1539,7 +1554,7 @@ export function assemblePartModel(
       assembly: IAutoMoviePartAssembly,
       occPath: readonly string[],
       sourcePath: readonly (string | number)[],
-      detail: "low" | "high",
+      detail: IDetail,
       values: Readonly<Record<string, number>>,
       units: Readonly<Record<string, string>>,
       issues: ModelIssues,
@@ -1548,6 +1563,15 @@ export function assemblePartModel(
       // Map<useName, Map<copyKey | undefined, IChildEntry>> admits literal slashes and "__proto__".
       const children: Map<string, Map<string | undefined, IChildEntry>> = new Map();
       const allChildren: IChildEntry[] = [];
+      for (const name of Object.keys(assembly.webs ?? {}))
+        issues.warn(
+          "model.assembly",
+          "unsupported",
+          [...sourcePath, "webs", name],
+          `The surface "${name}" is not drawn, because no surface between moving parts is read yet.`,
+          name,
+          "Draw it as a part of its own on one of the parts, or take the model without it.",
+        );
 
       for (const [useName, rawUse] of Object.entries(assembly.uses)) {
         if (!useName) {
@@ -3146,12 +3170,14 @@ interface ISubtreeSite {
 
 type ISubtreeBand = IAutoMovieGeometryPartCompiled.IBand;
 
-interface ISubtreeBoundary {
+/** The detail in which an occurrence is drawn, and whether a use inside the model states it. */
+type IDetail = Pick<IAutoMovieGeometryPartCompiled.IOccurrence, "detail" | "detailStated">;
+
+interface ISubtreeBoundary extends IDetail {
   readonly link: string;
   readonly occurrence: readonly string[];
   readonly partIds: readonly string[];
   readonly frameInLink: IAutoMovieTransform;
-  readonly detail: "low" | "high";
   readonly boundary: IAutoMoviePartBoundary;
   readonly drawingForm: IAutoMovieModelDrawing["form"] | null;
   readonly deforming: boolean;
@@ -3168,11 +3194,10 @@ interface ISubtreeSeam {
   readonly sourcePath: readonly (string | number)[];
 }
 
-interface ISubtreeOccurrence {
+interface ISubtreeOccurrence extends IDetail {
   readonly path: readonly string[];
   readonly link: string;
   readonly frameInLink: IAutoMovieTransform;
-  readonly detail: "low" | "high";
   readonly partIds: readonly string[];
   readonly drawingForm: IAutoMovieModelDrawing["form"] | null;
   readonly requiresDrawing: boolean;
@@ -3393,10 +3418,12 @@ function subtreeFromCompiled(
   compiled: IAutoMovieGeometryPartCompiled,
   occPath: readonly string[],
   sourcePath: readonly (string | number)[],
-  detailOverride: "low" | "high",
+  around: IDetail,
   issues: ModelIssues,
 ): ISubtree {
   const tree: ISubtree = emptySubtree();
+  const drawnIn = ({ detail, detailStated }: IDetail): IDetail =>
+    detailStated ? { detail, detailStated } : around;
   const rootLink: string = compiled.rootLink;
   if (isRootOccurrence(occPath)) tree.flight = compiled.model;
   tree.links.clear();
@@ -3547,7 +3574,7 @@ function subtreeFromCompiled(
       occurrence: [...occPath, ...bn.occurrence.slice(1)],
       partIds: bn.partIds,
       frameInLink: bn.frameInLink,
-      detail: detailOverride,
+      ...drawnIn(bn),
       boundary: bn.boundary,
       drawingForm: bn.drawingForm,
       deforming: bn.deforming,
@@ -3558,8 +3585,8 @@ function subtreeFromCompiled(
   }
   for (const seam of compiled.seams) {
     tree.seams.push({
-      a: seam.a ? { ...seam.a, detail: detailOverride } : null,
-      b: seam.b ? { ...seam.b, detail: detailOverride } : null,
+      a: seam.a ? { ...seam.a, ...drawnIn(seam.a) } : null,
+      b: seam.b ? { ...seam.b, ...drawnIn(seam.b) } : null,
       policy: seam.policy,
       assembly: [...occPath, ...seam.assembly.slice(1)],
       sourcePath: seam.sourcePath,
@@ -3570,7 +3597,7 @@ function subtreeFromCompiled(
       path: [...occPath, ...occ.path.slice(1)],
       link: occ.link,
       frameInLink: occ.frameInLink,
-      detail: detailOverride,
+      ...drawnIn(occ),
       partIds: occ.partIds,
       drawingForm: occ.drawingForm,
       requiresDrawing: occ.requiresDrawing,

@@ -286,6 +286,9 @@ export namespace IAutoMovieGeometryPartCompiled {
     /** Resolved visual detail intent for this occurrence. */
     readonly detail: "low" | "high";
 
+    /** Whether a use or copy inside the model states that detail, as `IOccurrence` says. */
+    readonly detailStated: boolean;
+
     /** Bound boundary specification. */
     readonly boundary: IAutoMoviePartBoundary;
 
@@ -339,6 +342,12 @@ export namespace IAutoMovieGeometryPartCompiled {
 
     /** Resolved visual detail intent (`"low"` or `"high"`). */
     readonly detail: "low" | "high";
+
+    /**
+     * Whether a use or copy inside the model states that detail. It then stays when another
+     * model uses this one. Otherwise the detail of the using model takes its place.
+     */
+    readonly detailStated: boolean;
 
     /** Compiled part identifiers emitted for this occurrence. */
     readonly partIds: readonly string[];

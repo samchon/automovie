@@ -13,6 +13,7 @@ import { holdsChoice as holdsChoiceInternal } from "../internal/family/holdsChoi
 import { drawModel } from "../internal/model-draw/drawModel";
 import { modelForms } from "../internal/model-form/modelForms";
 import { installModel } from "../internal/model-runtime/installModel";
+import { modelFills } from "../internal/model-runtime/modelFills";
 import { modelReshape } from "../internal/model-runtime/modelReshape";
 import { modelResult } from "../internal/model-runtime/modelResult";
 import { restExtent as restExtentInternal } from "../internal/model-runtime/restExtent";
@@ -120,6 +121,20 @@ export namespace AutoMovieGeometryModel {
     options?: IAutoMovieGeometryPartAppearanceOptions,
   ): ReturnType<typeof realizePartAppearanceInternal> {
     return realizePartAppearanceInternal(compiled, options);
+  }
+
+  /**
+   * Weigh what lies in each room of a compiled part model whose contents state a density or
+   * a mass, over the share that is full.
+   */
+  export function measurePartFills(
+    compiled: IAutoMovieGeometryPartCompiled,
+  ): IAutoMovieResult<
+    IAutoMovieModelProducts["fills"],
+    IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
+    IAutoMovieModelProducts["fills"] | null
+  > {
+    return modelResult("model.output", (issues) => modelFills(compiled.scene, issues));
   }
 
   /**

@@ -357,6 +357,33 @@ test("tells an output that it cannot follow and keeps those of a compiled part",
   );
 });
 
+/** A room of 0.2 m each way holds 8 kg of water. Half full, 4 kg lie 0.05 m below its middle. */
+test("weighs what lies in a room of a part model, however deep it stands", (): void => {
+  const filled = (density?: number): IAutoMoviePartAssembly => ({
+    ...doors({ channels: everything.channels! }),
+    outputs: [{ channel: "key", factor: 1, to: { type: "fill", part: "post", share: 0.5, ...(density !== undefined && { density }) } }],
+  });
+  const nest = (part: IAutoMoviePartAssembly): IAutoMoviePartAssembly =>
+    ({ type: "assembly", base: "tank", uses: { tank: { part } }, joins: {} });
+  for (const [part, channel] of [[filled(1000), "key"], [nest(filled(1000)), "tank:key"]] as const) {
+    const made = AutoMovieGeometryModel.assemblePart({ id: "tank", root: { part } });
+    assert.ok(made.success);
+    const fills = AutoMovieGeometryModel.measurePartFills(made.value);
+    assert.ok(fills.success);
+    const [fill, ...others] = fills.value;
+    assert.deepEqual([others.length, fill!.share, fill!.channels], [0, 0.5, [{ id: channel, factor: 1 }]]);
+    const { mass } = fill!.rows.find(({ share }) => share === 0.5)!;
+    assert.ok(nclose(mass.mass, 4, 1e-12) && nclose(mass.centerOfMass.y, -0.05, 1e-12));
+  }
+  // Without a density or a mass nothing is weighed, and a wrong one is told.
+  const weigh = (density?: number) =>
+    AutoMovieGeometryModel.measurePartFills(AutoMovieGeometryModel.assemblePart({ id: "tank", root: { part: filled(density) } }).value!);
+  assert.deepEqual(weigh(), { success: true, value: [] });
+  const wrong = weigh(-1);
+  assert.ok(!wrong.success);
+  assert.deepEqual([wrong.value, wrong.errors.map(({ kind }) => kind)], [[], ["range"]]);
+});
+
 test("an output names the parts that a use is drawn as, however deep it stands", (): void => {
   const stream = { type: "stream", speed: 1, falls: 0.2 } as const;
   const tap = (part: string): IAutoMoviePartAssembly => ({
@@ -565,6 +592,77 @@ test("shares out a drawn total and meets the exact mass of a round part with it"
     assert.deepEqual(lost.errors.map(({ producer, segments }) => [producer, segments]), [["model.bind", ["root", "totalKg"]]]);
     assert.deepEqual(lost.value.unweighed, ["foot:foot"]);
   }
+});
+
+/**
+ * A copy comes before its use, then the root of the model that it uses, then what encloses it.
+ * What a model states inside itself stays, whether it is compiled in place or beforehand.
+ */
+test("keeps the detail that a used model states for its own parts", (): void => {
+  type Detail = "low" | "high";
+  const leaf: IAutoMoviePartLeaf = block({ at: port(0, 0, 0) });
+  const onto = (use: string) =>
+    ({ type: "fixed", from: { use: "plain", name: "at" }, to: { use, name: "at" } }) as const;
+  const inner = (detail?: Detail) => ({
+    part: {
+      type: "assembly",
+      base: "plain",
+      uses: { plain: { part: leaf }, fine: { part: leaf, detail: "high" }, rough: { part: leaf, detail: "low" } },
+      joins: { fine: onto("fine"), rough: onto("rough") },
+    },
+    ...(detail && { detail }),
+  }) as const;
+  const reference = { type: "reference", target: "part-model", id: "inner" } as const;
+  const drawn = (made: ReturnType<typeof AutoMovieGeometryModel.assemblePart>): Readonly<Record<string, Detail>> =>
+    Object.fromEntries(made.value!.occurrences.map(({ path, detail }) => [path.slice(1).join("/"), detail]));
+  let compared: number = 0;
+  for (const own of [undefined, "low", "high"] as const)
+    for (const use of [undefined, "low", "high"] as const)
+      for (const copy of [undefined, "low", "high"] as const)
+        for (const around of ["low", "high"] as const) {
+          const root = {
+            part: {
+              type: "assembly",
+              base: "one",
+              uses: { one: { part: reference, ...(use && { detail: use }), copies: [{ key: "a", ...(copy && { detail: copy }) }] } },
+              joins: {},
+            },
+          } as const;
+          const compiled = AutoMovieGeometryModel.assemblePart({ id: "inner", root: inner(own) }).value!;
+          const expected = { "one[a]/plain": copy ?? use ?? own ?? around, "one[a]/fine": "high", "one[a]/rough": "low" };
+          for (const sources of [{}, { resolveCompiled: () => compiled }]) {
+            const outer = AutoMovieGeometryModel.assemblePart({ id: "outer", root, detail: around, resolve: () => inner(own), ...sources });
+            assert.deepEqual(drawn(outer), expected);
+            // One level further out, what the outer model states stays and the rest goes along.
+            const last = AutoMovieGeometryModel.assemblePart({
+              id: "last", root: { part: { ...reference, id: "outer" }, detail: "high" }, resolveCompiled: () => outer.value,
+            });
+            assert.deepEqual(drawn(last), { ...expected, "one[a]/plain": copy ?? use ?? own ?? "high" });
+            compared += 1;
+          }
+        }
+  assert.equal(compared, 108);
+});
+
+test("tells each field of a part that the compiled model does not follow", (): void => {
+  const strap: IAutoMoviePartLeaf = {
+    ...block({}),
+    yields: { type: "squeeze", kilograms: 5, travel: 0.02 } as unknown as IAutoMoviePartLeaf["yields"],
+    form: { control: "press", rows: [] } as unknown as IAutoMoviePartLeaf["form"],
+  };
+  const root = (part: IAutoMoviePartLeaf, webs?: IAutoMoviePartAssembly["webs"]) => ({
+    part: { type: "assembly", base: "strap", uses: { strap: { part } }, joins: {}, ...(webs && { webs }) },
+  }) as const;
+  const made = AutoMovieGeometryModel.assemblePart({
+    id: "roller",
+    root: root(strap, { band: { lines: [], material: "fabric", color: "#808080" } } as unknown as IAutoMoviePartAssembly["webs"]),
+  });
+  assert.deepEqual(
+    made.warnings!.map(({ kind, segments }) => [kind, segments]),
+    [["webs", "band"], ["uses", "strap", "yields"], ["uses", "strap", "form"]]
+      .map((at) => ["unsupported", ["root", ...at]]),
+  );
+  assert.equal(AutoMovieGeometryModel.assemblePart({ id: "roller", root: root(block({})) }).warnings, undefined);
 });
 
 test("tells an unnamed site of a frame",(): void => {
