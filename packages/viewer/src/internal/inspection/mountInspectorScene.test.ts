@@ -590,12 +590,20 @@ describe("scene mount of several pictures", () => {
     assert.throws(() => findInspectorPass(duplicate, "custom"), /id of another pass/u);
     let reads = 0;
     const counted = { get passes() { ++reads; return instance.passes; } };
-    for (const count of [8, 16])
+    for (const count of [8, 16]) {
+      reads = 0;
       for (let i = 0; i < count; ++i) {
         assert.equal(findInspectorPass(counted, "custom", prepared.byId), pass);
         assert.equal(findInspectorPass(counted, "missing", prepared.byId), undefined);
       }
-    assert.equal(reads, 0);
+      assert.equal(reads, 0);
+      // Unprepared negative control through the same getter scales linearly with lookup count.
+      for (let i = 0; i < count; ++i) {
+        assert.equal(findInspectorPass(counted, "custom"), pass);
+        assert.equal(findInspectorPass(counted, "missing"), undefined);
+      }
+      assert.equal(reads, 2 * count);
+    }
   });
 
   test("never gives a pass the marks to draw, and leaves them over the picture", async (): Promise<void> => {
@@ -1454,20 +1462,47 @@ describe("scene mount inspection reapplication", () => {
       assert.deepEqual(seen, [1, 1]);
       assert.equal(prop.layers.mask, 0);
       assert.deepEqual(unprepared, [["mirror"]]);
+      // 1. ID-collision correctness: distinct sequences ["a\nb"], ["a","b"], [""], [] each report once without colliding.
+      const gapStep = subject.placedSteps![0]!;
       const subjectStep = subject.placedSteps![1]!;
       let frame = 1;
       for (const ids of [["a\nb"], ["a", "b"], [""], []]) {
-        for (const count of [8, 16]) {
-          for (let i = 0; i < count; ++i) {
-            Object.assign(subject, {
-              placedSteps: ids.map((id) => ({ ...subjectStep, id })),
-            });
-            playhead.seek(++frame / 120);
-            await host.run(16 * frame);
-          }
-        }
+        Object.assign(subject, {
+          placedSteps: ids.map((id) => ({ ...subjectStep, id })),
+        });
+        playhead.seek(++frame / 120);
+        await host.run(16 * frame);
       }
       assert.deepEqual(unprepared, [["mirror"], ["a\nb"], ["a", "b"], [""], []]);
+      assert.deepEqual([report.errors, report.refusals], [[], []]);
+
+      // 2. Separate N=8 and 2N=16 repeated-seek work phases with independent counters and no shared notifications.
+      const readsByCount: number[] = [];
+      for (const count of [8, 16]) {
+        const beforeNotified: number = unprepared.length;
+        const beforeSeen: number = seen.length;
+        let stepReads: number = 0;
+        const fixedSteps = [gapStep, { ...subjectStep, id: `steady-${count}` }];
+        Object.defineProperty(subject, "placedSteps", {
+          configurable: true,
+          get() {
+            ++stepReads;
+            return fixedSteps;
+          },
+        });
+        for (let i = 0; i < count; ++i) {
+          playhead.seek(++frame / 120);
+          await host.run(16 * frame);
+        }
+        // Only the first frame of each distinct steady sequence emits an unprepared notification.
+        assert.equal(unprepared.length - beforeNotified, 1);
+        assert.deepEqual(unprepared[unprepared.length - 1], [`steady-${count}`]);
+        // Every seek frame actually executes the draw step and reads placedSteps strictly linearly in count.
+        assert.equal(seen.length - beforeSeen, count);
+        assert.equal(stepReads, 6 * count);
+        readsByCount.push(stepReads);
+      }
+      assert.equal(readsByCount[1], 2 * readsByCount[0]!);
       assert.deepEqual([report.errors, report.refusals], [[], []]);
     } finally {
       mounted.dispose();
