@@ -30,10 +30,9 @@ export function boundPartBend(
   turnsCheck?: (link: number, part: IClearancePart, places: Float64Array) => boolean,
 ): number {
   const { link: outer, ball } = part;
-  placePoint(first, 7 * outer, ball, 0, scratch);
-  const x0: number = scratch[0]!, y0: number = scratch[1]!, z0: number = scratch[2]!;
-  placePoint(last, 7 * outer, ball, 0, scratch);
-  const x1: number = scratch[0]!, y1: number = scratch[1]!, z1: number = scratch[2]!;
+  let placed: boolean = false;
+  let x0: number = 0, y0: number = 0, z0: number = 0;
+  let x1: number = 0, y1: number = 0, z1: number = 0;
   let inner: number = 0;
   let speed: number = 0;
   let bend: number = 0;
@@ -55,6 +54,23 @@ export function boundPartBend(
       bend += slideBend;
     }
     if (turnSpeed > 0 || turnBend > 0) {
+      if (!placed) {
+        placePoint(first, 7 * outer, ball, 0, scratch);
+        x0 = scratch[0]!;
+        y0 = scratch[1]!;
+        z0 = scratch[2]!;
+        if (first === last) {
+          x1 = x0;
+          y1 = y0;
+          z1 = z0;
+        } else {
+          placePoint(last, 7 * outer, ball, 0, scratch);
+          x1 = scratch[0]!;
+          y1 = scratch[1]!;
+          z1 = scratch[2]!;
+        }
+        placed = true;
+      }
       const span: number = !turned && inner === 0 &&
           (link === outer
             ? part.spins

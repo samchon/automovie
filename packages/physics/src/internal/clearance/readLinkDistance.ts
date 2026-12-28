@@ -24,6 +24,7 @@ export function readLinkDistance(
   places: Float64Array,
   within: number,
   work: IClearanceWorkspace,
+  skipBall: boolean = false,
 ): boolean {
   const { trial, held, best } = work;
   best.near = Infinity;
@@ -35,7 +36,7 @@ export function readLinkDistance(
       for (const second of b) {
         trial.exhausted = false;
         if (
-          !readSolidDistance(type, first, atA, second, atB, places, Math.min(within, best.far), work)
+          !readSolidDistance(type, first, atA, second, atB, places, Math.min(within, best.far), work, undefined, -Infinity, skipBall)
         )
           continue;
         if (!known || trial.far < best.far) take(trial, trial.far);

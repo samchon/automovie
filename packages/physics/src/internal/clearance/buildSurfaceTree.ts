@@ -1,5 +1,4 @@
 import type { IBoxTree } from "../loose-simulation/IBoxTree";
-import { boundPoints } from "../loose-simulation/boundPoints";
 import { buildBoxTree } from "../loose-simulation/buildBoxTree";
 import { SURFACE_TREE_HEADER } from "./SURFACE_TREE_HEADER";
 import { encloseSurfaceTree } from "./encloseSurfaceTree";
@@ -18,17 +17,28 @@ import { encloseSurfaceTree } from "./encloseSurfaceTree";
  * @param corners Nine numbers for each triangle.
  */
 export function buildSurfaceTree(corners: Float64Array): Float64Array {
-  const triangles: readonly (readonly number[])[] = Array.from(
-    { length: corners.length / 9 },
-    (_, triangle) => [3 * triangle, 3 * triangle + 1, 3 * triangle + 2],
-  );
-  const { order, nodes, nexts, firsts, counts }: IBoxTree = buildBoxTree(
-    boundPoints(
-      [corners],
-      triangles,
-      triangles.map(() => 0),
-    ),
-  );
+  const triCount: number = corners.length / 9;
+  const boxes: Float64Array = new Float64Array(6 * triCount);
+  for (let t: number = 0; t < triCount; ++t) {
+    const c: number = 9 * t;
+    const x0: number = corners[c]!;
+    const y0: number = corners[c + 1]!;
+    const z0: number = corners[c + 2]!;
+    const x1: number = corners[c + 3]!;
+    const y1: number = corners[c + 4]!;
+    const z1: number = corners[c + 5]!;
+    const x2: number = corners[c + 6]!;
+    const y2: number = corners[c + 7]!;
+    const z2: number = corners[c + 8]!;
+    const b: number = 6 * t;
+    boxes[b] = x0 < x1 ? (x0 < x2 ? x0 : x2) : (x1 < x2 ? x1 : x2);
+    boxes[b + 1] = y0 < y1 ? (y0 < y2 ? y0 : y2) : (y1 < y2 ? y1 : y2);
+    boxes[b + 2] = z0 < z1 ? (z0 < z2 ? z0 : z2) : (z1 < z2 ? z1 : z2);
+    boxes[b + 3] = x0 > x1 ? (x0 > x2 ? x0 : x2) : (x1 > x2 ? x1 : x2);
+    boxes[b + 4] = y0 > y1 ? (y0 > y2 ? y0 : y2) : (y1 > y2 ? y1 : y2);
+    boxes[b + 5] = z0 > z1 ? (z0 > z2 ? z0 : z2) : (z1 > z2 ? z1 : z2);
+  }
+  const { order, nodes, nexts, firsts, counts }: IBoxTree = buildBoxTree(boxes);
   const count: number = Math.max(1, nexts.length);
   const tree: Float64Array = new Float64Array(
     SURFACE_TREE_HEADER + 8 * count + corners.length,

@@ -26,6 +26,7 @@ export function readBallDistance(
   atB: number,
   { point: from, way: to }: Pick<IClearanceWorkspace, "point" | "way">,
   out: IClearanceReadout,
+  needPoints: boolean = true,
 ): number {
   const { normal, pointA, pointB } = out;
   const radiusA: number = balls[4 * a +
@@ -54,12 +55,14 @@ export function readBallDistance(
   out.near = AutoMovieGeometrySeparationOperations.ballSeparation(between, radiusA, radiusB);
   out.distance = out.near;
   if (between === 0) {
-    pointA.x = places[atA]! + from[0]!;
-    pointA.y = places[atA + 1]! + from[1]!;
-    pointA.z = places[atA + 2]! + from[2]!;
-    pointB.x = places[atB]! + to[0]!;
-    pointB.y = places[atB + 1]! + to[1]!;
-    pointB.z = places[atB + 2]! + to[2]!;
+    if (needPoints) {
+      pointA.x = places[atA]! + from[0]!;
+      pointA.y = places[atA + 1]! + from[1]!;
+      pointA.z = places[atA + 2]! + from[2]!;
+      pointB.x = places[atB]! + to[0]!;
+      pointB.y = places[atB + 1]! + to[1]!;
+      pointB.z = places[atB + 2]! + to[2]!;
+    }
     normal.x = 0;
     normal.y = 1;
     normal.z = 0;
@@ -69,11 +72,13 @@ export function readBallDistance(
   normal.y = y / between;
   normal.z = z / between;
   // World points are only for delivery, never for the distance cutoff.
-  pointA.x = places[atA]! + (from[0]! + radiusA * normal.x);
-  pointA.y = places[atA + 1]! + (from[1]! + radiusA * normal.y);
-  pointA.z = places[atA + 2]! + (from[2]! + radiusA * normal.z);
-  pointB.x = places[atB]! + (to[0]! - radiusB * normal.x);
-  pointB.y = places[atB + 1]! + (to[1]! - radiusB * normal.y);
-  pointB.z = places[atB + 2]! + (to[2]! - radiusB * normal.z);
+  if (needPoints) {
+    pointA.x = places[atA]! + (from[0]! + radiusA * normal.x);
+    pointA.y = places[atA + 1]! + (from[1]! + radiusA * normal.y);
+    pointA.z = places[atA + 2]! + (from[2]! + radiusA * normal.z);
+    pointB.x = places[atB]! + (to[0]! - radiusB * normal.x);
+    pointB.y = places[atB + 1]! + (to[1]! - radiusB * normal.y);
+    pointB.z = places[atB + 2]! + (to[2]! - radiusB * normal.z);
+  }
   return out.near;
 }

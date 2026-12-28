@@ -9,6 +9,7 @@ import { AutoMoviePhysicsClearanceReading } from "../../services/AutoMoviePhysic
 import type { IClearanceGrounds } from "./IClearanceGrounds";
 import type { IClearancePart } from "./IClearancePart";
 import type { IClearanceWorkspace } from "./IClearanceWorkspace";
+import { boundPartTravel } from "./boundPartTravel";
 import { centreDifference } from "./centreDifference";
 import { createClearanceWorkspace } from "./createClearanceWorkspace";
 import { cylinderSides } from "./cylinderSides";
@@ -1066,5 +1067,37 @@ describe("proveClearance invalid-bound/read safety, overflow-safe bounds, and li
     });
     assert.equal(bentProof.success, true);
     assert.equal(bentProof.value[0]!.type, "below", "bending intermediate link must not reuse aligned turnsInItself=true");
+  });
+
+  test("boundPartTravel skips ball placement for purely translating chains and places it when a link turns", (): void => {
+    const links: AutoMoviePhysicsClearancePreparing.ILink[] = [
+      { parent: -1, line: { x: 0, y: 1, z: 0 }, solids: [] },
+      { parent: 0, line: { x: 0, y: 1, z: 0 }, solids: [] },
+    ];
+    const placesA = Float64Array.of(0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 1);
+    const placesB = Float64Array.of(0.5, 0, 0, 0, 0, 0, 1, 1.5, 0, 0, 0, 0, 0, 1);
+    const scratch = new Float64Array(3);
+    let centreReads = 0;
+    const rawBall = Float64Array.of(0.2, 0.3, 0.4, 0.5);
+    const ball = new Proxy(rawBall, {
+      get(target, prop) {
+        if (prop === "0" || prop === "1" || prop === "2") ++centreReads;
+        return Reflect.get(target, prop, target);
+      },
+    });
+    const part: IClearancePart = {
+      link: 1, ball, hull: null, span: 0.5, axes: null, spins: false, solids: [],
+    };
+    // Pure slide on both links: total travel is 0.5 + 0.25 = 0.75 with 0 ball-centre placements.
+    const slideOnly = Float64Array.of(0.5, 0, 0, 0.25, 0, 0);
+    const travelSlide = boundPartTravel(links, part, -1, placesA, placesB, slideOnly, scratch);
+    assert.equal(travelSlide, 0.75);
+    assert.equal(centreReads, 0);
+
+    // Positive control: adding a turn on link 0 requires placing the ball centre at both endpoints.
+    const withTurn = Float64Array.of(0.5, 0.2, 0, 0.25, 0, 0);
+    const travelTurn = boundPartTravel(links, part, -1, placesA, placesB, withTurn, scratch);
+    assert.ok(travelTurn > travelSlide);
+    assert.ok(centreReads >= 6);
   });
 });

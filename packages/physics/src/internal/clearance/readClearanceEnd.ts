@@ -40,12 +40,22 @@ export function readClearanceEnd(
     const cutoff: number = upperSum(gap, enough);
     const between: number = type === "inside"
       ? -Infinity
-      : readBallDistance("apart", balls, 0, 1, places, atA, atB, work, trial);
+      : readBallDistance("apart", balls, 0, 1, places, atA, atB, work, trial, false);
     if (between >= cutoff)
       return { near: between - gap, far: Infinity, normal: directionOf(trial), breach: null };
     if (
       (type === "apart" && gap >= 0 && enough >= 0 && excludes?.(a, b, places, cutoff)) ||
-      !readLinkDistance(type === "inside" ? "inside" : "apart", a.solids, atA, b.solids, atB, places, cutoff, work)
+      !readLinkDistance(
+        type === "inside" ? "inside" : "apart",
+        a.solids,
+        atA,
+        b.solids,
+        atB,
+        places,
+        cutoff,
+        work,
+        type === "apart" && a.solids.length === 1 && b.solids.length === 1,
+      )
     )
       return { near: Math.max(enough, between - gap), far: Infinity, normal: directionOf(trial), breach: null };
   }

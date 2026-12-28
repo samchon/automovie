@@ -40,9 +40,10 @@ export function readSolidDistance(
     readonly tolerance?: number;
   },
   widerThan: number = -Infinity,
+  skipBall: boolean = false,
 ): boolean {
   const { trial, found } = work;
-  if (type === "apart" && isBeyond(a, atA, b, atB, places, within, work))
+  if (type === "apart" && !skipBall && isBeyond(a, atA, b, atB, places, within, work))
     return false;
   if (a.type === "convex" && b.type === "convex" && type === "apart") {
     const known: Set<IClearanceSolid> | undefined = work.overlaps.get(a);

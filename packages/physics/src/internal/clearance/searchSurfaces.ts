@@ -245,18 +245,29 @@ export function searchSurfaces(
     const firstNodeB: number = splitA ? nodeB : nodeB + 1;
     const secondNodeA: number = splitA ? a[fromA + 6]! : nodeA;
     const secondNodeB: number = splitA ? nodeB : b[fromB + 6]!;
-    const one: number = between(
-      ballsA,
-      ballOf(a, ballsA, firstNodeA),
-      ballsB,
-      ballOf(b, ballsB, firstNodeB),
-    );
-    const other: number = between(
-      ballsA,
-      ballOf(a, ballsA, secondNodeA),
-      ballsB,
-      ballOf(b, ballsB, secondNodeB),
-    );
+    let one: number;
+    let other: number;
+    if (splitA) {
+      // Transform the shared B node ball into A's frame once for both children of A.
+      const ballB: number = ballOf(b, ballsB, nodeB);
+      const bx: number = ballsB[ballB]!;
+      const by: number = ballsB[ballB + 1]!;
+      const bz: number = ballsB[ballB + 2]!;
+      const rb: number = ballsB[ballB + 3]!;
+      const bxA: number = m00 * bx + m01 * by + m02 * bz + tx;
+      const byA: number = m10 * bx + m11 * by + m12 * bz + ty;
+      const bzA: number = m20 * bx + m21 * by + m22 * bz + tz;
+      const b1: number = ballOf(a, ballsA, firstNodeA);
+      const b2: number = ballOf(a, ballsA, secondNodeA);
+      one = AutoMovieGeometryMath.hypot(ballsA[b1]! - bxA, ballsA[b1 + 1]! - byA, ballsA[b1 + 2]! - bzA) -
+        ballsA[b1 + 3]! - rb;
+      other = AutoMovieGeometryMath.hypot(ballsA[b2]! - bxA, ballsA[b2 + 1]! - byA, ballsA[b2 + 2]! - bzA) -
+        ballsA[b2 + 3]! - rb;
+    } else {
+      const ballA: number = ballOf(a, ballsA, nodeA);
+      one = between(ballsA, ballA, ballsB, ballOf(b, ballsB, firstNodeB));
+      other = between(ballsA, ballA, ballsB, ballOf(b, ballsB, secondNodeB));
+    }
     if (one <= other) {
       if (other < limit) {
         stack[top++] = secondNodeA;

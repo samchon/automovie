@@ -1,3 +1,5 @@
+import type { IClearancePart } from "./IClearancePart";
+
 /** One placed pose of all links. */
 export interface IClearancePose {
   /** The place in the domain. */
@@ -8,4 +10,6 @@ export interface IClearancePose {
   readonly counts: boolean;
   /** The closed distances read at this pose so far, in metres. One that was not asked is absent. */
   readonly loops: (number | undefined)[];
+  /** Pose-scoped `turnsInItself` answers; released when the pose leaves the active walk. */
+  turns?: Map<IClearancePart, Map<number, boolean>>;
 }

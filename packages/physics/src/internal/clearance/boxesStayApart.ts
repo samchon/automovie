@@ -5,7 +5,7 @@ import {
 
 import type { IClearancePair } from "./IClearancePair";
 import type { IClearancePart } from "./IClearancePart";
-import { boundPairWidth } from "./boundPairWidth";
+import { projectCorner } from "./projectCorner";
 import { turnDirection } from "./turnDirection";
 
 /**
@@ -30,6 +30,18 @@ export function boxesStayApart(
   if (!a) return false;
   const b = axes(pair.b);
   if (!b) return false;
+  const hullA: Float64Array | null = pair.a.hull;
+  const hullB: Float64Array | null = pair.b.hull;
+  if (hullA === null || !hullA.length || hullB === null || !hullB.length)
+    return false;
+  const linkA: number = 7 * pair.a.link;
+  const linkB: number = 7 * pair.b.link;
+  const common: number = pair.common;
+  // Pre-project all box hull corners once per endpoint so up to 15 SAT axes only take dot products.
+  const aFrom: Float64Array = projectHull(hullA, linkA, linkA, from, scratch);
+  const bFrom: Float64Array = projectHull(hullB, linkB, linkA, from, scratch);
+  const aTo: Float64Array = projectHull(hullA, linkA, linkA, to, scratch);
+  const bTo: Float64Array = projectHull(hullB, linkB, linkA, to, scratch);
   const widths = new Float64Array(2);
   const reverseWidths = new Float64Array(2);
   let low: number = 0, high: number = 1;
@@ -67,10 +79,33 @@ export function boxesStayApart(
   function clip(x: number, y: number, z: number): boolean {
     const length = AutoMovieGeometryMath.hypot(x, y, z);
     if (length > 0) {
-      direction[0] = x / length;
-      direction[1] = y / length;
-      direction[2] = z / length;
-      boundPairWidth(pair, direction, from, to, scratch, widths, reverseWidths);
+      let dx: number = x / length;
+      let dy: number = y / length;
+      let dz: number = z / length;
+      direction[0] = dx;
+      direction[1] = dy;
+      direction[2] = dz;
+      const [firstPos, firstRev] = betweenBoth(aFrom, bFrom, dx, dy, dz);
+      if (common >= 0) {
+        turnDirection(from, 7 * common, -1, dx, dy, dz, scratch);
+        turnDirection(
+          to,
+          7 * common,
+          1,
+          scratch[0]!,
+          scratch[1]!,
+          scratch[2]!,
+          scratch,
+        );
+        dx = scratch[0]!;
+        dy = scratch[1]!;
+        dz = scratch[2]!;
+      }
+      const [lastPos, lastRev] = betweenBoth(aTo, bTo, dx, dy, dz);
+      widths[0] = firstPos;
+      widths[1] = lastPos;
+      reverseWidths[0] = firstRev;
+      reverseWidths[1] = lastRev;
       for (const pairWidths of [widths, reverseWidths]) {
         const start = pairWidths[0]! - need;
         const end = pairWidths[1]! - need;
@@ -94,4 +129,55 @@ export function boxesStayApart(
     }
     return false;
   }
+}
+
+/** Pre-project hull corners and store `[x, y, z, pad]` per corner for O(1) dot-product queries. */
+function projectHull(
+  hull: Float64Array,
+  link: number,
+  anchor: number,
+  places: Float64Array,
+  scratch: Float64Array,
+): Float64Array {
+  const out: Float64Array = new Float64Array(hull.length);
+  for (let at: number = 0; at < hull.length; at += 4) {
+    const scale: number = projectCorner(places, link, anchor, hull, at, scratch);
+    const error: number = 512 * (Number.EPSILON * scale + Number.MIN_VALUE);
+    out[at] = scratch[0]!;
+    out[at + 1] = scratch[1]!;
+    out[at + 2] = scratch[2]!;
+    out[at + 3] = hull[at + 3]! + error;
+  }
+  return out;
+}
+
+/** Support gap along `+d` and `-d` from pre-projected `[x, y, z, pad]` corner arrays. */
+function betweenBoth(
+  a: Float64Array,
+  b: Float64Array,
+  x: number,
+  y: number,
+  z: number,
+): readonly [number, number] {
+  let aPos: number = -Infinity;
+  let aNeg: number = -Infinity;
+  for (let at: number = 0; at < a.length; at += 4) {
+    const dot: number = x * a[at]! + y * a[at + 1]! + z * a[at + 2]!;
+    const pad: number = a[at + 3]!;
+    const p: number = dot + pad;
+    const n: number = -dot + pad;
+    if (p > aPos) aPos = p;
+    if (n > aNeg) aNeg = n;
+  }
+  let bPos: number = -Infinity;
+  let bNeg: number = -Infinity;
+  for (let at: number = 0; at < b.length; at += 4) {
+    const dot: number = x * b[at]! + y * b[at + 1]! + z * b[at + 2]!;
+    const pad: number = b[at + 3]!;
+    const p: number = dot + pad;
+    const n: number = -dot + pad;
+    if (p > bPos) bPos = p;
+    if (n > bNeg) bNeg = n;
+  }
+  return [-aPos - bNeg, -aNeg - bPos];
 }

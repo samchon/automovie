@@ -58,10 +58,6 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
   const rootStaticLinks: Uint8Array = new Uint8Array(links.length);
   let rootStaticReady: boolean = false;
   const domainTurnsCache: Map<IClearancePart, Map<number, boolean>> = new Map();
-  const poseTurnsCache: Map<
-    Float64Array,
-    Map<IClearancePart, Map<number, boolean>>
-  > = new Map();
   function turnsCheck(
     link: number,
     part: IClearancePart,
@@ -93,10 +89,11 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
       byLink.set(link, result);
       return result;
     }
-    let byPart = poseTurnsCache.get(first);
+    const pose: IClearancePose = varied![0];
+    let byPart = pose.turns;
     if (byPart === undefined) {
       byPart = new Map();
-      poseTurnsCache.set(first, byPart);
+      pose.turns = byPart;
     }
     let byLink = byPart.get(part);
     if (byLink === undefined) {

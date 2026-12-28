@@ -146,10 +146,10 @@ describe("boundPairWidth and boxesStayApart single-pass projection (C5)", (): vo
     // Overlapping axis-aligned boxes test all 12 non-zero SAT axes (6 face + 6 cross) and return false.
     hullReads = 0;
     assert.equal(boxesStayApart(pair, fromOverlap, toOverlap, 0, dir, scratch), false);
-    // Single-pass dual-sign projection evaluates each of the 12 axes once (old dual-sign loop did 24 * singleAxisReads).
-    assert.equal(hullReads, 12 * singleAxisReads);
+    // Pre-transforming corners once reads each hull once per endpoint (1 * singleAxisReads vs 12 * singleAxisReads).
+    assert.equal(hullReads, singleAxisReads);
 
-    // Positive control: boxes separated by 2 m along X prove apart.
+    // Positive control: boxes separated by 2 m along X prove apart (including under a rotating common carrier).
     const fromApart = Float64Array.of(0, 0, 0, 0, 0, 0, 1, 2, 0, 0, 0, 0, 0, 1);
     const toApart = Float64Array.of(0, 0, 0, 0, 0, 0, 1, 2, 1, 0, 0, 0, 0, 1);
     assert.equal(boxesStayApart(pair, fromApart, toApart, 0.5, dir, scratch), true);
