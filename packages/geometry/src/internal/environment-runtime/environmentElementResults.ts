@@ -26,6 +26,7 @@ import { pathValue } from "../path-tree/pathValue";
 import { UNIT_TOLERANCE } from "../rig-reading/UNIT_TOLERANCE";
 import { prepareCompose, preparePoint } from "../rigid-transforms/rigidTransform";
 import { of } from "../rigid-transforms/transform/of";
+import { rotateVector } from "../rotation/quaternion";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
@@ -71,6 +72,7 @@ export namespace environmentElementResults {
     readonly failed: boolean;
     readonly localState: IEnvironmentState;
     readonly localFaults: readonly EnvironmentFault[];
+    readonly worldState: IEnvironmentState;
     readonly worldPlacements: readonly IAutoMovieEnvironment.IPlacement[];
     readonly worldAnchors: readonly IAutoMovieEnvironmentAnchor[];
     readonly worldCollisions: readonly IAutoMovieEnvironmentCollisionShape[];
@@ -89,8 +91,11 @@ export namespace environmentElementResults {
     readonly contentKey: string;
     readonly frameKey: string;
     readonly frame: IAutoMovieRigidTransform;
+    /** True when `localState` was lowered already at `frame` and must not be rigidly reprojected. */
+    readonly isWorldState: boolean;
     readonly localState: IEnvironmentState;
     readonly localFaults: readonly EnvironmentFault[];
+    readonly worldState: IEnvironmentState;
     readonly worldPlacements: readonly IAutoMovieEnvironment.IPlacement[];
     readonly worldAnchors: readonly IAutoMovieEnvironmentAnchor[];
     readonly worldCollisions: readonly IAutoMovieEnvironmentCollisionShape[];
@@ -200,8 +205,8 @@ export namespace environmentElementResults {
       if (prevChild && prevChild.contentKey === contentKey) {
         if (prevChild.frameKey === frameKey) {
           cached = prevChild;
-        } else if (canProjectChildRigidly(prevChild.localState, childWorldFrame)) {
-          // Pure move of a used child house/space: 1 frame evaluated, 0 rooms/walls/routes re-lowered.
+        } else if (!prevChild.isWorldState && canProjectChildRigidly(prevChild.localState, childWorldFrame)) {
+          // Pure move of a used child house/space lowered at origin: 1 frame evaluated, 0 rooms/walls/routes re-lowered.
           ++counts.framesEvaluated;
           cached = projectChildToWorld(
             pathKey,
@@ -749,32 +754,27 @@ export namespace environmentElementResults {
       resolveEntry(id);
     }
 
-    // 3. Assemble final deterministic outputs in exact declaration order and two-phase fault order.
+    // 3. Assemble final deterministic outputs and complete IEnvironmentState matching environmentLayout.ts.
     const placements: IAutoMovieEnvironment.IPlacement[] = [];
     const spaces: IAutoMovieEnvironment.ISpace[] = [];
     const anchors: IAutoMovieEnvironmentAnchor[] = [];
     const collisions: IAutoMovieEnvironmentCollisionShape[] = [];
     const drawings: IEnvironmentState["drawings"][number][] = [];
     const patches: IEnvironmentState["patches"][number][] = [];
+    const grounds: IEnvironmentState["grounds"][number][] = [];
+    const lights: IEnvironmentState["lights"][number][] = [];
+    const sets: IEnvironmentState["sets"][number][] = [];
+    const terrain: IEnvironmentState["terrain"][number][] = [];
+    const instances: IEnvironmentState["instances"][number][] = [];
+    const props: IEnvironmentState["props"][number][] = [];
     const portals: IEnvironmentState["portals"][number][] = [];
     const links: IEnvironmentState["links"][number][] = [];
-    const faults: EnvironmentFault[] = [...orderedChildFaults, ...draftFaults];
-
-    for (const id of declarationOrder) {
-      const el = nextElements.get(id);
-      if (el && !el.failed) {
-        placements.push(...el.worldPlacements);
-        spaces.push(...el.worldSpaces);
-        anchors.push(...el.worldAnchors);
-        collisions.push(...el.worldCollisions);
-        drawings.push(...el.worldDrawings);
-        patches.push(...el.worldPatches);
-        portals.push(...el.worldPortals);
-        links.push(...el.worldLinks);
-      }
-      const emitFaults = emitFaultsByEntry.get(id);
-      if (emitFaults) faults.push(...emitFaults);
-    }
+    const layers: IEnvironmentState["layers"][number][] = [];
+    const rooms: IEnvironmentState["rooms"][number][] = [];
+    const mounts: IEnvironmentState["mounts"][number][] = [];
+    const sweeps: IEnvironmentState.ISweeps = { leaves: [], obstacles: [] };
+    const fixtures: IEnvironmentState["fixtures"] = { next: new Map() };
+    const hosts: IEnvironmentState["hosts"] = { next: new Map() };
     const tracks: IEnvironmentState["tracks"] = { next: new Map() };
     const mechanism: IEnvironmentState["mechanism"] = {
       joints: [],
@@ -782,54 +782,141 @@ export namespace environmentElementResults {
       slides: [],
       ways: [],
     };
+    const faults: EnvironmentFault[] = [...orderedChildFaults, ...draftFaults];
+
+    for (const id of declarationOrder) {
+      const el = nextElements.get(id);
+      if (el && !el.failed) {
+        const ws = el.worldState;
+        placements.push(...el.worldPlacements);
+        spaces.push(...el.worldSpaces);
+        anchors.push(...el.worldAnchors);
+        collisions.push(...el.worldCollisions);
+        drawings.push(...el.worldDrawings);
+        patches.push(...el.worldPatches);
+        grounds.push(...ws.grounds);
+        lights.push(...ws.lights);
+        sets.push(...ws.sets);
+        terrain.push(...ws.terrain);
+        instances.push(...ws.instances);
+        props.push(...ws.props);
+        portals.push(...el.worldPortals);
+        links.push(...el.worldLinks);
+        layers.push(...ws.layers);
+        rooms.push(...ws.rooms);
+        mounts.push(...ws.mounts);
+        sweeps.leaves.push(...ws.sweeps.leaves);
+        sweeps.obstacles.push(...ws.sweeps.obstacles);
+        mergeTree(ws.fixtures, fixtures, []);
+        mergeTree(ws.hosts, hosts, []);
+        mergeTree(ws.tracks, tracks, []);
+        mechanism.joints.push(...ws.mechanism.joints);
+        mechanism.laws.push(...ws.mechanism.laws);
+        mechanism.slides.push(...ws.mechanism.slides);
+        mechanism.ways.push(...ws.mechanism.ways);
+      }
+      const emitFaults = emitFaultsByEntry.get(id);
+      if (emitFaults) faults.push(...emitFaults);
+    }
     for (const child of nextChildren.values()) {
+      const ws = child.worldState;
+      const prefix = child.path;
+      const atPath = (p: readonly [string, ...string[]]): readonly [string, ...string[]] =>
+        prefix.length ? [prefix[0]!, ...prefix.slice(1), ...p] : p;
       placements.push(...child.worldPlacements);
       spaces.push(...child.worldSpaces);
       anchors.push(...child.worldAnchors);
       collisions.push(...child.worldCollisions);
       drawings.push(...child.worldDrawings);
       patches.push(...child.worldPatches);
+      grounds.push(...ws.grounds);
+      lights.push(...ws.lights);
+      sets.push(...ws.sets);
+      terrain.push(...ws.terrain);
+      for (const row of ws.instances) instances.push({ ...row, path: atPath(row.path) });
+      props.push(...ws.props);
       portals.push(...child.worldPortals);
-      links.push(...child.worldLinks);
-      mergeTree(child.localState.tracks, tracks, child.path);
-      mechanism.joints.push(...child.localState.mechanism.joints);
-      mechanism.laws.push(...child.localState.mechanism.laws);
-      mechanism.slides.push(...child.localState.mechanism.slides);
-      mechanism.ways.push(...child.localState.mechanism.ways);
-    }
-    for (const id of declarationOrder) {
-      const el = nextElements.get(id);
-      if (el && !el.failed) {
-        mergeTree(el.localState.tracks, tracks, []);
-        mechanism.joints.push(...el.localState.mechanism.joints);
-        mechanism.laws.push(...el.localState.mechanism.laws);
-        mechanism.slides.push(...el.localState.mechanism.slides);
-        mechanism.ways.push(...el.localState.mechanism.ways);
+      for (const link of child.worldLinks) {
+        if (!prefix.length || !link.sections.some((section) => section.sites?.length)) {
+          links.push(link);
+        } else {
+          links.push({
+            ...link,
+            sections: link.sections.map((section) =>
+              section.sites?.length
+                ? { ...section, sites: section.sites.map((ref) => ({ ...ref, thing: atPath(ref.thing) })) }
+                : section,
+            ),
+          });
+        }
       }
+      layers.push(...ws.layers);
+      rooms.push(...ws.rooms);
+      mounts.push(...ws.mounts);
+      sweeps.leaves.push(...ws.sweeps.leaves);
+      sweeps.obstacles.push(...ws.sweeps.obstacles);
+      mergeTree(ws.fixtures, fixtures, prefix);
+      mergeTree(ws.hosts, hosts, prefix);
+      mergeTree(ws.tracks, tracks, prefix);
+      for (const joint of ws.mechanism.joints) mechanism.joints.push({ ...joint, thing: atPath(joint.thing) });
+      for (const slide of ws.mechanism.slides) mechanism.slides.push({ ...slide, car: atPath(slide.car) });
+      for (const way of ws.mechanism.ways) mechanism.ways.push({ path: atPath(way.path) });
+      mechanism.laws.push(...ws.mechanism.laws);
     }
 
+    // Exact production finalizer matching environmentLayout.ts:241-274.
+    const worldKey: string = digest(collisions);
+    const layoutKey: string = digest({
+      id: input.source.id,
+      scope: input.scope,
+      placements: placements.map(({ model, ...rest }) => ({
+        ...rest,
+        model: model?.key,
+      })),
+      spaces,
+      anchors,
+      collisions: worldKey,
+      lights,
+      sets,
+      portals,
+      links,
+      fixtures,
+      tracks,
+      instances: instances.map(({ prototypes, ...set }) => ({
+        ...set,
+        prototypes: prototypes.map(({ id, model }) => ({
+          id,
+          key: model.key,
+        })),
+      })),
+      props,
+      mounts,
+      layers,
+      mechanism,
+    });
+
     const assembledState: IEnvironmentState = {
-      layout: { id: input.source.id, scope: input.scope, placements, spaces, key: "" },
+      layout: { id: input.source.id, scope: input.scope, placements, spaces, key: layoutKey },
       anchors,
       patches,
-      grounds: [],
+      grounds,
       collisions,
-      worldKey: "",
-      lights: [],
-      sets: [],
+      worldKey,
+      lights,
+      sets,
       drawings,
-      terrain: [],
-      instances: [],
-      props: [],
-      fixtures: resolvedFixtures,
-      hosts: { next: new Map() },
+      terrain,
+      instances,
+      props,
+      fixtures,
+      hosts,
       tracks,
       portals,
       links,
-      layers: [],
-      rooms: [],
-      mounts: [],
-      sweeps: { leaves: [], obstacles: [] },
+      layers,
+      rooms,
+      mounts,
+      sweeps,
       mechanism,
     };
 
@@ -949,8 +1036,10 @@ function wrapChildWorldState(
     contentKey,
     frameKey,
     frame: worldFrame,
+    isWorldState: true,
     localState: worldState,
     localFaults,
+    worldState,
     worldPlacements: worldState.layout.placements.map((row) => ({ ...row, path: withPrefix(row.path) })),
     worldSpaces: worldState.layout.spaces.map((row) => ({ ...row, path: withPrefix(row.path) })),
     worldAnchors: worldState.anchors.map((a) => ({ ...a, path: withPrefix(a.path) })),
@@ -1105,6 +1194,7 @@ function recolorDrawings(
 function updateAppearanceOnly<T extends {
   readonly appearanceKey: string;
   readonly localState: IEnvironmentState;
+  readonly worldState: IEnvironmentState;
   readonly worldDrawings: IEnvironmentState["drawings"];
 }>(
   prev: T,
@@ -1114,7 +1204,7 @@ function updateAppearanceOnly<T extends {
 ): T {
   ++counts.appearancesEvaluated;
   if (!finish) return { ...prev, appearanceKey };
-  // Update BOTH worldDrawings AND localState.drawings so subsequent rigid moves project the new finish!
+  // Update BOTH worldDrawings AND localState.drawings so subsequent rigid moves project the new finish.
   const localDrawings = recolorDrawings(prev.localState.drawings, finish);
   const worldDrawings = recolorDrawings(prev.worldDrawings, finish);
   return {
@@ -1124,6 +1214,10 @@ function updateAppearanceOnly<T extends {
       ...prev.localState,
       drawings: localDrawings,
     },
+    worldState: {
+      ...prev.worldState,
+      drawings: worldDrawings,
+    },
     worldDrawings,
   };
 }
@@ -1132,6 +1226,9 @@ function canProjectStateRigidly(
   localState: IEnvironmentState,
   worldFrame: IAutoMovieRigidTransform,
 ): boolean {
+  if (localState.terrain.length > 0 || localState.instances.length > 0 || localState.lights.length > 0) {
+    return false;
+  }
   if (localState.patches.length === 0) return true;
   // Non-upright rotations or non-constant height rules with non-zero vertical translation are re-lowered.
   if (!isUprightFrame(worldFrame)) return false;
@@ -1189,6 +1286,7 @@ function projectChildToWorld(
     contentKey,
     frameKey,
     frame: worldFrame,
+    isWorldState: false,
     localState,
     localFaults,
     ...projected,
@@ -1203,6 +1301,8 @@ function projectStateToWorld(
 ) {
   const compose = prepareCompose(worldFrame);
   const mapPoint = preparePoint(worldFrame);
+  const mapNormal = (n: IAutoMovieVector3): IAutoMovieVector3 =>
+    rotateVector(worldFrame.rotation, n);
   const withPrefix = (p: readonly [string, ...string[]]): readonly [string, ...string[]] =>
     prefix.length ? [prefix[0]!, ...prefix.slice(1), ...p] : p;
 
@@ -1214,6 +1314,7 @@ function projectStateToWorld(
   const worldSpaces = localState.layout.spaces.map((row) => ({
     ...row,
     path: withPrefix(row.path),
+    ...(row.frame ? { frame: compose(row.frame) } : {}),
   }));
   const worldAnchors = localState.anchors.map((a) => ({
     ...a,
@@ -1267,8 +1368,108 @@ function projectStateToWorld(
       ],
     })),
   }));
+  const worldRooms = localState.rooms.map((room) => ({
+    ...room,
+    faces: room.faces.map((face) => ({
+      ...face,
+      outline: face.outline.map(mapPoint),
+      holes: face.holes.map((hole) => hole.map(mapPoint)),
+      normal: mapNormal(face.normal),
+      openings: face.openings.map((opening) => ({
+        ...opening,
+        outline: opening.outline.map(mapPoint),
+      })),
+    })),
+  }));
+  const worldLayers = localState.layers.map((layer) => ({
+    ...layer,
+    boundaries: layer.boundaries.map((boundary) =>
+      boundary.face
+        ? {
+            ...boundary,
+            face: {
+              ...boundary.face,
+              origin: mapPoint(boundary.face.origin),
+              rotation: compose({
+                position: boundary.face.origin,
+                rotation: boundary.face.rotation,
+              }).rotation,
+            },
+          }
+        : boundary,
+    ),
+    spaces: layer.spaces.map((space) => ({
+      ...space,
+      cells: space.cells.map((cell) => ({
+        ...cell,
+        planes: cell.planes.map((plane) => {
+          const normal = mapNormal(plane.normal);
+          const shift: number =
+            normal.x * worldFrame.position.x +
+            normal.y * worldFrame.position.y +
+            normal.z * worldFrame.position.z;
+          return {
+            ...plane,
+            normal,
+            offset: plane.offset + shift,
+          };
+        }),
+      })),
+      ...(space.shell
+        ? {
+            shell: {
+              ...space.shell,
+              vertices: space.shell.vertices.map(mapPoint),
+            },
+          }
+        : {}),
+    })),
+  }));
+  const worldMounts = localState.mounts.map((mount) => ({
+    ...mount,
+    point: mapPoint(mount.point),
+    normal: mapNormal(mount.normal),
+  }));
+  const worldSweeps: IEnvironmentState.ISweeps = {
+    leaves: localState.sweeps.leaves.map((leaf) => ({
+      ...leaf,
+      frame: compose(leaf.frame),
+      ...(leaf.carriers
+        ? { carriers: leaf.carriers.map((c) => ({ ...c, frame: compose(c.frame) })) }
+        : {}),
+    })),
+    obstacles: localState.sweeps.obstacles.map((obs) => ({
+      ...obs,
+      bounds: transformWorldBounds(obs.bounds, worldFrame),
+      box: obs.box ? { ...obs.box, transform: compose(obs.box.transform) } : null,
+    })),
+  };
+  const worldTerrain = localState.terrain.map((t) => ({
+    ...t,
+    frame: compose(t.frame),
+    faces: t.faces.map((f) => ({
+      ...f,
+      pieces: f.pieces.map((ring) => ring.map(mapPoint)),
+    })),
+  }));
+  const worldState: IEnvironmentState = {
+    ...localState,
+    layout: { ...localState.layout, placements: worldPlacements, spaces: worldSpaces },
+    anchors: worldAnchors,
+    patches: worldPatches,
+    collisions: worldCollisions,
+    drawings: localState.drawings,
+    terrain: worldTerrain,
+    portals: worldPortals,
+    links: worldLinks,
+    layers: worldLayers,
+    rooms: worldRooms,
+    mounts: worldMounts,
+    sweeps: worldSweeps,
+  };
 
   return {
+    worldState,
     worldPlacements,
     worldSpaces,
     worldAnchors,
@@ -1301,6 +1502,7 @@ function buildElementRecord(
     failed,
     localState: state,
     localFaults: faults,
+    worldState: state,
     worldPlacements: state.layout.placements,
     worldAnchors: state.anchors,
     worldCollisions: state.collisions,

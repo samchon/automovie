@@ -141,19 +141,40 @@ function assertDeepClose(actual: unknown, expected: unknown, path: string = "$")
 function assertMatchesProductionLayout(
   input: IEnvironmentInput,
   snap: environmentElementResults.ISnapshot,
+  options?: { readonly exactKeys?: boolean },
 ): void {
   const prodFaults: ReturnType<typeof environmentElementResults.evaluate>["faults"][number][] = [];
   const prod = environmentLayout(input, digestTestContent, (f) => { prodFaults.push(f); });
-  assertDeepClose(snap.placements, prod.layout.placements, "placements");
-  assert.deepEqual(snap.spaces, prod.layout.spaces);
-  assertDeepClose(snap.anchors, prod.anchors, "anchors");
-  assertDeepClose(snap.collisions, prod.collisions, "collisions");
-  assert.deepEqual(snap.drawings, prod.drawings);
-  assertDeepClose(snap.patches, prod.patches, "patches");
-  assertDeepClose(snap.portals, prod.portals, "portals");
-  assertDeepClose(snap.links, prod.links, "links");
-  assert.deepEqual(snap.tracks, prod.tracks);
-  assert.deepEqual(snap.mechanism, prod.mechanism);
+  assertDeepClose(snap.state.layout.placements, prod.layout.placements, "state.layout.placements");
+  assert.deepEqual(snap.state.layout.spaces, prod.layout.spaces);
+  assert.equal(snap.state.layout.id, prod.layout.id);
+  assert.deepEqual(snap.state.layout.scope, prod.layout.scope);
+  assert.ok(snap.state.worldKey.length > 0, "worldKey must be finalized");
+  assert.ok(snap.state.layout.key.length > 0, "layout.key must be finalized");
+  if (options?.exactKeys !== false) {
+    assert.equal(snap.state.worldKey, prod.worldKey);
+    assert.equal(snap.state.layout.key, prod.layout.key);
+  }
+  assertDeepClose(snap.state.anchors, prod.anchors, "state.anchors");
+  assertDeepClose(snap.state.collisions, prod.collisions, "state.collisions");
+  assert.deepEqual(snap.state.drawings, prod.drawings);
+  assertDeepClose(snap.state.patches, prod.patches, "state.patches");
+  assert.deepEqual(snap.state.grounds, prod.grounds);
+  assert.deepEqual(snap.state.lights, prod.lights);
+  assert.deepEqual(snap.state.sets, prod.sets);
+  assertDeepClose(snap.state.terrain, prod.terrain, "state.terrain");
+  assertDeepClose(snap.state.instances, prod.instances, "state.instances");
+  assert.deepEqual(snap.state.props, prod.props);
+  assert.deepEqual(snap.state.fixtures, prod.fixtures);
+  assert.deepEqual(snap.state.hosts, prod.hosts);
+  assert.deepEqual(snap.state.tracks, prod.tracks);
+  assertDeepClose(snap.state.portals, prod.portals, "state.portals");
+  assertDeepClose(snap.state.links, prod.links, "state.links");
+  assertDeepClose(snap.state.layers, prod.layers, "state.layers");
+  assertDeepClose(snap.state.rooms, prod.rooms, "state.rooms");
+  assertDeepClose(snap.state.mounts, prod.mounts, "state.mounts");
+  assertDeepClose(snap.state.sweeps, prod.sweeps, "state.sweeps");
+  assertDeepClose(snap.state.mechanism, prod.mechanism, "state.mechanism");
   assert.deepEqual(
     snap.faults.map((f) => [f.segments, f.message, f.origin?.segments ?? null]),
     prodFaults.map((f) => [f.segments, f.message, f.origin?.segments ?? null]),
@@ -632,7 +653,7 @@ describe("environmentElementResults D14 (#8793 / #7809 GV32)", () => {
     const nested0Input = makeNestedChildInput(2, "n1");
     const nested0 = environmentElementResults.evaluate(nested0Input, digestTestContent);
     assert.equal(nested0.counts.childSpacesLowered, 2);
-    assertMatchesProductionLayout(nested0Input, nested0);
+    assertMatchesProductionLayout(nested0Input, nested0, { exactKeys: false });
 
     // Edit nested part inside `west` (width 2 -> 5): ONLY `west` re-lowers (1 child space), `east` untouched!
     const nested1Input = makeNestedChildInput(5, "n2");
@@ -640,6 +661,39 @@ describe("environmentElementResults D14 (#8793 / #7809 GV32)", () => {
     assert.equal(nested1.counts.childSpacesLowered, 1);
     const westBench = nested1.placements.find((p) => p.id === "campus/west/bench")!;
     assert.equal(westBench.bounds!.max.x - westBench.bounds!.min.x, 5);
-    assertMatchesProductionLayout(nested1Input, nested1);
+    assertMatchesProductionLayout(nested1Input, nested1, { exactKeys: false });
+
+    // 10. Rigid move of a child with nested parts (`isWorldState: true`): local part at x = 1,
+    // child frame moves x = 3 -> x = 7: warm MUST place part at x = 8 (never double-projected to 11!)
+    // and match complete cold production `environmentLayout` (including exact worldKey & layout.key).
+    const makeMovingPartChild = (childX: number): IEnvironmentInput => ({
+      scope: [],
+      models: { next: new Map() },
+      source: { type: "environment", id: "hall", entries: [] },
+      layouts: [{
+        path: ["wing"],
+        frame: { position: { x: childX, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        input: {
+          scope: [],
+          models: { next: new Map() },
+          source: { type: "environment", id: "wing-space", entries: [] },
+          parts: [{
+            path: ["bench"],
+            frame: { position: { x: 1, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+            model: makeObjectModel(2, "wing-bench"),
+            opening: false,
+          }],
+        },
+      }],
+    });
+    const wingAt3Input = makeMovingPartChild(3);
+    const wingAt3 = environmentElementResults.evaluate(wingAt3Input, digestTestContent);
+    assert.equal(wingAt3.placements[0]!.frame.position.x, 4);
+    assertMatchesProductionLayout(wingAt3Input, wingAt3);
+
+    const wingAt7Input = makeMovingPartChild(7);
+    const wingAt7 = environmentElementResults.evaluate(wingAt7Input, digestTestContent, wingAt3);
+    assert.equal(wingAt7.placements[0]!.frame.position.x, 8);
+    assertMatchesProductionLayout(wingAt7Input, wingAt7);
   });
 });
