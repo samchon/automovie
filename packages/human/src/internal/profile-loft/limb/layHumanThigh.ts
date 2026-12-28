@@ -128,11 +128,11 @@ export function layHumanThigh(
   // tangent of the parabola through the three fitted front points instead.
   const span = free - tape;
   const run = tape - seat;
-  // The foremost column changes between the seat and the fold. A
-  // correction read only at 90 degrees gives the neighbouring columns
-  // the wrong slope. Carry the actual front and outer profiles separately.
-  const slopes = new Map<number, readonly [number, number]>();
-  const slopeAt = (turn: number): readonly [number, number] => {
+  // The foremost column changes between the seat and the fold. Carry
+  // the tangent and the release towards the outer side on each ray.
+  type Slope = readonly [side: number, front: number, outside: number];
+  const slopes: Map<number, Slope> = new Map();
+  const slopeAt = (turn: number): Slope => {
     const known = slopes.get(turn);
     if (known) return known;
     const seam = meet(turn);
@@ -149,7 +149,7 @@ export function layHumanThigh(
     const outside = seam[0] <= front[0] ? 0 : seam[0] >= limit ? 1
       : U.smoothstepBetween(front[0], limit, seam[0]);
     if (loose === 0 && outside === 0) {
-      const zero = [0, 0] as const;
+      const zero: Slope = [0, 0, 0];
       slopes.set(turn, zero);
       return zero;
     }
@@ -175,10 +175,11 @@ export function layHumanThigh(
     // alone and let it die away before it reaches the held back.
     const size = front[2] - middle;
     const share = size > 0 ? Math.min(1, Math.max(0, z / size)) : 0;
-    const change = [
+    const change: Slope = [
       along * x,
       along * z + (1 - outside) * loose * share * share * depth,
-    ] as const;
+      outside,
+    ];
     slopes.set(turn, change);
     return change;
   };
@@ -291,10 +292,13 @@ export function layHumanThigh(
       V.scale(V.sub(from, over), span),
       V.scale(V.sub(below(foot + NEAR, turn), to), span),
     ];
-    const own: IWay = {
-      foot,
-      ...bendHumanThigh(from, to, leave!, reach!, held, (t) => clearAt(seat + t * (foot - seat))),
-    };
+    const arc: ReturnType<typeof bendHumanThigh> = bendHumanThigh(
+      from, to, leave!, reach!, held, (t) => clearAt(seat + t * (foot - seat)),
+    );
+    // Round only the released side. The symmetric interval ends at
+    // the nearer tape at most, so both measured tangents survive.
+    const radius: number = slopeAt(turn)[2] * (1 - held) * Math.min(arc.bend, 1 - arc.bend);
+    const own: IWay = { ...arc, foot, radius };
     ways.set(turn, own);
     return own;
   };
@@ -305,11 +309,27 @@ export function layHumanThigh(
       if (place <= seat) return half(place, turn);
       if (!meet) prepare();
       if (place >= tape) return below(place, turn);
-      const { foot, bend, from, leave, to, reach, upper, lower }: IWay = wayAt(
-        turn,
-      );
+      const { foot, radius, bend, from, leave, to, reach, upper, lower }: IWay = wayAt(turn);
       if (place >= foot) return below(place, turn);
       const t: number = (place - seat) / (foot - seat);
+      const offset: number = t - bend;
+      if (Math.abs(offset) < radius) {
+        // At a distance d from the common tangent the two parabolas
+        // differ by (lower - upper) d². The quintic matching position,
+        // slope and curvature at ±radius adds the following multiple
+        // of that coefficient difference to the nearer parabola.
+        const u: number = Math.abs(offset) / radius;
+        const rest: number = 1 - u;
+        const weight: number = offset * radius * (3 + u) * rest * rest * rest / 16;
+        const first: boolean = offset < 0;
+        const step: number = first ? t : t - 1;
+        return V.combine([
+          [1, first ? from : to],
+          [step, first ? leave : reach],
+          [(first ? step * step : 0) - weight, upper],
+          [(first ? 0 : step * step) + weight, lower],
+        ]);
+      }
       return t < bend
         ? V.combine([
             [1, from],
@@ -349,6 +369,8 @@ const APART: number = 0.25;
 interface IWay extends ReturnType<typeof bendHumanThigh> {
   /** Where the fold lies on the leg. */
   readonly foot: number;
+  /** Half the interval over which both parabolas share a smooth turn. */
+  readonly radius: number;
 }
 
 /** One level of the free thigh with its interpolated displacement and clearance at the parting plane. */

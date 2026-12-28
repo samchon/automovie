@@ -251,6 +251,35 @@ test("the thigh has the section of the fold at its tape and its own skin farther
   }
 });
 
+test.each([32, 64])("the outer thigh changes curvature continuously over %d intervals above the tape", (count): void => {
+  // The seat and thigh are straight tubes. On these released columns
+  // opposite curvatures used to meet on a single row. Even when that
+  // join falls between samples the whole reversal then takes at most
+  // three differences. A smooth turn across at least 0.7 of the
+  // interval has over 22 steps here. Even four times its mean rate
+  // of change takes less than a quarter of the reversal per step.
+  let reads: number = 0;
+  const tube: IHumanLimbTube = {
+    ...own,
+    at(place: number, turn: number): AutoMovieVector3Tuple {
+      ++reads;
+      return own.at(place, turn);
+    },
+  };
+  const skin: IHumanLimbTube = layHumanThigh(tube, trunk, fold, [SEAT, TAPE, FREE], () => CLEAR);
+  for (const turn of [150, 180, 210]) {
+    const side = (i: number): number => skin.at(TAPE * i / count, turn)[0];
+    const data: number[] = Array.from({ length: count + 1 }, (_, i) => side(i));
+    const work: number = reads;
+    for (let i = count - 1; i > 0; --i) assert.equal(side(i), data[i]);
+    assert.equal(reads, work);
+    const bends: number[] = data.slice(1, -1).map((x, i) => data[i]! - 2 * x + data[i + 2]!);
+    const range: number = Math.max(...bends) - Math.min(...bends);
+    const jump: number = Math.max(...bends.slice(1).map((next, i) => Math.abs(next - bends[i]!)));
+    assert.ok(jump < range / 4, `${turn} degrees, ${jump} of ${range}`);
+  }
+});
+
 test.each([8, 16])("the outer thigh carries its radial tangent across %d oblique rays", (count): void => {
   // Both sides of the lateral meridian, clear of the rising fold.
   // The straight round tube has no motion of its own across a ray.
