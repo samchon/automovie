@@ -96,3 +96,54 @@ test("a wide opposite-sign bracket solves without overflowing and a fixed bound 
   assert.equal(fixed.value.dimensions.x, 2);
   assert.equal(reads, 1);
 });
+
+test("modelSolve solves affine laws in closed form and caches invariant dimension reads", (): void => {
+  let affineReads: number = 0;
+  const affineX = {
+    get dimension(): string {
+      ++affineReads;
+      return "x";
+    },
+  };
+  const linear = solve({
+    measure: { operator: "+", left: { operator: "*", left: 3, right: affineX }, right: 5 },
+    value: 11,
+    minimum: 0,
+    maximum: 10,
+  });
+  assert.ok(linear.success);
+  assert.ok(Math.abs(linear.value.dimensions.x! - 2) <= 1e-12);
+  // Old 17-station scan + Brent root search evaluated affineX >= 20 times;
+  // closed-form affine solve evaluates <= 4 times.
+  assert.ok(affineReads <= 4, `expected <= 4 affine reads, got ${affineReads}`);
+
+  // Non-affine law caches invariant dimension reads across all station and Brent trials.
+  let constReads: number = 0;
+  const invariantC = {
+    get dimension(): string {
+      ++constReads;
+      return "c";
+    },
+  };
+  const quad = drawModel({
+    family: "quad",
+    units: { x: "", c: "" },
+    fixed: { c: 1 },
+    laws: {
+      x: {
+        type: "solve",
+        measure: {
+          operator: "+",
+          left: { operator: "*", left: X, right: X },
+          right: invariantC,
+        },
+        value: 5,
+        minimum: 0,
+        maximum: 4,
+      },
+    },
+  });
+  assert.ok(quad.success);
+  assert.ok(Math.abs(quad.value.dimensions.x! - 2) <= 1e-9);
+  assert.ok(constReads <= 2, `expected <= 2 invariant dimension reads, got ${constReads}`);
+});

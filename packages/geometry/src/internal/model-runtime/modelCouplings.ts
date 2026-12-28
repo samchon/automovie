@@ -51,6 +51,8 @@ export function modelCouplings(
   const sources: Map<string, IAutoMovieModelCoupling> = new Map();
   const laws: Map<string, IJointLaw> = new Map();
   const ratios = new Map<string, IEdge[]>();
+  const ratioKeysByOwner = new Map<string, string[]>();
+  let channelRanges: Map<string, { readonly least: number; readonly most: number } | null | undefined> | undefined;
   const queue: IAutoMovieModelPlaceJoint[] = [];
   /** The followers whose range waits for others. A step gives the joints whose range it found, or null to wait on. */
   const pending: {
@@ -139,13 +141,23 @@ export function modelCouplings(
   // A stop at either end of a stack limits every member. Alternate the order so
   // a chain declared from either end resolves in two passes.
   let waiting = pending;
+  const waitingFollowers: Set<IAutoMovieModelPlaceJoint> = new Set(
+    pending.map(({ follower }) => follower),
+  );
   while (waiting.length) {
-    const open = waiting.filter(({ follower, step }): boolean => {
+    const open: typeof pending = [];
+    for (const entry of waiting) {
+      const { follower, step } = entry;
       let known: readonly IAutoMovieModelPlaceJoint[] | null = [];
-      if (!trial(follower, () => { known = step(); })) return false;
-      if (known) propagate([...known]);
-      return !known;
-    });
+      if (!trial(follower, () => { known = step(); })) {
+        waitingFollowers.delete(follower);
+        continue;
+      }
+      if (known) {
+        waitingFollowers.delete(follower);
+        propagate([...known]);
+      } else open.push(entry);
+    }
     if (open.length === waiting.length) {
       for (const { follower, missing } of open)
         trial(follower, () => { throw new RangeError(missing); });
@@ -154,7 +166,9 @@ export function modelCouplings(
     waiting = open.reverse();
   }
   const done = new Set<string>();
-  for (const joint of affordances) settle(joint, []);
+  const settleActive = new Set<string>();
+  const settleStack: string[] = [];
+  for (const joint of affordances) settle(joint);
   return {
     laws: [...laws.values()],
     couplings: ties.flatMap(({ source, tie }): IAutoMovieRigCoupling[] => {
@@ -186,7 +200,17 @@ export function modelCouplings(
         const joint: IAutoMovieModelPlaceJoint | undefined = byId.get(
           source.leader.of,
         );
-        const range = layout.input.rig?.channels?.find((channel) => channel.id === source.leader.of)?.range;
+        let range: { readonly least: number; readonly most: number } | null | undefined;
+        if (!joint) {
+          if (channelRanges === undefined) {
+            channelRanges = new Map();
+            for (const channel of layout.input.rig?.channels ?? []) {
+              const id: string = channel.id;
+              if (!channelRanges.has(id)) channelRanges.set(id, channel.range);
+            }
+          }
+          range = channelRanges.get(source.leader.of);
+        }
         const ends: readonly number[] = joint
           ? (reach(joint) ?? [])
           : range
@@ -214,16 +238,12 @@ export function modelCouplings(
   }
 
   /** Check a follower against its leaders, and then those. Whoever closes a ring of them is told with its members. */
-  function settle(
-    member: IAutoMovieModelPlaceJoint,
-    path: readonly string[],
-  ): void {
+  function settle(member: IAutoMovieModelPlaceJoint): void {
     const law: IJointLaw | undefined = laws.get(member.id);
     if (!law || done.has(member.id)) return;
     if (!trial(member, () => {
-      const first = path.indexOf(member.id);
-      if (first >= 0)
-        throw new RangeError(`Cyclic transmission through ${path.slice(first).join(", ")}`);
+      if (settleActive.has(member.id))
+        throw new RangeError(`Cyclic transmission through ${settleStack.slice(settleStack.indexOf(member.id)).join(", ")}`);
       const [term, ...others] = law.terms;
       if (others.length || term!.type !== "ratio" || term!.times !== undefined)
         return;
@@ -243,8 +263,15 @@ export function modelCouplings(
           ({ leader: at || 0, follower: at * ratio || 0 })), law.reversible);
       }
     })) return;
-    for (const id of lawLeaders(law))
-      settle(byId.get(id)!, [...path, member.id]);
+    settleActive.add(member.id);
+    settleStack.push(member.id);
+    try {
+      for (const id of lawLeaders(law))
+        settle(byId.get(id)!);
+    } finally {
+      settleStack.pop();
+      settleActive.delete(member.id);
+    }
     done.add(member.id);
   }
 
@@ -269,7 +296,9 @@ export function modelCouplings(
     let endless = false;
     const kept: IJointLaw.ITerm[] = [];
     for (const { term, leader, by } of terms) {
-      let ways: readonly number[];
+      let termMin: number;
+      let termMax: number;
+      let hasNonZero: boolean;
       if (term.type === "table") {
         // What is multiplied by a joint at rest gives nothing, whatever its table reads there.
         const { table, whole } = fit(
@@ -279,7 +308,15 @@ export function modelCouplings(
           null,
           by !== null,
         );
-        ways = table.map((row) => row.follower);
+        termMin = Infinity;
+        termMax = -Infinity;
+        hasNonZero = false;
+        for (let i: number = 0; i < table.length; ++i) {
+          const val: number = table[i]!.follower;
+          if (val < termMin) termMin = val;
+          if (val > termMax) termMax = val;
+          if (val !== 0) hasNonZero = true;
+        }
         assign(leader, table[0]!.leader, table.at(-1)!.leader, true);
         kept.push(whole ? term : { ...term, table });
       } else {
@@ -287,17 +324,38 @@ export function modelCouplings(
         if (!ends) return null;
         kept.push(term);
         endless ||= !ends.length && term.ratio !== 0;
-        ways = ends.length ? ends.map((end) => end * term.ratio) : [0];
+        if (ends.length) {
+          const a: number = ends[0]! * term.ratio;
+          const b: number = ends[1]! * term.ratio;
+          termMin = a < b ? a : b;
+          termMax = a > b ? a : b;
+          hasNonZero = a !== 0 || b !== 0;
+        } else {
+          termMin = 0;
+          termMax = 0;
+          hasNonZero = false;
+        }
       }
       if (by) {
         const ends = reach(by);
         if (!ends) return null;
-        endless ||= !ends.length && ways.some((way) => way !== 0);
-        ways =
-          ends.length ? ways.flatMap((way) => ends.map((end) => way * end)) : [0];
+        endless ||= !ends.length && hasNonZero;
+        if (ends.length) {
+          const e0: number = ends[0]!;
+          const e1: number = ends[1]!;
+          const p0: number = termMin * e0;
+          const p1: number = termMin * e1;
+          const p2: number = termMax * e0;
+          const p3: number = termMax * e1;
+          termMin = Math.min(p0, p1, p2, p3);
+          termMax = Math.max(p0, p1, p2, p3);
+        } else {
+          termMin = 0;
+          termMax = 0;
+        }
       }
-      min += Math.min(...ways);
-      max += Math.max(...ways);
+      min += termMin;
+      max += termMax;
     }
     if (endless && follower.travel === undefined && !follower.endless)
       throw new RangeError(`Missing travel on transmission ${follower.id}`);
@@ -321,7 +379,7 @@ export function modelCouplings(
   /** Both ends of a joint's way, none where it has no end, or null while it waits for others. */
   function reach(joint: IAutoMovieModelPlaceJoint): readonly number[] | null {
     if (joint.travel !== undefined) return [low(joint), joint.travel];
-    return joint.endless && !waiting.some((other) => other.follower === joint)
+    return joint.endless && !waitingFollowers.has(joint)
       ? []
       : null;
   }
@@ -352,8 +410,14 @@ export function modelCouplings(
       return true;
     laws.delete(follower.id);
     drives.delete(follower.id);
-    for (const [id, edges] of ratios)
-      ratios.set(id, edges.filter(({ owner }) => owner !== follower.id));
+    const ownedKeys: string[] | undefined = ratioKeysByOwner.get(follower.id);
+    if (ownedKeys) {
+      for (const id of ownedKeys) {
+        const edges = ratios.get(id);
+        if (edges) ratios.set(id, edges.filter(({ owner }) => owner !== follower.id));
+      }
+      ratioKeysByOwner.delete(follower.id);
+    }
     // It keeps its own ways. Without a stated one it stays at rest, as any other joint does.
     const index = slots.get(follower.id)!;
     const joint = joints[index]!;
@@ -389,8 +453,13 @@ export function modelCouplings(
     // The exact answer of a line knows no stop.
     if (!whole) drives.delete(follower.id);
     const [first, last] = [table[0]!.leader, table.at(-1)!.leader];
-    const ways = table.map((row) => row.follower);
-    const [min, max] = [Math.min(...ways), Math.max(...ways)];
+    let min: number = Infinity;
+    let max: number = -Infinity;
+    for (let i: number = 0; i < table.length; ++i) {
+      const val: number = table[i]!.follower;
+      if (val < min) min = val;
+      if (val > max) max = val;
+    }
     // Neither takes a range from a table that the other cannot follow.
     admit(leader, first, last, true);
     admit(follower, min, max, false);
@@ -480,6 +549,9 @@ export function modelCouplings(
     const edges = ratios.get(from.id) ?? [];
     edges.push({ owner, other, factor, inverse });
     ratios.set(from.id, edges);
+    let ownedKeys: string[] | undefined = ratioKeysByOwner.get(owner);
+    if (!ownedKeys) ratioKeysByOwner.set(owner, ownedKeys = []);
+    ownedKeys.push(from.id);
   }
 
   function low(site: IAutoMovieModelPlaceJoint): number {

@@ -17,62 +17,92 @@ export function modelArithmetic(
   ) => IModelMeasure,
   path: readonly (string | number)[] = [],
 ): IModelMeasure {
-  if (typeof input === "number" || "dimension" in input) {
-    return typeof input === "number" ? { value: input } : read(input, path);
-  }
-  if ("function" in input) {
-    const result: IModelMeasure = modelFunction(
-      input.function,
-      modelArithmetic(input.of, read, [...path, "of"]),
-    );
-    if (Math.abs(result.value) === Infinity)
+  const needsPath: boolean = read.length >= 2;
+  const stack: (string | number)[] | null = needsPath ? [...path] : null;
+  return evalNode(input);
+
+  function evalNode(node: Operand): IModelMeasure {
+    if (typeof node === "number" || "dimension" in node) {
+      return typeof node === "number"
+        ? { value: node }
+        : read(node, stack ? stack.slice() : EMPTY_PATH);
+    }
+    if ("function" in node) {
+      let operand: IModelMeasure;
+      if (stack) {
+        stack.push("of");
+        try {
+          operand = evalNode(node.of);
+        } finally {
+          stack.pop();
+        }
+      } else operand = evalNode(node.of);
+      const result: IModelMeasure = modelFunction(node.function, operand);
+      if (Math.abs(result.value) === Infinity)
+        throw new RangeError("Dimension arithmetic overflowed");
+      return result;
+    }
+    let a: IModelMeasure;
+    let b: IModelMeasure;
+    if (stack) {
+      stack.push("left");
+      try {
+        a = evalNode(node.left);
+      } finally {
+        stack.pop();
+      }
+      stack.push("right");
+      try {
+        b = evalNode(node.right);
+      } finally {
+        stack.pop();
+      }
+    } else {
+      a = evalNode(node.left);
+      b = evalNode(node.right);
+    }
+    let unit: string | undefined;
+    let value: number;
+    switch (node.operator) {
+      case "+":
+      case "min":
+      case "max":
+      case "-":
+        if (a.unit !== undefined && b.unit !== undefined && a.unit !== b.unit)
+          throw new RangeError(`Cannot add dimensions in ${a.unit} and ${b.unit}`);
+        unit = a.unit ?? b.unit;
+        value = node.operator === "min" ? Math.min(a.value, b.value)
+          : node.operator === "max" ? Math.max(a.value, b.value)
+          : node.operator === "+" ? a.value + b.value : a.value - b.value;
+        break;
+      case "*":
+        unit = a.unit === undefined ? carried(b)
+          : b.unit === undefined ? carried(a) : combineModelUnits(a.unit, b.unit, "*");
+        value = a.value * b.value;
+        break;
+      case "/":
+        if (!b.value) throw new RangeError("A dimension divisor is zero");
+        unit = b.unit === undefined || (a.unit === undefined && b.unit === "") ? carried(a)
+          : combineModelUnits(a.unit ?? "", b.unit, "/");
+        value = a.value / b.value;
+        break;
+      case "^":
+        if (b.unit)
+          throw new RangeError(`An exponent is a plain number, not ${b.unit}`);
+        if (a.value < 0 && !Number.isInteger(b.value))
+          throw new RangeError(`${a.value} has no power of ${b.value}`);
+        unit = a.unit === undefined ? undefined : raiseModelUnit(a.unit, b.value);
+        value = powBinary64(a.value, b.value);
+        break;
+    }
+    // Own arithmetic operation can overflow binary64.
+    if (Math.abs(value) === Infinity)
       throw new RangeError("Dimension arithmetic overflowed");
-    return result;
+    return unit === undefined ? { value } : { value, unit };
   }
-  const a: IModelMeasure = modelArithmetic(input.left, read, [...path, "left"]);
-  const b: IModelMeasure = modelArithmetic(input.right, read, [
-    ...path,
-    "right",
-  ]);
-  let unit: string | undefined;
-  let value: number;
-  switch (input.operator) {
-    case "+":
-    case "min":
-    case "max":
-    case "-":
-      if (a.unit !== undefined && b.unit !== undefined && a.unit !== b.unit)
-        throw new RangeError(`Cannot add dimensions in ${a.unit} and ${b.unit}`);
-      unit = a.unit ?? b.unit;
-      value = input.operator === "min" ? Math.min(a.value, b.value)
-        : input.operator === "max" ? Math.max(a.value, b.value)
-        : input.operator === "+" ? a.value + b.value : a.value - b.value;
-      break;
-    case "*":
-      unit = a.unit === undefined ? carried(b)
-        : b.unit === undefined ? carried(a) : combineModelUnits(a.unit, b.unit, "*");
-      value = a.value * b.value;
-      break;
-    case "/":
-      if (!b.value) throw new RangeError("A dimension divisor is zero");
-      unit = b.unit === undefined || (a.unit === undefined && b.unit === "") ? carried(a)
-        : combineModelUnits(a.unit ?? "", b.unit, "/");
-      value = a.value / b.value;
-      break;
-    case "^":
-      if (b.unit)
-        throw new RangeError(`An exponent is a plain number, not ${b.unit}`);
-      if (a.value < 0 && !Number.isInteger(b.value))
-        throw new RangeError(`${a.value} has no power of ${b.value}`);
-      unit = a.unit === undefined ? undefined : raiseModelUnit(a.unit, b.value);
-      value = powBinary64(a.value, b.value);
-      break;
-  }
-  // Own arithmetic operation can overflow binary64.
-  if (Math.abs(value) === Infinity)
-    throw new RangeError("Dimension arithmetic overflowed");
-  return unit === undefined ? { value } : { value, unit };
 }
+
+const EMPTY_PATH: readonly (string | number)[] = [];
 type Operand = IAutoMovieCompilerQueryContext.IData<
   IAutoMovieModelDeclaration.IExpression<string>
 >;
