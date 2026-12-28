@@ -8,7 +8,6 @@ import type { ILayerSpan } from "./ILayerSpan";
 import type { IRatio } from "./IRatio";
 import { displayTime } from "./displayTime";
 import { mixCrop } from "./mixCrop";
-import { subtractTime } from "./subtractTime";
 
 /**
  * Read how much of the picture under it a clip covers, and in which part of the film.
@@ -20,7 +19,10 @@ export function layerCover(
   time: IRatio,
 ): { readonly cover: number; readonly window: IAutoMovieFilmStack.IWindow | null } {
   if (weights === null) return { cover: 1, window: null };
-  const second: number = displayTime(subtractTime(time, start));
+  const second: number = displayTime({
+    n: time.n * start.d - start.n * time.d,
+    d: time.d * start.d,
+  });
   let low: number = 0;
   let high: number = weights.length;
   while (low < high) {
@@ -35,9 +37,7 @@ export function layerCover(
   const a: IAutoMovieSequenceClipKey = later > 0 ? weights[later - 1]! : b;
   const share: number = a === b ? 0 : (second - a.at) / (b.at - a.at);
   const cover: number = (1 - share) * a.weight + share * b.weight;
-  if (
-    ![a, b].some(({ crop, place, matte }): boolean => !!(crop || place || matte))
-  )
+  if (!(a.crop || a.place || a.matte || b.crop || b.place || b.matte))
     return { cover, window: null };
   const points: readonly IAutoMovieVector2[] | undefined = b.matte;
   return {
@@ -48,7 +48,7 @@ export function layerCover(
       place: mixCrop(a.place, b.place, share),
       matte: !a.matte
         ? null
-        : a.matte.length !== points?.length
+        : share === 0 || a.matte === points || a.matte.length !== points?.length
           ? a.matte
           : a.matte.map(
               ({ x, y }, i): IAutoMovieVector2 => ({
