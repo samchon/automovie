@@ -93,6 +93,36 @@ describe("observeRecoverySourceSlabs", (): void => {
     assert.deepEqual([apex.beforeMm, apex.afterMm], [2.5, 3.5]);
   });
 
+  for (const count of [8, 16])
+    test(`skips remote critical vertices for ${count} slab pairs`, (): void => {
+      const points = [...vertices];
+      const faces = [...triangles];
+      for (let i: number = 1; i <= 4 * count; ++i) {
+        const base: number = points.length;
+        for (const [x, y, z] of vertices) points.push([x, y, z + 4 * i]);
+        for (const [a, b, c] of triangles) faces.push([a + base, b + base, c + base]);
+      }
+      const levels: number[] = points.map((point) => point[2]);
+      let reads: number = 0;
+      const pairs = Array.from({ length: count }, (): IAutoMovieRecoverySlabPair => ({
+        get beforeMm(): number { ++reads; return 1; },
+        afterMm: 2,
+      }));
+      const records = requireRecoveryValue(observeRecoverySourceSlabs({
+        prepared: prepareRecoveryMeshIncidence({ triangles: faces, exactCoordinateAliases: false }, points),
+        heights: levels,
+        axis: [0, 0, 1],
+        exactCoordinateAliases: false,
+        index: createRecoveryScalarIndex(faces, levels),
+        pairs,
+        sectionCoordinatesMm: [1, 2],
+        publications: [lineage(1), lineage(2)],
+      }));
+      const [expected] = observe([{ beforeMm: 1, afterMm: 2 }]);
+      assert.deepEqual(records, Array.from({ length: count }, () => expected));
+      assert.ok(reads <= 24 * count, `${reads} lower bound reads`);
+    });
+
   test("returns nothing without pairs and skips unobserved bounds and missing cut faces", (): void => {
     const seen: IAutoMovieRecoverySlabObservation[] = [];
     assert.deepEqual(observe([], undefined, seen), []);

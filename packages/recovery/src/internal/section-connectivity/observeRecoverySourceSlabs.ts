@@ -17,6 +17,7 @@ import {
   findRecoveryCriticalVertices,
 } from "../mesh-measurement/findRecoveryCriticalVertices";
 import { recoveryAdmissionFinding } from "../operation-results/recoveryAdmissionFinding";
+import { indexRecoveryCriticalHeights } from "./indexRecoveryCriticalHeights";
 import { prepareRecoveryCriticalBrackets } from "./prepareRecoveryCriticalBrackets";
 
 /**
@@ -42,9 +43,8 @@ export function observeRecoverySourceSlabs(
     input.axis,
     input.heights,
   );
-  const heights: number[] = [...new Set(input.heights)].sort(
-    (a: number, b: number): number => a - b,
-  );
+  const heights: ReturnType<typeof indexRecoveryCriticalHeights> =
+    indexRecoveryCriticalHeights(input.heights);
   const sectionByCoordinateMm: Map<number, number> = new Map();
   for (
     let index: number = 0;
@@ -277,19 +277,28 @@ export function observeRecoverySourceSlabs(
           ),
         portIds: [...issue.ports],
       });
-    const selected: IAutoMovieMeshCriticalVertex[] = events.filter(
-      (event: (typeof events)[number]): boolean =>
-        event.level >= pair.beforeMm && event.level <= pair.afterMm,
-    );
+    // Critical events are ordered by height, then by source vertex.
+    const { beforeMm, afterMm } = pair;
+    let first: number = 0;
+    let end: number = events.length;
+    while (first < end) {
+      const middle: number = Math.floor((first + end) / 2);
+      if (events[middle]!.level < beforeMm) first = middle + 1;
+      else end = middle;
+    }
+    while (end < events.length && events[end]!.level <= afterMm) ++end;
+    const selected: IAutoMovieMeshCriticalVertex[] = events.slice(first, end);
     const diagnostics: string[] = [];
     const brackets: IAutoMovieRecoveryCriticalBracketsPreparation.IResult =
       prepareRecoveryCriticalBrackets(
         selected,
-        [...heights, pair.beforeMm, pair.afterMm],
-        new Set(),
+        heights,
+        null,
         diagnostics,
         [],
+        [beforeMm, afterMm],
       );
+    let cursor: number = 0;
     for (const event of selected) {
       const faces: ReadonlySet<number> =
         input.prepared.vertexFaces.get(event.vertex) ?? new Set();
@@ -302,10 +311,9 @@ export function observeRecoverySourceSlabs(
             component.id,
         );
       const bracket: (typeof brackets.bracketed)[number] | undefined =
-        brackets.bracketed.find(
-          (candidate: (typeof brackets.bracketed)[number]): boolean =>
-            candidate.event === event,
-        );
+        brackets.bracketed[cursor]?.event === event
+          ? brackets.bracketed[cursor++]
+          : undefined;
       const qualified: boolean =
         !brackets.unsupportedVertices.has(event.vertex) &&
         components.length === 1 &&
