@@ -20,6 +20,7 @@ interface IPiece {
 }
 
 interface IFinished extends IAutoMovieGarmentStretchFit {
+  readonly additional: readonly IAutoMovieGarmentCoverage.IRegion[];
   readonly shade: ReturnType<typeof AutoMovieGeometryGarment.prepareFinish>["shade"];
 }
 
@@ -76,11 +77,13 @@ export function prepareHumanOutfitFinish(
   ): IAutoMovieGarmentStretchFit.ILayer => ({
     name, color, positions: rest[i]!, indices: finish.surfaces[i]!.indices,
   }));
+  const additional = pieces.some(({ id }) => id === "hoodie") ? SPORTS : [];
   const inspect: ReturnType<typeof prepareDressingCoverage> = prepareDressingCoverage(
-    wearer, layers, coverage, wearer.vertices && new Set(wearer.vertices),
+    wearer, layers, { ...coverage, regions: [...coverage.regions, ...additional] },
+    wearer.vertices && new Set(wearer.vertices),
   );
   return {
-    layers,
+    layers, additional,
     shade: finish.shade,
     update(
       skin: ArrayLike<number>, buffers: readonly Float32Array[], contacts?: boolean,
@@ -107,3 +110,26 @@ export function prepareHumanOutfitFinish(
     },
   };
 }
+
+// Divide the neutral wearer at the hip plane. The torso and both legs
+// share that boundary so no band of skin falls between separate checks.
+// The leg planes pass through the corresponding ankle, even on unequal legs.
+const HIPS: readonly string[] = ["leftUpperLeg", "rightUpperLeg"];
+const NECK: readonly string[] = ["neck"];
+const SPORTS: readonly IAutoMovieGarmentCoverage.IRegion[] = [
+  {
+    name: "torso", by: ["hoodie", "trousers"],
+    parts: [{ bounds: [
+      { type: "beyond", from: HIPS, to: NECK, share: 0 },
+      { type: "before", from: HIPS, to: NECK, share: 1 },
+    ] }],
+  },
+  ...["left", "right"].map((side): IAutoMovieGarmentCoverage.IRegion => ({
+    name: `${side} leg`, by: ["trousers"],
+    parts: [{ bounds: [
+      { type: "before", from: HIPS, to: NECK, share: 0 },
+      { type: "beyond", from: HIPS, to: [`${side}UpperLeg`], share: 0 },
+      { type: "beyond", from: [`${side}Foot`], to: [`${side}UpperLeg`], share: 0 },
+    ] }],
+  })),
+];

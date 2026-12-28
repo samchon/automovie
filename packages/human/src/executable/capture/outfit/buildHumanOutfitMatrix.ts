@@ -86,7 +86,7 @@ export function buildHumanOutfitMatrix(
   try {
     const names: string[] = finish.layers.map(({ name }: IAutoMovieGarmentStretchFit.ILayer): string => `${outfit}.${name}`);
     const guard: ReturnType<typeof prepareHumanOutfitInspection> =
-      prepareHumanOutfitInspection(figure, names, undefined, garment.checkWearer);
+      prepareHumanOutfitInspection(figure, names, undefined, garment.checkWearer, finish.additional);
     inspection = guard;
     const survey: IHumanCaptureSurveyScene = buildHumanCaptureSurvey(figure, shots, {
       onPoseFaults(faults: ReturnType<typeof instance.applyPose>): void {

@@ -81,3 +81,53 @@ test("finished faces preserve a failed physical fit and reject a replacement lay
       ...fit, layers: [other],
     }), /Changed fitted surface/u);
 });
+
+// The five triangles belong to two narrow bands and the three areas they
+// cannot certify. All the coordinates are synthetic and nothing is rendered.
+for (const [part, triangle] of [["torso", 2], ["left leg", 3], ["right leg", 4]] as const)
+  test(`a hoodie and trousers must cover the ${part} in the finished drawing at every pose`, (): void => {
+    const patches = [[0.25, 0.4], [0.25, 0.26], [0.25, 0.34], [0.12, 0.12], [0.42, 0.12]] as const;
+    const skin: IAutoMovieDressingSurface = {
+      type: "surface",
+      positions: patches.flatMap(([x, y]) => [x, y, 0, x + 0.01, y, 0, x, y + 0.01, 0]),
+      indices: Array.from({ length: 15 }, (_, i) => i),
+      joints: {
+        leftUpperLeg: { x: 0.12, y: 0.25, z: 0 },
+        rightUpperLeg: { x: 0.42, y: 0.25, z: 0 },
+        neck: { x: 0.27, y: 0.5, z: 0 },
+        leftFoot: { x: 0.12, y: 0, z: 0 },
+        rightFoot: { x: 0.42, y: 0, z: 0 },
+      },
+    };
+    const from = ["leftUpperLeg", "rightUpperLeg"];
+    const to = ["neck"];
+    const bands: IAutoMovieGarmentCoverage = {
+      standoff: coverage.standoff,
+      regions: ["chest", "pelvis"].map((name, i) => ({
+        name, by: [i ? "trousers" : "hoodie"],
+        parts: [{ bounds: [
+          { type: "beyond", from, to, share: i ? 0 : 0.55 },
+          { type: "before", from, to, share: i ? 0.1 : 0.7 },
+        ] }],
+      })),
+    };
+    const layers = ["trousers", "hoodie"].map((name) => ({ ...layer, name }));
+    const finish = prepareHumanOutfitFinish(skin, bands, layers.map(({ name }) => ({ ...shirt, id: name })), {
+      layers,
+      update(_skin, buffers) {
+        for (const buffer of buffers) buffer.set(layer.positions);
+        return { success: true, regions: [] };
+      },
+    });
+    const buffers = finish.layers.map(({ positions }) => new Float32Array(positions.length));
+    const rest = Float64Array.from(skin.positions);
+    assert.ok(finish.update(rest, buffers).success);
+    const moved = rest.slice();
+    for (let v = 0; v < 3; ++v) moved[9 * triangle + 3 * v]! += 1;
+    const result = finish.update(moved, buffers);
+    assert.equal(result.success, false);
+    assert.ok(result.regions.filter(({ name }) => name === "chest" || name === "pelvis")
+      .every(({ success }) => success));
+    assert.ok(result.regions.some(({ name, uncovered }) => name === part && uncovered > 0));
+    assert.ok(finish.update(rest, buffers).success);
+  });

@@ -18,6 +18,7 @@ export function prepareHumanOutfitInspection(
   names: readonly string[],
   attachments?: ReadonlyMap<THREE.Mesh, THREE.Object3D | null>,
   checkWearer: () => void = prepareHumanWearerBinding(prepared, instance).check,
+  additional: readonly { readonly name: string }[] = [],
 ): {
   cover(report: IAutoMovieGarmentStretchFit.IReport | void, pose: string): void;
   check(): void;
@@ -39,7 +40,7 @@ export function prepareHumanOutfitInspection(
       version: position.version, triangles: index.version,
     };
   });
-  const required = AutoMovieArchetypeUnderwear.COVERAGE.regions;
+  const required = [...AutoMovieArchetypeUnderwear.COVERAGE.regions, ...additional];
   const bounds: THREE.Sphere = new THREE.Sphere();
   let shown: string | undefined;
   function verify(view: THREE.Camera): void {
