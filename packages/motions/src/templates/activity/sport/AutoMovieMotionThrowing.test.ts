@@ -38,7 +38,7 @@ const THROW = {
 } as const;
 
 describe("A thing that is thrown and caught", (): void => {
-  test("a second end guides the thing, lets go before the release, and the thrower comes back", (): void => {
+  test.each([false, true])("a second end guides the thing, lets go before the release, and the thrower comes back, bearing %s", (bearing): void => {
     const played = playActs({
       seconds: 2,
       bodies: [
@@ -47,10 +47,11 @@ describe("A thing that is thrown and caught", (): void => {
         placeReacher({ id: "other", length: 0.5, at: { x: START.z, y: 0, z: START.z }, facing: -90 }),
       ],
       statements: [AutoMovieMotionThrowing.throwObject({
-        ...THROW, delivery: 0.4, goes: null, guides: [{ a: onPart("other", "tip"), b: middle, hold: OPEN, lets: 0.2 }],
+        ...THROW, bearings: bearing ? [{ type: "stays", end: onPart("arm"), on: worldAt({ x: 0, y: 0, z: 0 }) }] : [], delivery: 0.4, goes: null, guides: [{ a: onPart("other", "tip"), b: middle, hold: OPEN, lets: 0.2 }],
         returns: [{ end: onPart("arm", "tip"), target: worldAt(BACK), arrives: 0.5, stance: UNSTATED }],
       })],
     });
+    if (bearing) assertRootBearing(played, "throws/throws", "arm", 0);
     for (const [name, second] of [["turn", 0.5], ["lets0", 0.7], ["release", 0.9], ["finish", 1.3], ["arrival", 1.5], ["end", 1.8]] as const) assertNear(played.second(`throws/${name}`), second, name);
     for (const second of [0, 0.3, 0.6]) for (const holder of ["arm", "other"])
       assertNear(distanceOf(played.frame(holder, "tip", second).position, played.frame("ball", "middle", second).position), 0, `${holder} holds it at ${second}`);
