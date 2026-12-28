@@ -71,7 +71,7 @@ export function solidsAt(
     )
       explicitStatements.add(number);
   }
-  return (second, side, open, alternate, tell = passes.tell, known) => {
+  return (second, side, open, alternate, tell, known) => {
     const moves: ReadonlySet<number> = new Set(
       open.filter(({ root, coordinates }) => root || coordinates.length > 0).map(
         ({ body }) => body,
@@ -147,7 +147,8 @@ export function solidsAt(
       named,
       ...(alternate?.size && { alternate }),
     });
-    for (const finding of findings) tell(finding, second);
+    const report = tell ?? passes.tell;
+    for (const finding of findings) report(finding, second);
     // A touch that lasts states on which side the pair stays. Its shapes alone would part it on the nearer one.
     const kept: readonly (readonly [number, number])[] = (timed.touches ?? []).flatMap((
       { outside, a, b },

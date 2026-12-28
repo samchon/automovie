@@ -186,7 +186,8 @@ export function keyClipPoses(
       const a = poses[from]!.root;
       const b = poses[to]!.root;
       const l = travel[from]!;
-      const r = rates[to]!.incomingTravel ?? travel[to]!;
+      const incomingTravel = rates[to]!.incomingTravel;
+      const r = incomingTravel !== undefined ? incomingTravel : travel[to]!;
       const offset = (i: number) => read(a[i]!, l[i]!, b[i]!, r[i]!) - poses[at]!.root[i]!;
       const delta = (i: number) => 6 * u * (1 - u) * (b[i]! - a[i]!) / span +
         (1 - u) * (1 - 3 * u) * l[i]! + u * (3 * u - 2) * r[i]! - travel[at]![i]!;

@@ -69,7 +69,7 @@ export function prepareClearanceSelections(): ReturnType<typeof AutoMoviePhysics
       }
       const start = errors.length;
       for (let number = 0; number < own.solids.length; ++number) {
-        const solid = single ?? own.solids[number]!;
+        const solid = single !== undefined ? single : own.solids[number]!;
         const previous = temporary?.has(solid) ? undefined : known.get(solid);
         if (previous) {
           solids.push(solid);
