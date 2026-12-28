@@ -20,6 +20,7 @@ import type { IForest } from "./IForest";
 import type { IMember } from "./IMember";
 import type { IRoot } from "./IRoot";
 import { collectionKey } from "./collectionKey";
+import { createPositionsDigester } from "./createPositionsDigester";
 import { digestPositions } from "./digestPositions";
 import { emptyForest } from "./emptyForest";
 import { stage } from "./stage";
@@ -38,6 +39,10 @@ test("digestPositions encodes empty positions lazily once on cold demand and zer
     rate: { numerator: 24, denominator: 1 },
     entries: [],
   };
+  // Bundled files can share a warmed module digester across a worker. Exercise a fresh
+  // instance of the same implementation alongside the shared production reader.
+  const freshDigestPositions = createPositionsDigester();
+  assert.notEqual(freshDigestPositions, digestPositions);
   const subarraySpy = vi.spyOn(Uint8Array.prototype, "subarray");
   try {
     // 1. Staging an unlocated root does not invoke `digestPositions` before `.positions` is demanded.
@@ -50,15 +55,23 @@ test("digestPositions encodes empty positions lazily once on cold demand and zer
 
     // 2. First cold empty demand encodes once (`[]` encodes to 2 bytes); repeated demands encode zero times.
     subarraySpy.mockClear();
-    const first = digestPositions(root.node.data, root.locations);
+    const first = freshDigestPositions(root.node.data, root.locations);
     const afterFirst = subarraySpy.mock.calls.filter(([start, end]) => start === 0 && end === 2).length;
     assert.equal(afterFirst, 1);
 
     subarraySpy.mockClear();
     for (let i: number = 0; i < 8; ++i)
-      assert.equal(digestPositions(root.node.data, root.locations), first);
+      assert.equal(freshDigestPositions(root.node.data, root.locations), first);
     const afterRepeat = subarraySpy.mock.calls.filter(([start, end]) => start === 0 && end === 2).length;
     assert.equal(afterRepeat, 0);
+
+    // Shared production reader produces the exact same digest and encodes zero times on repeats.
+    assert.equal(digestPositions(root.node.data, root.locations), first);
+    subarraySpy.mockClear();
+    for (let i: number = 0; i < 8; ++i)
+      assert.equal(digestPositions(root.node.data, root.locations), first);
+    const afterSharedRepeat = subarraySpy.mock.calls.filter(([start, end]) => start === 0 && end === 2).length;
+    assert.equal(afterSharedRepeat, 0);
 
     // 3. Positive control: located roots encode their actual positions (distinct from empty) and cache per root.
     const locatedStaged = stage(emptyForest(DECLARATION_KINDS, 1), [sequence], 2);

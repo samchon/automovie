@@ -976,17 +976,14 @@ test("close resets weak handle, verified-plain, immutable and identity tables", 
   });
   const answer = read(db, (context) => make(context, { input: "b" }));
   assert.ok(answer.success);
-  const proven = db.plainRecord({ tag: "ok" });
   const kept = [...db.store.kept.keys()][0]!;
   assert.equal(db.store.handles.has(pin), true);
-  assert.equal(db.store.provenPlain.has(proven), true);
   assert.equal(db.store.immutable.has(kept), true);
   assert.equal(db.store.verifiedPlain.has(kept), true);
   assert.ok(db.store.identities.has(root.node));
 
   db.close();
   assert.equal(db.store.handles.has(pin), false);
-  assert.equal(db.store.provenPlain.has(proven), false);
   assert.equal(db.store.immutable.has(kept), false);
   assert.equal(db.store.verifiedPlain.has(kept), false);
   assert.equal(db.store.identities.has(root.node), false);

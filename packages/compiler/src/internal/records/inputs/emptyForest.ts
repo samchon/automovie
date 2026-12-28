@@ -7,12 +7,10 @@ export function emptyForest(
   kinds: DeclarationKinds,
   stamp: number,
   brands?: IBrands,
-  provenPlain?: WeakSet<object>,
 ): IForest {
   return {
     kinds,
     ...(brands && { brands }),
-    ...(provenPlain && { provenPlain }),
     stamp,
     changedAt: [stamp, stamp, stamp],
     revision: 0,

@@ -11,10 +11,9 @@ export function isPlainShape(
   value: object,
   brands: IBrands | undefined,
   known: InputKinds,
-  provenPlain?: WeakSet<object>,
 ): boolean {
   if (Array.isArray(value)) return true;
   const prototype: unknown = Object.getPrototypeOf(value);
   return (prototype === Object.prototype || prototype === null) &&
-    !ArrayBuffer.isView(value) && inputKind(value, brands, known, provenPlain) === null;
+    !ArrayBuffer.isView(value) && inputKind(value, brands, known) === null;
 }

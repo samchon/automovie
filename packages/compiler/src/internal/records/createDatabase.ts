@@ -37,7 +37,6 @@ import { matchLocalRoot } from "./matchLocalRoot";
 import { observeWork } from "./observeWork";
 import { ownerForests } from "./ownerForests";
 import { register } from "./register";
-import { setOwnProperty } from "./setOwnProperty";
 import { trim } from "./trim";
 
 /**
@@ -98,7 +97,7 @@ export function createDatabase(
     }
     let forest: IForest | undefined = entries.get(entry);
     if (!forest) {
-      forest = emptyForest(kinds, ++store.stamps, store.brands, store.provenPlain);
+      forest = emptyForest(kinds, ++store.stamps, store.brands);
       entries.set(entry, forest);
     }
     return forest;
@@ -176,10 +175,10 @@ export function createDatabase(
       ? entries.get(source)
       : pins.get(source);
     const known: InputKinds = new WeakMap();
-    if (!admitRoot(local, segments, errors, store.brands, known, store.provenPlain)) return undefined;
+    if (!admitRoot(local, segments, errors, store.brands, known)) return undefined;
     const prior = base && matchLocalRoot(base, bound, local, known, current);
     return prior?.match ??
-      snapshotRoot(kinds, prior?.forest.collections ?? new Map(), local, segments, errors, told, store.brands, known, store.provenPlain);
+      snapshotRoot(kinds, prior?.forest.collections ?? new Map(), local, segments, errors, told, store.brands, known);
   }
 
   function bindRoots(
@@ -346,7 +345,6 @@ export function createDatabase(
     store.partDigests.clear();
     store.queries.clear();
     store.handles = new WeakSet();
-    store.provenPlain = new WeakSet();
     store.verifiedPlain = new WeakMap();
     store.immutable = new WeakSet();
     store.identities = new WeakMap();
@@ -393,19 +391,6 @@ export function createDatabase(
     };
   }
 
-  function plainRecord<T extends Readonly<Record<string, unknown>>>(
-    fields: T,
-  ): { -readonly [K in keyof T]: T[K] } {
-    const record: Record<string, unknown> = {};
-    const keys: readonly string[] = Object.keys(fields);
-    for (let i: number = 0; i < keys.length; ++i) {
-      const key: string = keys[i]!;
-      setOwnProperty(record, key, fields[key]);
-    }
-    store.provenPlain.add(record);
-    return record as { -readonly [K in keyof T]: T[K] };
-  }
-
   function seen(context: IAutoMovieCompilerQueryContext): IPlace {
     if (!active?.frame || active.context !== context)
       throw new Error("Foreign or expired compiler context");
@@ -423,7 +408,6 @@ export function createDatabase(
     close,
     register: (definition) => install(definition),
     scopeRegistry,
-    plainRecord,
     seen,
   };
 }

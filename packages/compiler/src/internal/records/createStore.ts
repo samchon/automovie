@@ -43,7 +43,6 @@ export function createStore(props: AutoMovieCompiler.IProps): IStore {
     },
     queries: new Map(),
     handles: new WeakSet(),
-    provenPlain: new WeakSet(),
     verifiedPlain: new WeakMap(),
     immutable: new WeakSet(),
     identities: new WeakMap(),

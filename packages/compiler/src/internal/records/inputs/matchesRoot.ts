@@ -27,7 +27,6 @@ export function matchesRoot(
   candidate: IAutoMovieDeclaration,
   brands?: IBrands,
   known: InputKinds = new WeakMap(),
-  provenPlain?: WeakSet<object>,
 ): boolean {
   if (
     !existing.clean ||
@@ -48,7 +47,7 @@ export function matchesRoot(
     // The canonical side already tells which slot the incoming value must have.
     if (saved instanceof Map) return isSameMap(raw, saved);
     if (ArrayBuffer.isView(saved) || saved instanceof ArrayBuffer)
-      return sameBinary(raw, saved, brands, known, provenPlain);
+      return sameBinary(raw, saved, brands, known);
     if (Array.isArray(raw) || Array.isArray(saved)) {
       if (
         !Array.isArray(raw) ||
@@ -63,7 +62,7 @@ export function matchesRoot(
       }
       return true;
     }
-    if (!isPlainShape(raw, brands, known, provenPlain)) return false;
+    if (!isPlainShape(raw, brands, known)) return false;
     const proto: unknown = Object.getPrototypeOf(raw);
     if (proto !== null && proto !== Object.prototype) return false;
     const rawRec = raw as Readonly<Record<string, unknown>>;
@@ -101,7 +100,7 @@ export function matchesRoot(
   }
 
   function isSameMap(raw: object, saved: Map<unknown, unknown>): boolean {
-    if (existing.reorderedMap || provenPlain?.has(raw)) return false;
+    if (existing.reorderedMap) return false;
     const kind = known.get(raw);
     if (kind === undefined) {
       if (!isMap(raw, brands)) return false;

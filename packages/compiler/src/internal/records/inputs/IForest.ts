@@ -16,9 +16,6 @@ export interface IForest {
   /** Optional host-injected brand tests for non-throwing plain-shape checks. */
   readonly brands?: IBrands;
 
-  /** Session-owned weak set of compiler-allocated plain records. */
-  readonly provenPlain?: WeakSet<object>;
-
   /** A number that no other forest of the session has. */
   readonly stamp: number;
 

@@ -24,7 +24,7 @@ const DATA_VIEW_BUFFER: (() => ArrayBufferLike) | undefined =
  */
 export function inspectOpaque(
   store: Pick<IStore, "handles" | "kept"> &
-    Partial<Pick<IStore, "immutable" | "charges" | "verifiedPlain" | "brands" | "provenPlain">>,
+    Partial<Pick<IStore, "immutable" | "charges" | "verifiedPlain" | "brands">>,
   root: unknown,
   retain: (item: object, bytes: number) => void,
 ): number {
@@ -103,9 +103,6 @@ export function inspectOpaque(
             ? TYPED_ARRAY_LENGTH.call(view)
             : ((view as { readonly length?: number }).length ?? 0);
       }
-    } else if (store.provenPlain?.has(obj)) {
-      // Session-allocated plain object: guaranteed to hold no collection or buffer internal slot.
-      // Its own properties, unknown children, handles, aliases and buffers are still walked below.
     } else if (isMap(obj, store.brands)) {
       for (const [k, v] of Map.prototype.entries.call(obj)) {
         visit(k);

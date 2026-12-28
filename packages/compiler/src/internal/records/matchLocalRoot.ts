@@ -41,6 +41,6 @@ export function matchLocalRoot(
     base.roots.get(key),
   ]);
   for (const root of candidates)
-    if (root?.clean && matchesRoot(root, local, base.brands, known, base.provenPlain)) return { forest, match: root };
+    if (root?.clean && matchesRoot(root, local, base.brands, known)) return { forest, match: root };
   return { forest };
 }

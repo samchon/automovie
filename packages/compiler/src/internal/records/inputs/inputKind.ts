@@ -7,9 +7,7 @@ export function inputKind(
   item: object,
   brands: IBrands | undefined,
   known: InputKinds,
-  provenPlain?: WeakSet<object>,
 ): ReturnType<typeof collectionKind> {
-  if (provenPlain?.has(item)) return null;
   const prior = known.get(item);
   if (prior !== undefined) return prior;
   const kind = collectionKind(item, brands, true);

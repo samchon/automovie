@@ -104,12 +104,12 @@ test.each([8, 16])("Preserve reader isolation and edited space ownership through
   }
 });
 
-test.each([20, 40])("unhosted admission probes each of %i anonymous row trees once per pass and zero times for canonical or session-allocated records (#7886)", (count): void => {
+test.each([20, 40])("unhosted admission probes each of %i anonymous row trees once per pass and zero times for canonical snapshots or repeated leaves (#7886)", (count): void => {
   const plain = () => declare({ rows: Array.from({ length: count }, (_, id) => ({ id, at: [id, { x: id }] })) });
-  // Without host brands or session provenance, ECMA-262 cannot separate `{ x: id }` from a
-  // prototype-replaced collection without intrinsic slot probes; each distinct raw record is
-  // probed exactly once per pass (shared across admitRoot + snapshotRoot) and zero times in
-  // canonical comparison or on repeated references in the same pass.
+  // Without host brands, ECMA-262 cannot separate `{ x: id }` from a prototype-replaced
+  // collection without intrinsic slot probes; each distinct raw record is probed exactly
+  // once per pass (shared across admitRoot + snapshotRoot) and zero times on arrays,
+  // repeated object references in one pass, or canonical snapshot comparison.
   const distinctRecords: number = 2 * count + 2; // root, rate, and 2 records per row
   const shared = { refusals: 0 };
   let root!: ReturnType<typeof stage>["value"]["roots"] extends ReadonlyMap<string, infer R> ? R : never;
@@ -144,64 +144,24 @@ test.each([20, 40])("unhosted admission probes each of %i anonymous row trees on
   }, canonicalShared);
   assert.deepEqual([canonicalOrdinary, canonicalShared.refusals], [0, 0]);
 
-  // Portable unhosted producers allocating records via `db.plainRecord` incur zero refusals.
-  const db = createDatabase();
-  try {
-    const buildProven = (): IAutoMovieSequence =>
-      db.plainRecord({
-        type: "sequence" as const,
-        id: "s",
-        name: "s",
-        rate: db.plainRecord({ numerator: 24, denominator: 1 }),
-        entries: [],
-        rows: Array.from({ length: count }, (_, id) =>
-          db.plainRecord({ id, at: [id, db.plainRecord({ x: id })] }),
-        ),
-      });
-    const provenShared = { refusals: 0 };
-    const provenOrdinary = countRefusals(() => {
-      assert.ok(db.submit("", [buildProven()]).success);
-      const saved = [...db.snapshot("")!.roots.values()][0]!;
-      assert.equal(matchesRoot(saved, buildProven(), undefined, new WeakMap(), db.store.provenPlain), true);
-      assert.equal(samePlainValue(saved.node.data, structuredClone(saved.node.data)), true);
-    }, provenShared);
-    assert.deepEqual([provenOrdinary, provenShared.refusals], [0, 0]);
-  } finally {
-    db.close();
-  }
-
   // Positive control: a Date is refused and observed by the refusal counter.
   assert.ok(countRefusals(() => {
     assert.equal(stage(emptyForest(DECLARATION_KINDS, 1), [declare({ when: new Date(0) })], 2).success, false);
   }) > 0);
 });
 
-test.each([20, 40])("unhosted opaque inspection probes each of %i anonymous row records once and zero times for session-allocated envelopes and rows (#7886)", (count): void => {
+test.each([20, 40])("unhosted opaque inspection probes each of %i anonymous row records once and observes every Date (#7886)", (count): void => {
   const db = createDatabase();
   const ask = db.register<string, object, never>({
     name: "test.opaqueShapes", opaque: true,
-    execute: (_context, { input }) => {
-      if (input === "proven" || input === "proven-dated") {
-        return db.plainRecord({
-          success: true as const,
-          value: Array.from({ length: count }, (_, id) =>
-            db.plainRecord({
-              id,
-              at: [id, db.plainRecord({ x: id })],
-              ...(input === "proven-dated" && { on: new Date(0) }),
-            }),
-          ),
-        });
-      }
-      return {
-        success: true,
-        value: Array.from({ length: count }, (_, id) => ({
-          id,
-          at: [id, { x: id }],
-          ...(input === "dated" && { on: new Date(0) }),
-        })),
-      };
-    },
+    execute: (_context, { input }) => ({
+      success: true,
+      value: Array.from({ length: count }, (_, id) => ({
+        id,
+        at: [id, { x: id }],
+        ...(input === "dated" && { on: new Date(0) }),
+      })),
+    }),
   });
   try {
     // Unhosted anonymous literals: 1 probe per distinct raw record (envelope + 2 records/row); arrays incur 0.
@@ -212,13 +172,6 @@ test.each([20, 40])("unhosted opaque inspection probes each of %i anonymous row 
     assert.equal(ordinary, 3 * distinctRecords, JSON.stringify({ ordinary, shared, dated }));
     assert.equal(shared.refusals, distinctRecords);
     assert.equal(dated, ordinary + 3 * count);
-
-    // Portable unhosted producer using `db.plainRecord` for envelope and rows: 0 refusals on plain, exact 3*count on Dates.
-    const provenShared = { refusals: 0 };
-    const provenOrdinary = countRefusals(() => { read(db, (context) => ask(context, { input: "proven" })); }, provenShared);
-    const provenDated = countRefusals(() => { read(db, (context) => ask(context, { input: "proven-dated" })); });
-    assert.deepEqual([provenOrdinary, provenShared.refusals], [0, 0]);
-    assert.equal(provenDated, 3 * count);
   } finally {
     db.close();
   }
