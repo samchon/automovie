@@ -556,7 +556,7 @@ export function collectPairFindings(
     findings,
     passages: findPassages(context, meetings, clearanceFindings),
     lawProbes,
-    moves: table.moves,
+    readMoves: () => table.moves,
   };
 }
 
@@ -690,5 +690,5 @@ interface ICollectedPairs {
   readonly findings: readonly IPairFinding[];
   readonly passages: readonly IPairFinding[];
   readonly lawProbes: number;
-  readonly moves: readonly boolean[];
+  readonly readMoves: () => readonly boolean[];
 }
