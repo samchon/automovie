@@ -88,12 +88,20 @@ export function resampleProductionChannels(
   ): { readonly first: number; readonly count: number } {
     let first: number = firstCandidate;
     let count: number = 0;
+    if (symmetricSum < 0) {
+      for (let offset: number = firstCandidate; offset <= maximum; ++offset) {
+        const distance: number = Math.abs(fraction - offset) * scale;
+        if (distance >= RESAMPLE_ZERO_CROSSINGS) continue;
+        if (count === 0) first = offset;
+        weights[count++] = kernelWeight(distance);
+      }
+      return { first, count };
+    }
     for (let offset: number = firstCandidate; offset <= maximum; ++offset) {
       const distance: number = Math.abs(fraction - offset) * scale;
       if (distance >= RESAMPLE_ZERO_CROSSINGS) continue;
       if (count === 0) first = offset;
-      const mirror: number =
-        symmetricSum >= 0 ? symmetricSum - offset - first : -1;
+      const mirror: number = symmetricSum - offset - first;
       weights[count] =
         mirror >= 0 && mirror < count
           ? weights[mirror]!

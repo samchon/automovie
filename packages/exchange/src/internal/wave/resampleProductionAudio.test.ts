@@ -309,7 +309,35 @@ test("RESAMPLE_KERNEL matches direct Kaiser-sinc within 1e-13 and mirrors symmet
     assert.ok(Object.is(doubled[out], Math.fround(sum * scale)), `out[${out}]`);
   }
 
-  // Positive control: 48 -> 144 kHz has asymmetric phases 1/3 and 2/3, so those do not mirror.
+  // Positive control: 48 -> 144 kHz has asymmetric phases 1/3 and 2/3, so those do not mirror,
+  // and its output matches an independent direct Kaiser-sinc oracle within 1 Float32 ULP (2e-7).
+  const directOracle = (src: Float32Array, fromRate: number, toRate: number): Float32Array => {
+    const outLen: number = Math.round((src.length * toRate) / fromRate);
+    const out: Float32Array = new Float32Array(outLen);
+    const s: number = Math.min(1, toRate / fromRate) * 0.9;
+    const r: number = Math.ceil(RESAMPLE_ZERO_CROSSINGS / s);
+    for (let i: number = 0; i < outLen; ++i) {
+      const pos: number = (i * fromRate) / toRate;
+      const center: number = Math.floor(pos);
+      const frac: number = pos - center;
+      let acc: number = 0;
+      for (
+        let off: number = Math.max(-r, -center);
+        off <= Math.min(r, src.length - 1 - center);
+        ++off
+      ) {
+        const dist: number = Math.abs(frac - off) * s;
+        if (dist >= RESAMPLE_ZERO_CROSSINGS) continue;
+        const sinc: number = dist === 0 ? 1 : Math.sin(Math.PI * dist) / (Math.PI * dist);
+        const ratio: number = dist / RESAMPLE_ZERO_CROSSINGS;
+        const w: number = (sinc * i0(beta * Math.sqrt(Math.max(0, 1 - ratio * ratio)))) / norm;
+        acc += src[center + off]! * w;
+      }
+      out[i] = Math.fround(acc * s);
+    }
+    return out;
+  };
+
   let asymReads: number = 0;
   const asymKernel = new Proxy(RESAMPLE_KERNEL, {
     get(target, key) {
@@ -317,6 +345,53 @@ test("RESAMPLE_KERNEL matches direct Kaiser-sinc within 1e-13 and mirrors symmet
       return Reflect.get(target, key);
     },
   });
-  resampleProductionChannels([source], 48_000, 144_000, asymKernel);
+  const tripled: Float32Array = resampleProductionChannels([source], 48_000, 144_000, asymKernel)[0]!;
   assert.ok(asymReads > symReads, `asymmetric reads ${asymReads} should exceed symmetric ${symReads}`);
+  const expectedTripled: Float32Array = directOracle(source, 48_000, 144_000);
+  assert.equal(tripled.length, expectedTripled.length);
+  for (let i: number = 0; i < tripled.length; ++i)
+    assert.ok(Math.abs(tripled[i]! - expectedTripled[i]!) <= 2e-6, `tripled[${i}]`);
+
+  // Unit impulse at input 10 at 48 -> 96 kHz: output 0 sits at exact zero crossing distance 9.
+  const impulse = new Float32Array(32);
+  impulse[10] = 1;
+  const impulseOut = resampleProductionChannels([impulse], 48_000, 96_000, RESAMPLE_KERNEL)[0]!;
+  assert.equal(impulseOut[0], 0);
+  assert.equal(impulseOut[20], Math.fround(0.9));
+
+  // Cropped rows missing partners (len=6), stereo, downsampling (96->48, 48->32), and N=128/256.
+  const cropped: Float32Array = Float32Array.of(0.3, -0.4, 0.5, -0.2, 0.1, 0.6);
+  const croppedOut = resampleProductionChannels([cropped], 48_000, 96_000, RESAMPLE_KERNEL)[0]!;
+  const croppedRef = directOracle(cropped, 48_000, 96_000);
+  for (let i: number = 0; i < croppedOut.length; ++i)
+    assert.ok(Math.abs(croppedOut[i]! - croppedRef[i]!) <= 2e-6, `cropped[${i}]`);
+
+  for (const [len, fromRate, toRate] of [
+    [128, 96_000, 48_000],
+    [128, 48_000, 32_000],
+    [256, 48_000, 96_000],
+  ] as const) {
+    const left: Float32Array = Float32Array.from({ length: len }, (_, i): number =>
+      Math.fround(0.4 * Math.sin(i * 0.23) + 0.15 * Math.cos(i * 0.41)),
+    );
+    const right: Float32Array = Float32Array.from({ length: len }, (_, i): number =>
+      Math.fround(-0.3 * Math.cos(i * 0.19) + 0.2 * Math.sin(i * 0.37)),
+    );
+    let readsN: number = 0;
+    const proxyN = new Proxy(RESAMPLE_KERNEL, {
+      get(target, key) {
+        if (typeof key === "string" && /^\d+$/u.test(key)) ++readsN;
+        return Reflect.get(target, key);
+      },
+    });
+    const stereo = resampleProductionChannels([left, right], fromRate, toRate, proxyN);
+    if (fromRate === 48_000 && toRate === 96_000)
+      assert.ok(readsN <= 144, `doubled length ${len} reads=${readsN}`);
+    for (const [ch, chan] of [left, right].entries()) {
+      const ref = directOracle(chan, fromRate, toRate);
+      assert.equal(stereo[ch]!.length, ref.length);
+      for (let i: number = 0; i < ref.length; ++i)
+        assert.ok(Math.abs(stereo[ch]![i]! - ref[i]!) <= 2e-6, `${fromRate}->${toRate} ch=${ch}[${i}]`);
+    }
+  }
 });
