@@ -6,14 +6,14 @@ import type { IAutoMovieRenderPreparedModel } from "../../scene/mesh/IAutoMovieR
 /**
  * Prepared draw groups mounted from environment prototype instance sets and
  * repeated rigid placements, sharing one immutable {@link IAutoMovieRenderPreparedModel}
- * template per unique prototype/model identity (#8760).
+ * template per unique prototype/model object identity (#8760).
  */
 export interface IEnvironmentDrawGroups {
   /** Root group holding all mounted set groups and occurrences. */
   readonly root: THREE.Group;
 
-  /** Unique shared model templates prepared once per prototype/model identity. */
-  readonly templates: ReadonlyMap<string, IAutoMovieRenderPreparedModel>;
+  /** Unique shared model templates prepared once per distinct model/publication identity. */
+  readonly templates: readonly IAutoMovieRenderPreparedModel[];
 
   /** Mounted independent occurrences keyed by canonical authored path. */
   readonly occurrences: ReadonlyMap<
@@ -39,6 +39,8 @@ export namespace IEnvironmentDrawGroups {
     readonly slotId: string;
     /** Mounted occurrence group carrying its local transform under the set frame. */
     readonly group: THREE.Group;
+    /** Shared immutable template backing this occurrence. */
+    readonly template: IAutoMovieRenderPreparedModel;
     /** Independent posed/mutable model instance sharing template buffers. */
     readonly instance: IAutoMovieRenderModelInstance;
     /** Optional resolved palette swatch id or tint hex preserved on this occurrence. */

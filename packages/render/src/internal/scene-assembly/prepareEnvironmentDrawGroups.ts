@@ -18,11 +18,13 @@ import { prepareSceneModel } from "./prepareSceneModel";
  * Carry environment prototype sets (`IAutoMovieCompilerEnvironment.IInstances`)
  * and repeated rigid placement draws (`IAutoMovieCompilerEnvironment.IDraw`)
  * into prepared draw groups sharing one immutable model template per unique
- * prototype/model identity (#8760).
+ * model or publication object identity (#8760).
  *
- * Each visible occurrence is mounted exactly once under its authored path and
- * parent frame with independent mutable transforms, preserving palette tints,
- * slot identity, mirrors, moving parents and transparent ordering while feeding
+ * Distinct `IAutoMovieModel` or `IAutoMovieModelPublication` objects never
+ * alias even when they share the same string `.id` across scoped sets. Each
+ * visible occurrence is mounted exactly once under its authored path and parent
+ * frame with independent mutable transforms, preserving palette tints, slot
+ * identity, mirrors, moving parents and transparent ordering while feeding
  * eligible untinted groups directly into `drawWithRepeats`.
  */
 export function prepareEnvironmentDrawGroups(props: {
@@ -40,21 +42,53 @@ export function prepareEnvironmentDrawGroups(props: {
 }): IEnvironmentDrawGroups {
   const root: THREE.Group = new THREE.Group();
   root.name = "environment:draw-groups";
-  const templates: Map<string, IAutoMovieRenderPreparedModel> = new Map();
+  const templates: IAutoMovieRenderPreparedModel[] = [];
+  // Identity-safe template caches: distinct model/publication instances sharing
+  // a string id across scopes never alias to one template.
+  const modelTemplates: Map<IAutoMovieModel, IAutoMovieRenderPreparedModel> =
+    new Map();
+  const publicationModels: Map<
+    IAutoMovieModelPublication,
+    IAutoMovieModel | undefined
+  > = new Map();
+  const publicationTemplates: Map<
+    IAutoMovieModelPublication,
+    IAutoMovieRenderPreparedModel
+  > = new Map();
   const occurrences: Map<string, IEnvironmentDrawGroups.IOccurrence> = new Map();
   const sets: Map<string, THREE.Group> = new Map();
   const ownedMaterials: THREE.Material[] = [];
   const buildTemplate = props.prepareTemplate ?? prepareSceneModel;
 
-  function templateFor(
-    key: string,
+  function templateForModel(
     model: IAutoMovieModel,
   ): IAutoMovieRenderPreparedModel {
-    let prepared: IAutoMovieRenderPreparedModel | undefined = templates.get(key);
+    let prepared: IAutoMovieRenderPreparedModel | undefined =
+      modelTemplates.get(model);
     if (prepared === undefined) {
       prepared = buildTemplate(model, props.resolveTexture);
-      templates.set(key, prepared);
+      modelTemplates.set(model, prepared);
+      templates.push(prepared);
     }
+    return prepared;
+  }
+
+  function templateForPublication(
+    publication: IAutoMovieModelPublication,
+  ): IAutoMovieRenderPreparedModel | undefined {
+    const cached: IAutoMovieRenderPreparedModel | undefined =
+      publicationTemplates.get(publication);
+    if (cached !== undefined) return cached;
+    let model: IAutoMovieModel | undefined;
+    if (publicationModels.has(publication)) {
+      model = publicationModels.get(publication);
+    } else {
+      model = props.resolveModel?.(publication);
+      publicationModels.set(publication, model);
+    }
+    if (model === undefined) return undefined;
+    const prepared: IAutoMovieRenderPreparedModel = templateForModel(model);
+    publicationTemplates.set(publication, prepared);
     return prepared;
   }
 
@@ -113,13 +147,10 @@ export function prepareEnvironmentDrawGroups(props: {
     }
   }
 
-  // 1. Mount repeated rigid placement draws sharing templates by model.id.
+  // 1. Mount repeated rigid placement draws sharing templates by model identity.
   for (const draw of props.draws ?? []) {
     if (occurrences.has(draw.placement)) continue;
-    const template: IAutoMovieRenderPreparedModel = templateFor(
-      `model:${draw.model.id}`,
-      draw.model,
-    );
+    const template: IAutoMovieRenderPreparedModel = templateForModel(draw.model);
     const instance: IAutoMovieRenderModelInstance = template.instantiate();
     const group: THREE.Group = new THREE.Group();
     group.name = draw.placement;
@@ -134,6 +165,7 @@ export function prepareEnvironmentDrawGroups(props: {
       prototypeId: draw.model.id,
       slotId: draw.placement,
       group,
+      template,
       instance,
       setLocalTransform(transform): void {
         applyOccurrenceTransform(group, transform);
@@ -142,7 +174,7 @@ export function prepareEnvironmentDrawGroups(props: {
   }
 
   // 2. Mount environment prototype instance sets preserving set frame, authored path,
-  //    palette tint and slot identity, sharing one template per prototype publication.
+  //    palette tint and slot identity, sharing one template per publication/model identity.
   for (const set of props.instances ?? []) {
     const setPath: string = set.path.join("/");
     let setGroup: THREE.Group | undefined = sets.get(setPath);
@@ -165,8 +197,8 @@ export function prepareEnvironmentDrawGroups(props: {
       if (occurrences.has(fullPath)) continue;
       const proto: IAutoMovieCompilerEnvironment.IPrototype | undefined =
         prototypeMap.get(item.prototype);
-      const model: IAutoMovieModel | undefined =
-        proto === undefined ? undefined : props.resolveModel?.(proto.model);
+      const template: IAutoMovieRenderPreparedModel | undefined =
+        proto === undefined ? undefined : templateForPublication(proto.model);
       const group: THREE.Group = new THREE.Group();
       group.name = fullPath;
       SCENE_NODE_IDS.set(group, fullPath);
@@ -180,7 +212,7 @@ export function prepareEnvironmentDrawGroups(props: {
         rotation: item.rotation,
         scale: item.scale,
       });
-      if (model === undefined || proto === undefined) {
+      if (template === undefined || proto === undefined) {
         setDrawFault(group, {
           code: "model-missing",
           message: `Instance "${fullPath}" cannot resolve prototype "${item.prototype}".`,
@@ -188,11 +220,6 @@ export function prepareEnvironmentDrawGroups(props: {
         setGroup.add(group);
         continue;
       }
-      const templateKey: string = `proto:${proto.id}:${model.id}`;
-      const template: IAutoMovieRenderPreparedModel = templateFor(
-        templateKey,
-        model,
-      );
       const instance: IAutoMovieRenderModelInstance = template.instantiate();
       if (item.palette !== undefined && props.resolvePaletteColor !== undefined) {
         const tint: THREE.Color | undefined = props.resolvePaletteColor(
@@ -207,6 +234,7 @@ export function prepareEnvironmentDrawGroups(props: {
         prototypeId: item.prototype,
         slotId: item.id,
         group,
+        template,
         instance,
         ...(item.palette === undefined ? {} : { palette: item.palette }),
         setLocalTransform(transform): void {
@@ -231,9 +259,12 @@ export function prepareEnvironmentDrawGroups(props: {
       }
       for (const material of ownedMaterials) material.dispose();
       ownedMaterials.length = 0;
-      for (const template of templates.values()) template.dispose();
+      for (const template of templates) template.dispose();
       occurrences.clear();
-      templates.clear();
+      modelTemplates.clear();
+      publicationModels.clear();
+      publicationTemplates.clear();
+      templates.length = 0;
       sets.clear();
       root.clear();
     },

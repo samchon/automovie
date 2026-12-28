@@ -259,9 +259,18 @@ export function prepareShot(
 
   let lighting: IAutoMovieFilmView["lighting"] = null;
   let draws: IAutoMovieFilmView["draws"] = [];
+  let instances: NonNullable<IAutoMovieFilmView["instances"]> = [];
   if (stage && display) {
     draws =
       take("scene", "The environment is drawn without its surfaces.", stages.display(stage)) ?? [];
+    instances =
+      typeof request.environment.instances === "function"
+        ? take(
+            "scene",
+            "The environment is drawn without its instanced sets.",
+            stages.instances(stage),
+          ) ?? []
+        : [];
     const set: string | null = shot.lightSet;
     if (set !== null) {
       const sets: readonly IAutoMovieEnvironmentLightSet[] | null =
@@ -509,7 +518,7 @@ export function prepareShot(
       shotId: shot.id, shotSecond: second - start, ...sample.view(),
       practicalSurfaces: materials(second - start, side),
       surfaceGraphics: pictures(second - start, side), fonts: shot.fonts ?? [],
-      environment: stage, draws, camera: pose, projection: at.projection,
+      environment: stage, draws, ...(instances.length === 0 ? {} : { instances }), camera: pose, projection: at.projection,
       lens: at.lens, settings: at.settings, ...at.optics,
       ...(sharp ? { focus: at.projection.far, focusPoint: null, pupilDiameter: 0 } : { focus: focused!.depth, focusPoint: focused!.point }),
       flames: fire.flames,

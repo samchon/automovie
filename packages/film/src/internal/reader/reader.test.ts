@@ -227,11 +227,37 @@ test("prepareProduction populates ProductionReader.cuts across a hard cut in the
   }
 
   let compiled: number = 0;
+  let displayReads: number = 0;
+  let instanceReads: number = 0;
+  const compiledEnv = { id: "court", placements: [], space: null } as unknown;
+  const plantedSet = {
+    path: ["court", "grove"] as const,
+    frame: { position: { x: 2, y: 0, z: -3 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    prototypes: [{ id: "pine", model: { type: "model-publication", id: "pub:pine" } }],
+    transforms: Array.from({ length: 6 }, (_, i) => ({
+      id: `plant-${i}`,
+      prototype: "pine",
+      translation: { x: i, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+      scale: { x: 1, y: 1, z: 1 },
+    })),
+  };
   const request: IAutoMovieCompilerRequest = {
-    environment: { compile: () => {
-      ++compiled;
-      return { success: true, value: null };
-    } },
+    environment: {
+      compile: () => {
+        ++compiled;
+        return { success: true, value: compiledEnv };
+      },
+      display: () => {
+        ++displayReads;
+        return { success: true, value: [] };
+      },
+      instances: () => {
+        ++instanceReads;
+        return { success: true, value: [plantedSet] };
+      },
+      lights: () => ({ success: true, value: null }),
+    },
   } as unknown as IAutoMovieCompilerRequest;
   const queries: ReturnType<typeof filmQueries> = {
     projection: (_req: unknown, lens: Parameters<typeof projection>[0]) => ({
@@ -261,8 +287,22 @@ test("prepareProduction populates ProductionReader.cuts across a hard cut in the
     },
   );
   if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
-  // Both shots play one scene, so its environment and its motion are prepared once.
+  // Both shots play one scene, so its environment, display, instances and motion are prepared once (#8760).
   assert.equal(compiled, 1);
+  assert.equal(displayReads, 1);
+  assert.equal(instanceReads, 1);
+  const wideFrame = prepared.value.read(0.5);
+  const closeFrame = prepared.value.read(1.5);
+  assert.ok(wideFrame.success && closeFrame.success);
+  if (wideFrame.value.picture.type !== "play" || closeFrame.value.picture.type !== "play")
+    throw new Error("expected single-play pictures");
+  assert.equal(wideFrame.value.picture.view.instances?.length, 1);
+  assert.equal(wideFrame.value.picture.view.instances?.[0]!.transforms.length, 6);
+  assert.strictEqual(
+    wideFrame.value.picture.view.instances,
+    closeFrame.value.picture.view.instances,
+  );
+  assert.equal(instanceReads, 1);
   const [wide, close] = ["wide", "close"].map((id) => prepared.value.plays.get(id)!.staged.names);
   assert.equal(wide, close);
   assert.equal(prepared.value.cuts.length, 1);

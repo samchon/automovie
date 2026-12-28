@@ -12,6 +12,8 @@ import { buildMaterialLibrary as buildMaterialLibraryInternal } from "../../inte
 import { buildRenderScene } from "../../internal/scene-assembly/buildRenderScene";
 import { buildSceneConstruction } from "../../internal/scene-assembly/buildSceneConstruction";
 import { buildSceneModel } from "../../internal/scene-assembly/buildSceneModel";
+import type { IEnvironmentDrawGroups } from "../../internal/scene-assembly/IEnvironmentDrawGroups";
+import { prepareEnvironmentDrawGroups as prepareEnvironmentDrawGroupsInternal } from "../../internal/scene-assembly/prepareEnvironmentDrawGroups";
 import { captureMetricFrame as captureMetricFrameInternal } from "../../internal/scene-assembly/captureMetricFrame";
 import { createMetricOrthographicCamera as createMetricOrthographicCameraInternal } from "../../internal/scene-assembly/createMetricOrthographicCamera";
 import { createRenderSphereGeometry } from "../../internal/scene-assembly/createRenderSphereGeometry";
@@ -239,6 +241,21 @@ export namespace AutoMovieRenderSceneLayout {
     environmentTexture?: THREE.Texture;
     /** Optional initial soft-prop frame, including an empty opt-in frame. */
     softFrame?: readonly IAutoMovieRenderSoftPropFrame[];
+    /**
+     * Optional compiled environment draws and instanced prototype sets to mount
+     * with identity-safe shared model templates (#8760).
+     */
+    environmentDrawGroups?: Parameters<typeof prepareEnvironmentDrawGroupsInternal>[0];
+  }
+
+  /**
+   * Prepare shared model templates and independent occurrence draw groups from
+   * environment draws and instanced prototype sets without string-id aliasing.
+   */
+  export function prepareEnvironmentDrawGroups(
+    props: Parameters<typeof prepareEnvironmentDrawGroupsInternal>[0],
+  ): IEnvironmentDrawGroups {
+    return prepareEnvironmentDrawGroupsInternal(props);
   }
   /**
    * Build a `three.js` scene from a {@link IAutoMovieSceneDisplay}.

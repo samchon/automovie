@@ -44,5 +44,6 @@ export function buildRenderScene(
     props.getModelObject,
     props.environmentTexture,
     props.softFrame,
+    props.environmentDrawGroups,
   );
 }
