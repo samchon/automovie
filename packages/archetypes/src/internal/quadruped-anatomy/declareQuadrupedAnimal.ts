@@ -33,6 +33,7 @@ import { declareQuadrupedLead } from "./declareQuadrupedLead";
 import { drawQuadrupedHead } from "./drawQuadrupedHead";
 import { measureQuadruped } from "./measureQuadruped";
 import { reshapesQuadruped } from "./reshapesQuadruped";
+import { sharedQuadrupedSites } from "./sharedQuadrupedSites";
 
 /** The barrel's radii, which the compiler solves from each row's girth. */
 const BARREL = {
@@ -207,9 +208,7 @@ export function declareQuadrupedAnimal<Id extends string>(
       },
       joints: variants[0]!.joints,
       // A site that only some cohorts have cannot be named for all of them.
-      sites: variants[0]!.sites.filter(({ id }) => variants.every(({ sites }) => sites.some((
-        site,
-      ) => site.id === id))),
+      sites: sharedQuadrupedSites(variants),
       feet: AutoMovieArchetypeQuadrupedBody.LIMBS,
       paired: QUADRUPED_PAIRS,
       hangs: true,
