@@ -1,9 +1,8 @@
 import type {
+  IAutoMovieCompilerQueryContext,
   IAutoMovieEnvironment,
   IAutoMovieEnvironmentAnchor,
   IAutoMovieEnvironmentCollisionShape,
-  IAutoMovieEnvironmentDeclaration,
-  IAutoMovieEnvironmentEntry,
   IAutoMovieEnvironmentFinish,
   IAutoMovieRigidTransform,
   IAutoMovieWorldBounds,
@@ -210,7 +209,7 @@ export namespace environmentElementResults {
 
     // 2. Top-level entries: resolve frames in dependency order and lower ONLY entries whose
     // structural key changed, keeping finish-only edits off collision/support/route paths.
-    const entryById = new Map<string, IAutoMovieEnvironmentEntry>();
+    const entryById = new Map<string, IEnvironmentInput["source"]["entries"][number]>();
     const declarationOrder: string[] = [];
     const duplicateFaults = new Map<string, EnvironmentFault[]>();
 
@@ -393,7 +392,7 @@ export namespace environmentElementResults {
         ++counts.framesEvaluated;
         ++counts.elementsLowered;
         const localFaults: EnvironmentFault[] = [];
-        const localEntry: IAutoMovieEnvironmentEntry = {
+        const localEntry: IEnvironmentInput["source"]["entries"][number] = {
           ...entry,
           ...(placeReq?.by ? { place: { by: placeReq.by } } : { place: undefined }),
         };
@@ -518,12 +517,14 @@ export namespace environmentElementResults {
   }
 }
 
-function stripFrame(source: IAutoMovieEnvironmentDeclaration): Omit<IAutoMovieEnvironmentDeclaration, "frame"> {
+function stripFrame(
+  source: IEnvironmentInput["source"],
+): Omit<IEnvironmentInput["source"], "frame"> {
   const { frame: _, ...rest } = source;
   return rest;
 }
 
-function stripFinish(content: IAutoMovieEnvironmentEntry["content"]): unknown {
+function stripFinish(content: IEnvironmentInput["source"]["entries"][number]["content"]): unknown {
   if ("finish" in content) {
     const { finish: _, ...rest } = content;
     return rest;
@@ -531,7 +532,9 @@ function stripFinish(content: IAutoMovieEnvironmentEntry["content"]): unknown {
   return content;
 }
 
-function extractFinish(content: IAutoMovieEnvironmentEntry["content"]): IAutoMovieEnvironmentFinish | null {
+function extractFinish(
+  content: IEnvironmentInput["source"]["entries"][number]["content"],
+): IAutoMovieCompilerQueryContext.IData<IAutoMovieEnvironmentFinish> | null {
   return "finish" in content ? content.finish : null;
 }
 
@@ -541,7 +544,7 @@ function updateAppearanceOnly<T extends {
 }>(
   prev: T,
   appearanceKey: string,
-  finish: IAutoMovieEnvironmentFinish | null,
+  finish: IAutoMovieCompilerQueryContext.IData<IAutoMovieEnvironmentFinish> | null,
   counts: environmentElementResults.IWorkCounts,
 ): T {
   ++counts.appearancesEvaluated;
@@ -702,7 +705,7 @@ function buildElementRecord(
 
 function buildSyntheticConnectState(
   input: IEnvironmentInput,
-  entry: Extract<IAutoMovieEnvironmentEntry, { readonly type: "connect" }>,
+  entry: Extract<IEnvironmentInput["source"]["entries"][number], { readonly type: "connect" }>,
   startFrame: IAutoMovieRigidTransform,
   endFrame: IAutoMovieRigidTransform,
   digest: (value: unknown) => string,
@@ -711,7 +714,7 @@ function buildSyntheticConnectState(
   // Lower the single connect entry using synthetic anchor stubs for its two endpoints.
   const fromId = entry.content.from[0];
   const toId = entry.content.to[0];
-  const stubs: IAutoMovieEnvironmentEntry[] = [
+  const stubs: IEnvironmentInput["source"]["entries"][number][] = [
     {
       type: "place",
       id: fromId,
