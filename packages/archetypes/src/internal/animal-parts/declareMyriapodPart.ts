@@ -56,8 +56,8 @@ export function declareMyriapodPart(input: {
     ports: {
       front: partPort([0, 0, scaled(0.5, segLen)], "base", PART_FRAMES.IDENTITY),
       back: partPort([0, 0, scaled(-0.5, segLen)], "support", PART_FRAMES.IDENTITY),
-      leftFeelerRoot: partPort([scaled(0.5, radius), 0, scaled(0.5, segLen)], "support", PART_FRAMES.Y_TO_POS_Z),
-      rightFeelerRoot: partPort([scaled(-0.5, radius), 0, scaled(0.5, segLen)], "support", PART_FRAMES.Y_TO_POS_Z),
+      leftFeelerRoot: partPort([scaled(0.5, radius), 0, scaled(0.5, segLen)], "support", PART_FRAMES.IDENTITY),
+      rightFeelerRoot: partPort([scaled(-0.5, radius), 0, scaled(0.5, segLen)], "support", PART_FRAMES.IDENTITY),
     },
     drawing: input.drawing ?? APPARATUS_DRESSES.sheetY,
   });
@@ -76,7 +76,10 @@ export function declareMyriapodPart(input: {
         color: MYRIAPOD_COLORS.limbs,
         weight: { type: "allocated", share: 0.005 },
       },
-      ports: { root: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY) },
+      ports: {
+        root: partPort([0, 0, 0], "base", PART_FRAMES.Y_TO_NEG_Z),
+        tip: partPort([0, scaled(1.4, segLen), 0], "support", PART_FRAMES.IDENTITY),
+      },
     });
 
   // Reusable legged body segment repeated with explicit keys for keyed edits.
@@ -178,12 +181,16 @@ export function declareMyriapodPart(input: {
     joins,
     ports: {
       base: A.ref("ground", "base"),
+      leftFeelerTip: A.ref("leftFeeler", "tip"),
+      rightFeelerTip: A.ref("rightFeeler", "tip"),
       tail: A.ref("segments", "back", copies[copies.length - 1]!.key),
     },
     controls,
     totalKg: massKg,
     rig: {
-      symmetries: [declareMirrorSymmetry([["leftFeelerJoint1", "rightFeelerJoint1"]])],
+      symmetries: [
+        declareMirrorSymmetry([["leftFeelerJoint1", "rightFeelerJoint1"]], Object.keys(controls)),
+      ],
     },
   });
 }

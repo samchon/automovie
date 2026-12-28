@@ -631,10 +631,18 @@ function airframe(
         [pedals.travel, build.steer],
       ]),
     ],
-    pairs: ["Door", "DoorGrip", "DoorPull", "SillEdge", "Seat", "Flap", "Aileron", "Wheel"].map(
-      (name) => [`left${name}`, `right${name}`] as const,
-    ),
-    opposed: ["leftWheel", "rightWheel"],
+    pairs: [
+      ...["Door", "DoorGrip", "DoorPull", "DoorRelease", "SillEdge", "Seat", "Flap", "Aileron", "Wheel",
+        "Column", "Yoke", "Pedal"].map((name) => [`left${name}`, `right${name}`] as const),
+      ["leftSeatLeftPedal", "rightSeatRightPedal"],
+      ["leftSeatRightPedal", "rightSeatLeftPedal"],
+      ["leftYokeLeftGrip", "rightYokeRightGrip"],
+      ["leftYokeRightGrip", "rightYokeLeftGrip"],
+    ],
+    opposed: [
+      "propeller", "leftAileron", "rightAileron", "rudder", "noseSteer",
+      "leftYoke", "rightYoke", "leftPedal", "rightPedal",
+    ],
     totalKg,
     drawings,
   });

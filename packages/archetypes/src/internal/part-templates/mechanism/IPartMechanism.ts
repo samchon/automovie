@@ -54,6 +54,9 @@ export interface IPartMechanism {
   /** Joints whose sense turns over in that mirror, since both sides measure them about one axis. */
   readonly opposed?: readonly string[];
 
+  /** Phase differences between paired motions in degrees or metres. */
+  readonly offsets?: Readonly<Record<string, number>>;
+
   readonly guides?: readonly IAutoMoviePartGuide[];
 
   /** Mass of the whole in kilograms, whose rest goes to the solids that are `allocated`. */

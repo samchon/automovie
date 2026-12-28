@@ -71,6 +71,7 @@ export function declareCartPart(
           ...Object.assign({}, ...outfits.map(({ members }) => members)),
         },
         couplings: outfits.flatMap(({ couplings = [] }) => couplings),
+        opposed: outfits.flatMap(({ opposed = [] }) => opposed),
         pairs: outfits.flatMap(({ pairs = [] }) => pairs),
         totalKg: CART_SIZE.mass,
         ...(params.drawings === undefined ? {} : { drawings: params.drawings }),

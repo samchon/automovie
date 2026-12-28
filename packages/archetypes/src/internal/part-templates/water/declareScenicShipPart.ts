@@ -114,6 +114,7 @@ function shipOf(
               [turns.wheelTurn, turns.rudderTurn],
             ]),
           ],
+    opposed: form.helm === "oar" ? ["rudder"] : ["helmWheel", "rudder"],
     pairs: outfits.flatMap(({ pairs }) => pairs),
     // Of the whole ship, which displaces its mass at its draft.
     totalKg: size.mass,

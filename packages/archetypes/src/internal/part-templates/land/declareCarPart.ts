@@ -45,7 +45,6 @@ import { plus } from "../mechanism/plus";
 import { releasing } from "../mechanism/releasing";
 import { roundContact } from "../mechanism/roundContact";
 import { seatContact } from "../mechanism/seatContact";
-import { sidePairs } from "../mechanism/sidePairs";
 import { sized } from "../mechanism/sized";
 import { times } from "../mechanism/times";
 import { tubeSolid } from "../mechanism/tubeSolid";
@@ -1036,8 +1035,27 @@ function carAssembly(
     lights: lit.lights,
     outputs: lit.outputs,
     couplings,
+    // The driver's grips straddle the off-centre steering column.
+    opposed: [
+      "wheel", "frontLeftWheel", "frontRightWheel",
+      ...(cockpit === undefined ? [] : ["turnSignalStalk"]),
+      ...(cockpit === undefined || cockpit.start === "button" ? [] : ["ignition"]),
+      ...(traits.sliding ? ["slidingDoorOut"] : []),
+    ],
     pairs: [
-      ...sidePairs("SteeringGrip"),
+      ["driverSeat", "passengerSeat"],
+      ...(hasRecline ? [["driverSeatBack", "passengerSeatBack"] as const] : []),
+      ...["Door", "DoorRelease", "DoorGrip", "Window", "WindowMouth", "Aperture"]
+        .flatMap((key) => [
+          [`driver${key}`, `passenger${key}`] as const,
+          ...(traits.rows === 2 ? [[`rearLeft${key}`, `rearRight${key}`] as const] : []),
+        ]),
+      ...(traits.rows === 2 ? [["rearLeftSillEdge", "rearRightSillEdge"] as const] : []),
+      ...(traits.rear === "room"
+        ? ["Door", "DoorGrip", "DoorRelease"].map(
+            (key) => [`cargoLeft${key}`, `cargoRight${key}`] as const,
+          )
+        : []),
       ["frontLeftSpin", "frontRightSpin"],
       ["rearLeftSpin", "rearRightSpin"],
       ["frontLeftWheel", "frontRightWheel"],

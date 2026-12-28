@@ -53,6 +53,7 @@ export function cartOnTwoAxles(
     ...(stand.sites === undefined ? {} : { sites: stand.sites }),
     members: { ...stand.members, ...gear.members },
     ...(stand.couplings === undefined ? {} : { couplings: stand.couplings }),
+    opposed: gear.opposed,
     pairs: [...(gear.pairs ?? []), ...(stand.pairs ?? [])],
     constraints: [
       ...coupleCartBody({ track: 1 }, stand),

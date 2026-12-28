@@ -3,6 +3,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 import type { AutoMovieArchetypeExerciseBike } from "../../models/gym/AutoMovieArchetypeExerciseBike";
 import { declareMirrorSymmetry } from "../animal-parts/declareMirrorSymmetry";
 import { MEASURE as M } from "../authored-measures/MEASURE";
+import { CRANK_OFFSETS } from "../part-templates/CRANK_OFFSETS";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
@@ -451,10 +452,15 @@ export function declareExerciseBikePart(
     rig: {
       couplings,
       symmetries: [
-        declareMirrorSymmetry([
-          ["leftGrip", "rightGrip"],
-          ["leftPedal", "rightPedal"],
-        ]),
+        declareMirrorSymmetry(
+          [
+            ["leftGrip", "rightGrip"],
+            ["leftPedal", "rightPedal"],
+            ["leftSpindle", "rightSpindle"],
+          ],
+          [],
+          CRANK_OFFSETS,
+        ),
       ],
     },
   });

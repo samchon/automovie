@@ -21,5 +21,7 @@ export function barSleeves(
     plates: AutoMovieArchetypeSleeve.ILoading["leftPlates"],
   ): IAutoMoviePartAssembly =>
     declareSleevePart({ ...sleeve, fitSpec, clearance, plates });
-  return { leftSleeve: side(leftPlates), rightSleeve: side(rightPlates) };
+  const leftSleeve = side(leftPlates);
+  const same = leftPlates === rightPlates || (!leftPlates?.length && !rightPlates?.length);
+  return { leftSleeve, rightSleeve: same ? leftSleeve : side(rightPlates) };
 }

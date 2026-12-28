@@ -248,7 +248,14 @@ export function declareMechanismPart(thing: IPartMechanism): IAutoMoviePartAssem
       ...(thing.couplings === undefined ? {} : { couplings: thing.couplings }),
       ...(thing.pairs === undefined
         ? {}
-        : { symmetries: sidesAlike(thing.pairs, "x", (thing.opposed ?? []).map((of) => ({ of }))) }),
+        : {
+            symmetries: sidesAlike(
+              thing.pairs,
+              "x",
+              (thing.opposed ?? []).map((of) => ({ of })),
+              thing.offsets,
+            ),
+          }),
     },
     ...(thing.guides === undefined ? {} : { guides: thing.guides }),
     ...(Object.keys(lights).length === 0 ? {} : { lights }),

@@ -141,6 +141,7 @@ export function cartGear(
         },
       },
     },
+    opposed: ["frontAxle"],
     pairs: [
       ["rearLeftSpin", "rearRightSpin"],
       ["frontLeftSpin", "frontRightSpin"],

@@ -84,13 +84,16 @@ export function declareGurneyPart(params: Gurney.IPartParams = {}): IAutoMoviePa
             catching("rightRailDrop", "rightRailRelease"),
           ]),
     ],
+    opposed: under.opposed,
     pairs: [
+      ...under.pairs,
       ["leftSide", "rightSide"],
       ...(siderail === null
         ? []
         : ([
             ["leftRailGrip", "rightRailGrip"],
             ["leftRailDrop", "rightRailDrop"],
+            ["leftRailRelease", "rightRailRelease"],
           ] as const)),
     ],
     totalKg: mass ?? Gurney.REFERENCE.mass,

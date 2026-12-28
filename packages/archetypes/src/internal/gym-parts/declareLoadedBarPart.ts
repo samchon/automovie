@@ -45,10 +45,15 @@ export function declareLoadedBarPart(
       },
     },
     ...sleevedBar(between, leftSleeve, rightSleeve),
-    rig: {
-      symmetries: [
-        declareMirrorSymmetry([["leftGrip", "rightGrip"], ...SLEEVE_PAIRS], SLEEVE_SPINS),
-      ],
-    },
+    // Independent sleeves may carry different loads or have different bearing limits.
+    ...(leftSleeve === rightSleeve
+      ? {
+          rig: {
+            symmetries: [
+              declareMirrorSymmetry([["leftGrip", "rightGrip"], ...SLEEVE_PAIRS], SLEEVE_SPINS),
+            ],
+          },
+        }
+      : {}),
   });
 }

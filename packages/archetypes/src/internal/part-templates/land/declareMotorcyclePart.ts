@@ -301,6 +301,7 @@ export function declareMotorcyclePart(params: Motorcycle.IPartParams): IAutoMovi
     channels: lamps.channels,
     lights: lamps.lights,
     outputs: lamps.outputs,
+    opposed: ["steering"],
     pairs: [
       ["leftGrip", "rightGrip"],
       ...(board

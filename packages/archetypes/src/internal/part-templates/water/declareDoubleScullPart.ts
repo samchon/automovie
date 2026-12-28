@@ -88,7 +88,8 @@ export function declareDoubleScullPart(
         controls: alike(shell.controls),
       },
     },
-    pairs,
+    // Both the locks and the overlapping handles must rest at equal heights.
+    ...(size.workStep === 0 && size.handleStep === 0 ? { pairs } : {}),
     totalKg: plus(shellKg, sculls),
     drawings,
   });

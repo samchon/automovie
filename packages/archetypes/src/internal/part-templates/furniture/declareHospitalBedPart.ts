@@ -111,10 +111,13 @@ export function declareHospitalBedPart(
       catching("leftRailDrop", "leftRailRelease"),
       catching("rightRailDrop", "rightRailRelease"),
     ],
+    opposed: under.opposed,
     pairs: [
+      ...under.pairs,
       ["leftSide", "rightSide"],
       ["leftRailGrip", "rightRailGrip"],
       ["leftRailDrop", "rightRailDrop"],
+      ["leftRailRelease", "rightRailRelease"],
     ],
     totalKg: mass ?? usual,
     drawings,

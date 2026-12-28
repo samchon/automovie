@@ -485,12 +485,26 @@ function rotorcraft(
         ]),
       ),
     ],
+    opposed: [
+      "mainRotor", "cyclicRoll", "leftPedal", "rightPedal",
+      ...Array.from({ length: rear.blades }, (_, index) => `tailBlade${index}`),
+    ],
     pairs: [
-      ...["Front", "Rear"].flatMap((row) =>
-        ["Door", "DoorGrip", "DoorPull", "SillEdge", "Seat"].map((name) => `${row}${name}`),
+      ...[
+        ...["Front", "Rear"].flatMap((row) =>
+          ["Door", "DoorGrip", "DoorPull", "DoorRelease", "SillEdge", "Seat"].map(
+            (name) => `${row}${name}`,
+          ),
+        ),
+        "CyclicGrip", "Collective", "CollectiveGrip", "Pedal",
+      ].map((name) => [`left${name}`, `right${name}`] as const),
+      // The first blade lies along X. Neighbours change places around that diameter.
+      ...Array.from({ length: Math.floor((mainRotor.blades - 1) / 2) }, (_, index) =>
+        [`mainBlade${index + 1}`, `mainBlade${mainRotor.blades - index - 1}`] as const,
       ),
-      "CyclicGrip",
-    ].map((name) => [`left${name}`, `right${name}`] as const),
+      ["leftSeatLeftPedal", "rightSeatRightPedal"],
+      ["leftSeatRightPedal", "rightSeatLeftPedal"],
+    ],
     totalKg,
     drawings,
   });

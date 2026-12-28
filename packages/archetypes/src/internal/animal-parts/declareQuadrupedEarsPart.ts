@@ -35,7 +35,7 @@ export function declareQuadrupedEarsPart(input: {
     rightRoot: partPort([scaled(-1, halfSpacing), 0, 0], "support", PART_FRAMES.Y_TO_NEG_X),
   });
 
-  const makeEar = (): IAutoMoviePartLeaf =>
+  const makeEar = (turn: typeof PART_FRAMES.IDENTITY): IAutoMoviePartLeaf =>
     A.leaf({
       element: {
         shape: { type: "box", width, height: length, depth: thickness },
@@ -44,7 +44,7 @@ export function declareQuadrupedEarsPart(input: {
         weight: { type: "allocated", share: 0.5 },
       },
       ports: {
-        root: partPort([0, scaled(-0.5, length), 0], "base", PART_FRAMES.IDENTITY),
+        root: partPort([0, scaled(-0.5, length), 0], "base", turn),
         tip: partPort([0, scaled(0.5, length), 0], "support", PART_FRAMES.IDENTITY),
       },
       drawing: APPARATUS_DRESSES.sheetZ,
@@ -54,8 +54,8 @@ export function declareQuadrupedEarsPart(input: {
     base: "frame",
     uses: {
       frame: A.use(frame),
-      leftEar: A.use(makeEar()),
-      rightEar: A.use(makeEar()),
+      leftEar: A.use(makeEar(PART_FRAMES.Y_TO_POS_X)),
+      rightEar: A.use(makeEar(PART_FRAMES.Y_TO_NEG_X)),
     },
     joins: {
       leftEar: A.hinge(A.ref("frame", "leftRoot"), A.ref("leftEar", "root"), [-45, 45]),
@@ -72,7 +72,9 @@ export function declareQuadrupedEarsPart(input: {
     },
     totalKg: input.massKg ?? 0.15,
     rig: {
-      symmetries: [declareMirrorSymmetry([["leftEar", "rightEar"]])],
+      symmetries: [
+        declareMirrorSymmetry([["leftEar", "rightEar"]], ["leftEar", "rightEar"]),
+      ],
     },
   });
 }

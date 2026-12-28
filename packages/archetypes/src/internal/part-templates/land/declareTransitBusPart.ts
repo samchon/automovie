@@ -29,7 +29,6 @@ import { padContact } from "../mechanism/padContact";
 import { passageContact } from "../mechanism/passageContact";
 import { plus } from "../mechanism/plus";
 import { seatContact } from "../mechanism/seatContact";
-import { sidePairs } from "../mechanism/sidePairs";
 import { sized } from "../mechanism/sized";
 import { tilted } from "../mechanism/tilted";
 import { times } from "../mechanism/times";
@@ -605,8 +604,9 @@ function busPart(
     lights: lit.lights,
     outputs: lit.outputs,
     couplings,
+    // Both grips belong to the same off-centre driving position.
+    opposed: ["wheel", "frontLeftWheel", "frontRightWheel"],
     pairs: [
-      ...sidePairs("SteeringGrip"),
       ["frontLeftSpin", "frontRightSpin"],
       ["rearLeftSpin", "rearRightSpin"],
       ["frontLeftWheel", "frontRightWheel"],

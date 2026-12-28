@@ -13,11 +13,13 @@ import type {
  * @param across The axis of the model from one side to the other.
  * @param opposed Coordinates whose sense turns over in the mirror, since both
  * sides measure them about one axis.
+ * @param offsets Shifts of coordinates that keep their sense, such as the half turn between pedals.
  */
 export function sidesAlike(
   pairs: readonly (readonly [string, string])[],
   across: "x" | "z" = "x",
   opposed: readonly IAutoMovieRigCoordinate[] = [],
+  offsets: Readonly<Record<string, number>> = {},
 ): IAutoMovieRigSymmetry[] {
   return [
     {
@@ -31,11 +33,10 @@ export function sidesAlike(
         { from, to },
         { from: to, to: from },
       ]),
-      values: opposed.map((coordinate) => ({
-        coordinate,
-        factor: -1,
-        offset: 0,
-      })),
+      values: [
+        ...opposed.map((coordinate) => ({ coordinate, factor: -1, offset: 0 })),
+        ...Object.entries(offsets).map(([of, offset]) => ({ coordinate: { of }, factor: 1, offset })),
+      ],
     },
   ];
 }

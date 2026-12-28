@@ -56,6 +56,7 @@ export function declareBoatPart(params: Boat.IPartParams): IAutoMoviePartAssembl
   const oared: boolean = form.rowing !== "paddles" && oars !== "none";
   const stated: Partial<Record<Boat.PartDimension, PartMeasure>> = {};
   for (const name of NAMES) stated[name] = params[name];
+  const sizes = sized<Boat.PartDimension>({ ...referBoat(form), ...published(params, form) }, stated);
   return declareDrawnPart<Dimension>(
     {
       family: "boat",
@@ -63,11 +64,11 @@ export function declareBoatPart(params: Boat.IPartParams): IAutoMoviePartAssembl
       laws: { ...BOAT_LAWS[form.rowing], ...(oared ? HANG : {}) },
       constraints: listBoatConstraints(form, thwarts),
     },
-    sized<Boat.PartDimension>({ ...referBoat(form), ...published(params, form) }, stated),
+    sizes,
     (size) => {
       const seats = boatSeats(form.rowing, thwarts, size);
       const hull: IAutoMoviePartAssembly = declareBoatHullPart(form, seats, size, drawings);
-      return oared ? oaredBoat(hull, seats, size, drawings) : hull;
+      return oared ? oaredBoat(hull, seats, size, drawings, sizes.lockStep === 0) : hull;
     },
     [
       "length",
@@ -105,6 +106,7 @@ function oaredBoat(
   seats: readonly IBoatSeat[],
   size: Named,
   drawings: Boat.IPartParams["drawings"],
+  level: boolean,
 ): IAutoMoviePartAssembly {
   const members: Record<string, IPartMember> = {};
   const pairs: (readonly [string, string])[] = [];
@@ -150,7 +152,8 @@ function oaredBoat(
         ports: alike(hull.sites),
       },
     },
-    pairs,
+    // Stepped locks put the oars at different heights and blade inclinations.
+    ...(level ? { pairs } : {}),
     drawings,
   });
 }

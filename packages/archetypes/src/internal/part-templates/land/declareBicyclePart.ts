@@ -3,6 +3,7 @@ import type { IAutoMovieModelCoupling, IAutoMoviePartAssembly } from "@automovie
 import { AutoMovieArchetypeBicycle as Bicycle } from "../../../models/vehicles/land/AutoMovieArchetypeBicycle";
 import { quotient } from "../../authored-measures/quotient";
 import { BICYCLE_REFERENCE } from "../../vehicle-structures/BICYCLE_REFERENCE";
+import { CRANK_OFFSETS } from "../CRANK_OFFSETS";
 import { BY_VOLUME } from "../mechanism/BY_VOLUME";
 import type { IPartContact } from "../mechanism/IPartContact";
 import type { IPartMember } from "../mechanism/IPartMember";
@@ -313,6 +314,8 @@ export function declareBicyclePart(params: Bicycle.IPartParams = {}): IAutoMovie
       ...(chain === undefined ? [] : [following("chainDrive", "crank", 1)]),
       ...gears.map((gear, place) => freewheel(gear, place, gears.length)),
     ],
+    opposed: ["steering"],
+    offsets: chain === undefined ? CRANK_OFFSETS : { ...CRANK_OFFSETS, chainDrive: 180 },
     pairs: [
       ["leftGrip", "rightGrip"],
       ["leftPedal", "rightPedal"],

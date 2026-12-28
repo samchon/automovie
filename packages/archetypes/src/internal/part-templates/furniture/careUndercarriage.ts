@@ -50,6 +50,8 @@ export function careUndercarriage(
   lift: IPartJoint;
   members: Readonly<Record<string, IPartMember>>;
   fixtures: Readonly<Record<string, IPartFixture>>;
+  pairs: readonly (readonly [string, string])[];
+  opposed: readonly string[];
   couplings: readonly IAutoMovieModelCoupling[];
 }> {
   const { litter, overallLength } = size;
@@ -178,6 +180,13 @@ export function careUndercarriage(
     lift: upward(down, up),
     members,
     fixtures,
+    pairs: [
+      ["caster1Swivel", "caster2Swivel"],
+      ["caster3Swivel", "caster4Swivel"],
+      ["caster1Roll", "caster2Roll"],
+      ["caster3Roll", "caster4Roll"],
+    ],
+    opposed: CASTERS.map(([key]) => `caster${key}Swivel`),
     couplings: [
       following("liftStage", "lift", 0.5),
       ...CASTERS.flatMap(([key]) => [

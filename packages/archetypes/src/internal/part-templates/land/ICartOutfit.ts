@@ -18,6 +18,7 @@ export interface ICartOutfit {
   /** What moves on it. */
   readonly members?: Readonly<Record<string, IPartMember>>;
   readonly couplings?: readonly IAutoMovieModelCoupling[];
+  readonly opposed?: readonly string[];
   readonly pairs?: readonly (readonly [string, string])[];
 
   /** The sizes that follow from others. */
