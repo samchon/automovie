@@ -17,6 +17,10 @@ export interface IHumanSkinOpening {
   /** The judged triangles incident to any moved vertex, in ascending order. */
   facesOf(movedVertices: ArrayLike<number>): Int32Array;
 
+  /** Units sharing a triangle with a given unit. Include earlier batches
+   * before the prefix and only later units of its own batch. */
+  indexMasks(masks: readonly ReadonlyMap<number, number>[]): (i: number, prefix: number) => Set<number>;
+
   /** The masks contain only nonempty 32-face words in ascending order. */
   turnsTogether(
     parts: IHumanSkinOpening.IPair,

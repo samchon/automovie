@@ -92,25 +92,69 @@ describe("prepareHumanSkinOpening", (): void => {
     const inspection = opening.inspectTurned(null, parts, faces);
     const firstFace: number = inspection.triangles[0]!;
     const one: number = opening.turned(null, parts, [firstFace]);
-    const visited: Set<number> = new Set();
+    let visits: number = 0;
+    function count<T>(iterator: MapIterator<T>): MapIterator<T> {
+      const next = iterator.next.bind(iterator);
+      iterator.next = () => {
+        const entry = next();
+        if (!entry.done) ++visits;
+        return entry;
+      };
+      return iterator;
+    }
     class Counted extends Map<number, number> {
       override get(word: number): number | undefined {
-        visited.add(word);
+        ++visits;
         return super.get(word);
       }
+      override has(word: number): boolean {
+        ++visits;
+        return super.has(word);
+      }
+      override entries(): MapIterator<[number, number]> { return count(super.entries()); }
+      override keys(): MapIterator<number> { return count(super.keys()); }
+      override values(): MapIterator<number> { return count(super.values()); }
+      override [Symbol.iterator](): MapIterator<[number, number]> { return this.entries(); }
+      override forEach(visit: (bits: number, word: number, map: Map<number, number>) => void, that?: unknown): void {
+        for (const [word, bits] of this) visit.call(that, bits, word, this);
+      }
     }
+    const half: number = Math.floor(words.size / 2);
+    // Only the last two peers share a word with the first. One shares
+    // its sign bit, the other has a different triangle in that word.
+    for (const size of [half, 2 * half]) {
+      const masks = Array.from({ length: size }, (_, i) =>
+        new Counted([[i < size - 2 ? i : 0, i === size - 2 ? 1 : 1 << 31]]));
+      visits = 0;
+      const hits = opening.indexMasks(masks);
+      for (let i: number = 0; i < size; ++i)
+        assert.deepEqual([...hits(i, 0)], i === 0 ? [size - 1] : []);
+      // One indexing pass and one query pass. Only three unordered
+      // pairs of peers in word zero require a mask comparison.
+      assert.ok(visits > 0 && visits <= 2 * size + 3, String(visits));
+      assert.deepEqual([...hits(size - 1, size - 2)], [0]);
+    }
+    visits = 0;
     const counted = new Counted(words);
-    assert.ok(opening.turnsTogether(parts, counted, words, one));
-    assert.equal(visited.size, (firstFace >>> 5) + 1);
+    assert.ok(opening.turnsTogether(parts, counted, new Counted(words), one));
+    // One iteration and one lookup per common word at most, no matter
+    // which operand was chosen on a tie. Stop at the first turned face.
+    assert.ok(visits > 0 && visits <= 2 * ((firstFace >>> 5) + 1), String(visits));
     assert.ok(opening.turnsTogether(parts, words, words, inspection.area));
     assert.ok(!opening.turnsTogether(parts, words, words, inspection.area + one));
     const signBit = new Map([[0, 1 << 31]]);
     assert.ok(opening.turnsTogether(parts, signBit, words, opening.turned(null, parts, [31])));
     assert.ok(!opening.turnsTogether(parts, signBit, new Map(), 0));
-    const sparse = new Map([[0, 1 << 31], [words.size - 1, 1]]);
-    visited.clear();
-    assert.ok(!opening.turnsTogether(parts, sparse, counted, inspection.area));
-    assert.deepEqual([...visited], [...sparse.keys()]);
+    const sparse = new Counted([[0, 1 << 31], [words.size - 1, 1]]);
+    for (const size of [half, 2 * half]) {
+      const dense = new Counted([...words].slice(0, size - 1));
+      dense.set(words.size - 1, words.get(words.size - 1)!);
+      for (const [left, right] of [[sparse, dense], [dense, sparse]] as const) {
+        visits = 0;
+        assert.ok(!opening.turnsTogether(parts, left, right, inspection.area));
+        assert.ok(visits > 0 && visits <= 2 * sparse.size, String(visits));
+      }
+    }
     assert.deepEqual(opening.inspectTurned(null, parts, faces), inspection);
   });
 

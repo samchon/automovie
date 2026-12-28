@@ -111,15 +111,32 @@ describe("prepareHumanMixTargets", (): void => {
       const positions: number[] = SHEET.positions.concat(new Array<number>(3 * extra).fill(1));
       const normals: number[] = Array.from({ length: 3 * count }, (_, i) => i % 3 === 1 ? 1 : 0);
       let copied: number = 0;
-      const rounded: Float32Array = Float32Array.from(positions);
-      const slice = rounded.slice.bind(rounded);
-      Object.defineProperty(rounded, "slice", {
-        value(start?: number, end?: number): Float32Array {
-          const copy: Float32Array = slice(start, end);
-          copied += copy.length;
-          return copy;
+      let remote: number = 0;
+      const source = Float32Array.from(positions);
+      const rounded = new Proxy(source, {
+        get(rows, key, receiver): unknown {
+          if (typeof key === "string" && /^\d+$/u.test(key) && Number(key) >= 3 * COUNT) ++remote;
+          if (key === Symbol.iterator || key === "values") return Array.prototype.values;
+          if (key === "slice")
+            return (start?: number, end?: number): Float32Array => {
+              const copy: Float32Array = rows.slice(start, end);
+              copied += copy.length;
+              return copy;
+            };
+          return Reflect.get(rows, key, key === "length" ? rows : receiver);
         },
       });
+      // Each way of bulk copying a pose must be visible to this guard.
+      const destination = new Float32Array(positions.length);
+      for (const read of [
+        () => Float32Array.from(rounded),
+        () => new Float32Array(rounded),
+        () => destination.set(rounded),
+      ]) {
+        read();
+        assert.equal(remote, 3 * extra);
+        remote = 0;
+      }
       const actual = prepareHumanMixTargets({
         accuracy: HUMAN_SKIN_ACCURACY, restPositions: rounded, rig,
         mesh: {
@@ -136,7 +153,91 @@ describe("prepareHumanMixTargets", (): void => {
       });
       assert.deepEqual(actual, correctives);
       assert.equal(copied, 0);
+      assert.equal(remote, 0);
     }
+  });
+
+  test("packed offsets restore a bent sheet after an intervening straight pose", (): void => {
+    const still = { x: 0, y: 0, z: 0, w: 1 };
+    const names = ["browDownLeft", "mouthPressLeft", "noseSneerLeft"];
+    const rig = prepareHumanSkinPoser({
+      rig: {
+        type: "rig", id: "head",
+        links: ["head", "jaw"].map((id) => ({ id, mass: null, solids: [] })),
+        joints: [{
+          id: "jaw", parent: "head", child: "jaw",
+          frame: { position: { x: 0.015, y: 0, z: 0 }, rotation: still },
+          motion: {
+            type: "axes",
+            axes: [{ id: "flexion", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: null, rest: 0 }],
+          },
+        }],
+        channels: names.map((id) => ({ id, unit: "share", range: { least: 0, most: 1 }, rest: 0 })),
+      },
+      root: { position: { x: 0, y: 0, z: 0 }, rotation: still },
+    });
+    // The isolated first vertex makes the offsets in a packed pose differ
+    // from their addresses in the mesh. The jaw carries column 16 only.
+    const count: number = COUNT + 1;
+    const positions = [1, 1, 1, ...SHEET.positions];
+    const normals = [0, 1, 0, ...SHEET.normals];
+    const indices = SHEET.indices.map((v) => v + 1);
+    const moved = Array.from({ length: 11 }, (_, row) => 31 * row + 17);
+    const targets: IAutoMovieMeshMorphTarget[] = [SHEET.press(1, 0.7), SHEET.press(-1, 0.6)].map(
+      (press, i) => ({ ...press, name: names[2 * i]!, indices: press.indices.map((v) => v + 1) }),
+    );
+    const field: IAutoMovieMesh = {
+      positions, normals, indices, targets, uvs: null,
+      skin: {
+        joints: ["head", "jaw"], method: "linear",
+        boneIndices: Array.from({ length: 4 * count }, (_, i) => i % 4 === 0 && moved.includes(i / 4) ? 1 : 0),
+        weights: Array.from({ length: 4 * count }, (_, i) => i % 4 === 0 ? 1 : 0),
+        correctives: {
+          moved,
+          folds: [{
+            center: { x: 0.016, y: 0, z: 0.005 }, radius: { x: 0.01, y: 0.01, z: 0.01 },
+            plateau: 0.6, share: 0.5, passes: 2, from: 0.05, to: 0.25,
+            swings: [{ bone: "jaw", parent: "head", axis: { x: 1, y: 0, z: 0 }, toward: { x: 0, y: 1, z: 0 } }],
+          }],
+        },
+      },
+    };
+    const turn = (value: number) => ({ coordinate: { of: "jaw", axis: "flexion" }, value });
+    const offsets = AutoMovieGeometrySkinning.prepareSkinOffsets(field, rig.rest);
+    assert.ok(offsets(rig.place([turn(20)]).bones).some((d) => d !== 0));
+    assert.ok(offsets(rig.rest).every((d) => d === 0));
+    const bends: number[] = [];
+    const reads: number[] = [];
+    const rows = new Proxy(moved, {
+      get(input, key, receiver): unknown {
+        if (reads.length && typeof key === "string" && /^\d+$/u.test(key)) ++reads[reads.length - 1]!;
+        return Reflect.get(input, key, receiver);
+      },
+    });
+    const solve = (channels: string[], mesh: IAutoMovieMesh) => prepareHumanMixTargets({
+      accuracy: HUMAN_SKIN_ACCURACY, mesh, channels, vertices: indices,
+      seen: new Uint8Array(count).fill(1), held: new Uint8Array(count),
+      rig: {
+        ...rig,
+        place(values) {
+          const angle: number = values.some(({ coordinate }) => coordinate.of === names[1]) ? 0 : 20;
+          bends.push(angle);
+          reads.push(0);
+          return rig.place([...values, turn(angle)]);
+        },
+      },
+      shape: AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape({ positions, normals, indices }),
+    });
+    const direct = solve([], field);
+    assert.ok(direct.length > 0);
+    bends.length = reads.length = 0;
+    const interleaved = solve([names[1]!], {
+      ...field, skin: { ...field.skin!, correctives: { ...field.skin!.correctives!, moved: rows } },
+    });
+    assert.deepEqual(bends.slice(0, 3), [20, 0, 20]);
+    assert.ok(reads[0]! > 0 && reads[1]! > 0);
+    assert.ok(reads.slice(2).every((n) => n === 0), JSON.stringify(reads));
+    assert.deepEqual(interleaved, direct);
   });
 
   test("channel order is independent of the declared order of overlapping displacements", (): void => {
@@ -335,8 +436,9 @@ describe("prepareHumanMixTargets", (): void => {
     assert.deepEqual(correct({ jawForward: [1, 0.7], jawLeft: [-1, 0.6] }).correctives, []);
   });
 
-  test("keeps raiseTogether on empty moved-face intersections and produces identical corrective arrays", (): void => {
-    // Two disjoint base expressions (moving opposite outer edges) plus a combination target driven by both.
+  test.each([[0.9, 2], [1.3, 2], [1.3, 33]] as const)("keeps raiseTogether on disjoint edges under a %s mm press with %s factors", (depth, count): void => {
+    // The edge motions touch no common triangle. Only the driven press
+    // can close the millimetre gap in the middle of the sheet.
     const leftEdge: IAutoMovieMeshMorphTarget = {
       name: "browDownLeft",
       indices: [0],
@@ -351,8 +453,10 @@ describe("prepareHumanMixTargets", (): void => {
     };
     const combined: IAutoMovieMeshMorphTarget = {
       name: "browDownLeft_noseSneerLeft",
-      ...SHEET.press(1, 0.9),
-      weight: { factors: ["browDownLeft", "noseSneerLeft"].map(weighHumanExpression) },
+      ...SHEET.press(1, depth),
+      // The last factor can be the first one in a second mask word.
+      weight: { factors: Array.from({ length: count }, (_, i) =>
+        weighHumanExpression(i === count - 1 ? rightEdge.name : leftEdge.name)) },
     };
     const posedCalls: string[][] = [];
     const baseRig = prepareHumanSkinPoser({
@@ -368,7 +472,7 @@ describe("prepareHumanMixTargets", (): void => {
     });
     const weights: number[] = new Array<number>(4 * COUNT).fill(0);
     for (let v: number = 0; v < COUNT; ++v) weights[4 * v] = 1;
-    prepareHumanMixTargets({
+    const input: Parameters<typeof prepareHumanMixTargets>[0] = {
       accuracy: HUMAN_SKIN_ACCURACY,
       mesh: {
         positions: SHEET.positions,
@@ -390,13 +494,27 @@ describe("prepareHumanMixTargets", (): void => {
       seen: new Uint8Array(COUNT).fill(1),
       held: new Uint8Array(COUNT),
       shape: AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape(SHEET),
-    });
+    };
+    const actual = prepareHumanMixTargets(input);
     // Even though browDownLeft and noseSneerLeft have an empty face intersection, raiseTogether still triggers posing the pair.
     assert.ok(
       posedCalls.some((names) => names.length === 2 && names.includes("browDownLeft") && names.includes("noseSneerLeft")),
     );
 
-    // Deterministic repeatability of corrective arrays across identical runs.
+    const plain = prepareHumanMixTargets({ ...input, rig: baseRig });
+    assert.deepEqual(actual, plain);
+    const targets = [leftEdge, rightEdge, combined];
+    if (depth > 1) {
+      assert.ok(Math.max(...gaps(...targets)) < -0.29);
+      assert.deepEqual(actual.map(drivers), [[leftEdge.name, rightEdge.name]]);
+      assert.ok(Math.min(...gaps(...targets, ...actual)) > 0);
+    } else {
+      assert.ok(Math.min(...gaps(...targets)) > 0);
+      assert.deepEqual(actual, []);
+    }
+  });
+
+  test("repeats correctives for overlapping presses", (): void => {
     const first = correct({ browDownLeft: [1, 0.7], noseSneerLeft: [-1, 0.6] }).correctives;
     const second = correct({ browDownLeft: [1, 0.7], noseSneerLeft: [-1, 0.6] }).correctives;
     assert.deepEqual(first, second);
@@ -553,6 +671,26 @@ describe("prepareHumanMixTargets", (): void => {
       for (let j: number = 0; j < a.positions.length; ++j)
         assert.ok(Math.abs(m.positions[j]! - a.positions[j]!) <= HUMAN_SKIN_ACCURACY * 1e-3);
     }
+    // The opening can be symmetric while its shading is not. The right
+    // mixture must remove the normal already supplied on its own side.
+    const shade: IAutoMovieMeshMorphTarget = {
+      name: "rightShade", indices: [16], positions: [0, 0, 0], normals: [0.1, 0, 0],
+      weight: { factors: [weighHumanExpression("browDownRight")] },
+    };
+    const shaded = solve({ extraTargets: [shade] });
+    const reflected = solve({ partners, extraTargets: [shade] });
+    const matching = (target: IAutoMovieMeshMorphTarget): boolean =>
+      drivers(target).join() === "browDownRight,noseSneerRight";
+    const expected = shaded.correctives.find(matching)!;
+    const obtained = reflected.correctives.find(matching)!;
+    assert.deepEqual(obtained.indices, expected.indices);
+    const vertex: number = Array.from(expected.indices!).indexOf(16);
+    assert.ok(vertex >= 0 && Math.abs(expected.normals![3 * vertex]! + 0.1) < 1e-6);
+    assert.equal(obtained.normals!.length, expected.normals!.length);
+    for (let i: number = 0; i < expected.normals!.length; ++i)
+      assert.ok(Math.abs(expected.normals![i]! - obtained.normals![i]!) <= 1e-6,
+        `normal ${i}: ${obtained.normals![i]} instead of ${expected.normals![i]}`);
+
     // Less than the cutoff for a shift can still change which pairs fold.
     const right = baseTargets[0]!;
     const extra: IAutoMovieMeshMorphTarget = {

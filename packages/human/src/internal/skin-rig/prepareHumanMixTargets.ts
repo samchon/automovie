@@ -141,6 +141,7 @@ export function prepareHumanMixTargets(
   let currentRowStamp: number = 0;
   type Read = (names: readonly string[], posed?: IHumanPlacedRig) => IPose;
   let read: Read | undefined;
+  let weigh: ReturnType<typeof RigPose.prepareShapeWeights>;
 
   function pose(names: readonly string[], placed?: IHumanPlacedRig): IPose {
     return (read ??= prepare())(names, placed);
@@ -153,8 +154,7 @@ export function prepareHumanMixTargets(
         { ...mesh, targets },
         restBones,
       );
-    const weigh: ReturnType<typeof RigPose.prepareShapeWeights> =
-      RigPose.prepareShapeWeights(targets, poser);
+    weigh = RigPose.prepareShapeWeights(targets, poser);
     return (names: readonly string[], known?: IHumanPlacedRig): IPose => {
       const placed: IHumanPlacedRig = known ?? placeRig(
         names.map((of: string) => ({ coordinate: { of }, value: 1 })),
@@ -306,186 +306,151 @@ export function prepareHumanMixTargets(
     reflections(units);
     const added: IAutoMovieMeshMorphTarget[] = [];
     const solvedPairs: Map<string, IStored | undefined> = new Map();
-    // Each factor drives a target of its own here, so an expression tells which factors it raises.
-    const driven: IAutoMovieMeshMorphTarget[] = targets.filter((
-      { weight }: IAutoMovieMeshMorphTarget,
-    ): boolean =>
-      (weight?.factors.length ?? 0) > 1);
-    const drivenCount: number = driven.length;
-    const drivenCompact: boolean = driven.every(
-      ({ weight }: IAutoMovieMeshMorphTarget): boolean =>
-        weight!.factors.length <= 30,
-    );
-    const fullMasks: Int32Array = drivenCompact
-      ? Int32Array.from(
-          driven,
-          ({ weight }: IAutoMovieMeshMorphTarget): number =>
-            (1 << weight!.factors.length) - 1,
-        )
-      : EMPTY_INT32;
-    const factors: ReturnType<typeof RigPose.prepareShapeWeights> | null =
-      drivenCount === 0
-        ? null
-        : RigPose.prepareShapeWeights(
-            driven.flatMap(({ name, weight }: IAutoMovieMeshMorphTarget) =>
-              weight!.factors.map((factor) => ({
-                name,
-                weight: { factors: [factor] },
-              })),
-            ),
-            poser,
-          );
-    const raised: Map<IUnit, boolean[]> = new Map();
-    const raisedCompact: Map<
-      IUnit,
-      { readonly masks: Int32Array; readonly partials: Int32Array }
-    > = new Map();
-    const raise = (unit: IUnit): boolean[] => {
-      const known: boolean[] | undefined = raised.get(unit);
-      if (known) return known;
-      const list: boolean[] = factors!(unit.placed.posed).map(
-        (value: number): boolean => value !== 0,
-      );
-      raised.set(unit, list);
-      return list;
-    };
-    const raiseCompact = (
-      unit: IUnit,
-    ): { readonly masks: Int32Array; readonly partials: Int32Array } => {
-      const known = raisedCompact.get(unit);
-      if (known) return known;
-      const values: readonly number[] = factors!(unit.placed.posed);
-      const masks: Int32Array = new Int32Array(drivenCount);
-      const partialList: number[] = [];
-      let at: number = 0;
-      for (let d: number = 0; d < drivenCount; ++d) {
-        const len: number = driven[d]!.weight!.factors.length;
-        let mask: number = 0;
-        for (let k: number = 0; k < len; ++k, ++at) {
-          const value: number = values[at]!;
-          if (value !== 0) mask |= 1 << k;
-        }
-        masks[d] = mask;
-        if (mask !== 0 && mask !== fullMasks[d]!) partialList.push(d);
-      }
-      const entry = { masks, partials: Int32Array.from(partialList) };
-      raisedCompact.set(unit, entry);
-      return entry;
-    };
-    /** Whether two expressions raise a target that neither raises alone, so that the sum of their poses misses it. */
-    const raiseTogether = (a: IUnit, b: IUnit): boolean => {
-      if (drivenCount === 0) return false;
-      if (drivenCompact) {
-        const ra = raiseCompact(a);
-        const rb = raiseCompact(b);
-        const pa: Int32Array = ra.partials;
-        const pb: Int32Array = rb.partials;
-        if (pa.length === 0 || pb.length === 0) return false;
-        const [iter, otherMasks] =
-          pa.length <= pb.length ? [pa, rb.masks] : [pb, ra.masks];
-        const ownMasks = pa.length <= pb.length ? ra.masks : rb.masks;
-        for (let i: number = 0; i < iter.length; ++i) {
-          const d: number = iter[i]!;
-          const other: number = otherMasks[d]!;
-          if (other !== 0 && other !== fullMasks[d]! && (ownMasks[d]! | other) === fullMasks[d]!)
-            return true;
-        }
-        return false;
-      }
-      const [first, second]: [boolean[], boolean[]] = [raise(a), raise(b)];
-      let at: number = 0;
-      return driven.some(({ weight }: IAutoMovieMeshMorphTarget): boolean => {
-        let [one, other, both]: [boolean, boolean, boolean] = [true, true, true];
-        for (let k: number = 0; k < weight!.factors.length; ++k, ++at) {
-          one &&= first[at]!;
-          other &&= second[at]!;
-          both &&= first[at]! || second[at]!;
-        }
-        return both && !one && !other;
-      });
-    };
-    // Keep the original order: a whole first visits unrelated singles,
-    // then the later wholes. Disjoint poses can still raise a driven target.
     const peers: readonly IUnit[] = bilateral ? [...drawn, ...units] : units;
     const prefix: number = peers.length - units.length;
-    const byWord: Map<number, number[]> = new Map();
-    const byFactor: Map<number, number[]> = new Map();
-    function post(index: Map<number, number[]>, key: number, j: number): void {
-      const prior: number[] | undefined = index.get(key);
-      if (prior) prior.push(j);
-      else index.set(key, [j]);
+    const neighbours = opening.indexMasks(peers.map((unit) => unit.faceBits));
+    // A combination may move skin beyond either single pose. Post each
+    // partial activation to its target, retaining the target's own index.
+    const driven: number[] = [];
+    const starts: number[] = [0];
+    const full: number[] = [];
+    for (let i: number = 0; i < targets.length; ++i) {
+      const length: number = targets[i]!.weight?.factors.length ?? 0;
+      if (length < 2) continue;
+      driven.push(i);
+      for (let left: number = length; left > 0; left -= 32)
+        full.push(0xffffffff >>> (32 - Math.min(32, left)));
+      starts.push(full.length);
     }
-    for (let j: number = 0; j < peers.length; ++j) {
-      const unit: IUnit = peers[j]!;
-      for (const word of unit.faceBits.keys()) post(byWord, word, j);
-      if (drivenCount && drivenCompact)
-        for (const d of raiseCompact(unit).partials) post(byFactor, d, j);
-    }
-    for (let i: number = 0; i < units.length; ++i) {
-      const a: IUnit = units[i]!;
-      const candidates: Set<number> = new Set();
-      for (const [word, mask] of a.faceBits)
-        for (const j of byWord.get(word)!)
-          if ((j < prefix || j > prefix + i) && (peers[j]!.faceBits.get(word)! & mask))
-            candidates.add(j);
-      if (drivenCount && drivenCompact) {
-        for (const d of raiseCompact(a).partials)
-          for (const j of byFactor.get(d)!) {
-            if (j >= prefix && j <= prefix + i) continue;
-            if ((raiseCompact(a).masks[d]! | raiseCompact(peers[j]!).masks[d]!) === fullMasks[d])
-              candidates.add(j);
+    const factors = driven.length === 0 ? undefined : RigPose.prepareShapeWeights(
+      driven.flatMap((i) => {
+        const target: IAutoMovieMeshMorphTarget = targets[i]!;
+        return target.weight!.factors.map((factor) => ({
+          name: target.name, weight: { factors: [factor] },
+        }));
+      }),
+      poser,
+    );
+    const partial: number[][] = driven.map(() => []);
+    const raised = factors && peers.map((unit, j) => {
+      const values: readonly number[] = factors(unit.placed.posed);
+      const masks = new Uint32Array(full.length);
+      const active: number[] = [];
+      let at: number = 0;
+      for (let d: number = 0; d < driven.length; ++d) {
+        const count: number = targets[driven[d]!]!.weight!.factors.length;
+        let any: boolean = false;
+        let all: boolean = true;
+        for (let k: number = 0; k < count; ++k) {
+          const value: number = values[at++]!;
+          if (value === 0) all = false;
+          else {
+            any = true;
+            masks[starts[d]! + (k >>> 5)]! |= 1 << (k & 31);
           }
-      } else if (drivenCount)
-        for (let j: number = 0; j < peers.length; ++j)
-          if ((j < prefix || j > prefix + i) && raiseTogether(a, peers[j]!))
+        }
+        if (any && !all) {
+          partial[d]!.push(j);
+          active.push(d);
+        }
+      }
+      return { active, masks };
+    });
+    const support: Map<number, Int32Array> = new Map();
+    // Keep the original order: a whole first visits unrelated singles,
+    // then the later wholes. A pair is solved only once.
+    for (let i: number = prefix; i < peers.length; ++i) {
+      const a: IUnit = peers[i]!;
+      const candidates: Set<number> = neighbours(i, prefix);
+      const joint: Map<number, number[]> = new Map();
+      if (raised) {
+        const own = raised[i]!;
+        for (const d of own.active)
+          for (const j of partial[d]!) {
+            if (j >= prefix && j <= i) continue;
+            const other = raised[j]!;
+            const end: number = starts[d + 1]!;
+            let k: number = starts[d]!;
+            while (k < end && ((own.masks[k]! | other.masks[k]!) >>> 0) === full[k]) ++k;
+            if (k !== end) continue;
             candidates.add(j);
+            const list: number[] | undefined = joint.get(j);
+            if (list) list.push(driven[d]!);
+            else joint.set(j, [driven[d]!]);
+          }
+      }
       for (const j of [...candidates].sort((p, q) => p - q)) {
         const b: IUnit = peers[j]!;
-        if (j >= prefix || !a.names.includes(b.names[0]!)) visit(a, b);
+        if (j >= prefix || !a.names.includes(b.names[0]!)) visit(a, b, joint.get(j));
       }
     }
 
-    function visit(a: IUnit, b: IUnit): void {
+    function visit(a: IUnit, b: IUnit, joint: readonly number[] | undefined): void {
       if (a.names[0]!.startsWith(JAW) && b.names[0]!.startsWith(JAW)) return;
       const names: string[] = [...a.names, ...b.names];
-      const key: string = nameHumanMixture(names);
-      let stored: IStored | undefined;
-      let reused: boolean = false;
       const aMirror: IUnit | undefined = across.get(a);
       const bMirror: IUnit | undefined = across.get(b);
-      if (
-        aMirror !== undefined &&
-        bMirror !== undefined &&
-        a.uncoupled &&
-        b.uncoupled &&
-        isSymmetricFace() &&
-        !raiseTogether(a, b) &&
-        !raiseTogether(aMirror, bMirror)
-      ) {
-        const mirrorKey: string = nameHumanMixture([
-          ...aMirror.names,
-          ...bMirror.names,
-        ]);
-        if (solvedPairs.has(mirrorKey)) {
-          const mirrored: IStored | undefined = solvedPairs.get(mirrorKey);
-          if (mirrored === undefined) {
-            stored = undefined;
-            reused = true;
-          } else {
-            const reflected = reflectHumanShape(mirrored, input.partners!);
-            if (reflected !== undefined) {
-              stored = reflected;
-              reused = true;
-            }
-          }
+      const key: string | undefined = !joint && aMirror !== undefined && bMirror !== undefined &&
+        a.uncoupled && b.uncoupled && isSymmetricFace()
+        ? nameHumanMixture([...aMirror.names, ...bMirror.names])
+        : undefined;
+      let result: ISolution | undefined;
+      if (key !== undefined && solvedPairs.has(key)) {
+        const mirrored: IStored | undefined = solvedPairs.get(key);
+        if (!mirrored) return;
+        const reflected = reflectHumanShape(mirrored, input.partners!);
+        if (reflected?.normals)
+          result = {
+            stored: { ...reflected, normals: reflected.normals },
+            morphs: weigh(combine(a, b)!.posed),
+          };
+      }
+      if (!result) {
+        result = solve(a, b, names, joint);
+        if (key !== undefined) {
+          const own: string = nameHumanMixture(names);
+          // Only a reusable pair needs to retain its geometric normals.
+          if (own !== key)
+            solvedPairs.set(own, result && { ...result.stored, normals: result.stored.normals.slice() });
         }
       }
-      if (!reused) stored = solve(a, b, names);
-      solvedPairs.set(key, stored);
-      // The lips' contact may already have a target of its own for the same pair.
-      if (stored) added.push({
+      if (!result) return;
+      // Target normals already present in this pose can differ on the
+      // two sides, even when the unshaded openings are reflections.
+      const { stored, morphs }: ISolution = result;
+      removeNormals(stored.indices, stored.normals, morphs);
+      added.push({
         name: `${names.join("_")}_opening`, ...stored, weight: { factors: names.map(weighHumanExpression) },
       });
+    }
+
+    function removeNormals(indices: ArrayLike<number>, normals: number[], morphs: readonly number[]): void {
+      // The other targets shade their part of the mixture already.
+      if (currentRowStamp === 0xffffffff) {
+        rowStamp.fill(0);
+        currentRowStamp = 0;
+      }
+      ++currentRowStamp;
+      for (let row: number = 0; row < indices.length; ++row) {
+        const v: number = indices[row]!;
+        rowStamp[v] = currentRowStamp;
+        rowOf[v] = row;
+      }
+      for (let i: number = 0; i < targets.length; ++i) {
+        const weight: number = morphs[i] ?? 0;
+        const target: IAutoMovieMeshMorphTarget = targets[i]!;
+        if (weight === 0 || !target.normals) continue;
+        const targetIndices = target.indices;
+        const targetNormals = target.normals;
+        const count: number = target.positions.length / 3;
+        for (let from: number = 0; from < count; ++from) {
+          const v: number = targetIndices ? targetIndices[from]! : from;
+          if (rowStamp[v] !== currentRowStamp) continue;
+          const row: number = rowOf[v]!;
+          for (let axis: number = 0; axis < 3; ++axis)
+            normals[3 * row + axis]! -= weight * targetNormals[3 * from + axis]!;
+        }
+      }
     }
     if (added.length === 0) return;
     correctives.push(...added);
@@ -498,16 +463,30 @@ export function prepareHumanMixTargets(
       a: IUnit,
       b: IUnit,
       names: readonly string[],
-    ): IStored | undefined {
+      joint: readonly number[] | undefined,
+    ): ISolution | undefined {
       const parts: IHumanSkinOpening.IPair = [a.skin, b.skin];
-      if (!raiseTogether(a, b) &&
+      if (!joint &&
         !opening.turnsTogether(parts, a.faceBits, b.faceBits, LOOK * leastTurned))
         return undefined;
-      const both: Int32Array = common(a, b);
       const { skin, placed: { bones }, morphs }: IPose = pose(
         names,
         combine(a, b) ?? combine(b, a),
       );
+      let both: Int32Array = common(a, b);
+      if (joint) {
+        const faces: Set<number> = new Set(both);
+        for (const i of joint) {
+          if (!morphs[i]) continue;
+          let affected: Int32Array | undefined = support.get(i);
+          if (affected === undefined) {
+            affected = opening.facesOf(targets[i]!.indices ?? face);
+            support.set(i, affected);
+          }
+          for (const t of affected) faces.add(t);
+        }
+        both = Int32Array.from(faces).sort();
+      }
       const before = opening.inspectTurned(skin, parts, both);
       if (before.area < leastTurned) return undefined;
       const shifts: Map<number, AutoMovieVector3Tuple> = opening.open(
@@ -563,33 +542,7 @@ export function prepareHumanMixTargets(
             back,
           },
         );
-        // The other targets shade their part of the mixture already.
-        if (currentRowStamp === 0xffffffff) {
-          rowStamp.fill(0);
-          currentRowStamp = 0;
-        }
-        ++currentRowStamp;
-        for (let row: number = 0; row < indices.length; ++row) {
-          const v: number = indices[row]!;
-          rowStamp[v] = currentRowStamp;
-          rowOf[v] = row;
-        }
-        for (let i: number = 0; i < targets.length; ++i) {
-          const weight: number = morphs[i] ?? 0;
-          const target: IAutoMovieMeshMorphTarget = targets[i]!;
-          if (weight === 0 || !target.normals) continue;
-          const targetIndices = target.indices;
-          const targetNormals = target.normals;
-          const count: number = target.positions.length / 3;
-          for (let from: number = 0; from < count; ++from) {
-            const v: number = targetIndices ? targetIndices[from]! : from;
-            if (rowStamp[v] !== currentRowStamp) continue;
-            const row: number = rowOf[v]!;
-            for (let axis: number = 0; axis < 3; ++axis)
-              normals[3 * row + axis]! -= weight * targetNormals[3 * from + axis]!;
-          }
-        }
-        return { indices, positions, normals };
+        return { stored: { indices, positions, normals }, morphs };
       } finally {
         at = 0;
         for (const v of moved) {
@@ -757,7 +710,12 @@ function independentChannels(
 }
 
 /** The rows of a stored shape. */
-type IStored = Pick<IAutoMovieMeshMorphTarget, "indices" | "positions" | "normals">;
+type IStored = ReturnType<IHumanMixTargetInput["shape"]>;
+
+interface ISolution {
+  readonly stored: IStored;
+  readonly morphs: readonly number[];
+}
 
 const EMPTY_INT32: Int32Array = new Int32Array(0);
 

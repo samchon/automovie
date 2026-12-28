@@ -203,6 +203,25 @@ export function prepareHumanSkinOpening(input: {
       return incident(list, true);
     },
     facesOf: (vertices) => incident(vertices, true),
+    // A word is shared by up to 32 distinct triangles. Only an exact
+    // overlap within it can put a pair on the inspection list.
+    indexMasks: (masks) => {
+      const byWord: Map<number, number[]> = new Map();
+      for (let j: number = 0; j < masks.length; ++j)
+        for (const word of masks[j]!.keys()) {
+          const list: number[] | undefined = byWord.get(word);
+          if (list) list.push(j);
+          else byWord.set(word, [j]);
+        }
+      return (i: number, prefix: number): Set<number> => {
+        const matches: Set<number> = new Set();
+        for (const [word, bits] of masks[i]!)
+          for (const j of byWord.get(word)!)
+            if ((j < prefix || j > i) && (bits & masks[j]!.get(word)!))
+              matches.add(j);
+        return matches;
+      };
+    },
     turnsTogether: (
       [a, b],
       first,
