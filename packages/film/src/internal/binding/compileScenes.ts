@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerSelection,
   IAutoMovieCompilerStaging,
   IAutoMovieStagingCompilation,
+  IAutoMovieStagingReport,
 } from "@automovie/interface";
 
 import type { IRatio } from "../edit-clock/IRatio";
@@ -13,6 +14,11 @@ import type { ICompiledScene } from "./ICompiledScene";
 import type { IFilmResult } from "./IFilmResult";
 import { eachOwner } from "./eachOwner";
 import { resolveBound } from "./resolveBound";
+
+const EMPTY_REPORT: IAutoMovieStagingReport = {
+  type: "staging-report",
+  statements: [],
+} as unknown as IAutoMovieStagingReport;
 
 /**
  * Compile the scenes of some shots and those that went before them, each once and
@@ -26,7 +32,19 @@ import { resolveBound } from "./resolveBound";
 export function compileScenes(
   request: Pick<IAutoMovieCompilerRequest, "staging">,
   shots: readonly (Pick<IBinding.IProjected, "scene" | "staging" | "before"> | null)[],
+  modes?: readonly ("full" | "clock")[],
 ): readonly (ICompiledScene | null)[] {
+  // Record which full scene-chain paths require an eager staging report.
+  const fullPaths: Set<string> = new Set();
+  for (let s: number = 0; s < shots.length; ++s) {
+    const shot = shots[s];
+    if (!shot || (modes?.[s] ?? "full") !== "full") continue;
+    let chainKey: string = "";
+    for (let i: number = shot.before.length - 1; i >= 0; --i)
+      chainKey = `${chainKey}\0${JSON.stringify(eachOwner(shot.before[i]!.scene))}`;
+    chainKey = `${chainKey}\0${JSON.stringify(eachOwner(shot.scene))}`;
+    fullPaths.add(chainKey);
+  }
   // The scenes that went before decide how a scene begins, so its place in the tree is known by the whole row.
   const first: Map<string, INode> = new Map();
   return shots.map((shot): ICompiledScene | null => {
@@ -35,13 +53,21 @@ export function compileScenes(
       { scene: shot.scene, staging: shot.staging.selection },
       ...shot.before,
     ];
+    let chainKey: string = "";
     return row.reduceRight<INode | null>((earlier, { scene, staging }, i) => {
       const known: Map<string, INode> = earlier ? earlier.later : first;
       const key: string = JSON.stringify(eachOwner(scene));
+      chainKey = `${chainKey}\0${key}`;
       let node: INode | undefined = known.get(key);
       if (!node) {
         node = {
-          ...compileScene(request, staging, earlier, shot.before[i]?.at),
+          ...compileScene(
+            request,
+            staging,
+            earlier,
+            shot.before[i]?.at,
+            fullPaths.has(chainKey),
+          ),
           later: new Map(),
         };
         known.set(key, node);
@@ -62,6 +88,7 @@ function compileScene(
   staging: IAutoMovieCompilerSelection<"staging">,
   earlier: ICompiledScene | null,
   at: IBinding.IEarlier["at"] | undefined,
+  needsReport: boolean,
 ): ICompiledScene {
   const faults: ICompiledScene["faults"][number][] = [];
   const before: IAutoMovieStagingCompilation | null = earlier &&
@@ -75,6 +102,39 @@ function compileScene(
       },
     }),
   };
+  if (!needsReport && typeof request.staging.motion === "function") {
+    const motionResult = request.staging.motion(asked);
+    const result: ReturnType<IAutoMovieCompilerStaging["compile"]> =
+      motionResult.success
+        ? {
+            ...motionResult,
+            value: { motion: motionResult.value, report: EMPTY_REPORT },
+          }
+        : {
+            ...motionResult,
+            value:
+              motionResult.value === null
+                ? null
+                : { motion: motionResult.value, report: EMPTY_REPORT },
+          };
+    let cachedReport: Pick<IAutoMovieStagingReport, "statements"> | null | undefined;
+    const readReport = (): Pick<IAutoMovieStagingReport, "statements"> | null => {
+      if (cachedReport !== undefined) return cachedReport;
+      cachedReport =
+        typeof request.staging.report === "function"
+          ? (request.staging.report(asked).value ?? null)
+          : null;
+      return cachedReport;
+    };
+    return {
+      staging,
+      asked,
+      result,
+      readReport,
+      earlier,
+      faults,
+    };
+  }
   return {
     staging,
     asked,

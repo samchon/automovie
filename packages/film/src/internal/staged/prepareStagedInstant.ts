@@ -12,7 +12,10 @@ import { addressText } from "./addressText";
 /** Bind a shot's bounds and events to one motion, opening only the sides they request. */
 export function prepareStagedInstant(
   motion: Pick<IAutoMovieStagedMotion, "instants" | "events">,
-  report: Pick<IAutoMovieStagingReport, "statements"> | null,
+  report:
+    | Pick<IAutoMovieStagingReport, "statements">
+    | (() => Pick<IAutoMovieStagingReport, "statements"> | null)
+    | null,
 ): (moment: Moment) => IFilmResult<number> {
   const sides = new Map<Moment["side"], Map<string, IName>>();
   function list(side: Moment["side"]): readonly IInstant[] {
@@ -71,7 +74,9 @@ export function prepareStagedInstant(
       );
     }
     if (first.second !== null) return { success: true, value: first.second };
-    const missed: string[] = (report?.statements ?? [])
+    const resolvedReport: Pick<IAutoMovieStagingReport, "statements"> | null =
+      typeof report === "function" ? report() : report;
+    const missed: string[] = (resolvedReport?.statements ?? [])
       .filter(({ statement }): boolean => JSON.stringify([statement.path, statement.passes]) ===
         JSON.stringify([first.statement.path, first.statement.passes]))
       .flatMap(({ answers }): string[] => answers.map(({ outcome }): string => outcome.type))

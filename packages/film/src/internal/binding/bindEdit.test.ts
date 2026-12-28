@@ -242,6 +242,8 @@ describe("bindEdit", (): void => {
 
       let pictureReads: number = 0;
       const compiledScenes: string[] = [];
+      const motionScenes: string[] = [];
+      const reportScenes: string[] = [];
       const context = {
         index: () => [],
         member(target: string, id: string, scope: readonly IAutoMovieCompilerOwner[] = []) {
@@ -264,6 +266,16 @@ describe("bindEdit", (): void => {
             compiledScenes.push(id);
             return { success: true, value: { motion: motions.get(id), report: { statements: [] } } };
           },
+          motion(input: IAutoMovieCompilerStaging.IRequest) {
+            const { id } = input.staging as IMember;
+            motionScenes.push(id);
+            return { success: true, value: motions.get(id) };
+          },
+          report(input: IAutoMovieCompilerStaging.IRequest) {
+            const { id } = input.staging as IMember;
+            reportScenes.push(id);
+            return { success: true, value: { statements: [] } };
+          },
         },
       } as unknown as IAutoMovieCompilerRequest;
       const film = AutoMovieFilmOperations.install({
@@ -280,22 +292,121 @@ describe("bindEdit", (): void => {
       assert.ok(anchor.success);
       assert.equal(anchor.value.entryId, "play-1");
       assert.equal(pictureReads, 0);
+      assert.deepEqual(compiledScenes, []);
+      assert.deepEqual(reportScenes, []);
+      assert.equal(motionScenes.length, 3 * count);
 
       // Targeted current-entry binding for play-0 compiles only st-0 (never st-1..st-(N-1))
       // and projects picture fields only for play-0 (not for unrelated entries).
       compiledScenes.length = 0;
+      motionScenes.length = 0;
+      reportScenes.length = 0;
       pictureReads = 0;
       const targeted = bindEdit(request, "cap03", { mode: "clock", entryId: "play-0" });
       assert.ok(targeted.success);
       assert.deepEqual(compiledScenes, ["st-0"]);
+      assert.deepEqual(motionScenes, []);
+      assert.deepEqual(reportScenes, []);
       assert.ok(pictureReads > 0 && pictureReads <= pictureFields.size);
 
-      // Positive control: full bindEdit projects picture fields for all N plays.
+      // Targeted binding for play-1 uses motion-only for play-0 (no report) and full compile ONLY for play-1.
       const singleShotReads: number = pictureReads;
+      compiledScenes.length = 0;
+      motionScenes.length = 0;
+      reportScenes.length = 0;
+      pictureReads = 0;
+      const targetedSecond = bindEdit(request, "cap03", { mode: "clock", entryId: "play-1" });
+      assert.ok(targetedSecond.success);
+      assert.deepEqual(compiledScenes, ["st-1"]);
+      assert.deepEqual(motionScenes, ["st-0"]);
+      assert.deepEqual(reportScenes, []);
+      assert.equal(pictureReads, singleShotReads);
+
+      // Positive control: full bindEdit projects picture fields and compiles reports for all N plays.
+      compiledScenes.length = 0;
+      motionScenes.length = 0;
       pictureReads = 0;
       const full = bindEdit(request, "cap03");
       assert.ok(full.success);
       assert.equal(pictureReads, count * singleShotReads);
+      assert.equal(compiledScenes.length, count);
+      assert.deepEqual(motionScenes, []);
     }
+
+    // Unreached named moment in clock mode lazily loads the staging report to preserve the statement outcome reason.
+    let unreachedCompiles: number = 0;
+    let unreachedMotions: number = 0;
+    let unreachedReports: number = 0;
+    const unreachedMembers: IMember[] = [
+      { type: "staging", id: "st-u", bodies: [], tolerance: { distance: 0.01, angle: 0.1, time: 0.001 } } as IMember,
+      { type: "scene", id: "sc-u", name: null, staging: reference("staging", "st-u"), environment: null } as IMember,
+      {
+        type: "shot",
+        id: "sh-u",
+        name: null,
+        scene: reference("scene", "sc-u"),
+        subjects: [],
+        source: {
+          start: { type: "moment", path: ["arrive"], passes: [], side: "at", offset: 0 },
+          end: { type: "second", seconds: 2 },
+        },
+        solve: { type: "track" },
+        clearance: { type: "refuse", radius: 0.1 },
+      } as IMember,
+      {
+        type: "sequence",
+        id: "unreached-seq",
+        name: null,
+        rate: { numerator: 24, denominator: 1 },
+        entries: [
+          { type: "play", id: "p-u", shot: reference("shot", "sh-u"), trim: null, playbackRate: 1, transition: null },
+        ],
+      } as IMember,
+    ];
+    const unreachedReq = {
+      run: (_site: unknown, read: (ctx: unknown) => unknown) =>
+        read({
+          index: () => [],
+          member(target: string, id: string, scope: readonly IAutoMovieCompilerOwner[] = []) {
+            const found = scope.length ? undefined : unreachedMembers.find((m) => m.type === target && m.id === id);
+            return found && { field: (name: string) => ({ value: (found as unknown as Record<string, unknown>)[name] }) };
+          },
+        }),
+      staging: {
+        compile() {
+          ++unreachedCompiles;
+          return { success: true, value: { motion: null, report: { statements: [] } } };
+        },
+        motion() {
+          ++unreachedMotions;
+          return {
+            success: true,
+            value: {
+              interval: { start: 0, end: 2 },
+              instants: [{ statement: { path: ["arrive"], passes: [] }, second: null }],
+              events: [],
+              bodies: [],
+            },
+          };
+        },
+        report() {
+          ++unreachedReports;
+          return {
+            success: true,
+            value: {
+              statements: [
+                { statement: { path: ["arrive"], passes: [] }, answers: [{ outcome: { type: "blocked" } }] },
+              ],
+            },
+          };
+        },
+      },
+    } as unknown as IAutoMovieCompilerRequest;
+    const unreachedRes = bindEdit(unreachedReq, "unreached-seq", { mode: "clock" });
+    assert.ok(!unreachedRes.success);
+    assert.equal(unreachedCompiles, 0);
+    assert.equal(unreachedMotions, 1);
+    assert.equal(unreachedReports, 1);
+    assert.ok(unreachedRes.errors.some((e) => e.reason.includes("blocked")));
   });
 });

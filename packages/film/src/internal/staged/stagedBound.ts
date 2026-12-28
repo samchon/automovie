@@ -13,7 +13,7 @@ import { stagedInstant } from "./stagedInstant";
 export function stagedBound(
   { motion, report }: Pick<IAutoMovieStagingCompilation, "motion" | "report">,
   bound: IAutoMovieCompilerQueryContext.IData<IAutoMovieShotMoment>,
-  scene: Pick<ICompiledScene, "instant">,
+  scene: Pick<ICompiledScene, "instant" | "readReport">,
 ): IFilmResult<number> {
   const found: IFilmResult<number> = stagedInstant(scene, motion, report, bound);
   if (!found.success) return found;

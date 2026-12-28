@@ -18,11 +18,11 @@ import { prepareStagedInstant } from "./prepareStagedInstant";
  * @param report Tells why an instant was not reached. Null when none is at hand.
  */
 export function stagedInstant(
-  scene: Pick<ICompiledScene, "instant">,
+  scene: Pick<ICompiledScene, "instant" | "readReport">,
   motion: Pick<IAutoMovieStagedMotion, "instants" | "events">,
   report: Pick<IAutoMovieStagingReport, "statements"> | null,
   moment: Pick<IAutoMovieShotMoment, "path" | "passes" | "side">,
 ): IFilmResult<number> {
-  scene.instant ??= prepareStagedInstant(motion, report);
+  scene.instant ??= prepareStagedInstant(motion, scene.readReport ?? report);
   return scene.instant(moment);
 }

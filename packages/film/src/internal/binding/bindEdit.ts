@@ -164,6 +164,7 @@ export function bindEdit(
   const scenes: ReturnType<typeof compileScenes> = compileScenes(
     request,
     reads.map(({ value }) => value),
+    selected.map(({ mode }) => mode),
   );
   const bounds: readonly ReturnType<typeof bindShot>[] = reads.map((read, i) =>
     bindShot(read, scenes[i]!),

@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCompilerSelection,
   IAutoMovieCompilerStaging,
+  IAutoMovieStagingReport,
 } from "@automovie/interface";
 
 import type { IFilmFinding } from "../diagnostics/IFilmFinding";
@@ -12,6 +13,8 @@ export interface ICompiledScene {
   /** What the compiler was asked, with the motion at whose state the scene begins. */
   readonly asked: IAutoMovieCompilerStaging.IRequest;
   readonly result: ReturnType<IAutoMovieCompilerStaging["compile"]>;
+  /** Lazy staging-report reader used only if a motion-only scene hits an unreached moment. */
+  readonly readReport?: () => Pick<IAutoMovieStagingReport, "statements"> | null;
   /** Opened only if a shot or later scene needs a named moment. */
   instant?: ReturnType<typeof prepareStagedInstant>;
   /** The scene right before it. Null where nothing went before. */
