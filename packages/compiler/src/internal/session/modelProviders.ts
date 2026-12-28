@@ -33,8 +33,10 @@ export function modelProviders(
           get archives() {
             return human.archives ?? [];
           },
-          install: (registry: IAutoMovieCompilerRegistry) =>
-            human.install(scopeFactoryRegistry(registry)),
+          install: (
+            registry: IAutoMovieCompilerRegistry,
+            host?: IAutoMovieCompilerModelProvider.IHost,
+          ) => human.install(scopeFactoryRegistry(registry), host),
         };
   return [
     scopedHuman,

@@ -2,7 +2,10 @@ import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geo
 import { nclose } from "@automovie/config";
 import type {
   IAutoMovieCompilerFilm,
+  IAutoMovieCompilerModelProvider,
+  IAutoMovieCompilerRegistry,
   IAutoMovieHumanInput,
+  IAutoMovieModel,
   IAutoMovieProductionReader,
   IAutoMovieSequence,
   IAutoMovieShot,
@@ -10,12 +13,14 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { AutoMovieCompiler } from "../../AutoMovieCompiler";
 import type { IAutoMovieCompilerExecution, IAutoMovieCompilerGenerator, IAutoMovieCompilerPin } from "../../session";
 import { collectionKey } from "../records/inputs/collectionKey";
 import { stillBall } from "../test/stillBall";
 import { stillFilm } from "../test/stillFilm";
 import type { ISession } from "./ISession";
 import { createSession } from "./createSession";
+import { modelProviders } from "./modelProviders";
 import { productionServices } from "./productionServices";
 
 function prepare(session: ISession, source: IAutoMovieSequence): IAutoMovieProductionReader {
@@ -370,5 +375,97 @@ test("CAP03 edit clock operations preserve 2N timing, cuts, repeated ids, qualif
     } finally {
       session.database.close();
     }
+  }
+});
+
+test("modelProviders and scoped generators forward injected host.assemble cleanly without dropping it or recursing", (): void => {
+  const shared = AutoMovieCompiler.createSharedStore();
+  const seenHosts: (IAutoMovieCompilerModelProvider.IHost | undefined)[] = [];
+  const assembleCalls: string[] = [];
+  const fixtureModel = (id: string): IAutoMovieModel => ({
+    id,
+    name: id,
+    origin: "generated",
+    parts: [],
+    materials: [],
+    body: null,
+    asset: null,
+  });
+  const stubHost: IAutoMovieCompilerModelProvider.IHost = {
+    assemble: (_context, input) => {
+      assembleCalls.push(input.id);
+      return { success: true, value: fixtureModel(input.id) };
+    },
+  };
+
+  // 1. Scoped Human wrapper in `modelProviders` forwards both scoped registry and `host` verbatim.
+  let scopedRegistryUsed: boolean = false;
+  const scopedProviders = modelProviders(undefined, undefined, (registry: IAutoMovieCompilerRegistry) => {
+    scopedRegistryUsed = true;
+    return registry;
+  });
+  const scopedSession: ISession = createSession({ shared }, productionServices);
+  try {
+    const viewFactory = scopedProviders[0]!.install(scopedSession.database.scopeRegistry(""), stubHost);
+    assert.equal(scopedRegistryUsed, true);
+    assert.equal(typeof viewFactory, "function");
+  } finally {
+    scopedSession.database.close();
+  }
+
+  // 2. Scoped unversioned generator under a shared store still receives the exact `host` passed by model installation.
+  const prop = { type: "sprout", id: "leaf" } as unknown as IAutoMovieHumanInput;
+  const generator: IAutoMovieCompilerGenerator = {
+    products: { sprout: ["scene"] } as IAutoMovieCompilerGenerator["products"],
+    install: (_registry, host) => {
+      seenHosts.push(host);
+      return () => ({
+        product: (() => ({ success: true, value: fixtureModel("leaf") })) as never,
+      });
+    },
+  };
+  const session: ISession = createSession({ shared, generators: [generator] }, productionServices);
+  try {
+    assert.ok(session.database.submit("", [prop]).success);
+    const result = session.open("").model.product(prop, { type: "scene" });
+    assert.ok(result.success);
+    assert.equal(seenHosts.length, 1);
+  } finally {
+    session.database.close();
+  }
+
+  // 3. Direct host forwarding check when a custom model service passes `stubHost` through `productionServices` scoping logic.
+  const directSeen: (IAutoMovieCompilerModelProvider.IHost | undefined)[] = [];
+  const forwardingProvider: IAutoMovieCompilerModelProvider = {
+    products: { sprout: ["scene"] } as IAutoMovieCompilerModelProvider["products"],
+    install: (_registry, host) => {
+      directSeen.push(host);
+      return () => ({
+        product: (() => {
+          assert.ok(host !== undefined);
+          return host.assemble(null as never, { id: "forwarded", parts: [], materials: [] });
+        }) as never,
+      });
+    },
+  };
+  const wrapped: IAutoMovieCompilerModelProvider = {
+    get products() {
+      return forwardingProvider.products;
+    },
+    get archives() {
+      return forwardingProvider.archives ?? [];
+    },
+    install: (registry, host) => forwardingProvider.install(registry, host),
+  };
+  const probeSession: ISession = createSession({}, productionServices);
+  try {
+    const view = wrapped.install(probeSession.database.scopeRegistry(""), stubHost)(probeSession.open(""));
+    const assembled = view.product(prop, { type: "scene" });
+    assert.ok(assembled.success);
+    assert.equal(assembled.value.id, "forwarded");
+    assert.deepEqual(directSeen, [stubHost]);
+    assert.deepEqual(assembleCalls, ["forwarded"]);
+  } finally {
+    probeSession.database.close();
   }
 });

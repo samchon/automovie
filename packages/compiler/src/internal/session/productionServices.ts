@@ -3,7 +3,10 @@ import {
   AutoMovieGeometryEnvironment,
   AutoMovieGeometryModel,
 } from "@automovie/geometry";
-import type { IAutoMovieCompilerRegistry } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerModelProvider,
+  IAutoMovieCompilerRegistry,
+} from "@automovie/interface";
 
 import { installMotion } from "../placed-continuity/installMotion";
 import { installStaging } from "../staging/installStaging";
@@ -40,7 +43,10 @@ export const productionServices: IServices = Object.freeze({
         get archives() {
           return generator.archives ?? [];
         },
-        install: () => generator.install(scopeRegistry(scope)),
+        install: (
+          _registry: IAutoMovieCompilerRegistry,
+          host?: IAutoMovieCompilerModelProvider.IHost,
+        ) => generator.install(scopeRegistry(scope), host),
       };
     });
     return AutoMovieGeometryModel.install(registry, [
