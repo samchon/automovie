@@ -45,52 +45,15 @@ export function createPartPlay(
     bodyIndexById.set(props.motion.bodies[i]!.id, i);
   }
   const targetBodyIndex: number = bodyIndexById.get(props.targetBody) ?? -1;
-  const targetRig =
-    targetBodyIndex >= 0 ? props.motion.bodies[targetBodyIndex]!.rig : null;
-
-  const linkIndexByName: Map<string, number> = new Map();
-  if (targetRig !== null) {
-    for (let i: number = 0; i < targetRig.links.length; ++i) {
-      linkIndexByName.set(targetRig.links[i]!.id, i);
-    }
-  }
-
-  const coordByControl: Map<string, number> = new Map();
-  if (targetRig !== null) {
-    for (const ctrlName of props.request.controls) {
-      const ctrl = props.targetCompiled.controls[ctrlName];
-      if (ctrl === undefined) continue;
-      const idx: number = targetRig.coordinates.findIndex(
-        (coord) =>
-          coord.of === ctrl.target &&
-          (ctrl.axisId === undefined || coord.axis === ctrl.axisId),
-      );
-      if (idx >= 0) {
-        coordByControl.set(ctrlName, idx);
-      }
-    }
-  }
-
-  const attachmentByRelationIndex: Map<
-    number,
-    { readonly support: string; readonly base: string }
-  > = new Map();
-  if (props.attachmentMetadata !== undefined) {
-    for (let i: number = 0; i < props.motion.relations.length; ++i) {
-      const rel = props.motion.relations[i]!;
-      if (rel.statement.path.length !== 1) continue;
-      const relId: string | undefined = rel.statement.path[0];
-      if (relId !== undefined) {
-        const meta = props.attachmentMetadata.get(relId);
-        if (meta !== undefined) attachmentByRelationIndex.set(i, meta);
-      }
-    }
-  }
+  const { attachmentMetadata } = props;
+  const controls = [...new Set(props.request.controls)];
+  const ports = [...new Set(props.request.ports)];
 
   interface IActiveState {
     readonly readers: Map<number, MotionReader>;
     readonly motion: IAutoMovieStagedMotion;
     readonly targetCompiled: IAutoMovieGeometryPartCompiled;
+    pose?: ReturnType<typeof bindPose>;
     readonly checkClearance: ICreatePartPlayProps["checkClearance"];
   }
 
@@ -113,7 +76,50 @@ export function createPartPlay(
     return reader;
   }
 
-  const { revision, duration, request, targetBody } = props;
+  const { revision, duration, targetBody } = props;
+
+  // A world or clearance reader never asks for this projection. Bind once
+  // on the first present sample and release it together with the motion.
+  function bindPose(state: IActiveState) {
+    const { rig } = state.motion.bodies[targetBodyIndex]!;
+    const pending = new Map<string, Map<string | undefined, number>>();
+    for (const name of controls) {
+      const control = state.targetCompiled.controls[name];
+      if (!control) continue;
+      const { target, axisId } = control;
+      let byAxis = pending.get(target);
+      if (!byAxis) pending.set(target, byAxis = new Map());
+      byAxis.set(axisId, -1);
+    }
+    let remaining = 0;
+    for (const axes of pending.values()) remaining += axes.size;
+    for (let i = 0; remaining && i < rig.coordinates.length; ++i) {
+      const coord = rig.coordinates[i]!;
+      const byAxis = pending.get(coord.of);
+      if (!byAxis) continue;
+      if (byAxis.get(undefined) === -1) {
+        byAxis.set(undefined, i);
+        --remaining;
+      }
+      if (coord.axis !== null && byAxis.get(coord.axis) === -1) {
+        byAxis.set(coord.axis, i);
+        --remaining;
+      }
+    }
+    const values = controls.map((name) => {
+      const ctrl = state.targetCompiled.controls[name];
+      const index = ctrl ? pending.get(ctrl.target)?.get(ctrl.axisId) : undefined;
+      return { name, index: index ?? -1, home: ctrl?.home ?? 0 };
+    });
+    const links = new Map<string, number>();
+    if (ports.length)
+      for (const [index, link] of rig.links.entries()) links.set(link.id, index);
+    const frames = ports.flatMap((name) => {
+      const port = state.targetCompiled.ports[name];
+      return port ? [{ name, link: links.get(port.link) ?? 0, frame: port.frame }] : [];
+    });
+    return { frames, values };
+  }
 
   function effectiveSide(
     seconds: number,
@@ -198,32 +204,23 @@ export function createPartPlay(
         };
       }
 
-      const invRoot: IAutoMovieTransform = invertRigid(
-        frameAt(state.frames, 0),
-      );
+      const pose = active.pose ??= bindPose(active);
       const outPorts: Record<string, IAutoMoviePartFrame> = {};
-      for (const portName of request.ports) {
-        const port = active.targetCompiled.ports[portName];
-        if (port === undefined) continue;
-        const linkIdx: number = linkIndexByName.get(port.link) ?? 0;
-        const linkWorld: IAutoMovieTransform = frameAt(state.frames, linkIdx);
-        const linkInModel: IAutoMovieTransform =
-          AutoMovieGeometryTransform.compose(invRoot, linkWorld);
-        const portInModel: IAutoMovieTransform =
-          AutoMovieGeometryTransform.compose(linkInModel, port.frame);
-        outPorts[portName] = toPartFrame(portInModel);
-      }
-
-      const outValues: Record<string, number> = {};
-      for (const ctrlName of request.controls) {
-        const index: number | undefined = coordByControl.get(ctrlName);
-        if (index !== undefined) {
-          outValues[ctrlName] = state.values[index]!;
-        } else {
-          const ctrl = active.targetCompiled.controls[ctrlName];
-          outValues[ctrlName] = ctrl?.home ?? 0;
+      if (pose.frames.length) {
+        const invRoot = invertRigid(frameAt(state.frames, 0));
+        const placed = new Map<number, IAutoMovieTransform>();
+        for (const { name, link, frame } of pose.frames) {
+          let transform = placed.get(link);
+          if (!transform) {
+            transform = AutoMovieGeometryTransform.compose(invRoot, frameAt(state.frames, link));
+            placed.set(link, transform);
+          }
+          outPorts[name] = toPartFrame(AutoMovieGeometryTransform.compose(transform, frame));
         }
       }
+      const outValues: Record<string, number> = {};
+      for (const { name, index, home } of pose.values)
+        outValues[name] = index < 0 ? home : state.values[index]!;
 
       return {
         success: true,
@@ -334,14 +331,16 @@ export function createPartPlay(
           : [0, 0, 0];
 
       let support: string | undefined;
-      for (let i: number = 0; i < raw.relations.length; ++i) {
-        const relIndex: number = raw.relations[i]!;
-        const meta = attachmentByRelationIndex.get(relIndex);
-        if (meta !== undefined && meta.base === body) {
-          support = meta.support;
-          break;
+      if (attachmentMetadata?.size)
+        for (const index of raw.relations) {
+          const { path } = active.motion.relations[index]!.statement;
+          if (path.length !== 1) continue;
+          const meta = attachmentMetadata.get(path[0]!);
+          if (meta?.base === body) {
+            support = meta.support;
+            break;
+          }
         }
-      }
       if (support === undefined) {
         const bodyMotion = active.motion.bodies[bodyIdx]!;
         for (const placement of bodyMotion.placements) {

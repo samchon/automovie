@@ -237,6 +237,44 @@ describe("partModelProvider form edits", () => {
 });
 
 describe("partModelProvider fills, lines and beams", () => {
+  test.each([8, 16])("only a physical consumer weighs each of %i dry or visual models", (size) => {
+    const { session, view, count } = openRig();
+    const models: IAutoMoviePartModel[] = Array.from({ length: size }, (_, i) => ({
+      ...(i % 2 ? tank(undefined, 0) : { type: "part-model" as const, root: { part: BLOCK } }),
+      id: `vessel-${i}`,
+    }));
+    try {
+      assert.ok(session.database.submit("", models).success);
+      const work = () => ["partModel.compile", "partModel.measureFills", "partModel.mass"]
+        .map((name) => count(name));
+      for (const { id } of models) {
+        const ref = { ...source, id };
+        const extent = view.model.product(ref, { type: "restExtent" });
+        assert.ok(extent.success && extent.value);
+        assert.deepEqual(view.model.product(ref, { type: "sites" }).value, []);
+        assert.deepEqual(view.model.product(ref, { type: "joints" }).value, []);
+        const fill = view.model.product(ref, { type: "fills" });
+        assert.ok(fill.success);
+        assert.deepEqual(fill.value, []);
+      }
+      const dry = work();
+      using cold = new AutoMovieCompiler();
+      assert.ok(cold.replace(models).success);
+      for (const { id } of models) {
+        const ref = { ...source, id };
+        const physical = view.model.product(ref, { type: "properties" });
+        assert.ok(physical.success && physical.value);
+        assert.deepEqual(physical, cold.model.product(ref, { type: "properties" }));
+        assert.deepEqual(view.model.product(ref, { type: "dimensions" }), cold.model.product(ref, { type: "dimensions" }));
+        assert.deepEqual(view.model.product(ref, { type: "masses" }), cold.model.product(ref, { type: "masses" }));
+        assert.deepEqual(view.model.product(ref, { type: "scene" }), cold.model.product(ref, { type: "scene" }));
+      }
+      assert.deepEqual([dry, work()], [[size, 0, 0], [size, 0, size]]);
+    } finally {
+      session.database.close();
+    }
+  });
+
   test("a publication keeps its loose fragment across a change of layout", () => {
     using compiler = new AutoMovieCompiler();
     const source = { type: "reference", target: "part-model", id: "panel" } as const;

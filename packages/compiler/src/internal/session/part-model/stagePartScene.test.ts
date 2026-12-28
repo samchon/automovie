@@ -9,6 +9,7 @@ import { saloonModel } from "../../test/saloonRooms";
 import { createSession } from "../createSession";
 import { productionServices } from "../productionServices";
 import type { IPartModelQueries } from "./IPartModelQueries";
+import { compileOpeningWalls } from "./compileOpeningWalls";
 import { stagePartScene } from "./stagePartScene";
 
 function coupledPartModel(): IAutoMoviePartModel {
@@ -33,6 +34,106 @@ function coupledPartModel(): IAutoMoviePartModel {
 }
 
 describe("stagePartScene request validation without discarded pose-reader builds", () => {
+  test.each([8, 16])("without openings none of %i layouts is read for a wall", (size) => {
+    using compiler = new AutoMovieCompiler();
+    let reads = 0;
+    const layouts = Array.from({ length: size }, (_, i) => ({
+      get path() { ++reads; return [String(i)]; },
+      layout: { type: "environment" as const, id: String(i), entries: [] },
+    }));
+    const walls = compileOpeningWalls(compiler, [], layouts);
+    assert.deepEqual(walls, { errors: [], warnings: [], fixed: new Map() });
+    assert.equal(reads, 0);
+  });
+
+  test.each([8, 16])("shares a scoped model across %i bodies and binds only requested pose data", (size) => {
+    let registered: IPartModelQueries | undefined;
+    let queries = 0;
+    let targets = 0;
+    let links = 0;
+    const runs: string[] = [];
+    const session = createSession({
+      observe({ type, name }) { if (type === "execute") runs.push(name); },
+    }, {
+      ...productionServices,
+      parts(registry, host) {
+        registered = host.openPartModelQueries(registry);
+        return productionServices.parts(registry, host);
+      },
+      staging(registry, host) {
+        const open = productionServices.staging(registry, host);
+        return (request) => {
+          const staging = open(request);
+          return {
+            ...staging,
+            motion(props) {
+              const moved = staging.motion(props);
+              if (!moved.success) return moved;
+              const bodies = moved.value.bodies.map((body, i) => {
+                if (i !== 0) return body;
+                const { rig } = body;
+                return { ...body, rig: {
+                  ...rig,
+                  links: rig.links.map((link) => ({ ...link, get id() { ++links; return link.id; } })),
+                  coordinates: rig.coordinates.map((coord) => ({ ...coord, get of() { ++targets; return coord.of; } })),
+                } };
+              });
+              return { ...moved, value: { ...moved.value, bodies } };
+            },
+          };
+        };
+      },
+    });
+    try {
+      assert.ok(session.database.submit("", [saloonModel()]).success);
+      const view = session.open("");
+      void view.parts;
+      assert.ok(registered);
+      const source = registered;
+      const measured: IPartModelQueries = {
+        ...source,
+        compile(context, key, mass) {
+          ++queries;
+          return source.compile(context, key, mass);
+        },
+      };
+      const scene: IAutoMoviePartScene = {
+        space: { type: "space", id: "empty", places: [] },
+        bodies: Array.from({ length: size }, (_, i) => ({
+          id: `door${i}`, fixed: true, rig: { type: "reference", target: "part-model", id: "saloon" },
+          start: { in: { type: "world" }, place: {
+            position: { x: 2 * i, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
+          } },
+        })),
+        body: "door0", seconds: 1, bindings: [], statements: [], attachments: [],
+        request: { ports: [], controls: Array.from({ length: size }, (_, i) => i % 2 ? "left" : "right") },
+      };
+      const result = stagePartScene(view, session.database, measured, scene);
+      assert.ok(result.success, JSON.stringify(result.success ? [] : result.errors));
+      try {
+        const before = [queries, targets, links];
+        const world = result.value.world(`door${size - 1}`, 1);
+        assert.ok(world.success);
+        assert.equal(world.value.frame.xyz[0], 2 * (size - 1));
+        const asked = runs.length;
+        for (const second of [1, 0, 0.5, 0]) {
+          const pose = result.value.sample(second);
+          assert.ok(pose.success);
+          assert.deepEqual(pose.value, { ports: {}, values: { right: 0, left: 0 } });
+        }
+        assert.equal(runs.length, asked);
+        assert.deepEqual(runs.filter((name) => [
+          "stagingCompilation.loadReader", "stagingCompilation.loose", "partModel.measureFills",
+        ].includes(name)), []);
+        assert.deepEqual({ before, links, targets }, { before: [1, 0, 0], links: 0, targets: 2 });
+      } finally {
+        result.value.close();
+      }
+    } finally {
+      session.database.close();
+    }
+  });
+
   test.each(["catch", "range", "oneWay"] as const)("a keyed move cannot cross a %s constraint", (kind) => {
     const model = saloonModel();
     const { part } = model.root;

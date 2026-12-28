@@ -268,7 +268,7 @@ export function installParts(
           { selection: { target: "part-model", id } },
           (context) => {
             const revision: number = database.seen(context).forest.revision;
-            const compiled = queries.compile(context, { id });
+            const compiled = queries.compile(context, { id }, "omit");
             if (!compiled.success || compiled.value === null) {
               return {
                 success: false,

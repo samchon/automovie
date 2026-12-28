@@ -150,11 +150,30 @@ export function registerPartModelQueries(
       return joined(
         AutoMovieGeometryModel.assemblePart({
           id: input.id,
+          mass: "omit",
           root: bound.root,
           ...readers,
         }),
         [bound, told],
       );
+    },
+  });
+
+  // Keep geometry once. Only a reader of physical products finishes the
+  // validated contributions, including all children, in the root frame.
+  const massQuery = registry.register<
+    IPartModelKey,
+    IAutoMovieGeometryPartCompiled,
+    Finding,
+    IAutoMovieGeometryPartCompiled | null
+  >({
+    name: "partModel.mass",
+    frozen: true,
+    settled: true,
+    execute(context, { input }) {
+      const compiled = compileQuery(context, { input });
+      if (!compiled.value?.deferredMass) return compiled;
+      return { ...compiled, value: AutoMovieGeometryModel.finishPartMass(compiled.value) };
     },
   });
 
@@ -168,14 +187,37 @@ export function registerPartModelQueries(
       return { success: true, value: root && readPartFacts(root) };
     },
   });
-  const outlineQuery = registry.register<IPartModelKey, IPartOutline, Finding>({
+  // Each acyclic edge reads its child's summary. A cycle has no bottom-up
+  // order, so settle that component from the declarations themselves.
+  type Outline = IPartOutline & Pick<IPartFacts, "seeded">;
+  const outlining = new Set<string>();
+  const outlineQuery = registry.register<IPartModelKey, Outline, Finding>({
     name: "partModel.outline",
     frozen: true,
     settled: true,
-    execute: (context, { input }) => ({
-      success: true,
-      value: outlinePartModel(input.id, (id) => factsQuery(context, { input: { ...input, id } }).value),
-    }),
+    execute(context, { input }): { success: true; value: Outline } {
+      const facts = factsQuery(context, { input }).value;
+      if (!facts) return { success: true, value: { seeded: false, draws: false, cyclic: false } };
+      const { seeded } = facts;
+      let draws = facts.draws;
+      const complete = (): Outline => ({
+        seeded,
+        ...outlinePartModel(input.id, (id) => id === input.id
+          ? facts : factsQuery(context, { input: { ...input, id } }).value),
+      });
+      outlining.add(input.id);
+      try {
+        for (const { id, reached } of facts.references) {
+          if (outlining.has(id)) return { success: true, value: complete() };
+          const child = outlineQuery(context, { input: { ...input, id } }).value;
+          if (!child || child.cyclic) return { success: true, value: complete() };
+          draws ||= reached && !child.seeded && child.draws;
+        }
+        return { success: true, value: { seeded, draws, cyclic: false } };
+      } finally {
+        outlining.delete(input.id);
+      }
+    },
   });
 
   // A copy or a registered reference can depend on its occurrence. Only a fully
@@ -367,7 +409,7 @@ export function registerPartModelQueries(
           if (id === own || context.member("part-model", id, scope) === undefined)
             return null;
           const { at = [], given } = occurrences.referenceAt(path) ?? {};
-          const made = compileQuery(context, {
+          const made = (own === null ? massQuery : compileQuery)(context, {
             input: { id, ...scoped, ...(given && { given }) },
           });
           // Equal occurrences share one answer, and so what is told of it.
@@ -421,7 +463,7 @@ export function registerPartModelQueries(
     settled: true,
     identity: ({ id, scope }) => JSON.stringify([id, scope ?? []]),
     execute(context, { input }) {
-      const compiled = compileQuery(context, { input });
+      const compiled = massQuery(context, { input });
       if (compiled.value === null)
         return {
           success: false,
@@ -485,6 +527,8 @@ export function registerPartModelQueries(
           ...(compiled.warnings ? { warnings: compiled.warnings } : {}),
         };
       const { parts, outputs } = compiled.value.scene;
+      if (!outputs?.some(({ to }) => to.type === "fill" && (to.mass !== undefined || to.density !== undefined)))
+        return { ...compiled, value: [] };
       const measured = measureFills(context, { input: { scene: {
         parts: parts.map(({ id, geometry, transform }) => ({ id, geometry: restGeometry(geometry), transform })),
         outputs,
@@ -605,7 +649,7 @@ export function registerPartModelQueries(
   });
 
   return {
-    compile: (context, key) => compileQuery(context, { input: key }),
+    compile: (context, key, mass) => (mass === "omit" ? compileQuery : massQuery)(context, { input: key }),
     appearance: (context, key) => appearanceQuery(context, { input: key }),
     fills: (context, key) => fillsQuery(context, { input: key }),
     restExtent: (context, key) => restExtentQuery(context, { input: key }),

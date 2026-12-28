@@ -18,6 +18,7 @@ import type {
 
 import { finding } from "../../diagnostics/finding";
 import type { IDatabase } from "../../records/IDatabase";
+import { scopedDeclarationKey } from "../../records/scopedDeclarationKey";
 import type { IView } from "../IView";
 import type { IBuiltAttachments } from "./IBuiltAttachments";
 import type { IPartModelQueries } from "./IPartModelQueries";
@@ -89,19 +90,23 @@ export function stagePartScene(
       kept.revision = database.seen(context).forest.revision;
       const errors: IAutoMovieCompilerRegistry.IRelative<string>[] = [];
       const told: IAutoMovieCompilerRegistry.IRelative<string>[] = [];
-      const known: Set<string> = new Set();
+      const known = new Map<string, IAutoMovieGeometryPartCompiled | null>();
       for (const { id, rig } of bodies) {
         if (rig.type !== "reference" || rig.target !== "part-model") continue;
         const { id: model, scope } = rig;
+        const key = scopedDeclarationKey(model, scope ?? []);
+        const prior = known.get(key);
+        if (prior !== undefined) {
+          if (prior !== null) compiledByBody.set(id, prior);
+          continue;
+        }
         const compiled = queries.compile(context, {
           id: model,
           ...(scope === undefined ? {} : { scope }),
-        });
+        }, "omit");
+        known.set(key, compiled.value);
         if (compiled.value !== null) compiledByBody.set(id, compiled.value);
         // What is wrong with a model is told once, however many bodies have it.
-        const key: string = JSON.stringify([model, scope ?? []]);
-        if (known.has(key)) continue;
-        known.add(key);
         if (!compiled.success) errors.push(...compiled.errors);
         if (compiled.warnings) told.push(...compiled.warnings);
       }

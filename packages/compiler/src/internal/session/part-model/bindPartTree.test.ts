@@ -342,6 +342,36 @@ describe("bindPartTree, the draw of a part", () => {
     assert.ok(read({ lost }, ["post"]).refused.includes("reference.root.part.uses.flag.when.axis"));
   });
 
+  test.each([8, 16])("shares the suffixes of %i references across outlines and edits", (length) => {
+    let reads = 0;
+    using compiler = new AutoMovieCompiler({
+      observe({ type, name }) {
+        if (name === "partModel.facts" && (type === "execute" || type === "reuse")) ++reads;
+      },
+    });
+    const chain = (last: IAutoMoviePartUse): IAutoMoviePartModel[] =>
+      Array.from({ length }, (_, i) => ({
+        type: "part-model", id: `p${i}`,
+        root: i === length - 1 ? last : refer(`p${i + 1}`, i === 0 ? { seed: 101 } : {}),
+      }));
+    const changed = post({ fixed: { width: 1, height: 2 } });
+    const counts: number[] = [];
+    for (const last of [
+      post({ bands: { width: band(1, 2), height: band(1, 2) } }),
+      changed, refer("p1"), changed,
+    ]) {
+      using fresh = new AutoMovieCompiler({ capacity: 0 });
+      const models = chain(last);
+      assert.ok(compiler.parts.replace(models).success && fresh.parts.replace(models).success);
+      reads = 0;
+      const answer = compiler.parts.appearance("p0");
+      assert.deepEqual(answer, fresh.parts.appearance("p0"));
+      assert.equal(answer.success, last.part.type !== "reference", JSON.stringify(answer.success ? [] : answer.errors));
+      if (answer.success) counts.push(reads);
+    }
+    assert.ok(counts[0]! > 0 && counts.every((n) => n <= 2 * length), JSON.stringify(counts));
+  });
+
   test("reads the declared tree of a model once, however long the chain that leads to it", () => {
     const LENGTH: number = 8;
     const model = (i: number, width: number): IAutoMoviePartModel => ({

@@ -23,10 +23,11 @@ export function compileOpeningWalls(
 } {
   const errors: IAutoMovieError[] = [];
   const warnings: IAutoMovieError[] = [];
+  const fixed: Map<string, readonly IAutoMovieEnvironmentCollisionShape[]> = new Map();
+  if (!openings.length || !layouts.length) return { fixed, errors, warnings };
   const holders: ReadonlySet<string> = new Set(
     openings.map(({ spacePath }) => JSON.stringify(spacePath)),
   );
-  const fixed: Map<string, readonly IAutoMovieEnvironmentCollisionShape[]> = new Map();
   for (const { path, layout } of layouts) {
     const key: string = JSON.stringify(path);
     if (!holders.has(key)) continue;

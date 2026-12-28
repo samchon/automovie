@@ -38,7 +38,7 @@ const PRODUCT_PROJECTORS: ProductProjectors = {
   entity: () => null,
   masses: (compiled) => compiled.masses,
   moments: (compiled) => compiled.moments,
-  unweighed: (compiled) => compiled.unweighed,
+  unweighed: (compiled) => compiled.unknownMass ?? compiled.unweighed,
   fills: () => [],
   features: (compiled) => compiled.features,
   lines: (compiled) => compiled.model.spans,
@@ -150,7 +150,9 @@ export function partModelProvider(
               IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
               unknown
             > => {
-              const compiled = open().compile(context, key);
+              const weigh = demand.type === "properties" || demand.type === "dimensions" ||
+                demand.type === "masses" || demand.type === "moments";
+              const compiled = open().compile(context, key, weigh ? undefined : "omit");
               if (compiled.value === null) return compiled;
               const project = PRODUCT_PROJECTORS[demand.type];
               const projected: unknown =
