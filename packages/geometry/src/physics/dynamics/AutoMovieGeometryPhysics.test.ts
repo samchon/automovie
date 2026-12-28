@@ -28,6 +28,30 @@ const ACCUMULATED: number = ulps(1, 2 ** 22);
 const preparePhysicalShapeNormal = AutoMovieGeometryPhysicalShapeOperations.preparePhysicalShapeNormal;
 const IDENTITY: IAutoMovieRigidTransform = pose(point());
 
+test("prepared hull spans prune distant corners while following a moving axis", () => {
+  const costs = [64, 128].map((count) => {
+    let reads = 0;
+    const corners = Array.from({ length: count }, (_, i) => {
+      const angle = 2 * Math.PI * i / count;
+      return point(Math.cos(angle), Math.sin(angle), i % 2);
+    });
+    const shape: IAutoMoviePhysicalShapeHull = {
+      kind: "hull", id: "body", material: "solid", transform: IDENTITY,
+      points: corners.map(({ x, y, z }) => ({ get x() { ++reads; return x; }, y, z })),
+    };
+    const span = Physics.preparePhysicalShapeSpan(shape);
+    span(IDENTITY, point(1));
+    reads = 0;
+    for (let i = 0; i < 16; ++i) {
+      const axis = point(Math.cos(i / 512), Math.sin(i / 512), 0);
+      const projected = corners.map((p) => p.x * axis.x + p.y * axis.y);
+      assert.deepEqual(span(IDENTITY, axis), [Math.min(...projected), Math.max(...projected)]);
+    }
+    return reads;
+  });
+  assert.ok(costs.every((cost) => cost < 16 * 64), JSON.stringify(costs));
+});
+
 describe("preparePhysicalShapeSegmentDistance", () => {
   it("binds the capsule axis before later changes to its parent pose", () => {
     const parent = pose(point(0, 2));

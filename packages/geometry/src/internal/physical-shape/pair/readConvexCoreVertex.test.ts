@@ -20,6 +20,42 @@ function read(shape: IAutoMoviePhysicalShape, x: number, y: number, z: number): 
 }
 
 describe("readConvexCoreVertex", () => {
+  it("uses the prepared hull for sparse GJK corner queries with the original tie order", () => {
+    const costs = [64, 128].map((count) => {
+      const points = Array.from({ length: count }, (_, i) => {
+        const angle = 2 * Math.PI * i / count;
+        return { x: Math.cos(angle), y: Math.sin(angle), z: i % 2 };
+      });
+      const core = prepareConvexCore({ ...PLACE, kind: "hull", points });
+      assert.equal(core.kind, "hull");
+      let reads = 0;
+      const counted = { ...core, coords: new Proxy(core.coords, {
+        get(target, key) {
+          if (typeof key === "string" && Number.isInteger(Number(key))) ++reads;
+          return Reflect.get(target, key);
+        },
+      }) };
+      const out = new Float64Array(3);
+      for (const direction of [0, 1, -1, ...Array.from({ length: 16 }, (_, i) => i / 256)]) {
+        const x = Math.cos(direction);
+        const y = Math.sin(direction);
+        let best = -Infinity;
+        let first = -1;
+        for (let i = 0; i < core.count; ++i) {
+          const along = core.coords[3*i]! * x + core.coords[3*i+1]! * y;
+          if (along > best) {
+            first = i;
+            best = along;
+          }
+        }
+        assert.equal(readConvexCoreVertex(counted, x, y, 0, out, 0), first);
+        assert.deepEqual(out, core.coords.slice(3*first, 3*first + 3));
+      }
+      return reads;
+    });
+    assert.ok(costs.every((cost) => cost < 19 * 3 * 32), JSON.stringify(costs));
+  });
+
   it("reads the corner, the end or the centre that lies farthest", () => {
     const box: IAutoMoviePhysicalShape = { ...PLACE, kind: "box", halfExtents: { x: 1, y: 2, z: 3 } };
     assert.deepEqual(read(box, 1, -1, 1).point, [1, -2, 3]);

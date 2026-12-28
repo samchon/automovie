@@ -1,3 +1,5 @@
+import type { prepareHullSupport } from "../support/prepareHullSupport";
+
 /**
  * The convex core of a shape in its own frame: a round shape without its ball, or a
  * polytope as it is.
@@ -22,6 +24,7 @@ export type IConvexCore =
   | {
       readonly kind: "hull";
       readonly coords: Float64Array;
+      readonly support: ReturnType<typeof prepareHullSupport>;
       readonly count: number;
       readonly gjkReady: boolean;
     };

@@ -5,6 +5,33 @@ import { preparePhysicalShapeSupport } from "./preparePhysicalShapeSupport";
 const ORIGIN = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
 
 describe("preparePhysicalShapeSupport", () => {
+  it("prunes hull vertices on nearby directions while preserving first-vertex ties and abrupt reversals", () => {
+    const costs = [64, 128].map((count) => {
+      let reads = 0;
+      const points = Array.from({ length: count }, (_, i) => {
+        const angle = 2 * Math.PI * i / count;
+        return { x: Math.cos(angle), y: Math.sin(angle), z: i % 2 };
+      });
+      const support = preparePhysicalShapeSupport({
+        kind: "hull", id: "hull", material: "solid", transform: ORIGIN,
+        points: points.map(({ x, y, z }) => ({ get x() { ++reads; return x; }, y, z })),
+      });
+      for (const [x, y, z] of [[-1,0,0], [0,0,1], [0,0,0], [1,0,0]] as const) {
+        const projections = points.map((p) => p.x * x + p.y * y + p.z * z);
+        assert.deepEqual(support(ORIGIN, { x, y, z }), points[projections.indexOf(Math.max(...projections))]);
+      }
+      reads = 0;
+      for (let i = 0; i < 16; ++i) {
+        const x = Math.cos(i / 256);
+        const y = Math.sin(i / 256);
+        const projections = points.map((p) => p.x * x + p.y * y);
+        assert.deepEqual(support(ORIGIN, { x, y, z: 0 }), points[projections.indexOf(Math.max(...projections))]);
+      }
+      return reads;
+    });
+    assert.ok(costs.every((cost) => cost < 16 * 32), JSON.stringify(costs));
+  });
+
   it("returns a placed box's farthest corner along a direction", () => {
     const support = preparePhysicalShapeSupport({
       kind: "box",

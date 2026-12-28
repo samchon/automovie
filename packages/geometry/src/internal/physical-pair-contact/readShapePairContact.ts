@@ -393,13 +393,23 @@ function solveConvexPairContact(
 
   const first: IHullSegmentVertex = supports[0]!;
   const hasOffset: boolean = tx !== 0 || ty !== 0 || tz !== 0;
-  support(hasOffset ? -tx : 1, hasOffset ? -ty : 0, hasOffset ? -tz : 0, first);
+  const axial = Number(tx !== 0) + Number(ty !== 0) + Number(tz !== 0) === 1;
+  if (axial) support(Math.sign(tx), Math.sign(ty), Math.sign(tz), first);
+  else support(hasOffset ? -tx : 1, hasOffset ? -ty : 0, hasOffset ? -tz : 0, first);
   let simplex: IHullSegmentSimplex = gjk.first;
   let reduced: IHullSegmentSimplex = gjk.second;
   isolateHullSegmentVertex(simplex, first);
   let used: number = 1;
   let v: IAutoMovieVector3 = first.w;
   let maxSq: number = v.x * v.x + v.y * v.y + v.z * v.z;
+  // GJK terminates when its support plane contains the nearest point.
+  // For a single-axis direction, exact zero transverse components and a
+  // negative support value certify this without another support query.
+  if (axial && (tx !== 0 || v.x === 0) && (ty !== 0 || v.y === 0) &&
+    (tz !== 0 || v.z === 0) &&
+    Math.sign(tx) * v.x + Math.sign(ty) * v.y + Math.sign(tz) * v.z < 0 &&
+    maxSq > 0)
+    return buildSeparated(simplex, v.x, v.y, v.z, Math.sqrt(maxSq));
 
   function buildSeparated(
       finalSimplex: IHullSegmentSimplex,

@@ -5,6 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareHullSupport } from "../physical-shape/support/prepareHullSupport";
 import { inverse, multiply, rotateVector } from "../rotation/quaternion";
 import { add, dot } from "../vectors/vector3";
 
@@ -14,6 +15,9 @@ export function preparePhysicalShapeSpan(
   pose: IAutoMovieRigidTransform,
   axis: IAutoMovieVector3,
 ) => readonly [number, number] {
+  const support = shape.kind === "hull" && shape.points.length > 12
+    ? prepareHullSupport(shape.points)
+    : undefined;
   return (
     pose: IAutoMovieRigidTransform,
     axis: IAutoMovieVector3,
@@ -52,6 +56,13 @@ export function preparePhysicalShapeSpan(
       return [centre - half, centre + half];
     }
     if (shape.kind === "hull") {
+      if (support) {
+        const project = (i: number): number => dot(shape.points[i]!, local);
+        const { x, y, z } = local;
+        const low = support(-x, -y, -z, (i) => -project(i));
+        const high = support(x, y, z, project);
+        return [centre + project(low), centre + project(high)];
+      }
       let lo: number = Infinity;
       let hi: number = -Infinity;
       for (const point of shape.points) {

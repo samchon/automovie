@@ -8,6 +8,7 @@ import { powBinary64 } from "../../binary64/binary64Operations";
 import { hypotBinary64 } from "../../binary64/binary64Operations/hypotBinary64";
 import { rotateVector as rotateVectorQuaternion } from "../../rotation/quaternion/rotateVector";
 import type { IPlacedPhysicalShapeSupport } from "./IPlacedPhysicalShapeSupport";
+import { prepareHullSupport } from "./prepareHullSupport";
 
 const LOW_SCALE: number = powBinary64(2, -511);
 const HIGH_SCALE: number = powBinary64(2, 511);
@@ -133,6 +134,7 @@ export function prepareReadShapeSupport(
   }
   if (shape.kind === "hull") {
     const points: readonly IAutoMovieVector3[] = shape.points;
+    const support = prepareHullSupport(points);
     return (placed) => {
       const inv: IAutoMovieQuaternion = placed.inverse;
       const rot: IAutoMovieQuaternion = placed.rotation;
@@ -144,17 +146,11 @@ export function prepareReadShapeSupport(
         const lx: number = local.x;
         const ly: number = local.y;
         const lz: number = local.z;
-        let point: IAutoMovieVector3 = points[0]!;
-        let best: number = point.x * lx + point.y * ly + point.z * lz;
-        for (let i: number = 1; i < points.length; ++i) {
+        const id = support(lx, ly, lz, (i) => {
           const candidate: IAutoMovieVector3 = points[i]!;
-          const dot: number =
-            candidate.x * lx + candidate.y * ly + candidate.z * lz;
-          if (dot > best) {
-            best = dot;
-            point = candidate;
-          }
-        }
+          return candidate.x * lx + candidate.y * ly + candidate.z * lz;
+        });
+        const point = points[id]!;
         return rotateAndTranslate(rot, point.x, point.y, point.z, cx, cy, cz);
       };
     };
