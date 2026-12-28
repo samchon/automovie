@@ -113,7 +113,6 @@ function digs(): IStagedCase {
 
 /** On both knees: a hole is dug with a trowel, a plug set into it, and the soil drawn to it and firmed. */
 function plants(): IStagedCase {
-  const { REFERENCE, create } = AutoMovieArchetypeGardenTool;
   const [ground, bed, beside, pot] = [GROUND_TOP, 0.22, { x: -0.26, z: 0.05 }, { x: 0.3, z: 0.1 }];
   const [blade, plug] = [onPart("trowel", "scoopBlade"), onPart("seedling")];
   // The inside of the scoop looks up and ahead while its tip points down.
@@ -131,10 +130,10 @@ function plants(): IStagedCase {
     seconds: 9.6,
     things: () => [
       // The trowel and the plug push more earth aside than the blade bears, so its load names no layer that it comes from.
-      laden(lying(create({ location: here(), id: "trowel", kind: "handTrowel", ...REFERENCE.handTrowel }), { at: { ...beside, y: 0 } }), {
+      laden(lying(partModel("trowel", AutoMovieArchetypeGardenTool.part({ kind: "handTrowel" })), { at: { ...beside, y: 0 } }), {
         site: "scoopBlade", part: "blade", loads: [{ during: during(at("digs/arrival1"), at("digs/arrival2")), radius: 0.04, volume: scooped }],
       }),
-      lying(create({ location: here(), id: "seedling", kind: "seedlingPlug", ...REFERENCE.seedlingPlug }), { at: { ...pot, y: 0 } }), diggable({
+      lying(partModel("seedling", AutoMovieArchetypeGardenTool.part({ kind: "seedlingPlug" })), { at: { ...pot, y: 0 } }), diggable({
         at: { x: 0, z: bed + 0.02 }, half: { x: 0.14, z: 0.14 }, depth: 0.15, by: ["trowel", "seedling"], heap: [{ during: during(at("digs/arrival3", -0.1), at("digs/arrival3")), at: blade, radius: 0.04, volume: scooped, of: { body: "trowel", layer: "load" } }],
         fills: SIDES.map((side) => ({ during: during(at(`${side} firms/arrival0`), at(`${side} firms/arrival1`)), at: onPart("a", `${side}Palm`), radius: 0.04, volume: 0.00015 })),
       }),
@@ -196,7 +195,7 @@ function casts(style: keyof typeof SWINGS): IStagedCase {
   const [drop, lure] = [0.5, onPart("lure", "eye")];
   const plumb: IAutoMovieFrameReference = { type: "aimed", from: TIP, axis: AXES.down, toward: { type: "projected", from: TIP, onto: ["ground"] } };
   return companyCase(`outdoor-cast-${style}`, {
-    seconds: 3, things: () => [rod(), loose(AutoMovieArchetypeLure.create({ location: here(), id: "lure", length: 0.06, thickness: 0.012, mass: 0.014 }))],
+    seconds: 3, things: () => [rod(), loose(partModel("lure", AutoMovieArchetypeLure.part({ length: 0.06, thickness: 0.012, kg: 0.014 })))],
     does: () => [
       propAct.joins("lure hangs", STAGE_START, { a: lure, b: { type: "delayed", frame: shifted(plumb, { y: -drop }), seconds: 0.05 }, hold: ANYHOW }, at("casts/arrival2")),
       seen.apart(lure, TIP, "casts/arrival0", { least: drop - 0.05, most: drop + 0.05 }), seen.past(lure, TIP, AXES.ahead, "casts/arrival4", { least: drop }),

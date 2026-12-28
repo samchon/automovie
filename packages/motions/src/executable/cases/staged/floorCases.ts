@@ -29,6 +29,7 @@ import { goesOn } from "./goesOn";
 import { legSeen } from "./legSeen";
 import { limbs } from "./limbs";
 import { onSides } from "./onSides";
+import { partModel } from "./partModel";
 import { rollWay } from "./rollWay";
 import { setCase } from "./setCase";
 import { tilted } from "../../../internal/whole-body/tilted";
@@ -164,7 +165,7 @@ function onMat(): IStagedCase {
   const lying: setCase.IPose = { hips: limbs.legs({ y: -0.817, z: 0.624 }), chest: limbs.legs({ z: 0.946 }), arms: HANGING, hands: onSides.FREE, feet: [{ ...floorWay.chestUp(limbs.leg(0.129)), in: MAT }] };
   const kept = ["set/lain", "set/held"] as const;
   return setCase("floor-lie-down-on-mat", {
-    beside: () => [placeModel({ declaration: AutoMovieArchetypeExerciseMat.create({ location: here(), id: "mat", length: 2.4, width: 1.2, thickness: top, mass: 6 }), at: { x: 0, y: 0, z: middle }, fixed: true })],
+    beside: () => [placeModel({ declaration: partModel("mat", AutoMovieArchetypeExerciseMat.part({ length: 2.4, width: 1.2, thickness: top, massKg: 6 })), at: { x: 0, y: 0, z: middle }, fixed: true })],
     positions: [
       { name: "crouches", arrives: 0.6, hips: limbs.legs({ y: -0.484, z: 0.022 }), chest: limbs.legs({ z: 0.129 }), arms: [30, 5] }, { ...kneels, name: "knees", arrives: 0.5 }, { ...kneels, chest: limbs.legs({ z: 0.688 }), hands: onSides.FREE, name: "palms", arrives: 0.8 },
       { ...lying, name: "lain", arrives: 1 }, { ...lying, name: "held", arrives: 0.6 },

@@ -35,6 +35,7 @@ import type { handAt } from "./handAt";
 import { jumpWay } from "./jumpWay";
 import { limbs } from "./limbs";
 import { onSides } from "./onSides";
+import { partModel } from "./partModel";
 import { propAct } from "./propAct";
 import { setCase } from "./setCase";
 import { stanceWay } from "./stanceWay";
@@ -148,7 +149,7 @@ function ring(name: string, turns: Readonly<Record<AutoMovieBodySide, number>>):
   return companyCase(name, {
     seconds: 2,
     // The rim is 3.05 m over the origin of the hoop, and here it is as high as a chest. The board is behind it.
-    things: () => [placeModel({ declaration: AutoMovieArchetypeBasketballHoop.create({ location: here(), id: "hoop", mass: 10, basket: null }, 1), at: v(0, 1.5 - 3.05, RIM.behind), facing: 180, fixed: true })],
+    things: () => [placeModel({ declaration: partModel("hoop", AutoMovieArchetypeBasketballHoop.part({ massKg: 10, basket: null })), at: v(0, 1.5 - 3.05, RIM.behind), facing: 180, fixed: true })],
     does: () => SIDES.flatMap((side) => {
       const on = shifted(shifted(onPart("hoop", "rimMouth"), undefined, turnedBy("y", -360 * turns[side])), { x: RIM.ring }, turnedBy("y", 270));
       return [

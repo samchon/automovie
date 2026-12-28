@@ -39,6 +39,7 @@ import { inCar } from "./inCar";
 import { jointKept } from "./jointKept";
 import { limbs } from "./limbs";
 import { metBy } from "./metBy";
+import { partModel } from "./partModel";
 import { promised } from "./promised";
 import { propAct } from "./propAct";
 import { rollsOn } from "./rollsOn";
@@ -68,7 +69,7 @@ function wheeled(): IStagedCase {
   const far: number = (walk.steps - 1) * walk.step;
   const [begins, ends]: readonly [number, number] = [START + CLOSES, START + CLOSES + goesAlong.lasts(walk)];
   const bicycle = (): IPlacedModel => placeModel({
-    declaration: AutoMovieArchetypeBicycle.create({ location: here(), id: "bicycle", lean: 35, handlebarWidth: 0.42, gripDiameter: 2 * GRIP, mass: 11, gears: [{ chainring: 34, sprocket: 17 }] }, 1), at: { x: -0.55, y: 0, z: -0.15 },
+    declaration: partModel("bicycle", AutoMovieArchetypeBicycle.part({ handlebarWidth: 0.42, gripDiameter: 2 * GRIP, mass: 11, gears: [{ chainring: 34, sprocket: 17 }] })), at: { x: -0.55, y: 0, z: -0.15 },
   });
   return companyCase("beside-bicycle-wheeled", {
     seconds: ends + 0.5, persons: [{ id: "a", moves: true }], things: () => [bicycle()],

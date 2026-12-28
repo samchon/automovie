@@ -96,7 +96,7 @@ function holdsInfant(): IStagedCase {
   const lies = shifted(shifted(CHEST_START, limbs.arms({ x: -0.17, y: -0.19, z: 0.47 }), turnedBy("z", -70)), undefined, turnedBy("y", -110));
   return companyCase("care-hold-infant", {
     seconds: 3.4,
-    things: () => [inHand.loose(AutoMovieArchetypeInfant.create({ location: here(), id: "infant", length: 0.46, head: 0.12, width: 0.14, depth: 0.12, mass: 4, headMass: 1 }))],
+    things: () => [inHand.loose(partModel("infant", AutoMovieArchetypeInfant.part({ length: 0.46, head: 0.12, width: 0.14, depth: 0.12, kg: 4, headMass: 1 })))],
     does: () => [
       inHand.pinched("infant", { side: "left", out: AXES.down, fingers: AXES.ahead, before: {} }), propAct.shapes("bears", STAGE_START, "left", FINGERS.cupped, 0.3, null),
       propAct.brings("holds", BEGIN, [comesTo(infant, lies, 0.7), propAct.comes(onPart("a", "rightPalm"), facing(onPart("infant", "back")), 0.7, propAct.nearly(30))], 2),

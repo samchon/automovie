@@ -32,6 +32,7 @@ import { laidOn } from "./laidOn";
 import { limbs } from "./limbs";
 import { onSides } from "./onSides";
 import { palmsMeet } from "./palmsMeet";
+import { partModel } from "./partModel";
 import { playRows } from "./playRows";
 import { seatWay } from "./seatWay";
 import { seated } from "./seated";
@@ -135,7 +136,7 @@ function carried(name: string, seconds: number, lies: IAutoMovieFrameOffset, doe
 }
 
 function infant(): IPlacedModel {
-  return inHand.loose(AutoMovieArchetypeInfant.create({ location: here(), id: "infant", length: 0.46, head: 0.12, width: 0.14, depth: 0.12, mass: 4, headMass: 1 }));
+  return inHand.loose(partModel("infant", AutoMovieArchetypeInfant.part({ length: 0.46, head: 0.12, width: 0.14, depth: 0.12, kg: 4, headMass: 1 })));
 }
 
 /** Upright at the left shoulder with the face over it. The other hand pats the back four times. */

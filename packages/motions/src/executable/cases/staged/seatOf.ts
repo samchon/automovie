@@ -1,13 +1,13 @@
 import { AutoMovieArchetypeSeat } from "@automovie/archetypes";
 
 import { onPart } from "../../../internal/statement/onPart";
-import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { placeModel } from "../../../internal/test/staging/placeModel";
+import { partModel } from "./partModel";
 
 /** A stool or an armchair whose middle is some metres ahead of the origin. It never moves. Its site `seat` bears a sitter. */
 export function seatOf({ id = seatOf.ID, kind = "stool", z = 0 }: seatOf.ISeat = {}): IPlacedModel {
-  return placeModel({ declaration: AutoMovieArchetypeSeat.create({ location: here(), id, kind, seatHeight: seatOf.HEIGHT, ...SIZES[kind] }), at: { x: 0, y: 0, z }, fixed: true });
+  return placeModel({ declaration: partModel(id, AutoMovieArchetypeSeat.part({ kind, seatHeight: seatOf.HEIGHT, ...SIZES[kind] })), at: { x: 0, y: 0, z }, fixed: true });
 }
 export namespace seatOf {
   /** Id of a seat that is not named. */

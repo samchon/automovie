@@ -15,6 +15,7 @@ import type { IStagedCase } from "./IStagedCase";
 import { companyCase } from "./companyCase";
 import { gripOf } from "./gripOf";
 import { hungLine } from "./hungLine";
+import { partModel } from "./partModel";
 import { propAct } from "./propAct";
 import { softMatter } from "./softMatter";
 import { takesMatter } from "./takesMatter";
@@ -46,7 +47,7 @@ function led(side: AutoMovieBodySide, seconds: number, closes: number): IStagedC
     seconds: 0.3 + seconds + 0.3,
     // The ring is on the left side of the dog, so a dog on the left faces the handler's back.
     things: () => [placeModel({
-      declaration: AutoMovieArchetypeDog.create({ location: here(), id: "dog", mass: AutoMovieArchetypeDog.REFERENCE.mass, collar: { width: 0.03, thickness: 0.005, leadLength: 0.04, leadRadius: softMatter.CORDS.lead.radius } }, 1),
+      declaration: partModel("dog", AutoMovieArchetypeDog.part({ massKg: AutoMovieArchetypeDog.REFERENCE.mass, collar: { width: 0.03, thickness: 0.005, leadLength: 0.04, leadRadius: softMatter.CORDS.lead.radius } })),
       at: right ? { x: -0.75, y: 0, z: 0.05 } : { x: 0.75, y: 0, z: 0.65 }, facing: right ? 0 : 180, fixed: true,
     }), hungLine({ id: "cord", matter: "lead", begins: "ring", stretches: [{ to: "taken", length: near }, { to: "end", length: rest }] })],
     does: () => [

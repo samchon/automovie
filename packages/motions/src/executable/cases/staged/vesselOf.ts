@@ -1,14 +1,14 @@
 import { AutoMovieArchetypeDrinkware } from "@automovie/archetypes";
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type { IAutoMoviePartModel } from "@automovie/interface";
 
-import { here } from "../../../internal/test/here";
+import { partModel } from "./partModel";
 
 /**
  * A drinking vessel of the published sizes of its kind. A scene states only its kilograms with
  * what is in it, since these references have no mass.
  */
-export function vesselOf(kind: vesselOf.Kind, id: string = kind, mass: number = MASSES[kind]): IAutoMovieModelDeclaration {
-  return AutoMovieArchetypeDrinkware.create({ location: here(), id, kind, mass }, 1);
+export function vesselOf(kind: vesselOf.Kind, id: string = kind, mass: number = MASSES[kind]): IAutoMoviePartModel {
+  return partModel(id, AutoMovieArchetypeDrinkware.part({ kind, kg: mass }));
 }
 export namespace vesselOf {
   export type Kind = "mug" | "glass" | "wineGlass" | "waterBottle";

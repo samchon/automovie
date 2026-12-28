@@ -2,13 +2,13 @@ import { AutoMovieArchetypeStairs } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
-import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { onPart } from "../../../internal/statement/onPart";
 import type { walkSteps } from "../../../internal/test/walkSteps";
 import type { AutoMovieMotionWalk } from "../../../templates/locomotion/walking/AutoMovieMotionWalk";
 import { barGrip } from "./barGrip";
 import { inHand } from "./inHand";
+import { partModel } from "./partModel";
 import { propAct } from "./propAct";
 
 /** A flight of four treads before the person `a`, who goes up from the floor or down from its landing. */
@@ -25,9 +25,9 @@ export namespace stairWay {
 
   /** The flight `stairs`, with a rail on both sides. */
   export function flight(down: boolean = false): IPlacedModel {
-    return inHand.lying(AutoMovieArchetypeStairs.create({
-      location: here(), id: "stairs", steps: COUNT, tread: TREAD, riser: RISER, mass: 40, rail: "both", railHeight: 0.9, railDiameter: 2 * RAIL, occupancy: "under50",
-    }, 1), { at: { x: 0, y: 0, z: down ? FRONT + (COUNT - 1) * TREAD : FRONT }, facing: down ? 180 : 0, fixed: true });
+    return inHand.lying(partModel("stairs", AutoMovieArchetypeStairs.part({
+      steps: COUNT, tread: TREAD, riser: RISER, mass: 40, rail: "both", railHeight: 0.9, railDiameter: 2 * RAIL, occupancy: "under50",
+    })), { at: { x: 0, y: 0, z: down ? FRONT + (COUNT - 1) * TREAD : FRONT }, facing: down ? 180 : 0, fixed: true });
   }
 
   /** The ground below somebody on its landing. */

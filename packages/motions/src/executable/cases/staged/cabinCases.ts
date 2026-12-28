@@ -32,6 +32,7 @@ import { gripOf } from "./gripOf";
 import { hungLine } from "./hungLine";
 import { inCar } from "./inCar";
 import { inHand } from "./inHand";
+import { partModel } from "./partModel";
 import { playRows } from "./playRows";
 import { promised } from "./promised";
 import { goesOn } from "./goesOn";
@@ -260,7 +261,7 @@ function worked(control: string): IAutoMovieFrameReference {
 
 /** The tongue of the belt. What holds it places it. */
 function tongue(): IPlacedModel {
-  return inHand.loose(AutoMovieArchetypeSeatbeltTongue.create({ location: here(), id: "tongue", ...AutoMovieArchetypeSeatbeltTongue.REFERENCE }, 1));
+  return inHand.loose(partModel("tongue", AutoMovieArchetypeSeatbeltTongue.part()));
 }
 
 /** Metres from the middle line of the rim to its surface. */
