@@ -28,7 +28,7 @@ export function createPopulationObligationClaims(
       .filter((duty: IStoryDuty): boolean => duty.family === "obligations")
       .map((duty: IStoryDuty) => createDutyReference(story, duty))
       .filter((reference) => reference !== undefined),
-    ...createLanguageReferences(story.location, layer, "obligations"),
+    ...createLanguageReferences(story, layer, "obligations"),
   ].map(
     (reference: IEvidenceMarkdownReference): IEvidenceClaim => ({
       name: `${layer.name} documents answer each ${reference.files[0]} item once`,

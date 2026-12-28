@@ -48,6 +48,7 @@ export function createDiscoveryClaim(
   const language: IEvidenceMarkdownReference | undefined =
     createLocalContractReference({
       location: story.location,
+      hasContract: story.hasContract,
       scope: "language",
       file: "discovery/questions.md",
       checklist: false,

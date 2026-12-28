@@ -1,5 +1,6 @@
 import type { IAutoMovieEvidenceLayer } from "../../narrative/IAutoMovieEvidenceLayer";
 import type { IContractLocation } from "../IContractLocation";
+import { createDirectoryReader } from "../selection/createDirectoryReader";
 import { BODY_ROOT } from "./BODY_ROOT";
 import type { IStory } from "./IStory";
 import type { IStoryDuty } from "./IStoryDuty";
@@ -46,7 +47,7 @@ export function createLayerStory(
 
   return indexStory({
     ...contracts,
-    directories: new Map(),
+    readDirectory: createDirectoryReader(),
     detached: false,
     layers: layers.map((layer: IAutoMovieEvidenceLayer): IStoryLayer => {
       const files: string[] = [...(layer.files ?? UNIT_FILES)];

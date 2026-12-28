@@ -9,7 +9,7 @@ export function visitSelectedFiles(
   root: string,
   patterns: readonly string[],
   visit: (file: string) => void,
-  directories?: Map<string, fs.Dirent[]>,
+  readDirectory?: (folder: string) => fs.Dirent[],
 ): void {
   if (!fs.existsSync(root)) return;
   const selection: IFileSelection = createFileSelection(patterns);
@@ -17,11 +17,8 @@ export function visitSelectedFiles(
   function walk(folder: string): void {
     const location: string = path.join(root, folder);
     let locationReal: string | undefined;
-    let entries = directories?.get(location);
-    if (entries === undefined) {
-      entries = fs.readdirSync(location, { withFileTypes: true });
-      directories?.set(location, entries);
-    }
+    const entries = readDirectory?.(location) ??
+      fs.readdirSync(location, { withFileTypes: true });
     for (const entry of entries) {
       const relative: string =
         folder === "" ? entry.name : `${folder}/${entry.name}`;

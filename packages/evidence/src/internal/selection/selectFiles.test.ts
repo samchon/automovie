@@ -7,6 +7,24 @@ import { test, vi } from "vitest";
 import { ProductionWorkflowFixture } from "../test/evidence/ProductionWorkflowFixture";
 import { selectFiles } from "./selectFiles";
 
+test("parses a leading number at most once per ordered entry", () => {
+  for (const size of [8, 16]) {
+    ProductionWorkflowFixture.withRoot((root) => {
+      const names = Array.from({ length: size }, (_, i) => `${i + 1}-take.md`);
+      for (const name of names) ProductionWorkflowFixture.write(root, name, "# Take\n");
+      const parse = vi.spyOn(globalThis, "BigInt");
+      try {
+        const files = selectFiles(root, ["*.md"]);
+        const calls = parse.mock.calls.length;
+        assert.deepEqual(files, names);
+        assert.ok(calls <= size, `${calls} numeric conversions for ${size} paths`);
+      } finally {
+        parse.mockRestore();
+      }
+    });
+  }
+});
+
 test("lists files at any depth in the order of their numbers, whatever their width", (): void => {
   ProductionWorkflowFixture.withRoot((root: string): void => {
     for (const file of [

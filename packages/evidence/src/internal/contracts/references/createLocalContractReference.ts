@@ -1,5 +1,4 @@
 import type { IEvidenceMarkdownReference } from "@wrtnlabs/evidence";
-import fs from "node:fs";
 import path from "node:path";
 
 import { createContractDirectory } from "../createContractDirectory";
@@ -17,7 +16,7 @@ export function createLocalContractReference(
   props: ICreateLocalContractReferenceProps,
 ): IEvidenceMarkdownReference | undefined {
   const directory: string = createContractDirectory(props, props.scope);
-  if (!fs.existsSync(path.join(directory, props.scope, props.file)))
+  if (!props.hasContract(path.join(directory, props.scope, props.file)))
     return undefined;
   return {
     type: "markdown",
@@ -31,6 +30,7 @@ export function createLocalContractReference(
 
 interface ICreateLocalContractReferenceProps {
   location: string;
+  hasContract(file: string): boolean;
   scope: "language" | "work";
   file: string;
   checklist: boolean;

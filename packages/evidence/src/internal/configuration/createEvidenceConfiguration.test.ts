@@ -1,11 +1,56 @@
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import fs from "node:fs";
+import path from "node:path";
+import { describe, test, vi } from "vitest";
 import type { IEvidenceClaim, IEvidenceConfig } from "@wrtnlabs/evidence";
 
 import { ProductionWorkflowFixture } from "../test/evidence/ProductionWorkflowFixture";
 import { createEvidenceConfiguration } from "./createEvidenceConfiguration";
 
 describe("createEvidenceConfiguration", (): void => {
+  test("asks for each optional shared or language checklist once per configuration", () => {
+    for (const size of [8, 16]) {
+      ProductionWorkflowFixture.withRoot((root) => {
+        const layers = Array.from({ length: size }, (_, i) => ({ name: `step${i}` }));
+        for (const present of [false, true]) {
+          const checklist = "docs/contracts/language/principles/common.md";
+          if (present) ProductionWorkflowFixture.write(root, checklist, "# Rules\n\n## Read\n");
+          const probe = vi.spyOn(fs, "existsSync");
+          try {
+            const config = createEvidenceConfiguration({
+              location: root,
+              narrative: { mode: "layers", layers },
+            });
+            const checks = probe.mock.calls.filter(([file]) => file === path.join(root, checklist));
+            assert.equal(checks.length, 1);
+            assert.equal(JSON.stringify(config.claims).includes("language/principles/common.md"), present);
+          } finally {
+            probe.mockRestore();
+          }
+        }
+      });
+    }
+  });
+
+  test("establishes screenplay presence without ordering file names", () => {
+    for (const size of [8, 16]) {
+      ProductionWorkflowFixture.withRoot((root) => {
+        for (let i = 0; i < size; ++i)
+          ProductionWorkflowFixture.write(root, `docs/body/screenplay/${i}-open.md`, "# Open\n");
+        const parse = vi.spyOn(globalThis, "BigInt");
+        try {
+          const config = createEvidenceConfiguration({
+            location: root,
+            narrative: { mode: "layers", layers: [{ name: "bible" }] },
+          });
+          assert.equal(parse.mock.calls.length, 0);
+          assert.ok(config.claims.length > 0);
+        } finally {
+          parse.mockRestore();
+        }
+      });
+    }
+  });
   function createProductionRoot(mode: "long" | "short"): string {
     const root: string = ProductionWorkflowFixture.create();
     ProductionWorkflowFixture.write(

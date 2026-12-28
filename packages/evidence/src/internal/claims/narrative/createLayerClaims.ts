@@ -72,7 +72,7 @@ export function createLayerClaims(
       disabled,
       reference: [
         ...duties("principles"),
-        ...createLanguageReferences(story.location, layer, "principles"),
+        ...createLanguageReferences(story, layer, "principles"),
         ...duties("upstream"),
         ...parents("h2"),
       ],

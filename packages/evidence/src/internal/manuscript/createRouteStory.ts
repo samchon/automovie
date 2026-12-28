@@ -5,6 +5,7 @@ import type { AutoMovieEvidenceProductionStage } from "../../narrative/AutoMovie
 import type { IAutoMovieEvidenceNarrativeProps } from "../../narrative/IAutoMovieEvidenceNarrativeProps";
 import type { IAutoMovieEvidenceProductionConstruction } from "../../narrative/IAutoMovieEvidenceProductionConstruction";
 import type { IContractLocation } from "../IContractLocation";
+import { createDirectoryReader } from "../selection/createDirectoryReader";
 import { createFileSelection } from "../selection/createFileSelection";
 import { visitSelectedFiles } from "../selection/visitSelectedFiles";
 import { BODY_ROOT } from "./BODY_ROOT";
@@ -46,10 +47,10 @@ export function createRouteStory(
   const stages: Partial<Record<string, AutoMovieEvidenceProductionStage>> = {
     ...construction,
   };
-  const directories: IStory["directories"] = new Map();
+  const readDirectory = createDirectoryReader();
   return indexStory({
     ...contracts,
-    directories,
+    readDirectory,
     detached: true,
     layers: route.map((entry: IStoryRouteLayer): IStoryLayer => {
       const { partitioned, ...layer }: IStoryRouteLayer =
@@ -66,7 +67,7 @@ export function createRouteStory(
         visitSelectedFiles(layerRoot, layer.files, (file) => {
           populated = true;
           included ||= pilot.matches(file);
-        }, directories);
+        }, readDirectory);
         if (populated && !included)
           throw new Error(
             `First-part pilot folder "${part}" matches no files in ${root}.`,

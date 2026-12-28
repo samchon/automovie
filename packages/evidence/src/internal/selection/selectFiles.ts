@@ -11,16 +11,16 @@ import { visitSelectedFiles } from "./visitSelectedFiles";
  *
  * @param root The absolute folder the patterns start from.
  * @param patterns Ordered patterns with `/` separators.
- * @param directories Listings shared by selections within this request.
+ * @param readDirectory Read folders in the current story.
  * @returns Paths from `root` with `/` separators.
  * @throws When a reachable folder cannot be read.
  */
 export function selectFiles(
   root: string,
   patterns: readonly string[],
-  directories?: Map<string, fs.Dirent[]>,
+  readDirectory?: (folder: string) => fs.Dirent[],
 ): string[] {
   const selected: string[] = [];
-  visitSelectedFiles(root, patterns, (file) => selected.push(file), directories);
-  return selected.sort(compareReadingOrder);
+  visitSelectedFiles(root, patterns, (file) => selected.push(file), readDirectory);
+  return selected.length < 2 ? selected : selected.sort(compareReadingOrder());
 }

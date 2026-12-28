@@ -27,14 +27,14 @@ export function validateLayerOutline(
   location: string,
   layer: IStoryLayer,
   outline: string,
-  directories?: Map<string, fs.Dirent[]>,
+  readDirectory?: (folder: string) => fs.Dirent[],
 ): void {
   const root: string = path.join(location, layer.root);
   const target: string = path.join(root, outline);
   if (!fs.existsSync(target))
     throw new Error(`${target}: ${layer.name} outline is required.`);
   const files: Map<string, string> = new Map();
-  for (const file of selectFiles(root, layer.files, directories)) {
+  for (const file of selectFiles(root, layer.files, readDirectory)) {
     const anchor: string = layerEntryAnchor(file);
     const existing: string | undefined = files.get(anchor);
     if (existing !== undefined)

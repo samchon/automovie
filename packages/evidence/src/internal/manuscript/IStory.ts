@@ -13,7 +13,8 @@ export interface IStory extends IContractLocation {
   lastEvidence: number;
 
   /** Listings and selection answers belong only to this compilation. */
-  directories: Map<string, fs.Dirent[]>;
+  readDirectory(folder: string): fs.Dirent[];
+  hasContract(file: string): boolean;
   presence: Map<string, boolean>;
 
   /**

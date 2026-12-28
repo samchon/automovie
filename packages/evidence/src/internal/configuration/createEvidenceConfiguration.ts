@@ -30,7 +30,7 @@ import { createRouteStory } from "../manuscript/createRouteStory";
 import { isCitable } from "../manuscript/isCitable";
 import { locateLayer } from "../manuscript/locateLayer";
 import { resolveSkillsDirectory } from "../resolveSkillsDirectory";
-import { selectFiles } from "../selection/selectFiles";
+import { hasSelectedFile } from "../selection/hasSelectedFile";
 import { applyRequireSatisfied } from "./applyRequireSatisfied";
 import { collectStoryClaims } from "./collectStoryClaims";
 
@@ -90,7 +90,7 @@ export function createEvidenceConfiguration(
       props.research === "evidence" ||
         (props.research === undefined &&
           narrative?.mode === "short" &&
-          selectFiles(props.location, RESEARCH_FILES).length > 0)
+          hasSelectedFile(props.location, RESEARCH_FILES, story?.readDirectory))
         ? createResearchClaims({
             location: props.location,
             skills: props.skills,
@@ -144,8 +144,7 @@ function resolveRealizedReference(
     )
   )
     return null;
-  return selectFiles(path.join(location, BODY_ROOT, "screenplay"), ["**/*.md"])
-    .length > 0
+  return hasSelectedFile(path.join(location, BODY_ROOT, "screenplay"), ["**/*.md"], story.readDirectory)
     ? undefined
     : null;
 }

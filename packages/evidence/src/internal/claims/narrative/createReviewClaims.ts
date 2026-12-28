@@ -10,7 +10,8 @@ import { createSharedReference } from "../../contracts/references/createSharedRe
 import type { IStory } from "../../manuscript/IStory";
 import type { IStoryLayer } from "../../manuscript/IStoryLayer";
 import { PACKAGE_DOCS_ROOT } from "../../manuscript/PACKAGE_DOCS_ROOT";
-import { selectFiles } from "../../selection/selectFiles";
+import { createDirectoryReader } from "../../selection/createDirectoryReader";
+import { hasSelectedFile } from "../../selection/hasSelectedFile";
 
 /**
  * Creates the claims that record the evidence-stage reviews in the graph.
@@ -121,8 +122,9 @@ function selectReviewRoot(
   files: readonly string[],
 ): IReviewRoot | null {
   if (!fs.existsSync(directory)) return null;
-  const rounds: IReviewRound[] = fs
-    .readdirSync(directory, { withFileTypes: true })
+  // A new review can be written while the manuscript stays the same.
+  const readDirectory = createDirectoryReader();
+  const rounds: IReviewRound[] = readDirectory(directory)
     .flatMap((entry: fs.Dirent): IReviewRound[] => {
       const digits: string | undefined = /^round-(\d+)$/u.exec(entry.name)?.[1];
       return digits === undefined
@@ -139,7 +141,7 @@ function selectReviewRoot(
     ...files,
     ...rounds.map(({ name }: IReviewRound): string => `!${name}/**`),
   ];
-  if (selectFiles(directory, [...current, VERDICT]).length > 0)
+  if (hasSelectedFile(directory, [...current, VERDICT], readDirectory))
     return { root: "", files: current };
   const invalid: IReviewRound | undefined = rounds.find(
     ({ folder }: IReviewRound): boolean => !folder,

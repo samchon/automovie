@@ -1,5 +1,6 @@
 import type { IEvidenceMarkdownReference } from "@wrtnlabs/evidence";
 
+import type { IStory } from "../../manuscript/IStory";
 import type { IStoryDuty } from "../../manuscript/IStoryDuty";
 import type { IStoryLayer } from "../../manuscript/IStoryLayer";
 import { createLocalContractReference } from "./createLocalContractReference";
@@ -10,7 +11,7 @@ import { createLocalContractReference } from "./createLocalContractReference";
  * A language file asks the same respondents as the shared file of its name.
  */
 export function createLanguageReferences(
-  location: string,
+  story: IStory,
   layer: IStoryLayer,
   family: "principles" | "obligations",
 ): IEvidenceMarkdownReference[] {
@@ -18,7 +19,8 @@ export function createLanguageReferences(
     .filter((duty: IStoryDuty): boolean => duty.family === family)
     .map((duty: IStoryDuty): IEvidenceMarkdownReference | undefined =>
       createLocalContractReference({
-        location,
+        location: story.location,
+        hasContract: story.hasContract,
         scope: "language",
         file: `${family}/${duty.file}`,
         checklist: family === "principles",
