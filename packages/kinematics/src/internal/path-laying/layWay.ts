@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieStagedCurve,
   IAutoMovieStagingResult,
@@ -60,8 +61,9 @@ export function layWay(
   const { attitude } = course;
   const laid: IAutoMovieStagingResult<Shape> = layCourse(way);
   if (!laid.success) return laid;
-  if (!laid.value.place.coefficients.every(Number.isFinite) ||
-      (laid.value.attitude && !laid.value.attitude.coefficients.every(Number.isFinite)))
+  // Extreme durations can overflow the coefficients of the requested curves.
+  if (laid.value.place.unresolved || laid.value.place.coefficients.some(AutoMovieGeometryMath.overflowsBinary64) ||
+      laid.value.attitude?.coefficients.some(AutoMovieGeometryMath.overflowsBinary64))
     return refuseWay(PRODUCER, {
       kind: "undecided", value: null, expected: "A way with finite curve coefficients",
       reason: "The requested way cannot be represented over its knot intervals within the fitting tolerance.",

@@ -31,6 +31,24 @@ const place = (curve: IAutoMovieStagedCurve, at: number, order: 0 | 1 | 2 = 0): 
 const world: IAutoMovieFrameReference = { type: "world" };
 
 describe("The shape of a way", (): void => {
+  test("a short excursion smaller than a position step cannot certify the distance budget", () => {
+    // At a quarter of the leg the exact displacement is 0.02 * 9 / 64 m.
+    // The spacing at this origin is 1 / 128 m, so neither adjacent position suffices.
+    const x = 35184372088832;
+    const duration = 1e-110;
+    const result = lay({
+      ...course({
+        type: "points", frame: world, in: world, attitude: { type: "free" },
+        points: [0.02 / duration, 0, 0].map((speed) => ({
+          place: { x, y: 0, z: 0 }, velocity: { x: speed, y: 0, z: 0 },
+        })),
+      }, end(x, 0, 0)),
+      seconds: Float64Array.of(0, duration, 1),
+    });
+    assert.ok(!result.success);
+    assert.equal(result.value, null);
+    assert.ok(result.errors.some(({ kind }) => kind === "undecided"));
+  });
   test("a short Hermite leg keeps both clock edges and the following hold", () => {
     for (const seconds of [1e-110, 1e-112]) {
       const velocity = { x: 0, y: 0, z: 0 };

@@ -14,6 +14,7 @@ import type { IWayShape } from "./IWayShape";
 import { joinPoints } from "./joinPoints";
 import { keyTurns } from "./keyTurns";
 import { orderPoints } from "./orderPoints";
+import { pointPasses } from "./pointPasses";
 import { readPart } from "./readPart";
 import { standAt } from "./standAt";
 import { tellWay } from "./tellWay";
@@ -170,6 +171,8 @@ export function layPoints(
       };
     });
     place = joinPoints(way, timed, same, tolerance);
+    if (place.unresolved)
+      return { place, passes, corners, backward: () => false, farthest: 0, attitude: null };
     if (place.splitBend)
       findings.push(tellWay({
         kind: "undecided", value: null, expected: "A cubic with finite coefficients",
@@ -187,15 +190,7 @@ export function layPoints(
     }
     corners =
       way.flatMap(({ at, corner }, index) => (corner && index > 0 && index < way.length - 1 ? [at] : []));
-    // A point that the way leaves out is passed at its own second, or where the way is there already.
-    // One whose second never comes keeps the end.
-    points.forEach((_, point) => {
-      const known: number = stops.findIndex((stop) => stop.point === point);
-      if (known !== -1) passes[point] = way[known]!.at;
-      else if (!timed) passes[point] = point === 0 ? 0 : passes[point - 1]!;
-      else if (seconds![point]! < Infinity)
-        passes[point] = Math.min(1, Math.max(0, seconds![point]! / duration));
-    });
+    pointPasses(passes, stops, way, timed ? seconds : null, duration);
   }
 
   const exact: boolean = round === 0 &&

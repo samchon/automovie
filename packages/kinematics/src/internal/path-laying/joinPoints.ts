@@ -79,6 +79,7 @@ export function joinPoints(
         }),
         tolerance,
       );
+      if (fitted.unresolved) return fitted;
       if (!timed) {
         part = fitted;
         break;
