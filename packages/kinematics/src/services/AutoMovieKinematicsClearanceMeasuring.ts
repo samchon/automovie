@@ -49,6 +49,12 @@ export namespace AutoMovieKinematicsClearanceMeasuring {
      * several of them. Absent, it is found for this one.
      */
     readonly ground?: IMovementGround;
+
+    /**
+     * Original meeting numbers in order when the only other statements are
+     * resolved instants and measure goals. Absent for a general staging.
+     */
+    readonly meetings?: readonly number[];
   }
 
   /** What follows from the rigs of all bodies alone. */

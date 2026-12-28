@@ -122,6 +122,70 @@ const BLOCK: IAutoMovieRig = {
 };
 
 describe("solidsAt", (): void => {
+  test.each([8, 16])("one jaw solve does not ask clearance to rediscover %i inactive rows", (count) => {
+    const timed = timeStaging({
+      ...TRIAL_SETTING, id: "shared-rows", end: atMoment("end"), clearance: null,
+      bodies: [placeBody("vice", VICE, {}, true), placeBody("block", BLOCK, {}, true)],
+      statements: [
+        momentAt("start", 0), momentAt("close", 1), momentAt("end", 2),
+        {
+          type: "meeting", id: "solid", during: spanOf(atMoment("start"), atMoment("close")),
+          a: { bodies: ["vice"] }, b: { bodies: ["block"] }, law: { type: "solid", depth: 0 },
+        },
+        {
+          type: "goal", id: "left", when: { type: "moment", at: atMoment("close") },
+          by: [{ body: "vice", of: "left" }],
+          aim: { type: "measure", within: { most: 0 }, tolerance: 0.00002,
+            measure: { type: "clearance", a: { bodies: ["block"] },
+              b: { bodies: ["vice"], only: [{ body: "vice", part: "leftJaw" }] } } },
+        },
+        ...Array.from({ length: count }, (_, number) => momentAt("unused" + number, 0)),
+      ],
+    });
+    let preparing = false;
+    let classified = 0;
+    let inside = false;
+    let visits = 0;
+    const statements = timed.staging.statements.map((one, number) => number < 5 ? one : {
+      ...one,
+      get statement() {
+        if (preparing) ++classified;
+        if (inside) ++visits;
+        return one.statement;
+      },
+    });
+    const watched = { ...timed, staging: { ...timed.staging, statements } };
+    const { pieces } = acceptStaged(layBase(watched));
+    preparing = true;
+    const read = solidsAt(watched, pieces, []);
+    preparing = false;
+    // In unindexed input every row could add another meeting. Classify
+    // each once before requesting either side of the closing pose.
+    assert.equal(classified, count);
+    const sides: string[] = [];
+    const selected: (number | null)[][] = [];
+    const solved = acceptStaged(solveSecond(watched, {
+      unit: "jaw", second: 1, pieces, stated: () => false, solved: [],
+      open: [{ body: 0, root: false, coordinates: Int32Array.of(0) }],
+      solids(...args) {
+        sides.push(args[1]);
+        inside = true;
+        try {
+          const result = read(...args);
+          selected.push(result?.solids.pairs.map(({ statement }) => statement) ?? []);
+          return result;
+        } finally {
+          inside = false;
+        }
+      },
+    }));
+    assert.deepEqual(sides, ["right", "left"]);
+    assert.ok(selected[0]!.includes(4) && !selected[0]!.includes(3));
+    assert.ok(selected[1]!.includes(4) && selected[1]!.includes(3));
+    assert.ok(Math.abs(solved.pose.bodies.find(({ body }) => body === 0)!.values[0]! - 0.02) < 0.0001);
+    assert.equal(visits, 0);
+  });
+
   test("a proximal slide leaves its distal pad at contact when both close on the same block", () => {
     // The second slide is carried by the first and can only move inward.
     // Its pad projects 20 mm past the first, so it stops that slide at 40 mm.

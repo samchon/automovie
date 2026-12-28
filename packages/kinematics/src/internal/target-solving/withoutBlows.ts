@@ -6,8 +6,8 @@ export function withoutBlows(
   solidsOf: ReturnType<typeof solidsAt>,
   blows: readonly (readonly [number, number])[],
 ): ReturnType<typeof solidsAt> {
-  return (second, side, open, alternate, tell) => {
-    const found = solidsOf(second, side, open, alternate, tell);
+  return (second, side, open, alternate, tell, known) => {
+    const found = solidsOf(second, side, open, alternate, tell, known);
     if (found === null) return null;
     const { solids, first } = found;
     const pairs = solids.pairs.filter(({ pair }) => {

@@ -35,13 +35,18 @@ import { pairLinks } from "./pairLinks";
  *
  * @param context Any motion of the staging at its seconds.
  * @param rigs What the rig of each body states between its own solids.
+ * @param numbersOf Original statement numbers when the writer needed only the meetings.
  */
 export function preparePairGround(
   context: IMeasureContext,
   rigs: readonly (readonly AutoMovieKinematicsClearanceMeasuring.IRule[])[],
+  numbersOf?: readonly number[],
 ): IPairGround {
   const { motion, staging } = context;
-  const meetings: readonly IPairMeeting[] = findMeetings(context);
+  const resolved = findMeetings(context);
+  const meetings: readonly IPairMeeting[] = numbersOf === undefined
+    ? resolved
+    : resolved.map((one) => ({ ...one, statement: numbersOf[one.statement]! }));
   const drawn: ReturnType<typeof drawnLinks> = drawnLinks(staging.bodies);
   const onlyMeetings: boolean = staging.staging.clearance === null && rigs.every(
     (rules: readonly AutoMovieKinematicsClearanceMeasuring.IRule[]): boolean => rules.length === 0,

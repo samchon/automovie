@@ -351,6 +351,7 @@ export function solveSecond(
     openForOrder,
     carriedHolders.size ? new Set(carriedHolders.keys()) : undefined,
     passes.tell,
+    { staging: timed.staging, seconds, second, present },
   );
   // A lift can supply just the moving chains. A meeting or an implicit
   // margin may have selected other bodies after that pose was prepared.

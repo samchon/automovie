@@ -11,16 +11,22 @@ import type { ITimed } from "../leg-solving/ITimed";
 import { setLinks } from "../motion-measuring/setLinks";
 import { holdingRelations } from "./holdingRelations";
 
-/** Prepare explicit distances once per selection, retaining the link numbers of the pose. */
+/**
+ * Prepare explicit distances once per selection, retaining the link numbers of the pose.
+ *
+ * @param rows The relation rows in order when the caller has already identified them.
+ */
 export function prepareGoalPairs(
   { staging, schedule }: ITimed,
   { bodies, first }: AutoMovieKinematicsClearanceMeasuring.IPrepared,
+  rows?: ITimed["staging"]["statements"],
 ): (
   statement: number,
   second: number,
   side: AutoMovieCompilerSide,
 ) => readonly Pair[] {
   const known = new Map<number, Map<string, readonly Pair[]>>();
+  const holders = rows === undefined ? staging : { ...staging, statements: rows };
   const select = AutoMoviePhysicsClearancePreparing.prepareSelections();
   return (statement, second, side) => {
     const { sets, statement: node, rank } = staging.statements[statement]!;
@@ -29,8 +35,8 @@ export function prepareGoalPairs(
       node.aim.measure.type === "inside";
     const a = sets[0]!;
     const b = sets[1]!;
-    const relations = a.carried || b.carried
-      ? holdingRelations(staging, schedule.seconds, second, side)
+    const relations = (a.carried || b.carried) && holders.statements.length > 0
+      ? holdingRelations(holders, schedule.seconds, second, side)
       : [];
     const carried = (set: IAutoMovieResolvedSet) => set.carried
       ? [...carriedThrough(relations, set.parts.map((part) => part.body), (
