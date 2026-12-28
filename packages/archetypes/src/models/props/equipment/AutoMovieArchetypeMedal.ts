@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSheet,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
@@ -13,6 +14,7 @@ import { MEDAL_COLORS } from "../../../internal/wearable-geometry/MEDAL_COLORS";
 import { MEDAL_REFERENCE } from "../../../internal/wearable-geometry/MEDAL_REFERENCE";
 import { MEDAL_UNITS } from "../../../internal/wearable-geometry/MEDAL_UNITS";
 import { createMedalArchetype } from "../../../internal/wearable-geometry/createMedalArchetype";
+import { declareMedalPart } from "../../../internal/wearable-geometry/declareMedalPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs a medal hanging on a closed loop of ribbon. */
@@ -128,4 +130,20 @@ export namespace AutoMovieArchetypeMedal {
 
   /** The estimated ribbon, disc thickness and pinch of a medal that states none. */
   export const REFERENCE: IReference = MEDAL_REFERENCE;
+
+  /** A size of a part in metres, or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What a medal is made of as a part. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+    readonly sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
+    readonly kg?: number;
+  }
+
+  /** Declare a hanging medal on a closed ribbon loop with `grip`, `wear`, `nape` and `seam`. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareMedalPart(params, REFERENCE);
+  }
 }

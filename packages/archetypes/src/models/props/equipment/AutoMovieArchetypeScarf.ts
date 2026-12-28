@@ -4,11 +4,13 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSheet,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { SCARF_REFERENCE } from "../../../internal/scarf/SCARF_REFERENCE";
 import { SCARF_UNITS } from "../../../internal/scarf/SCARF_UNITS";
 import { createScarfArchetype } from "../../../internal/scarf/createScarfArchetype";
+import { declareScarfPart } from "../../../internal/scarf/declareScarfPart";
 
 /** Declares a long woven scarf, lying flat or worn. */
 export namespace AutoMovieArchetypeScarf {
@@ -192,4 +194,45 @@ export namespace AutoMovieArchetypeScarf {
    * scarf. Its sizes are estimates that an author can state over.
    */
   export const REFERENCE = SCARF_REFERENCE;
+
+  /** A size of a part in metres, or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Shared part inputs for any scarf drape. */
+  export interface IPartCloth {
+    readonly length?: PartMeasure;
+    readonly width?: PartMeasure;
+    readonly thickness?: PartMeasure;
+    readonly arealMass?: number;
+    readonly color?: string;
+    readonly sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
+    readonly kg?: number;
+  }
+
+  /** Part inputs for any scarf drape. */
+  export type IPartParams =
+    | (IPartCloth & { readonly drape?: "flat" })
+    | (IPartCloth & {
+        readonly drape: "drapedOpen" | "singleLoop";
+        readonly neckRadius?: PartMeasure;
+        readonly gatherDiameter?: PartMeasure;
+        readonly tailWidth?: PartMeasure;
+        readonly leftTailLength?: PartMeasure;
+        readonly turn?: number;
+      })
+    | (IPartCloth & {
+        readonly drape: "parisKnot";
+        readonly neckRadius?: PartMeasure;
+        readonly gatherDiameter?: PartMeasure;
+        readonly tailWidth?: PartMeasure;
+        readonly leftTailLength?: PartMeasure;
+        readonly knotSize?: PartMeasure;
+        readonly knotCut?: PartMeasure;
+        readonly turn?: number;
+      });
+
+  /** Declare a flat or worn woven scarf as a composable part. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareScarfPart(params, REFERENCE);
+  }
 }

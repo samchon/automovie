@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelLine,
   IAutoMovieModelYieldSheet,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -12,6 +13,7 @@ import { NECKTIE_COLORS } from "../../../internal/necktie/NECKTIE_COLORS";
 import { NECKTIE_UNITS } from "../../../internal/necktie/NECKTIE_UNITS";
 import { createBowtie } from "../../../internal/necktie/createBowtie";
 import { createNecktie } from "../../../internal/necktie/createNecktie";
+import { declareNecktiePart } from "../../../internal/necktie/declareNecktiePart";
 
 /** Declares a necktie whose knot slides down, and a bow tie. */
 export namespace AutoMovieArchetypeNecktie {
@@ -203,4 +205,31 @@ export namespace AutoMovieArchetypeNecktie {
       bowtie: true,
     }),
   } as const;
+
+  /** A size of a part in metres, or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Shared part inputs for neckwear. */
+  export interface IPartShared
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+    readonly collar?: IAutoMovieModelLine.IMatter;
+    readonly sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
+    readonly kg?: number;
+  }
+
+  /** Part inputs for a necktie or bow tie. */
+  export type IPartParams =
+    | (IPartShared & {
+        readonly kind?: "necktie";
+        readonly bulge?: number;
+      })
+    | (IPartShared & {
+        readonly kind: "bowtie";
+      });
+
+  /** Declare a necktie (with `knotDrop` slider) or bow tie standing on `y = 0`. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareNecktiePart(params, REFERENCE);
+  }
 }

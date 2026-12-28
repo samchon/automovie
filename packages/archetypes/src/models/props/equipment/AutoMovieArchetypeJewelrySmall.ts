@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -13,6 +14,7 @@ import { JEWELRY_UNITS } from "../../../internal/jewelry-small/JEWELRY_UNITS";
 import { createBracelet } from "../../../internal/jewelry-small/createBracelet";
 import { createDecorativeHairpin } from "../../../internal/jewelry-small/createDecorativeHairpin";
 import { createEarring } from "../../../internal/jewelry-small/createEarring";
+import { declareJewelrySmallPart } from "../../../internal/jewelry-small/declareJewelrySmallPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares an earring, a bracelet and an ornamental hairpin. */
@@ -188,4 +190,32 @@ export namespace AutoMovieArchetypeJewelrySmall {
       decorativeHairpin: true,
     }),
   } as const;
+
+  /** A size of a part in metres or degrees, or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Shared part inputs for small jewelry. */
+  export interface IPartShared
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+    readonly kg?: number;
+  }
+
+  /** Part inputs for an earring, bracelet or decorative hairpin. */
+  export type IPartParams =
+    | (IPartShared & {
+        readonly kind?: "earring";
+        readonly side?: "left" | "right";
+      })
+    | (IPartShared & {
+        readonly kind: "bracelet";
+      })
+    | (IPartShared & {
+        readonly kind: "decorativeHairpin";
+      });
+
+  /** Declare an earring, bracelet or decorative hairpin standing on `y = 0`. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareJewelrySmallPart(params, REFERENCE);
+  }
 }

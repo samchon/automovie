@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
@@ -9,6 +10,7 @@ import { STAGE_FOOTWEAR_COLORS } from "../../../internal/wearable-geometry/STAGE
 import { STAGE_FOOTWEAR_KINDS } from "../../../internal/wearable-geometry/STAGE_FOOTWEAR_KINDS";
 import { STAGE_FOOTWEAR_REFERENCE } from "../../../internal/wearable-geometry/STAGE_FOOTWEAR_REFERENCE";
 import { createStageFootwearArchetype } from "../../../internal/wearable-geometry/createStageFootwearArchetype";
+import { declareStageFootwearPart } from "../../../internal/wearable-geometry/declareStageFootwearPart";
 import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares an open shoe for the stage that a foot goes into. */
@@ -155,4 +157,20 @@ export namespace AutoMovieArchetypeStageFootwear {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** A size of a part in metres, or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What a stage shoe or ankle sock is made of as a part. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    readonly kind?: Kind;
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+    readonly kg?: number;
+  }
+
+  /** Declare an open stage shoe or ankle sock resting on its sole with pull and wear sites. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareStageFootwearPart(params);
+  }
 }
