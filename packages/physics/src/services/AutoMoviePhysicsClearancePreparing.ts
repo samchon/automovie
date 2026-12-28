@@ -6,7 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import { joinClearances } from "../internal/clearance/joinClearances";
-import { prepareClearance, prepareClearanceSelections } from "../internal/clearance/prepareClearance";
+import { prepareClearance } from "../internal/clearance/prepareClearance";
+import { prepareClearanceSelections } from "../internal/clearance/prepareClearanceSelections";
 
 /** Prepare the solids of links once, so that many distances can be asked of them. */
 export namespace AutoMoviePhysicsClearancePreparing {

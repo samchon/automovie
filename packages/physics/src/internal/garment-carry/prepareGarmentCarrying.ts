@@ -69,12 +69,13 @@ export const prepareGarmentCarrying: IAutoMovieGarmentSolver["prepareCarrying"] 
     const { readers } = existing;
     const slot = uses.get(readers) ?? 0;
     uses.set(readers, slot + 1);
-    return readers[slot] ??= prepareGarmentTouch(
+    readers[slot] ??= prepareGarmentTouch(
       support.sheet,
       positions,
       thickness,
       support.root,
     );
+    return readers[slot]!;
   }
 
   function bind(
