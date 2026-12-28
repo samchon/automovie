@@ -20,6 +20,7 @@ export function describeArchetypeCall(props: {
   readersOf: ReturnType<typeof indexArchetypeReaders>;
   module: string;
   exportName: string;
+  aliases?: readonly string[];
   owner: ISourcePlace;
   method: { readonly name: string; readonly place: ISourcePlace } | null;
   grouped: boolean;
@@ -82,12 +83,18 @@ export function describeArchetypeCall(props: {
   const ids: string[] = declared === null ? [] : modelIds(types, declared);
   const builder: string | null =
     method === null ? null : builderOf(load, place);
-  const paths: string[] = [
-    ...props.readersOf(
+  const ownPath: string = `packages/archetypes/src/${props.module}`;
+  const queriedPaths: Set<string> = new Set(
+    props.readersOf(
       props.exportName,
       props.grouped && method !== null ? method.name : null,
     ),
-  ].sort(order);
+  );
+  for (const alias of props.aliases ?? []) {
+    for (const hit of props.readersOf(alias, null)) queriedPaths.add(hit);
+  }
+  queriedPaths.delete(ownPath);
+  const paths: string[] = [...queriedPaths].sort(order);
   const uses: Record<string, string[]> = {};
   for (const path of paths) {
     if (path.startsWith("packages/archetypes/")) continue;

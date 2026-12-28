@@ -46,10 +46,11 @@ export function discoverPublishedArchetypes(
   for (const { place, names } of found.values())
     for (const name of names) collectAliases(name, place);
 
-  const readersOf = indexArchetypeReaders(
-    sources.readers,
-    new Set([...found.values()].flatMap(({ names }) => [...names])),
-  );
+  const allReaderTargets: Set<string> = new Set([
+    ...[...found.values()].flatMap(({ names }) => [...names]),
+    ...[...aliases.values()].flatMap((set) => [...set]),
+  ]);
+  const readersOf = indexArchetypeReaders(sources.readers, allReaderTargets);
   const entries: IArchetypePublishedExport[] = [];
   const garments: Set<string> = new Set();
   for (const [key, each] of found) {
@@ -64,25 +65,27 @@ export function discoverPublishedArchetypes(
     const methods: (ICallable | null)[] = callables(each.place);
     for (const callable of methods.length === 0 ? [null] : methods) {
       const suffix: string = callable === null ? "" : `.${callable.name}`;
+      const entryAliases: string[] = [
+        ...others.map((name) => name + suffix),
+        ...[...(aliases.get(key) ?? [])].map((name) => name + suffix),
+        ...(aliases.get(key + suffix) ?? []),
+      ]
+        .filter((name, index, all) => all.indexOf(name) === index)
+        .sort(order);
       entries.push({
         exportKind: kindOf(each.place.node),
         subpaths: [...each.subpaths].sort(order),
         bridges: [...each.bridges]
           .map((path) => path.slice("src/".length))
           .sort(order),
-        aliases: [
-          ...others.map((name) => name + suffix),
-          ...[...(aliases.get(key) ?? [])].map((name) => name + suffix),
-          ...(aliases.get(key + suffix) ?? []),
-        ]
-          .filter((name, index, all) => all.indexOf(name) === index)
-          .sort(order),
+        aliases: entryAliases,
         ...describeArchetypeCall({
           load,
           types,
           readersOf,
           module,
           exportName,
+          aliases: entryAliases,
           owner: each.place,
           method: callable,
           grouped: methods.length > 1,

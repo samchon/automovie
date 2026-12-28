@@ -36,6 +36,12 @@ export interface IArchetypeMigrationFixture {
   /** Expected affordance or structural keys declared by the produced declaration. */
   readonly expectedAffordances: readonly string[];
 
+  /** Expected contact/site/port/band names separated from controls, when checked by role. */
+  readonly expectedContacts?: readonly string[];
+
+  /** Expected control/joint names separated from contacts, when checked by role. */
+  readonly expectedControls?: readonly string[];
+
   /** Independent behavioral contract checked for this fixture. */
   readonly expectedBehavior: string;
 }

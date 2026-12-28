@@ -1,0 +1,349 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import type { IArchetypeMigrationDestination } from "./IArchetypeMigrationDestination";
+import type { IArchetypeMigrationEntry } from "./IArchetypeMigrationEntry";
+import type { IArchetypePublishedExport } from "./IArchetypePublishedExport";
+import { compareArchetypeCatalogCoverage } from "./compareArchetypeCatalogCoverage";
+import { discoverPublishedArchetypes } from "./discoverPublishedArchetypes";
+
+describe("compareArchetypeCatalogCoverage parity guards", (): void => {
+  const baseModule: string = "models/vehicles/land/AutoMovieArchetypeWheelHub.ts";
+  const baseExport: string = "AutoMovieArchetypeWheelHub";
+  const target: string = "AC31:WheelHub";
+
+  const baseFacts = {
+    module: baseModule,
+    exportName: baseExport,
+    parameters: ["mass"],
+    units: ["kg"],
+    seedLaw: null,
+    detailBehavior: "none",
+    internalCallPaths: [],
+    uses: {},
+    sharedBuilder: null,
+    expectedBehavior: "",
+  } as const;
+
+  const published = (
+    method: string,
+    overrides: Partial<IArchetypePublishedExport> = {},
+  ): IArchetypePublishedExport => ({
+    ...baseFacts,
+    method,
+    variants: ["default"],
+    affordances: [],
+    exportKind: "namespace",
+    subpaths: ["."],
+    bridges: [],
+    aliases: [],
+    ...overrides,
+  });
+
+  const entry = (
+    method: string,
+    overrides: Partial<IArchetypeMigrationEntry.IKept> = {},
+  ): IArchetypeMigrationEntry.IKept => ({
+    ...baseFacts,
+    method,
+    variants: ["default"],
+    contactNames: ["mount", "fastenerMount", "liftMount"],
+    controlNames: ["spin"],
+    specialMotion: ["endless"],
+    owner: "AC31",
+    classification: "consolidated",
+    target,
+    reason: "",
+    ...overrides,
+  });
+
+  test("rejects unrecorded live external readers and preflights retiring symbols before deletion", (): void => {
+    const createCall: IArchetypePublishedExport = published("create", {
+      affordances: ["mount", "fastenerMount", "liftMount", "spin"],
+      uses: { motions: ["packages/motions/src/hub.ts"] },
+    });
+    const partCall: IArchetypePublishedExport = published("part", {
+      uses: { website: ["website/src/hub.ts"] },
+    });
+
+    // Live reader `website` is absent from both inventory and destination.
+    const liveGap = compareArchetypeCatalogCoverage({
+      graph: { entries: [createCall, partCall] },
+      baseline: {
+        commit: "",
+        calls: [
+          {
+            module: baseModule,
+            exportName: baseExport,
+            method: "create",
+            variants: ["default"],
+          },
+        ],
+      },
+      inventory: [
+        entry("create", { uses: { motions: ["packages/motions/src/hub.ts"] } }),
+        entry("part", { contactNames: [], controlNames: [] }),
+      ],
+      destinations: [
+        { target, owner: "AC31", variants: ["default"], uses: ["motions"] },
+      ],
+      fixtures: [],
+    });
+    assert.deepEqual(liveGap.findings, [
+      { kind: "missing-use", subject: target, detail: "website" },
+      { kind: "omitted-use", subject: target, detail: "website" },
+    ]);
+
+    // Preflight excluding retiring create symbol catches missing controls even while create is still live.
+    const preflight = compareArchetypeCatalogCoverage({
+      graph: { entries: [createCall, published("part")] },
+      baseline: {
+        commit: "",
+        calls: [
+          {
+            module: baseModule,
+            exportName: baseExport,
+            method: "create",
+            variants: ["default"],
+          },
+        ],
+      },
+      inventory: [
+        entry("create", { uses: { motions: ["packages/motions/src/hub.ts"] } }),
+        entry("part", { contactNames: [], controlNames: [] }),
+      ],
+      destinations: [
+        { target, owner: "AC31", variants: ["default"], uses: ["motions"] },
+      ],
+      fixtures: [
+        {
+          module: baseModule,
+          exportName: baseExport,
+          method: "part",
+          target,
+          variant: "default",
+          expectedAffordances: ["fastenerMount", "liftMount", "mount", "spin"],
+          // A contact/port named `spin` must NOT satisfy a removed `spin` control.
+          expectedContacts: ["fastenerMount", "liftMount", "mount", "spin"],
+          expectedControls: [],
+        },
+      ],
+      retiring: [`${baseModule}#${baseExport}.create`],
+    });
+    assert.deepEqual(preflight.findings, [
+      { kind: "lost-affordance", subject: target, detail: "spin" },
+    ]);
+  });
+
+  test("enforces per-variant role obligations and explicit witnessed variant equivalents", (): void => {
+    const walkerModule: string = "models/props/equipment/AutoMovieArchetypeWalker.ts";
+    const walkerExport: string = "AutoMovieArchetypeWalker";
+    const walkerTarget: string = "AC37:Walker";
+    const walkerVariants: readonly string[] = [
+      "sizes=published",
+      "sizes=specimen",
+      "variant=rollator",
+      "variant=standard",
+    ];
+    const createEntry: IArchetypeMigrationEntry.IKept = {
+      ...baseFacts,
+      module: walkerModule,
+      exportName: walkerExport,
+      method: "create",
+      variants: walkerVariants,
+      contactNames: ["leftGrip", "rightGrip", "seat", "tip"],
+      controlNames: ["leftFold", "seatFold"],
+      specialMotion: ["hinge"],
+      owner: "AC37",
+      classification: "replaced",
+      target: walkerTarget,
+      reason: "",
+    };
+    const partEntry: IArchetypeMigrationEntry.IKept = {
+      ...createEntry,
+      method: "part",
+      variants: ["variant=rollator", "variant=standard"],
+      parameters: ["variant", "width", "height"],
+      contactNames: [],
+      controlNames: [],
+      classification: "consolidated",
+    };
+    const partLive: IArchetypePublishedExport = published("part", {
+      module: walkerModule,
+      exportName: walkerExport,
+      variants: ["variant=rollator", "variant=standard"],
+      parameters: ["variant", "width", "height"],
+    });
+
+    const destinationBase: IArchetypeMigrationDestination = {
+      target: walkerTarget,
+      owner: "AC37",
+      variants: walkerVariants,
+      uses: [],
+      variantObligations: {
+        "variant=rollator": {
+          contacts: ["seat"],
+          controls: ["seatFold"],
+        },
+      },
+    };
+
+    // Putting rollator's `seat` and `seatFold` onto the `standard` fixture fails the per-variant obligation,
+    // and missing witnessed equivalents for sizes=published/specimen fails lost-variant.
+    const failed = compareArchetypeCatalogCoverage({
+      graph: { entries: [partLive] },
+      baseline: {
+        commit: "",
+        calls: [
+          {
+            module: walkerModule,
+            exportName: walkerExport,
+            method: "create",
+            variants: walkerVariants,
+          },
+        ],
+      },
+      inventory: [createEntry, partEntry],
+      destinations: [destinationBase],
+      fixtures: [
+        {
+          module: walkerModule,
+          exportName: walkerExport,
+          method: "part",
+          target: walkerTarget,
+          variant: "variant=standard",
+          expectedAffordances: ["leftFold", "leftGrip", "rightGrip", "seat", "seatFold", "tip"],
+          expectedContacts: ["leftGrip", "rightGrip", "seat", "tip"],
+          expectedControls: ["leftFold", "seatFold"],
+        },
+      ],
+    });
+    assert.deepEqual(failed.findings, [
+      {
+        kind: "lost-affordance",
+        subject: walkerTarget,
+        detail: "variant=rollator:contact:seat",
+      },
+      {
+        kind: "lost-affordance",
+        subject: walkerTarget,
+        detail: "variant=rollator:control:seatFold",
+      },
+      { kind: "lost-variant", subject: walkerTarget, detail: "sizes=published" },
+      { kind: "lost-variant", subject: walkerTarget, detail: "sizes=specimen" },
+    ]);
+
+    // Adding the rollator fixture and explicit witnessed equivalents backed by kept parameters passes.
+    const passed = compareArchetypeCatalogCoverage({
+      graph: { entries: [partLive] },
+      baseline: {
+        commit: "",
+        calls: [
+          {
+            module: walkerModule,
+            exportName: walkerExport,
+            method: "create",
+            variants: walkerVariants,
+          },
+        ],
+      },
+      inventory: [createEntry, partEntry],
+      destinations: [
+        {
+          ...destinationBase,
+          variantEquivalents: {
+            "sizes=published": {
+              replacement: "variant=standard",
+              witness: "Default part parameters use published reference sizes without a sizes tag.",
+            },
+            "sizes=specimen": {
+              replacement: "width",
+              witness: "Author-supplied dimensions are passed directly as optional part parameters.",
+            },
+          },
+        },
+      ],
+      fixtures: [
+        {
+          module: walkerModule,
+          exportName: walkerExport,
+          method: "part",
+          target: walkerTarget,
+          variant: "variant=standard",
+          expectedAffordances: ["leftFold", "leftGrip", "rightGrip", "tip"],
+          expectedContacts: ["leftGrip", "rightGrip", "tip"],
+          expectedControls: ["leftFold"],
+        },
+        {
+          module: walkerModule,
+          exportName: walkerExport,
+          method: "part",
+          target: walkerTarget,
+          variant: "variant=rollator",
+          expectedAffordances: ["leftGrip", "rightGrip", "seat", "seatFold", "tip"],
+          expectedContacts: ["leftGrip", "rightGrip", "seat", "tip"],
+          expectedControls: ["seatFold"],
+        },
+      ],
+    });
+    assert.deepEqual(passed.findings, []);
+  });
+
+  test("discovers aliased internal readers and PRODUCERS getter references without counting comments", (): void => {
+    const files: ReadonlyMap<string, string> = new Map([
+      [
+        "package.json",
+        JSON.stringify({
+          publishConfig: {
+            exports: { ".": { types: "./lib/index.d.ts" } },
+          },
+        }),
+      ],
+      [
+        "src/index.ts",
+        'export { AutoMovieArchetypeWheelHub } from "./models/AutoMovieArchetypeWheelHub";\nexport { AutoMovieArchetypeCart } from "./models/AutoMovieArchetypeCart";\n',
+      ],
+      [
+        "src/models/AutoMovieArchetypeWheelHub.ts",
+        "export namespace AutoMovieArchetypeWheelHub { export function create() { return {}; } export function part() { return {}; } }",
+      ],
+      [
+        "src/models/AutoMovieArchetypeCart.ts",
+        'import { AutoMovieArchetypeWheelHub } from "./AutoMovieArchetypeWheelHub";\nexport namespace AutoMovieArchetypeCart { export const PRODUCERS = { get hub() { return AutoMovieArchetypeWheelHub.create; } }; export function create() { return {}; } }',
+      ],
+    ]);
+    const readers: ReadonlyMap<string, string> = new Map([
+      [
+        "packages/archetypes/src/models/AutoMovieArchetypeCart.ts",
+        files.get("src/models/AutoMovieArchetypeCart.ts")!,
+      ],
+      [
+        "packages/archetypes/src/executable/internal/landCaptureDetails.ts",
+        'import { AutoMovieArchetypeWheelHub as WheelHub } from "../../models/AutoMovieArchetypeWheelHub";\nexport const run = () => WheelHub.create();',
+      ],
+      [
+        "packages/motions/src/aliased.ts",
+        'import { AutoMovieArchetypeCart as Cart } from "@automovie/archetypes";\nexport const run = () => Cart.PRODUCERS.hub();',
+      ],
+      [
+        "packages/motions/src/commentOnly.ts",
+        "// AutoMovieArchetypeWheelHub.create()\nexport const x = 1;",
+      ],
+    ]);
+    const graph = discoverPublishedArchetypes({
+      read: (path) => files.get(path),
+      readers,
+    });
+    const hubCreate = graph.entries.find(
+      (e) => e.exportName === "AutoMovieArchetypeWheelHub" && e.method === "create",
+    );
+    assert.ok(hubCreate !== undefined);
+    assert.deepEqual(hubCreate.internalCallPaths, [
+      "src/executable/internal/landCaptureDetails.ts",
+      "src/models/AutoMovieArchetypeCart.ts",
+    ]);
+    assert.deepEqual(hubCreate.uses, {
+      motions: ["packages/motions/src/aliased.ts"],
+    });
+  });
+});

@@ -42,8 +42,30 @@ export const archetypeMigrationFixtures: readonly IArchetypeMigrationFixture[] =
           mass: AutoMovieArchetypeWheelHub.REFERENCE.mass,
         }),
       expectedAffordances: ["fastenerMount", "liftMount", "mount", "spin"],
+      expectedContacts: ["fastenerMount", "liftMount", "mount"],
+      expectedControls: ["spin"],
       expectedBehavior:
         "Builds a carrier with turning flange and pilot exposing spin, mount, fastenerMount and liftMount.",
+    },
+    {
+      id: "wheel-hub-part",
+      module: "models/vehicles/land/AutoMovieArchetypeWheelHub.ts",
+      exportName: "AutoMovieArchetypeWheelHub",
+      method: "part",
+      variant: "default",
+      owner: "AC31",
+      target: "AC31:WheelHub",
+      sharedBuilder:
+        "internal/part-templates/wheel-service/declareServiceHubPart.ts#declareServiceHubPart",
+      create: () =>
+        AutoMovieArchetypeWheelHub.part({
+          mass: AutoMovieArchetypeWheelHub.REFERENCE.mass,
+        }),
+      expectedAffordances: ["base", "fastenerMount", "liftMount", "mount", "spin"],
+      expectedContacts: ["base", "fastenerMount", "liftMount", "mount"],
+      expectedControls: ["spin"],
+      expectedBehavior:
+        "Part hub preserves mount, fastenerMount, liftMount contacts and endless spin control.",
     },
     {
       id: "wheel-service-grouped-hub",
@@ -60,8 +82,30 @@ export const archetypeMigrationFixtures: readonly IArchetypeMigrationFixture[] =
           mass: AutoMovieArchetypeWheelHub.REFERENCE.mass,
         }),
       expectedAffordances: ["fastenerMount", "liftMount", "mount", "spin"],
+      expectedContacts: ["fastenerMount", "liftMount", "mount"],
+      expectedControls: ["spin"],
       expectedBehavior:
         "Grouped WheelService.createHub shares the underlying hub builder and exposes the same affordances as WheelHub.create.",
+    },
+    {
+      id: "wheel-service-part-hub",
+      module: "models/vehicles/land/AutoMovieArchetypeWheelService.ts",
+      exportName: "AutoMovieArchetypeWheelService",
+      method: "partHub",
+      variant: "default",
+      owner: "AC31",
+      target: "AC31:WheelHub",
+      sharedBuilder:
+        "internal/part-templates/wheel-service/declareServiceHubPart.ts#declareServiceHubPart",
+      create: () =>
+        AutoMovieArchetypeWheelService.partHub({
+          mass: AutoMovieArchetypeWheelHub.REFERENCE.mass,
+        }),
+      expectedAffordances: ["base", "fastenerMount", "liftMount", "mount", "spin"],
+      expectedContacts: ["base", "fastenerMount", "liftMount", "mount"],
+      expectedControls: ["spin"],
+      expectedBehavior:
+        "Grouped WheelService.partHub shares declareServiceHubPart and exposes the same contacts and spin control as WheelHub.part.",
     },
     {
       id: "garment-storage-rack",
@@ -79,8 +123,28 @@ export const archetypeMigrationFixtures: readonly IArchetypeMigrationFixture[] =
           ...AutoMovieArchetypeGarmentStorage.REFERENCE.garmentRack,
         }),
       expectedAffordances: ["leftPost", "rail", "rightPost"],
+      expectedContacts: ["leftPost", "rail", "rightPost"],
+      expectedControls: [],
       expectedBehavior:
         "Storage furniture is counted separately from clothing construction and exposes rail and post contacts.",
+    },
+    {
+      id: "garment-storage-rack-part",
+      module: "models/furniture/AutoMovieArchetypeGarmentStorage.ts",
+      exportName: "AutoMovieArchetypeGarmentStorage",
+      method: "part",
+      variant: "kind=garmentRack",
+      owner: "AC33",
+      target: "AC33:GarmentStorage",
+      sharedBuilder:
+        "internal/part-templates/furniture/declareGarmentStoragePart.ts#declareGarmentStoragePart",
+      create: () =>
+        AutoMovieArchetypeGarmentStorage.part({ kind: "garmentRack" }),
+      expectedAffordances: ["base", "leftPost", "rail", "rightPost"],
+      expectedContacts: ["base", "leftPost", "rail", "rightPost"],
+      expectedControls: [],
+      expectedBehavior:
+        "Part garment rack preserves rail and post contacts separately from clothing construction.",
     },
     {
       id: "walker-standard",
@@ -107,6 +171,13 @@ export const archetypeMigrationFixtures: readonly IArchetypeMigrationFixture[] =
         "rightGrip",
         "rightWheelSpin",
         "tip",
+      ],
+      expectedContacts: ["leftGrip", "rightGrip", "tip"],
+      expectedControls: [
+        "leftFold",
+        "leftWheelSpin",
+        "rightFold",
+        "rightWheelSpin",
       ],
       expectedBehavior:
         "Standard folding walker exposes grips, tip, side fold hinges and front wheel spin joints.",
@@ -139,6 +210,18 @@ export const archetypeMigrationFixtures: readonly IArchetypeMigrationFixture[] =
         "seat",
         "seatFold",
         "tip",
+      ],
+      expectedContacts: ["leftGrip", "rightGrip", "seat", "tip"],
+      expectedControls: [
+        "frontLeftSwivel",
+        "frontLeftWheelSpin",
+        "frontRightSwivel",
+        "frontRightWheelSpin",
+        "leftBrakeLever",
+        "rearLeftWheelSpin",
+        "rearRightWheelSpin",
+        "rightBrakeLever",
+        "seatFold",
       ],
       expectedBehavior:
         "Rollator variant exposes seat, seatFold, brake levers, front swivels and four wheel spin joints.",
@@ -181,6 +264,8 @@ export const archetypeMigrationFixtures: readonly IArchetypeMigrationFixture[] =
         "internal/part-templates/declareWheelModulePart.ts#declareWheelModulePart",
       create: () => AutoMovieArchetypeWheelModule.compose(),
       expectedAffordances: ["base", "mark", "road", "spin"],
+      expectedContacts: ["base", "mark", "road"],
+      expectedControls: ["spin"],
       expectedBehavior:
         "Composable wheel module mounts wheel on rotating hub flange with single spin coordinate and rolling band.",
     },
@@ -203,6 +288,8 @@ export const archetypeMigrationFixtures: readonly IArchetypeMigrationFixture[] =
         "rightPush",
         "rightSwing",
       ],
+      expectedContacts: ["leftPush", "mount", "passage", "rightPush"],
+      expectedControls: ["leftSwing", "rightSwing"],
       expectedBehavior:
         "Frameless double-swing opening declares empty installation mount, passage site and opposite-signed leaf hinges.",
     },
@@ -218,6 +305,8 @@ export const archetypeMigrationFixtures: readonly IArchetypeMigrationFixture[] =
         "internal/part-templates/declareMixerPart.ts#declareMixerPart",
       create: () => AutoMovieArchetypeMixer.compose(),
       expectedAffordances: ["base", "grip", "lift", "mount", "mouth", "tap"],
+      expectedContacts: ["base", "grip", "mount", "mouth"],
+      expectedControls: ["lift", "tap"],
       expectedBehavior:
         "Deck mixer carries serial lift on an empty turning turret frame while keeping the spout mouth fixed.",
     },

@@ -7,6 +7,8 @@ export interface IArchetypeCatalogFinding {
    *   and absent from the inventory.
    * - `omitted-affordance`: an affordance id published by a live call that is
    *   absent from both `contactNames` and `controlNames` in the inventory.
+   * - `omitted-use`: an external package reading a live published call that is
+   *   absent from the inventory's recorded uses.
    * - `duplicate-entry`: a call that the inventory lists twice.
    * - `unknown-entry`: a call that was never published.
    * - `excluded-entry`: a garment, which this migration leaves out.
@@ -23,6 +25,7 @@ export interface IArchetypeCatalogFinding {
     | "omitted-export"
     | "omitted-variant"
     | "omitted-affordance"
+    | "omitted-use"
     | "duplicate-entry"
     | "unknown-entry"
     | "excluded-entry"

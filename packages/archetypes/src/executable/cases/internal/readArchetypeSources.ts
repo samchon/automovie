@@ -8,6 +8,7 @@ const AUDIT_FILES: ReadonlySet<string> = new Set([
   "packages/archetypes/src/executable/cases/IArchetypeMigrationFixture.ts",
   "packages/archetypes/src/executable/cases/archetypeMigrationFixtures.ts",
   "packages/archetypes/src/executable/cases/internal/catalogCoverage.test.ts",
+  "packages/archetypes/src/executable/cases/internal/compareArchetypeCatalogCoverage.test.ts",
 ]);
 
 /**
@@ -44,13 +45,6 @@ export function readArchetypeSources(
           .map((file: string): string => `${folder}/${file.replaceAll("\\", "/")}`)
           .filter((path: string): boolean => /\.(ts|tsx|mts|md|mdx)$/.test(path))
           .filter((path: string): boolean => !AUDIT_FILES.has(path))
-          // A declaration that names another one is no call of it.
-          .filter(
-            (path: string): boolean =>
-              !path.startsWith("packages/archetypes/src/") ||
-              path.startsWith("packages/archetypes/src/executable/") ||
-              path.endsWith(".test.ts"),
-          )
           .map((path: string): [string, string] => [
             path,
             readFileSync(join(repository, path), "utf8"),

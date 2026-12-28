@@ -1,6 +1,13 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMoviePart,
+  IAutoMoviePartSpace,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieArchetypePart as Part } from "../../../models/core/AutoMovieArchetypePart";
 import { archetypeMigrationFixtures } from "../archetypeMigrationFixtures";
 import type { IArchetypeCatalogCoverageReport } from "./IArchetypeCatalogCoverageReport";
 import type { IArchetypeMigrationDestination } from "./IArchetypeMigrationDestination";
@@ -34,6 +41,12 @@ const WHEEL_SERVICE_HUB_KEY: string =
   "models/vehicles/land/AutoMovieArchetypeWheelService.ts#AutoMovieArchetypeWheelService.createHub";
 const WHEEL_HUB_BUILDER: string =
   "internal/wheel-service/createWheelServiceHub.ts#createWheelServiceHub";
+const WHEEL_HUB_PART_KEY: string =
+  "models/vehicles/land/AutoMovieArchetypeWheelHub.ts#AutoMovieArchetypeWheelHub.part";
+const WHEEL_SERVICE_PART_HUB_KEY: string =
+  "models/vehicles/land/AutoMovieArchetypeWheelService.ts#AutoMovieArchetypeWheelService.partHub";
+const WHEEL_HUB_PART_BUILDER: string =
+  "internal/part-templates/wheel-service/declareServiceHubPart.ts#declareServiceHubPart";
 
 let cachedSources: IArchetypeSources | undefined;
 let cachedGraph: IArchetypePublishedGraph | undefined;
@@ -265,6 +278,44 @@ describe("archetype catalog migration coverage", (): void => {
         kind: "unshared-builder",
         subject: WHEEL_SERVICE_HUB_KEY,
         detail: WHEEL_HUB_BUILDER,
+      },
+    ]);
+
+    // Equivalent shared-builder guard for composable WheelHub.part and WheelService.partHub.
+    const livePartHub: IArchetypePublishedExport | undefined = graph.entries.find(
+      (entry: IArchetypePublishedExport): boolean =>
+        keyOf(entry) === WHEEL_HUB_PART_KEY,
+    );
+    const liveServicePartHub: IArchetypePublishedExport | undefined =
+      graph.entries.find(
+        (entry: IArchetypePublishedExport): boolean =>
+          keyOf(entry) === WHEEL_SERVICE_PART_HUB_KEY,
+      );
+    assert.ok(livePartHub !== undefined);
+    assert.ok(liveServicePartHub !== undefined);
+    assert.equal(livePartHub.sharedBuilder, WHEEL_HUB_PART_BUILDER);
+    assert.equal(liveServicePartHub.sharedBuilder, WHEEL_HUB_PART_BUILDER);
+
+    const unsharedPartInventory: readonly IArchetypeMigrationEntry[] =
+      inventory.map(
+        (entry: IArchetypeMigrationEntry): IArchetypeMigrationEntry =>
+          keyOf(entry) === WHEEL_SERVICE_PART_HUB_KEY
+            ? { ...entry, sharedBuilder: null }
+            : entry,
+      );
+    const partReport: IArchetypeCatalogCoverageReport =
+      compareArchetypeCatalogCoverage({
+        graph,
+        baseline,
+        inventory: unsharedPartInventory,
+        destinations,
+        fixtures: archetypeMigrationFixtures,
+      });
+    assert.deepEqual(partReport.findings, [
+      {
+        kind: "unshared-builder",
+        subject: WHEEL_SERVICE_PART_HUB_KEY,
+        detail: WHEEL_HUB_PART_BUILDER,
       },
     ]);
   });
@@ -545,65 +596,161 @@ describe("archetype catalog migration coverage", (): void => {
     );
 
     assert.ok(archetypeMigrationFixtures.length >= 6);
-    for (const fixture of archetypeMigrationFixtures) {
-      const entry: IArchetypeMigrationEntry | undefined = byKey.get(
-        keyOf(fixture),
-      );
-      assert.ok(entry !== undefined, `Missing inventory entry for ${fixture.id}`);
-      assert.equal(entry.owner, fixture.owner);
-      assert.equal(entry.target, fixture.target);
-      assert.ok(entry.variants.includes(fixture.variant));
+    const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+    try {
+      for (const fixture of archetypeMigrationFixtures) {
+        const entry: IArchetypeMigrationEntry | undefined = byKey.get(
+          keyOf(fixture),
+        );
+        assert.ok(entry !== undefined, `Missing inventory entry for ${fixture.id}`);
+        assert.equal(entry.owner, fixture.owner);
+        assert.equal(entry.target, fixture.target);
+        assert.ok(entry.variants.includes(fixture.variant));
 
-      const produced: unknown = fixture.create();
-      assert.equal(typeof produced, "object");
-      assert.ok(produced !== null);
-      const record = produced as {
-        readonly type?: string;
-        readonly sites?:
-          | readonly { readonly id: string }[]
-          | Readonly<Record<string, unknown>>;
-        readonly joints?: readonly { readonly id: string }[];
-        readonly ports?: Readonly<Record<string, unknown>>;
-        readonly controls?: Readonly<Record<string, unknown>>;
-        readonly bands?: Readonly<Record<string, unknown>>;
-        readonly places?: readonly { readonly name: string }[];
-        readonly children?: readonly { readonly name: string }[];
-      };
-      const actualIds: string[] =
-        record.type === "leaf"
-          ? [
-              ...Object.keys(record.ports ?? {}),
-              ...(Array.isArray(record.sites)
-                ? []
-                : Object.keys(record.sites ?? {})),
-            ].sort(order)
-          : record.type === "assembly"
-            ? [
-                ...Object.keys(record.ports ?? {}),
-                ...(Array.isArray(record.sites)
-                  ? []
-                  : Object.keys(record.sites ?? {})),
-                ...Object.keys(record.controls ?? {}),
-                ...Object.keys(record.bands ?? {}),
-              ]
-                .filter((id, index, all) => all.indexOf(id) === index)
-                .sort(order)
-            : record.type === "space"
-              ? [
-                  ...(record.places ?? []).map((place): string => place.name),
-                  ...(record.children ?? []).map((child): string => child.name),
-                ].sort(order)
-              : [
-                  ...(Array.isArray(record.sites)
-                    ? record.sites.map((site): string => site.id)
-                    : []),
-                  ...(record.joints ?? []).map((joint): string => joint.id),
-                ].sort(order);
-      assert.deepEqual(
-        actualIds,
-        [...fixture.expectedAffordances].sort(order),
-        `Unexpected affordances for fixture ${fixture.id}`,
-      );
+        const produced: unknown = fixture.create();
+        assert.equal(typeof produced, "object");
+        assert.ok(produced !== null);
+        const record = produced as {
+          readonly type?: string;
+          readonly sites?:
+            | readonly { readonly id: string }[]
+            | Readonly<Record<string, unknown>>;
+          readonly joints?: readonly { readonly id: string }[];
+          readonly ports?: Readonly<Record<string, unknown>>;
+          readonly controls?: Readonly<Record<string, unknown>>;
+          readonly bands?: Readonly<Record<string, unknown>>;
+          readonly places?: readonly { readonly name: string }[];
+          readonly children?: readonly { readonly name: string }[];
+        };
+
+        let actualContacts: string[];
+        let actualControls: string[];
+        let actualIds: string[];
+
+        if (record.type === "leaf" || record.type === "assembly") {
+          const partModel = Part.model(
+            `fixture-${fixture.id}`,
+            Part.use(produced as IAutoMoviePart),
+          );
+          const compiledAffordances = compiler.model.product(partModel, {
+            type: "affordances",
+          });
+          const compiledJoints = compiler.model.product(partModel, {
+            type: "joints",
+          });
+          assert.equal(
+            compiledAffordances.success,
+            true,
+            `Failed compiling affordances for ${fixture.id}`,
+          );
+          assert.equal(
+            compiledJoints.success,
+            true,
+            `Failed compiling joints for ${fixture.id}`,
+          );
+          const compiledSites: string[] = (
+            compiledAffordances.success ? compiledAffordances.value : []
+          )
+            .filter((place): boolean => !("kind" in place))
+            .map((place): string => place.id);
+          const compiledJointIds: string[] = (
+            compiledJoints.success ? compiledJoints.value : []
+          ).map((joint): string => joint.id);
+
+          actualContacts = [
+            ...Object.keys(record.ports ?? {}),
+            ...(Array.isArray(record.sites)
+              ? []
+              : Object.keys(record.sites ?? {})),
+            ...compiledSites,
+            ...Object.keys(record.bands ?? {}),
+          ]
+            .filter((id, index, all) => all.indexOf(id) === index)
+            .sort(order);
+          actualControls = [
+            ...Object.keys(record.controls ?? {}),
+            ...compiledJointIds,
+          ]
+            .filter((id, index, all) => all.indexOf(id) === index)
+            .sort(order);
+          actualIds = [...actualContacts, ...actualControls]
+            .filter((id, index, all) => all.indexOf(id) === index)
+            .sort(order);
+        } else if (record.type === "space") {
+          const placed = compiler.parts.scene({
+            space: produced as IAutoMoviePartSpace,
+            bodies: [],
+            bindings: [],
+            attachments: [],
+          });
+          assert.equal(
+            placed.success,
+            true,
+            `Failed compiling space fixture ${fixture.id}`,
+          );
+          if (placed.success) placed.value.close();
+          actualContacts = [
+            ...(record.places ?? []).map((place): string => place.name),
+            ...(record.children ?? []).map((child): string => child.name),
+          ].sort(order);
+          actualControls = [];
+          actualIds = actualContacts;
+        } else {
+          const decl = produced as IAutoMovieModelDeclaration;
+          const compiledAffordances = compiler.model.product(decl, {
+            type: "affordances",
+          });
+          const compiledJoints = compiler.model.product(decl, {
+            type: "joints",
+          });
+          assert.equal(
+            compiledAffordances.success,
+            true,
+            `Failed compiling legacy affordances for ${fixture.id}`,
+          );
+          assert.equal(
+            compiledJoints.success,
+            true,
+            `Failed compiling legacy joints for ${fixture.id}`,
+          );
+          actualContacts = (
+            compiledAffordances.success ? compiledAffordances.value : []
+          )
+            .filter((place): boolean => !("kind" in place))
+            .map((place): string => place.id)
+            .sort(order);
+          actualControls = (
+            compiledJoints.success ? compiledJoints.value : []
+          )
+            .map((joint): string => joint.id)
+            .sort(order);
+          actualIds = [...actualContacts, ...actualControls]
+            .filter((id, index, all) => all.indexOf(id) === index)
+            .sort(order);
+        }
+
+        assert.deepEqual(
+          actualIds,
+          [...fixture.expectedAffordances].sort(order),
+          `Unexpected affordances for fixture ${fixture.id}`,
+        );
+        if (fixture.expectedContacts !== undefined) {
+          assert.deepEqual(
+            actualContacts,
+            [...fixture.expectedContacts].sort(order),
+            `Unexpected contacts for fixture ${fixture.id}`,
+          );
+        }
+        if (fixture.expectedControls !== undefined) {
+          assert.deepEqual(
+            actualControls,
+            [...fixture.expectedControls].sort(order),
+            `Unexpected controls for fixture ${fixture.id}`,
+          );
+        }
+      }
+    } finally {
+      compiler.close();
     }
   });
 });
