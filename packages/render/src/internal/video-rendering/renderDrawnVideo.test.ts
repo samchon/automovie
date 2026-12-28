@@ -561,6 +561,44 @@ describe("renderDrawnVideo", (): void => {
     assert.equal(interrupted.errors[0]?.kind, "draw");
     assert.equal(interrupted.errors[0]?.reason, "frame refused");
     assert.equal(aborted, true);
+
+    // Accrued warnings (e.g. silent loudness-gate warning) survive later encode failure on both
+    // file-frame (partial frames retained) and streamed (value null) exits.
+    const silentSound: IAutoMovieFilmSound = { lines: [], cues: [], speakers: [] };
+    const streamedFail: IHost = host(
+      { ...SUBJECT, sound: silentSound },
+      {
+        streamEncode: {
+          begin: async (): Promise<IAutoMovieRenderDrawnVideoProps.IStreamEncoderSession> => {
+            let written: number = 0;
+            return {
+              writeFrame: async (): Promise<void> => {
+                if (++written === 2) throw new Error("second encode failed");
+              },
+              end: async (): Promise<void> => undefined,
+              abort: async (): Promise<void> => undefined,
+            };
+          },
+        },
+      },
+    );
+    const streamedRes = await renderDrawnVideo(streamedFail.props);
+    assert.equal(streamedRes.success, false);
+    assert.equal(streamedRes.value, null);
+    assert.ok(streamedRes.warnings !== undefined && streamedRes.warnings.length >= 1);
+
+    const fileFail: IHost = host(
+      { ...SUBJECT, sound: silentSound },
+      {
+        encode: async (): Promise<void> => {
+          throw new Error("final encode failed");
+        },
+      },
+    );
+    const fileRes = await renderDrawnVideo(fileFail.props);
+    assert.equal(fileRes.success, false);
+    assert.ok(fileRes.value !== null && fileRes.value.frames.length > 0);
+    assert.ok(fileRes.warnings !== undefined && fileRes.warnings.length >= 1);
   });
 
   test("mixes the subject's sound events into the soundtrack it writes", async (): Promise<void> => {

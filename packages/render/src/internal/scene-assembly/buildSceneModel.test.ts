@@ -252,13 +252,19 @@ describe("anisotropic highlights", (): void => {
       assert.match(keyOf(built), /automovie-anisotropy-frame/);
       assert.equal(built.geometryFindings, undefined);
     }
+    const missingUvs: IAutoMovieRenderModelObject = build(true, { uvs: null });
     assert.deepEqual(
-      build(true, { uvs: null }).geometryFindings?.get("strip")?.map(({ severity, path }): string[] => [severity, path]),
+      missingUvs.geometryFindings?.get("strip")?.map(({ severity, path }): string[] => [severity, path]),
       [["warning", "parts.strip.geometry.mesh.uvs"]],
+    );
+    assert.deepEqual(
+      readDrawFaults(missingUvs.parts.get("strip")!).map(({ code, about, category }) => [code, about, category]),
+      [["part-geometry", "parts.strip.geometry.mesh.uvs", "warning"]],
     );
     const plain: IAutoMovieRenderModelObject = build(false, { uvs: null });
     assert.doesNotMatch(keyOf(plain), /automovie-anisotropy-frame/);
     assert.equal(plain.geometryFindings, undefined);
+    assert.deepEqual(readDrawFaults(plain.parts.get("strip")!), []);
   });
 });
 

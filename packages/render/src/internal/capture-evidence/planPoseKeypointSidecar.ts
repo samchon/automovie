@@ -34,6 +34,7 @@ export function planPoseKeypointSidecar(
         frame,
       );
       if (!read.success) miss(null, frame, read.errors);
+      if (read.warnings?.length) miss(null, frame, read.warnings);
       return {
         frame,
         plays: read.value === null
@@ -61,8 +62,13 @@ export function planPoseKeypointSidecar(
         node,
         props.crop,
       );
-      if (result.success) actors.push({ node, keypoints: result.value });
-      else miss(node, frame, result.errors);
+      if (result.success) {
+        actors.push({ node, keypoints: result.value });
+        if (result.warnings?.length) miss(node, frame, result.warnings);
+      } else {
+        miss(node, frame, result.errors);
+        if (result.warnings?.length) miss(node, frame, result.warnings);
+      }
     }
     return actors;
   }

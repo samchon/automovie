@@ -166,6 +166,17 @@ export function mountModelTemplate(
     mesh.name = tpl.part.name ?? tpl.part.id;
     if (mesh.name !== tpl.part.id)
       mesh.userData[INSPECTION_IDENTITY_KEY] = tpl.part.id;
+    const partialFindings = template.geometryFindings.get(tpl.part.id);
+    if (partialFindings !== undefined && partialFindings.length !== 0) {
+      for (const finding of partialFindings) {
+        setDrawFault(mesh, {
+          code: "part-geometry",
+          about: finding.path,
+          message: finding.reason,
+          category: finding.severity === "warning" ? "warning" : "error",
+        });
+      }
+    }
     parts.set(tpl.part.id, mesh);
     if (tpl.driven.length !== 0)
       mesh.userData.automovieMorphTargetDrivers = tpl.driven;

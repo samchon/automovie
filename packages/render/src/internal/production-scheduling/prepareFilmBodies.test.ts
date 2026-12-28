@@ -82,6 +82,55 @@ describe("prepareFilmBodies", (): void => {
     assert.deepEqual(codes(bodies), [["cart", "body-undrawn"]]);
     assert.equal(prepareFilmBodies(createTestProduction([GAP], 4), () => ({})), undefined);
   });
+
+  test("writes absent to models when same-entry layerStaged returns null and restores on next good read", (): void => {
+    const cart = model();
+    const base = stageTestProduction(edit(), { "play-0": { bodies: ["cart"] } });
+    let failRead: boolean = false;
+    const reader: IAutoMovieProductionReader = new Proxy(base, {
+      get(target, prop, receiver): unknown {
+        if (prop === "layerStaged") {
+          return (entryId: string, seconds: number) =>
+            failRead
+              ? {
+                  success: false as const,
+                  value: null,
+                  errors: [
+                    {
+                      producer: "film.staged",
+                      domain: "compiler" as const,
+                      kind: "stale" as const,
+                      severity: "error" as const,
+                      path: "staging",
+                      segments: ["staging"],
+                      sources: [],
+                      value: seconds,
+                      expected: "Staged sample",
+                      reason: "Staged sample unavailable at this instant.",
+                      fix: "Re-evaluate staging.",
+                    },
+                  ],
+                }
+              : target.layerStaged(entryId, seconds);
+        }
+        const value: unknown = Reflect.get(target, prop, receiver);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+    const bodies: IFilmBodies = prepareFilmBodies(reader, () => ({ cart }))!;
+    bodies.place(0.25);
+    assert.equal(cart.at(), 0.25);
+    // Same entry ("play-0") fails layerStaged -> model must clear to absent (null), not keep 0.25.
+    failRead = true;
+    bodies.place(0.5);
+    assert.equal(cart.at(), null);
+    assert.ok(bodies.diagnostics().findings.length >= 1);
+    // Next good read on the same entry restores the current pose cleanly.
+    failRead = false;
+    bodies.place(0.75);
+    assert.equal(cart.at(), 0.75);
+    assert.deepEqual(codes(bodies), []);
+  });
 });
 
 test("a mount reads one layout and respects the named play of a repeated shot", () => {

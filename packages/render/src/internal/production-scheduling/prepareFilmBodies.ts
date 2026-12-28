@@ -153,6 +153,9 @@ export function prepareFilmBodies(
       const read: ReturnType<IAutoMovieProductionReader["layerStaged"]> = production.layerStaged(shown, seconds);
       staging = read.value;
       if (staging) write(shown, staging);
+      else
+        for (const model of Object.values(modelsOf(shown)))
+          model.write({ type: "absent" }, seconds);
       const told: ReturnType<typeof projectInspectionResult> = projectInspectionResult(CHECK, read);
       diagnostics = {
         findings: [...told.findings, ...diagnostics.findings],

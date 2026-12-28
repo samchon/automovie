@@ -50,6 +50,24 @@ describe("prepareAttentionInspection", (): void => {
     }
   });
 
+  test("preserves valid subject attention spans alongside unknown subject errors", (): void => {
+    const production = stageTestProduction(
+      createTestProduction([{ shot: "yard", start: 2, duration: 6, rate: 1 }]),
+      { "play-0": { bodies: ["body"], motion: mast() } },
+    );
+    const { findings } = prepareAttentionInspection(
+      { entryId: "play-0", subjects: ["body", "horse"], interval: { start: 0, end: 8 }, paths: { body: "crane" } },
+      production,
+      prepareDiagnosticFrame(24, 6),
+    )(6, undefined, true);
+    assert.ok(findings.some(({ check, category, source }) =>
+      check === "attention-admission" && category === "error" && source?.path === "$input.subjects[1]",
+    ));
+    assert.ok(findings.some(({ code, category, paths }) =>
+      code === "attention-pose" && category === "warning" && paths[0] === "crane",
+    ));
+  });
+
   test("never moves a discarded witness onto a cut", (): void => {
     const read = projectAttentionSpans([{
       subject: "stiff", start: 1, end: 2, duration: 3, limit: 1.5, clipped: true,

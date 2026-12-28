@@ -67,4 +67,43 @@ describe("planPoseKeypointSidecar", (): void => {
     assert.deepEqual(frames.map(({ plays }) => plays.flatMap(({ actors }) => actors.map(({ node }) => node))), [["crane"], ["crane"], ["crane"], []]);
     assert.deepEqual(misses.map(({ node, first, last, reason }) => [node, first, last, reason]), [[null, 3, 3, "No picture."]]);
   });
+
+  test("preserves frame warnings and clipped-crop keypoint warnings in misses while retaining valid actors", (): void => {
+    const production: IAutoMovieProductionReader = stageTestProduction(
+      compileTestProduction([{ shot: "shot:a", duration: 1 }], 4),
+      { "play-0": { bodies: ["crane"] } },
+    );
+    const frame: IAutoMovieProductionReader["frame"] = (index) => {
+      const base = production.frame(index);
+      if (!base.success || index !== 1) return base;
+      return {
+        ...base,
+        warnings: [
+          {
+            producer: "film.focus",
+            domain: "compiler",
+            kind: "optics",
+            severity: "warning",
+            path: "focus",
+            segments: ["focus"],
+            sources: [],
+            iterations: [],
+            value: -1,
+            expected: "Positive focus depth",
+            reason: "Focus warning on frame 1.",
+            fix: "Adjust focus.",
+          },
+        ],
+      };
+    };
+    // Oversized crop reaching past the gate triggers a clipped-crop warning while still projecting keypoints.
+    const { frames, misses } = planPoseKeypointSidecar({
+      production: Object.assign(Object.create(production) as IAutoMovieProductionReader, { frame }),
+      crop: { left: -0.2, top: 0, right: 1.0, bottom: 1.0 },
+    });
+    assert.equal(frames.length, 4);
+    assert.ok(frames.every(({ plays }) => plays[0]!.actors.length === 1));
+    assert.ok(misses.some(({ node, first, last, reason }) => node === null && first === 1 && last === 1 && reason === "Focus warning on frame 1."));
+    assert.ok(misses.some(({ node }) => node === "crane"));
+  });
 });

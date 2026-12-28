@@ -233,3 +233,67 @@ test("keeps the failing source time and both causes when drawing and aborting a 
   assert.equal(result.errors[1]?.kind, "cleanup");
   assert.equal(result.errors[1]?.value, abort);
 });
+
+test("preserves structured diagnostics when overlay is enabled and omits checks when overlay is off", async (): Promise<void> => {
+  const drawCalls: Array<{ readonly drawDiag?: boolean; readonly omitDiag?: boolean }> = [];
+  const basePreview = followPreview([], []);
+  const withDiagnostics = (overlay: boolean): IAutoMovieRenderPreviewProps => ({
+    ...basePreview,
+    overlay,
+    session: {
+      ...basePreview.session,
+      draw: async (call) => {
+        drawCalls.push({
+          drawDiag: call.drawInspectionDiagnostics,
+          omitDiag: call.omitInspectionDiagnostics,
+        });
+        return {
+          picture: { width: call.width, height: call.height, pixels: new Uint8ClampedArray(call.width * call.height * 4) },
+          result: call.omitInspectionDiagnostics
+            ? {}
+            : {
+                diagnostics: {
+                  scope: "preview",
+                  time: { filmTime: call.seconds },
+                  findings: [
+                    {
+                      check: "collision",
+                      key: "pair",
+                      code: "scene-penetration",
+                      paths: ["a", "b"],
+                      category: "error" as const,
+                      confidence: "confirmed" as const,
+                      message: "Overlap in preview.",
+                      witness: { time: { filmTime: call.seconds } },
+                    },
+                  ],
+                  coverage: [],
+                },
+              },
+        };
+      },
+    },
+    streamEncode: {
+      begin: async () => ({
+        writeFrame: async () => undefined,
+        end: async () => undefined,
+        abort: async () => undefined,
+      }),
+    },
+  });
+
+  const onResult = await renderPreview(withDiagnostics(true));
+  assert.ok(onResult.success);
+  assert.ok(onResult.value.diagnostics !== undefined);
+  assert.equal(onResult.value.diagnostics.episodes.length, drawCalls.length);
+  assert.equal(onResult.value.diagnostics.episodes[0]!.first.finding.code, "scene-penetration");
+  assert.equal(onResult.value.diagnostics.hasBlockingFinding, true);
+  assert.equal(onResult.value.diagnostics.unresolvedRequiredCoverage, false);
+  assert.ok(drawCalls.every(({ drawDiag, omitDiag }) => drawDiag === true && omitDiag === undefined));
+
+  drawCalls.length = 0;
+  const offResult = await renderPreview(withDiagnostics(false));
+  assert.ok(offResult.success);
+  assert.equal(offResult.value.diagnostics, undefined);
+  assert.ok(drawCalls.every(({ drawDiag, omitDiag }) => drawDiag === undefined && omitDiag === true));
+});

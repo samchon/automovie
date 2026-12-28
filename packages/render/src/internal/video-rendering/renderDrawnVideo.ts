@@ -262,6 +262,7 @@ export async function renderDrawnVideo(
         success: false,
         value: null,
         errors: [videoBackendFailure("audio", soundPath, cause)],
+        ...(warnings.length === 0 ? {} : { warnings }),
       };
     }
   }
@@ -637,6 +638,7 @@ export async function renderDrawnVideo(
             ...(diagnostics === undefined ? {} : { diagnostics }),
           },
       errors,
+      ...(warnings.length === 0 ? {} : { warnings }),
     };
   }
 
@@ -727,6 +729,7 @@ export async function renderDrawnVideo(
       success: false,
       value: stream === undefined ? value : null,
       errors,
+      ...(warnings.length === 0 ? {} : { warnings }),
     };
   }
   warnings.push(...findFrozenFrames(frames));
