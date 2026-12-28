@@ -67,6 +67,37 @@ describe("setViewerTransport", (): void => {
     assert.equal(driven.state.snapshot, snapshot);
   });
 
+  test("snapshots change getters once so post-tick admission cannot be bypassed", async (): Promise<void> => {
+    const driven: IDrivenViewerTransport = driveViewerTransport();
+    await playViewerTransport(driven.state);
+    driven.elapse(0.15);
+    let rateReads: number = 0;
+    setViewerTransport(driven.state, {
+      get rate(): number {
+        ++rateReads;
+        return rateReads === 1 ? 2 : -1;
+      },
+    });
+    assert.equal(rateReads, 1);
+    assert.equal(driven.state.snapshot.rate, 2);
+    driven.elapse(0.01);
+    tickViewerTransport(driven.state);
+    assert.deepEqual(driven.placed, [{ second: 0.1, side: undefined }]);
+
+    let rejectedReads: number = 0;
+    const beforeSnapshot = driven.state.snapshot;
+    assert.throws((): void =>
+      setViewerTransport(driven.state, {
+        get rate(): number {
+          ++rejectedReads;
+          return rejectedReads === 1 ? -1 : 2;
+        },
+      }),
+    );
+    assert.equal(rejectedReads, 1);
+    assert.equal(driven.state.snapshot, beforeSnapshot);
+  });
+
   test("moves a second outside a new interval to its nearest end", (): void => {
     const driven: IDrivenViewerTransport = driveViewerTransport();
     seekViewerTransport(driven.state, 3);

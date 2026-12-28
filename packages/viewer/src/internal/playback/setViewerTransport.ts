@@ -30,28 +30,27 @@ export function setViewerTransport(
   change: ViewerClockChange,
 ): void {
   assertViewerTransport(state);
+  const snapshot: ViewerClockChange = snapshotViewerClockChange(change);
   if (
-    change.interval !== undefined &&
-    (change.interval[0] < state.available.start ||
-      change.interval[1] > state.available.end)
+    snapshot.interval !== undefined &&
+    (snapshot.interval[0] < state.available.start ||
+      snapshot.interval[1] > state.available.end)
   )
     throw new Error(
       `Review interval must remain inside [${state.available.start},${state.available.end}]`,
     );
-  admitViewerClock(state.clock, change);
+  const before: IAutoMovieCompilerFilm.ITransport = state.clock.transport;
+  const validated: IAutoMovieCompilerFilm.ITransport = admitViewerClock(
+    state.clock,
+    snapshot,
+  );
   tickViewerTransport(state);
-  const { placed, ...current }: IAutoMovieCompilerFilm.ITransport =
-    state.clock.transport;
-  const keepPlaced: boolean =
-    placed !== undefined &&
-    change.clock === undefined &&
-    change.grid === undefined &&
-    change.interval === undefined;
-  const next: IAutoMovieCompilerFilm.ITransport = keepPlaced
-    ? { ...current, ...change, placed }
-    : { ...current, ...change };
+  const next: IAutoMovieCompilerFilm.ITransport =
+    state.clock.transport === before
+      ? validated
+      : admitViewerClock(state.clock, snapshot);
   const second: number =
-    change.interval === undefined
+    snapshot.interval === undefined
       ? next.second
       : clampViewerSecond(next.interval, next.second);
   if (second !== next.second) {
@@ -68,4 +67,33 @@ export function setViewerTransport(
   // The start records its own refusal for the readers.
   if (state.sounding || state.starting)
     void playViewerTransport(state).catch((): void => {});
+}
+
+/** Snapshot declared change fields once into plain data before admission and tick. */
+function snapshotViewerClockChange(
+  change: ViewerClockChange,
+): ViewerClockChange {
+  const { clock, interval, grid, rate, mode }: ViewerClockChange = change;
+  return {
+    ...(clock !== undefined ? { clock } : {}),
+    ...(interval !== undefined
+      ? { interval: [interval[0], interval[1]] }
+      : {}),
+    ...(grid !== undefined
+      ? {
+          grid:
+            grid === null
+              ? null
+              : {
+                  origin: grid.origin,
+                  rate: {
+                    numerator: grid.rate.numerator,
+                    denominator: grid.rate.denominator,
+                  },
+                },
+        }
+      : {}),
+    ...(rate !== undefined ? { rate } : {}),
+    ...(mode !== undefined ? { mode } : {}),
+  };
 }
