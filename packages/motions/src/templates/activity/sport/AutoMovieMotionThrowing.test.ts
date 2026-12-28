@@ -6,6 +6,7 @@ import { shifted } from "../../../internal/statement/shifted";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { assertRootBearing } from "../../../internal/test/staging/assertRootBearing";
+import { deliveryStand } from "../../../internal/test/staging/deliveryStand";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
@@ -38,6 +39,18 @@ const THROW = {
 } as const;
 
 describe("A thing that is thrown and caught", (): void => {
+  test("a balanced throw places the root and a second member at release", () => {
+    const stand = deliveryStand("throws/throws", "throws/release");
+    const played = playActs({
+      seconds: 2, bodies: [...stand.bodies, placeBox({ id: "ball", half: SMALL, mass: 0.2, at: START })],
+      statements: [AutoMovieMotionThrowing.throwObject({
+        ...THROW, ...stand.stance, delivery: 0.4, goes: null, guides: [], returns: [],
+      })],
+    });
+    stand.check(played);
+    assertNear(distanceOf(played.frame("ball", "middle", 1.5).position, TARGET), 0, "target");
+  });
+
   test.each([false, true])("a second end guides the thing, lets go before the release, and the thrower comes back, bearing %s", (bearing): void => {
     const played = playActs({
       seconds: 2,
