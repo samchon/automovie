@@ -268,7 +268,7 @@ describe("Loads that several holders move", (): void => {
     const delayed = turn(0.5);
     assertNear(yawAt(delayed, 0.5), 0, "the approach starts half a second later", 0.5);
     assert.ok(yawAt(delayed, 0.75) > 2 && yawAt(delayed, 0.75) < 10);
-    assertNear(yawAt(delayed, 1), 12, "the delayed approach has the same deadline", 0.51);
+    assertNear(yawAt(delayed, 1), 12, "the delayed approach has the same deadline", 0.5);
 
     const helperStart: IAutoMovieVector3 = reacherTip(0.5, { turn: 0, lift: 40, bend: -80 });
     const twoHolders = playActs({

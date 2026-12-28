@@ -277,9 +277,11 @@ describe("Something that is met with speed", (): void => {
       })],
     });
     base.check(played);
-    const centre = (second: number) => played.frame("ball", "middle", second).position;
-    assertNear(distanceOf(centre(1), target), 0, "the ball reaches its target");
-    assertNear((centre(1.0005).z - centre(0.9995).z) / 0.001, 1, "speed along positive Z", 0.06);
+    assertNear(distanceOf(played.frame("ball", "middle", 1).position, target), 0, "the ball reaches its target");
+    const index = played.motion.bodies.findIndex(({ id }) => id === "ball");
+    const ball = played.reader.read({ second: 1, side: "left", rates: true }).bodies[index];
+    assert.ok(ball?.type === "present" && ball.velocities);
+    assertNear(ball.velocities[2]!, 1, "speed along positive Z", 0.05);
   });
 
   test.each([false, true])("a thrown thing reaches its place by weight alone, balanced %s", (balanced): void => {

@@ -157,15 +157,15 @@ describe("What a body on two legs does of it", (): void => {
       holds: (played, who) => {
         const leaves = secondOf(played, who, "leaves1");
         const land = secondOf(played, who, "land1");
-        assertNear(land - leaves, STEPS[0].flies, "flight");
+        assertNear(land - leaves, STEPS[0].flies, "flight", 0.001);
         for (const part of PARTS) assert.ok(played.frame(who, part, (land + leaves) / 2).position.y > 0, part);
         const start = played.frame(who, "leftSole", 0).position;
         assertNear(distanceOf(played.frame(who, "leftSole", land).position, gone(start, STEPS[0].z)), 0, "landing");
         if (stop) {
           const stands = secondOf(played, who, "stands");
-          assertNear(stands - land, 1, "stop duration", 0.05);
+          assertNear(stands - land, 1, "stop duration", 0.001);
           for (const part of PARTS)
-            assertNear(distanceOf(played.frame(who, part, stands).position, gone(played.frame(who, part, 0).position, STEPS[0].z)), 0, part, 0.03);
+            assertNear(distanceOf(played.frame(who, part, stands).position, gone(played.frame(who, part, 0).position, STEPS[0].z)), 0, part);
         }
       },
     });
