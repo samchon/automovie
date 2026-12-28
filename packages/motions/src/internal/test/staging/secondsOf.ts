@@ -106,12 +106,16 @@ interface IPass {
 }
 
 function passed(id: string, pass: number, scopes: readonly IScope[]): number {
-  const { scopes: alike, path: [name] } = scopesOfName(id, scopes);
-  for (const scope of alike) {
-    const entry = scope.repeated.get(name!);
+  const { scopes: alike, path } = scopesOfName(id, scopes);
+  const name = path[path.length - 1]!;
+  const parent = path.length > 1 ? find(id.slice(0, id.lastIndexOf("/")), scopes) : undefined;
+  if (parent !== undefined) assert.ok(parent.statement.type === "group", `no group before ${name} of ${id}`);
+  const nested = parent?.statement.type === "group" ? [child(parent.around[0]!, parent.statement), ...parent.around] : undefined;
+  for (const scope of nested === undefined ? alike : [nested[0]!]) {
+    const entry = scope.repeated.get(name);
     if (!entry) continue;
     const { moment, member: { cycle, source, passes } } = entry;
-    const around = scopes.slice(scopes.indexOf(scope));
+    const around = nested ?? scopes.slice(scopes.indexOf(scope));
     let inner = passes.get(pass);
     if (!inner) {
       const period = periodOf(cycle);

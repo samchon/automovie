@@ -102,9 +102,43 @@ describe("Legged gaits through the SDK", (): void => {
         const end = 2 + (count - 1) / count;
         assertNear(second("end"), end * duration, "last stand", 1e-12);
         assertNear(numberOf(distance), end * 0.16, "last displacement", 1e-12);
-        assert.deepEqual([departures, trunk, reads - departures - trunk], [typeof period === "number" ? 0 : count, 0, count]);
+        assert.deepEqual([departures, trunk, reads - departures - trunk], [0, 0, count]);
       }
     }
+  });
+
+  test.each([8, 16])("a varied period belongs only to its cycle with %i feet", (count) => {
+    const feet = Object.fromEntries(Array.from({ length: count }, (_, i) => [`foot${i}`, ((i * 3 + 1) % count) / count]));
+    for (const period of [
+      { type: "drawn", per: "occurrence", law: "even", mean: 2, deviation: 0.1 },
+      { type: "drawn", per: "body", law: "even", mean: 2, deviation: 0.1 },
+      { type: "table", by: "skill", rows: [{ at: 0, value: 2 }, { at: 1, value: 1.8 }] },
+    ] as const) {
+      const act = crawl({ feet, period, leaves: 0.25 });
+      const cycle = findStatement(act, "way/steps/way/pass", "cycle");
+      assert.deepEqual(act.statements.filter(({ type }) => type === "instant").map(({ id }) => id), ["begin", "end"]);
+      assert.deepEqual(cycle.period, { least: period, most: period });
+      // Substitute the cycle's resolved period once. No departure may need the table or draw again.
+      Object.defineProperty(cycle, "period", { value: { least: 2, most: 2 } });
+      const replay = secondsOf(act);
+      for (const member of cycle.members) {
+        const stand = member.before?.find((one) => one.type === "relation");
+        assert.ok(stand?.type === "relation" && stand.during.to !== null);
+        assertNear(replay(stand.during.to), 2 * Math.min(member.phase, 0.25), "first departure", 1e-12);
+      }
+    }
+  });
+
+  test("the first stand uses a varied cycle even when the first member starts late", () => {
+    const played = playActs({
+      bodies: [ground, placeWalker({ id: "walker", legs: 6, height: 0.52, speed: 0.08 })],
+      statements: [crawl({
+        feet: { foot1: 0.5, foot0: 0, foot2: 0.5, foot3: 0, foot4: 0, foot5: 0.5 }, passes: 1, duty: 0.75, leaves: 0.5,
+        period: { type: "drawn", per: "occurrence", law: "even", mean: 2, deviation: 0.1 },
+      })],
+    });
+    assertNear(played.second("walks/end"), 3, "the last half pass", 1e-12);
+    assertNear(played.frame("walker", null, 3).position.z, 0.24, "trunk at the end", 0.02);
   });
 
   test("an empty gait reports an empty cycle without inventing a foot", () => {
