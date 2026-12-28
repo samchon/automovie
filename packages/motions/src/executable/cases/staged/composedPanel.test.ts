@@ -1,16 +1,25 @@
-import { AutoMovieArchetypePart as A } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypeDoor,
+  AutoMovieArchetypeMixer,
+  AutoMovieArchetypePart as A,
+  AutoMovieArchetypeSpace,
+  AutoMovieArchetypeWheelModule,
+} from "@automovie/archetypes";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { nclose } from "@automovie/config";
 import type {
   IAutoMovieError,
   IAutoMoviePart,
+  IAutoMoviePartFrame,
   IAutoMoviePartModel,
   IAutoMoviePartPort,
   IAutoMovieResult,
+  IAutoMovieStagingBody,
 } from "@automovie/interface";
-import { AutoMovieMotionControl } from "../../../index";
 import assert from "node:assert/strict";
 import { test } from "vitest";
+
+import { AutoMovieMotionControl } from "../../../index";
 
 function requireValue<T, F>(
   answer: IAutoMovieResult<T, IAutoMovieError, F>,
@@ -24,7 +33,7 @@ function port(
   y: number,
   z: number,
   accepts: IAutoMoviePartPort["accepts"] = "both",
-): IAutoMoviePartPort {
+): { readonly frame: IAutoMoviePartFrame; readonly accepts: IAutoMoviePartPort["accepts"] } {
   return { frame: { xyz: [x, y, z], xyzw: [0, 0, 0, 1] }, accepts };
 }
 
@@ -309,6 +318,538 @@ test("binds a user supplied face twice", (): void => {
       ),
       JSON.stringify(refused.errors),
     );
+  } finally {
+    compiler.close();
+  }
+});
+
+function buildInstrumentPair(markX: number = 0.05): IAutoMoviePart {
+  const plate: IAutoMoviePart = block(0.16, 0.02, 0.16, {
+    foot: port(0, -0.01, 0, "base"),
+    seat: port(0, 0.01, 0, "support"),
+  });
+  const pin: IAutoMoviePart = block(0.02, 0.04, 0.02, {
+    foot: port(0, -0.02, 0, "base"),
+    tip: port(0, 0.02, 0, "support"),
+  });
+  const stand: IAutoMoviePart = A.assemble({
+    base: "plate",
+    uses: { plate: A.use(plate), pin: A.use(pin) },
+    joins: { stem: A.fixed(A.ref("plate", "seat"), A.ref("pin", "foot")) },
+    ports: { foot: A.ref("plate", "foot"), axle: A.ref("pin", "tip") },
+  });
+  const indicator = (face: IAutoMoviePart): IAutoMoviePart =>
+    A.assemble({
+      base: "stand",
+      uses: { stand: A.use(stand), face: A.use(face) },
+      joins: {
+        turn: A.hinge(A.ref("stand", "axle"), A.ref("face", "hub"), [-120, 120]),
+      },
+      ports: { base: A.ref("stand", "foot"), mark: A.ref("face", "mark") },
+      controls: { turn: { joint: "turn" } },
+    });
+  const dial: IAutoMoviePart = indicator(
+    block(0.12, 0.01, 0.02, {
+      hub: port(0, -0.005, 0, "base"),
+      mark: port(markX, 0.005, 0, "support"),
+    }),
+  );
+  const panel: IAutoMoviePart = block(0.6, 0.02, 0.24, {
+    foot: port(0, -0.01, 0, "base"),
+    left: port(-0.15, 0.01, 0, "support"),
+    right: port(0.15, 0.01, 0, "support"),
+  });
+  return A.assemble({
+    base: "panel",
+    uses: { panel: A.use(panel), left: A.use(dial), right: A.use(dial) },
+    joins: {
+      l: A.fixed(A.ref("panel", "left"), A.ref("left", "base")),
+      r: A.fixed(A.ref("panel", "right"), A.ref("right", "base")),
+    },
+    controls: { lhs: A.ref("left", "turn"), rhs: A.ref("right", "turn") },
+    ports: {
+      mount: A.ref("panel", "foot"),
+      leftMark: A.ref("left", "mark"),
+      rightMark: A.ref("right", "mark"),
+    },
+  });
+}
+
+test("plays both indicator roles through a registered model", (): void => {
+  const model: IAutoMoviePartModel = A.model(
+    "instrument",
+    A.use(buildInstrumentPair(0.05)),
+  );
+  const custom: IAutoMoviePartModel = A.model(
+    "instrument-custom",
+    A.use(buildInstrumentPair(0.08)),
+  );
+  const room = AutoMovieArchetypeSpace.compose({
+    id: "room",
+    places: [
+      {
+        name: "panel",
+        frame: port(0, 0, 0).frame,
+        use: A.use({ type: "reference", target: "part-model", id: model.id }),
+      },
+    ],
+  });
+  const campus = AutoMovieArchetypeSpace.compose({
+    id: "campus",
+    places: [],
+    children: [
+      { name: "westRoom", frame: port(-2, 0, 0).frame, space: room },
+      { name: "eastRoom", frame: port(2, 0, 0).frame, space: room },
+    ],
+  });
+  const request = {
+    ports: ["leftMark", "rightMark"],
+    controls: ["lhs", "rhs"],
+  };
+
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  try {
+    const parts = compiler.parts;
+    const rev1: number = requireValue(parts.replace([model, custom]));
+    assert.ok(rev1 > 0);
+
+    // Direct pose vs staged replay inside a nested space: left turns 0 -> 90 -> 0 while right stays fixed.
+    const direct = requireValue(parts.prepare(model.id, request));
+    try {
+      const direct90 = requireValue(direct.pose({ lhs: 90 }));
+      nearPoint(direct90.ports.leftMark!.xyz, [-0.15, 0.08, -0.05], "direct lhs=90 leftMark");
+      nearPoint(direct90.ports.rightMark!.xyz, [0.2, 0.08, 0], "direct lhs=90 rightMark");
+    } finally {
+      direct.close();
+    }
+
+    const operatorPanel: IAutoMovieStagingBody = {
+      id: "operatorPanel",
+      fixed: true,
+      rig: { type: "reference", target: "part-model", id: model.id },
+      replaces: { path: ["westRoom", "panel"], iterations: [] },
+    };
+    const forward = AutoMovieMotionControl.turn({
+      id: "forward",
+      body: operatorPanel.id,
+      control: "lhs",
+      from: 0,
+      to: 90,
+      start: 0,
+      duration: 1,
+    });
+    const back = AutoMovieMotionControl.turn({
+      id: "back",
+      body: operatorPanel.id,
+      control: "lhs",
+      from: 90,
+      to: 0,
+      start: { type: "instant", id: "forward/end" },
+      duration: 1,
+    });
+    const replay = requireValue(
+      parts.scene({
+        space: campus,
+        bodies: [operatorPanel],
+        bindings: [],
+        attachments: [],
+        statements: [forward, back],
+        body: operatorPanel.id,
+        seconds: 2,
+        request,
+      }),
+    );
+    try {
+      const atPeak = requireValue(replay.sample(1));
+      nearPoint(atPeak.ports.leftMark!.xyz, [-0.15, 0.08, -0.05], "scene t=1 leftMark");
+      nearPoint(atPeak.ports.rightMark!.xyz, [0.2, 0.08, 0], "scene t=1 rightMark");
+      assert.equal(nclose(atPeak.values.lhs!, 90, 1e-4), true, `t=1 lhs=${atPeak.values.lhs}`);
+      assert.equal(nclose(atPeak.values.rhs!, 0, 1e-4), true, `t=1 rhs=${atPeak.values.rhs}`);
+
+      const atMidReturn = requireValue(replay.sample(1.5));
+      assert.equal(nclose(atMidReturn.values.lhs!, 45, 1e-3), true, `t=1.5 lhs=${atMidReturn.values.lhs}`);
+      assert.equal(nclose(atMidReturn.values.rhs!, 0, 1e-4), true, `t=1.5 rhs=${atMidReturn.values.rhs}`);
+      nearPoint(atMidReturn.ports.rightMark!.xyz, [0.2, 0.08, 0], "scene t=1.5 rightMark");
+    } finally {
+      replay.close();
+    }
+
+    // Invalid edit reports findings and preserves the previously accepted definition until repaired.
+    const broken: IAutoMoviePartModel = A.model(
+      model.id,
+      A.use(
+        A.assemble({
+          base: "missingBase",
+          uses: {},
+          joins: {},
+        }),
+      ),
+    );
+    // Registration checks plain data. References are checked when the model is requested.
+    const badUpdate = parts.update({ ...broken, root: Object.assign({}, broken.root, { extra: Symbol("invalid") }) });
+    assert.equal(badUpdate.success, false);
+    assert.ok(badUpdate.errors.length > 0);
+    assert.equal(badUpdate.value, rev1);
+    const preserved = requireValue(parts.prepare(model.id, request));
+    try {
+      const pose = requireValue(preserved.pose({ lhs: 90 }));
+      nearPoint(pose.ports.leftMark!.xyz, [-0.15, 0.08, -0.05], "preserved after invalid edit");
+    } finally {
+      preserved.close();
+    }
+    const brokenRevision = requireValue(parts.update(broken));
+    const missingBase = parts.prepare(model.id, request);
+    assert.equal(missingBase.success, false);
+    assert.ok(missingBase.errors.some(({ value }) => value === "missingBase"), JSON.stringify(missingBase.errors));
+
+    // Repaired update with longer pointer updates the registered model without altering the custom sibling.
+    const revRepaired: number = requireValue(
+      parts.update(A.model(model.id, A.use(buildInstrumentPair(0.07)))),
+    );
+    assert.ok(revRepaired > brokenRevision && brokenRevision > rev1);
+    const repairedReader = requireValue(parts.prepare(model.id, request));
+    const customReader = requireValue(parts.prepare(custom.id, request));
+    try {
+      nearPoint(requireValue(repairedReader.pose({ lhs: 90 })).ports.leftMark!.xyz, [-0.15, 0.08, -0.07], "repaired leftMark");
+      nearPoint(requireValue(customReader.pose({ lhs: 90 })).ports.leftMark!.xyz, [-0.15, 0.08, -0.08], "untouched custom leftMark");
+    } finally {
+      repairedReader.close();
+      customReader.close();
+    }
+  } finally {
+    compiler.close();
+  }
+});
+
+test("keeps fixed and released occurrences distinct", (): void => {
+  const buildAxle = (radius: number): IAutoMoviePart => {
+    const base = block(0.4, 0.02, 0.4, {
+      bearing: port(0, 0.01, 0),
+      foot: port(0, -0.01, 0),
+    });
+    const flange = block(0.1, 0.02, 0.1, {
+      pivot: port(0, -0.01, 0),
+      face: port(0, 0.01, 0),
+    });
+    const hub = A.assemble({
+      base: "base",
+      uses: { base: A.use(base), flange: A.use(flange) },
+      joins: { spin: A.hinge(A.ref("base", "bearing"), A.ref("flange", "pivot"), "endless") },
+      ports: { mount: A.ref("flange", "face"), base: A.ref("base", "foot") },
+      controls: { spin: { joint: "spin" } },
+    });
+    const wheel = A.leaf({
+      element: {
+        shape: {
+          type: "tube",
+          stations: [
+            { y: 0, outer: radius, inner: 0.02 },
+            { y: 0.2, outer: radius, inner: 0.02 },
+          ],
+        },
+        material: "rubber",
+        weight: { type: "measured", kg: 2 },
+      },
+      ports: { seat: port(0, 0, 0), tread: port(0, 0, 0), mark: port(radius, 0.1, 0) },
+    });
+    return A.assemble({
+      base: "hub",
+      uses: { hub: A.use(hub), wheel: A.use(wheel, { detail: "low" }) },
+      joins: { mount: A.fixed(A.ref("hub", "mount"), A.ref("wheel", "seat")) },
+      controls: { spin: A.ref("hub", "spin") },
+      ports: { mark: A.ref("wheel", "mark"), base: A.ref("hub", "base") },
+      bands: {
+        road: {
+          at: A.ref("wheel", "tread"),
+          axis: A.ref("hub", "spin"),
+          coaxialGap: 0,
+          coaxialAngle: 0,
+          radius,
+          interval: [0.02, 0.18],
+          material: "rubber",
+        },
+      },
+    });
+  };
+
+  const hubOnly = A.model(
+    "service-hub",
+    A.use(AutoMovieArchetypeWheelModule.hub()),
+  );
+  const looseTyre = A.model(
+    "service-tyre",
+    A.use(AutoMovieArchetypeWheelModule.tyre({ radius: 0.3 })),
+  );
+  const axleModel = A.model("bench-axle", A.use(buildAxle(0.3)));
+
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  try {
+    const parts = compiler.parts;
+    requireValue(parts.replace([axleModel, hubOnly, looseTyre]));
+
+    // Hub + sibling wheel rotates via one `spin` coordinate while base frame stays unchanged.
+    const axleReader = requireValue(
+      parts.prepare("bench-axle", { ports: ["base", "mark"], controls: ["spin"] }),
+    );
+    try {
+      const posed = requireValue(axleReader.pose({ spin: 90 }));
+      nearPoint(posed.ports.base!.xyz, [0, -0.01, 0], "axle base fixed");
+      nearPoint(posed.ports.mark!.xyz, [0, 0.13, -0.3], "axle mark at spin=90");
+    } finally {
+      axleReader.close();
+    }
+
+    // Changing radius updates affected occurrence geometry & mark position.
+    requireValue(parts.update(A.model("bench-axle", A.use(buildAxle(0.4)))));
+    const widerReader = requireValue(
+      parts.prepare("bench-axle", { ports: ["mark"], controls: ["spin"] }),
+    );
+    try {
+      const posed = requireValue(widerReader.pose({ spin: 90 }));
+      nearPoint(posed.ports.mark!.xyz, [0, 0.13, -0.4], "updated radius mark at spin=90");
+    } finally {
+      widerReader.close();
+    }
+
+    // The tyre follows the rotating hub until the midpoint of the turn.
+    const bay = AutoMovieArchetypeSpace.compose({ id: "bay", places: [] });
+    const hubBody: IAutoMovieStagingBody = {
+      id: "hubBody",
+      fixed: true,
+      rig: { type: "reference", target: "part-model", id: "service-hub" },
+      start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+    };
+    const tyreBody: IAutoMovieStagingBody = {
+      id: "tyreBody",
+      fixed: false,
+      rig: { type: "reference", target: "part-model", id: "service-tyre" },
+      start: { in: { type: "world" }, place: { position: { x: 0, y: 0.05, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+    };
+    const spin = AutoMovieMotionControl.turn({
+      id: "spinHub",
+      body: "hubBody",
+      control: "spin",
+      from: 0,
+      to: 90,
+      start: 0,
+      duration: 2,
+    });
+    const play = requireValue(
+      parts.scene({
+        space: bay,
+        bodies: [hubBody, tyreBody],
+        bindings: [],
+        attachments: [
+          AutoMovieMotionControl.attach({
+            from: { type: "instant", id: "spinHub/begin" },
+            to: { type: "between", from: { type: "instant", id: "spinHub/begin" }, to: { type: "instant", id: "spinHub/end" }, share: 0.5 },
+            support: { body: "hubBody", port: "mount" },
+            base: { body: "tyreBody", port: "seat" },
+          }),
+        ],
+        statements: [spin],
+        body: "hubBody",
+        seconds: 2,
+        request: { ports: ["mount"], controls: ["spin"] },
+      }),
+    );
+    try {
+      const attached = requireValue(play.world("tyreBody", 0.5));
+      const before = requireValue(play.world("tyreBody", 1, "left"));
+      const after = requireValue(play.world("tyreBody", 1, "right"));
+      const released = requireValue(play.world("tyreBody", 1.5));
+      assert.equal(attached.support, "hubBody", "tyre attached to hub at t=0.5");
+      assert.equal(before.support, "hubBody");
+      assert.equal(after.support, undefined);
+      assert.equal(released.support, undefined, "tyre released at t=1.5");
+      for (const [sample, degrees] of [[attached, 22.5], [before, 45], [after, 45]] as const) {
+        const [x, y, z] = sample.frame.xyz;
+        assert.ok(Math.hypot(x, y - 0.03, z) <= 0.001, JSON.stringify(sample));
+        const half = degrees * Math.PI / 360;
+        const [qx, qy, qz, qw] = sample.frame.xyzw;
+        const dot = Math.abs(qy * Math.sin(half) + qw * Math.cos(half)) / Math.hypot(qx, qy, qz, qw);
+        assert.ok(dot >= Math.cos(0.5 * Math.PI / 360), JSON.stringify(sample));
+        assert.ok(Math.abs(sample.radiansPerSecond[1] - Math.PI / 4) <= 0.001, JSON.stringify(sample));
+      }
+      const hubMid = requireValue(play.sample(0.5));
+      const hubLate = requireValue(play.sample(1.5));
+      assert.equal(nclose(hubMid.values.spin!, 22.5, 1e-2), true, `hub spin t=0.5: ${hubMid.values.spin}`);
+      assert.equal(nclose(hubLate.values.spin!, 67.5, 1e-2), true, `hub spin t=1.5: ${hubLate.values.spin}`);
+    } finally {
+      play.close();
+    }
+  } finally {
+    compiler.close();
+  }
+});
+
+test("uses the same fitting in independent installations", (): void => {
+  const sharedMixer = AutoMovieArchetypeMixer.compose();
+  const compactDeck = AutoMovieArchetypeMixer.deck({ width: 0.6, mixer: sharedMixer });
+  const wideDeck = AutoMovieArchetypeMixer.deck({ width: 0.9, mixer: sharedMixer });
+  const twoDecks = A.model(
+    "two-decks",
+    A.use(
+      A.assemble({
+        base: "counter",
+        uses: {
+          counter: A.use(
+            block(2.0, 0.04, 0.6, {
+              west: port(-0.5, 0.02, 0, "support"),
+              east: port(0.5, 0.02, 0, "support"),
+            }),
+          ),
+          west: A.use(compactDeck),
+          east: A.use(wideDeck),
+        },
+        joins: {
+          w: A.fixed(A.ref("counter", "west"), A.ref("west", "base")),
+          e: A.fixed(A.ref("counter", "east"), A.ref("east", "base")),
+        },
+        ports: {
+          westMouth: A.ref("west", "mouth"),
+          eastMouth: A.ref("east", "mouth"),
+        },
+        controls: {
+          westTap: A.ref("west", "tap"),
+          eastTap: A.ref("east", "tap"),
+        },
+      }),
+    ),
+  );
+
+  // Same wheel tyre definition in a paired axle and as a standalone staged body.
+  const sharedTyre = AutoMovieArchetypeWheelModule.tyre({ radius: 0.3 });
+  const leftWheel = AutoMovieArchetypeWheelModule.compose({ wheel: sharedTyre });
+  const rightWheel = AutoMovieArchetypeWheelModule.compose({ wheel: sharedTyre });
+  const cartAxle = A.model(
+    "cart-axle",
+    A.use(AutoMovieArchetypeWheelModule.pairedAxle({ left: leftWheel, right: rightWheel })),
+  );
+  const standaloneWheel = A.model("spare-wheel", A.use(sharedTyre));
+
+  // Same door part installed in two independent room occurrences.
+  const sharedDoor = A.model(
+    "shared-door",
+    A.use(AutoMovieArchetypeDoor.part({ kind: "hinged", hinge: "right", hardware: "plate" }), { seed: 7 }),
+  );
+  const singleRoom = AutoMovieArchetypeSpace.compose({
+    id: "unit-room",
+    places: [
+      {
+        name: "entry",
+        frame: port(0, 0, 0).frame,
+        use: A.use({ type: "reference", target: "part-model", id: sharedDoor.id }),
+      },
+    ],
+  });
+  const hall = AutoMovieArchetypeSpace.compose({
+    id: "hall",
+    places: [],
+    children: [
+      { name: "west", frame: port(-3, 0, 0).frame, space: singleRoom },
+      { name: "east", frame: port(3, 0, 0).frame, space: singleRoom },
+    ],
+  });
+
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  try {
+    const parts = compiler.parts;
+    requireValue(parts.replace([twoDecks, cartAxle, standaloneWheel, sharedDoor]));
+
+    // Turning westTap leaves eastTap at rest and keeps both fixed spout mouths immobile.
+    const deckReader = requireValue(
+      parts.prepare("two-decks", {
+        ports: ["westMouth", "eastMouth"],
+        controls: ["westTap", "eastTap"],
+      }),
+    );
+    try {
+      const rest = requireValue(deckReader.pose({}));
+      const turned = requireValue(deckReader.pose({ westTap: 30 }));
+      assert.equal(nclose(turned.values.westTap!, 30, 1e-4), true);
+      assert.equal(nclose(turned.values.eastTap!, 0, 1e-4), true);
+      nearPoint(turned.ports.westMouth!.xyz, rest.ports.westMouth!.xyz, "west spout mouth fixed");
+      nearPoint(turned.ports.eastMouth!.xyz, rest.ports.eastMouth!.xyz, "east spout mouth fixed");
+    } finally {
+      deckReader.close();
+    }
+
+    // Cart axle keeps leftSpin and rightSpin independent while spare wheel compiles separately.
+    const axleReader = requireValue(
+      parts.prepare("cart-axle", {
+        ports: [],
+        controls: ["leftSpin", "rightSpin"],
+      }),
+    );
+    const spareProps = requireValue(
+      compiler.model.product(
+        { type: "reference", target: "part-model", id: "spare-wheel" },
+        { type: "properties" },
+      ),
+    );
+    try {
+      const spun = requireValue(axleReader.pose({ leftSpin: 45 }));
+      assert.equal(nclose(spun.values.leftSpin!, 45, 1e-4), true);
+      assert.equal(nclose(spun.values.rightSpin!, 0, 1e-4), true);
+      assert.ok(spareProps !== null && nclose(spareProps.mass, 2, 1e-6));
+    } finally {
+      axleReader.close();
+    }
+
+    // Opening the west door occurrence leaves the east door occurrence closed in the same scene.
+    const westDoor: IAutoMovieStagingBody = {
+      id: "westDoor",
+      fixed: true,
+      rig: { type: "reference", target: "part-model", id: sharedDoor.id },
+      replaces: { path: ["west", "entry"], iterations: [] },
+    };
+    const eastDoor: IAutoMovieStagingBody = {
+      id: "eastDoor",
+      fixed: true,
+      rig: { type: "reference", target: "part-model", id: sharedDoor.id },
+      replaces: { path: ["east", "entry"], iterations: [] },
+    };
+    const openWest = AutoMovieMotionControl.turn({
+      id: "openWest",
+      body: "westDoor",
+      control: "hinge",
+      from: 0,
+      to: 60,
+      start: 0,
+      duration: 1,
+    });
+    const westPlay = requireValue(
+      parts.scene({
+        space: hall,
+        bodies: [westDoor, eastDoor],
+        bindings: [],
+        attachments: [],
+        statements: [openWest],
+        body: "westDoor",
+        seconds: 1,
+        request: { ports: ["base"], controls: ["hinge"] },
+      }),
+    );
+    const eastPlay = requireValue(
+      parts.scene({
+        space: hall,
+        bodies: [westDoor, eastDoor],
+        bindings: [],
+        attachments: [],
+        statements: [openWest],
+        body: "eastDoor",
+        seconds: 1,
+        request: { ports: ["base"], controls: ["hinge"] },
+      }),
+    );
+    try {
+      assert.equal(nclose(requireValue(westPlay.sample(1)).values.hinge!, 60, 1e-2), true, "west door opens to 60 deg");
+      assert.equal(nclose(requireValue(eastPlay.sample(1)).values.hinge!, 0, 1e-2), true, "east door stays closed");
+    } finally {
+      westPlay.close();
+      eastPlay.close();
+    }
   } finally {
     compiler.close();
   }
