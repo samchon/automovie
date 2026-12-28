@@ -5,7 +5,9 @@ import type {
   IAutoMovieRenderSpec,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import * as fs from "node:fs/promises";
+import { createHash } from "node:crypto";
+import fsPromises, * as fs from "node:fs/promises";
+import { syncBuiltinESMExports } from "node:module";
 import * as os from "node:os";
 import * as path from "node:path";
 import { describe, test, vi } from "vitest";
@@ -19,6 +21,82 @@ describe("openRenderCheckpoint", () => {
     IAutoMovieRenderSpec,
     "frameFormat"
   >;
+
+  test.each([8, 16])("Write exact checkpoint bytes without retaining a second frame for %i passes", async (count) => {
+    await withRoot(async (root) => {
+      const identity = "a".repeat(64);
+      const reads = { directory: 0, identity: 0, renderer: 0, pixels: 0 };
+      const pixels = Array.from({ length: count }, (_, i) => new Uint8ClampedArray(24).fill(i + 1).subarray(4, 20));
+      const passes = pixels.map(() => "beauty" as const);
+      const draw = await drawSession().open();
+      const opened = await openRenderCheckpoint(
+        { root, subject: null, props: null } as AutoMovieHostRender.IRenderVideoInput,
+        {
+          get directory() { ++reads.directory; return "retained"; },
+          get identity() { return ++reads.identity === 1 ? identity : "b".repeat(64); },
+          get rendererIdentity() { ++reads.renderer; return "fixture"; },
+        },
+        profile,
+        async () => ({
+          ...draw,
+          frame: async () => pixels.map((original) => {
+            let first = true;
+            return {
+              pass: "beauty" as const,
+              picture: {
+                width: 2, height: 2,
+                get pixels() {
+                  ++reads.pixels;
+                  if (!first) return new Uint8ClampedArray(16);
+                  first = false;
+                  return original;
+                },
+              },
+            };
+          }),
+        }),
+      );
+      const target = path.join(root, "retained", "frame-0.bin");
+      const write = fsPromises.writeFile;
+      let borrowed = 0;
+      const spy = vi.spyOn(fsPromises, "writeFile").mockImplementation(async (name, data, options) => {
+        if (path.basename(String(name)) !== "frame-0.bin") return write(name, data, options);
+        assert.ok(Array.isArray(data));
+        const slices: Uint8Array[] = data;
+        for (const [i, slice] of slices.slice(1).entries()) {
+          const source = pixels[i]!;
+          if (slice.buffer === source.buffer && slice.byteOffset === source.byteOffset) ++borrowed;
+        }
+        // Let the file consumer take at most three bytes at a time.
+        async function* split() {
+          for (const slice of slices)
+            for (let at = 0; at < slice.length; at += 3) {
+              await Promise.resolve();
+              yield slice.subarray(at, at + 3);
+            }
+        }
+        await write(name, split(), options);
+      });
+      syncBuiltinESMExports();
+      try {
+        const returned = await opened.session.frame(0, passes, undefined, undefined, undefined);
+        const expected = Buffer.concat(pixels.map((one) => Buffer.from(one)));
+        for (const one of pixels) one.fill(0);
+        const bytes = await fs.readFile(target);
+        const digest = createHash("sha256").update(bytes.subarray(64)).digest("hex");
+        assert.equal(bytes.subarray(0, 64).toString(), digest);
+        assert.deepEqual(bytes.subarray(68 + bytes.readUInt32BE(64)), expected);
+        assert.equal(borrowed, count);
+        assert.ok(returned.every(({ picture }, i) => picture.pixels === pixels[i]));
+        assert.equal(opened.receipt.identity, identity);
+        assert.deepEqual(reads, { directory: 1, identity: 1, renderer: 1, pixels: count });
+      } finally {
+        spy.mockRestore();
+        syncBuiltinESMExports();
+        await opened.session.close();
+      }
+    });
+  });
 
   test.each([2, 4])("uses the stateless film clock across %i checkpoint openings", async (count) => {
     await withRoot(async (root) => {
@@ -161,6 +239,36 @@ describe("openRenderCheckpoint", () => {
       await opened.session.close();
       assert.deepEqual(drawing.options, [pick, frame]);
       assert.deepEqual(opened.receipt.retainedFrames, [0]);
+    });
+  });
+
+  test("one flow request supplies the measured pixels and the retained identity", async () => {
+    await withRoot(async (root) => {
+      const draw = drawSession();
+      const opened = await open(root, "7", draw.open);
+      const reads = { seconds: 0, next: 0, width: 0, height: 0 };
+      const call = {
+        get seconds() { return ++reads.seconds === 1 ? 0.25 : 0.75; },
+        get next() { return ++reads.next === 1 ? 0.5 : 1; },
+        get width() { return ++reads.width === 1 ? 2 : 1; },
+        get height() { return ++reads.height === 1 ? 2 : 1; },
+      };
+      try {
+        const values = await opened.session.flow(call, "flow");
+        assert.deepEqual(values, new Float32Array(8).fill(0.5));
+        assert.deepEqual(draw.flows, [0.25]);
+      } finally {
+        await opened.session.close();
+      }
+      const kept = await open(root, "7", draw.open);
+      try {
+        assert.deepEqual(await kept.session.flow({ seconds: 0.25, next: 0.5, width: 2, height: 2 }, "flow"),
+          new Float32Array(8).fill(0.5));
+        assert.equal(draw.opens, 1);
+        assert.deepEqual(reads, { seconds: 1, next: 1, width: 1, height: 1 });
+      } finally {
+        await kept.session.close();
+      }
     });
   });
 

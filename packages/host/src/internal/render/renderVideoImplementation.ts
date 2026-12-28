@@ -191,19 +191,21 @@ export async function renderVideoImplementation(
   let session: AutoMovieHostRender.IRenderVideoSession | undefined;
   let mountFailure: unknown;
   let checkpoint: IOpenRenderCheckpointResult | undefined;
+  const { root, subject, props: data, passes, tracks, pose, flow } = props;
   function open(): Promise<AutoMovieHostRender.IRenderVideoSession> {
     return props.host.session({
-      subject: props.subject,
-      props: props.props,
+      subject,
+      props: data,
       observe,
     });
   }
   request("mount");
   try {
-    if (props.checkpoint !== undefined)
+    const requested = props.checkpoint;
+    if (requested !== undefined)
       checkpoint = await openRenderCheckpoint(
-        { ...props, background: delivery.background },
-        props.checkpoint,
+        { root, subject, props: data, passes, tracks, pose, flow, background: delivery.background },
+        requested,
         delivery.encoding,
         open,
       );
@@ -223,7 +225,7 @@ export async function renderVideoImplementation(
         );
       });
   }
-  const name: string | null = session?.subject.name ?? props.subject;
+  const name: string | null = session?.subject.name ?? subject;
   const intent: IAutoMovieCaptureSubject["delivery"] =
     session?.subject.delivery;
   const transparent: boolean = delivery.background === "transparent";
@@ -237,7 +239,7 @@ export async function renderVideoImplementation(
   try {
     folder =
       props.out ??
-      readProductionLayout(props.root).film(
+      readProductionLayout(root).film(
         name ?? "",
         delivery.folder,
       );
@@ -257,7 +259,7 @@ export async function renderVideoImplementation(
     });
     return { success: false, value: null, errors };
   }
-  const out: string = path.resolve(props.root, folder);
+  const out: string = path.resolve(root, folder);
   const video: string = path.join(out, file);
   // Left by a version whose audits kept a film from being published.
   const blockedVideo: string = path.join(
@@ -289,15 +291,15 @@ export async function renderVideoImplementation(
       AutoMovieHostRender.IRenderFailureOutput | null
     >
   > {
-    await assertUnlinkedDirectory(out, { root: props.root, create: true });
+    await assertUnlinkedDirectory(out, { root, create: true });
     staging = await fs.mkdtemp(path.join(out, ".render-"));
     reservationTicket = await reserveRenderOutput(staging, reservation, out);
     const controlsDestination: string | null =
-      (props.passes ?? []).length === 0
+      (passes ?? []).length === 0
         ? null
         : path.join(out, PRODUCTION_FILES.controls);
     const publicationGuard: IPublicationGuard = await preparePublicationGuard({
-      root: props.root,
+      root,
       parent: out,
       targets: [
         video,
@@ -310,7 +312,7 @@ export async function renderVideoImplementation(
     const attempt: IRenderReport = {
       format: RENDER_REPORT_FORMAT,
       subject: name,
-      revision: readProductionRevision(props.root),
+      revision: readProductionRevision(root),
       backend: session?.backend ?? "unavailable",
       status: "failed",
       progress,
@@ -374,7 +376,7 @@ export async function renderVideoImplementation(
       let targetReport: string = report;
       try {
         await writeReport();
-        await assertUnlinkedDirectory(out, { root: props.root });
+        await assertUnlinkedDirectory(out, { root });
         // The prior film may still be in recovery, even on a later retry.
         if (await hasReport(report)) targetReport = failedReport;
         await fs.rename(pendingReport, targetReport);
@@ -393,19 +395,19 @@ export async function renderVideoImplementation(
       ? null
       : (intent?.audio?.path ?? null);
     const suppliedSound: string | null =
-      declaredSound === null ? null : path.resolve(props.root, declaredSound);
+      declaredSound === null ? null : path.resolve(root, declaredSound);
     try {
       if (session === undefined) throw mountFailure;
       phase = "draw";
       request("prepare-render");
-      const frameRoot: string = readProductionLayout(props.root).frames;
+      const frameRoot: string = readProductionLayout(root).frames;
       await fs.mkdir(frameRoot, { recursive: true });
       scratch = await fs.mkdtemp(path.join(frameRoot, "frames-"));
 
       // Control frames are staged beside the film and published with it,
       // inside the output folder whose publish lock this attempt holds.
       const controls: IStagedControls | null =
-        (props.passes ?? []).length === 0
+        (passes ?? []).length === 0
           ? null
           : {
               staged: path.join(staging, PRODUCTION_FILES.controls),
@@ -556,11 +558,11 @@ export async function renderVideoImplementation(
           ? {}
           : {
               controls: {
-                passes: props.passes ?? [],
+                passes: passes ?? [],
                 frameDir: controls.staged.split(path.sep).join("/"),
-                ...(props.tracks === undefined ? {} : { tracks: props.tracks }),
-                ...(props.pose === undefined ? {} : { pose: props.pose }),
-                ...(props.flow === true ? { flow: true } : {}),
+                ...(tracks === undefined ? {} : { tracks }),
+                ...(pose === undefined ? {} : { pose }),
+                ...(flow === true ? { flow: true } : {}),
               },
             }),
         audio: suppliedSound,
@@ -568,7 +570,7 @@ export async function renderVideoImplementation(
         write: (filePath: string, data: Uint8Array): Promise<void> =>
           fs.writeFile(filePath, data),
         read: async (filePath: string): Promise<Uint8Array> =>
-          fs.readFile(path.resolve(props.root, filePath)),
+          fs.readFile(path.resolve(root, filePath)),
         observe,
         frameWritten: ({
           index,

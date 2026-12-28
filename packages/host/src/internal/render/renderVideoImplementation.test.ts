@@ -356,6 +356,26 @@ describe("published cut", () => {
 });
 
 describe("render checkpoint resume", () => {
+  test("one checkpoint request governs both the draw and the reported identity", async () => {
+    await withHost(async (host: Host) => {
+      const identity = "a".repeat(64);
+      let reads = 0;
+      let backgrounds = 0;
+      const result = await renderVideoImplementation({
+        ...host.input,
+        delivery: DELIVERY_PROFILES.film,
+        get background() { ++backgrounds; return "transparent" as const; },
+        get checkpoint() {
+          ++reads;
+          return { identity: reads === 1 ? identity : "b".repeat(64), rendererIdentity: "fixture", directory: "retained" };
+        },
+      }, host.run);
+      assert.ok(result.success);
+      const report = await host.readReport();
+      assert.deepEqual([reads, backgrounds, report.checkpoint.identity], [1, 0, identity]);
+    });
+  });
+
   test("redraws only the missing suffix after an interruption, then reencodes a complete checkpoint without the draw host", async () => {
     await withHost(async (host: Host): Promise<void> => {
       // Four native 4 fps samples: 0, 0.25, 0.5 and 0.75 s; the draw stops at 0.5 s.

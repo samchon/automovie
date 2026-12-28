@@ -23,26 +23,28 @@ import { reserveRenderOutput } from "./reserveRenderOutput";
  * stays beside the new one as `<name>.damaged`, and the receipt names it.
  */
 export async function openRenderCheckpoint(
-  props: AutoMovieHostRender.IRenderVideoInput,
+  props: Pick<AutoMovieHostRender.IRenderVideoInput,
+    "root" | "subject" | "props" | "background" | "passes" | "tracks" | "pose" | "flow">,
   input: AutoMovieHostRender.ICheckpoint,
   profile: Omit<IAutoMovieRenderSpec, "frameFormat">,
   open: () => Promise<AutoMovieHostRender.IRenderVideoSession>,
 ): Promise<IOpenRenderCheckpointResult> {
+  const { identity, rendererIdentity, directory: folder } = input;
   if (
-    !/^[a-f0-9]{64}$/u.test(input.identity) ||
-    input.rendererIdentity.trim() === ""
+    !/^[a-f0-9]{64}$/u.test(identity) ||
+    rendererIdentity.trim() === ""
   )
     throw new Error(
       "Render checkpoint needs the source SHA-256 and renderer identity",
     );
-  if (input.directory.trim() === "")
+  if (folder.trim() === "")
     throw new Error("Render checkpoint directory is blank");
-  const directory: string = path.resolve(props.root, input.directory);
+  const directory: string = path.resolve(props.root, folder);
   const signature: string = hashBytes(
     Buffer.from(
       JSON.stringify([
-        input.identity,
-        input.rendererIdentity,
+        identity,
+        rendererIdentity,
         props.subject,
         props.props,
         props.background ?? "scene",
@@ -77,7 +79,7 @@ export async function openRenderCheckpoint(
   }
   const receipt: IOpenRenderCheckpointResult["receipt"] = {
     directory,
-    identity: input.identity,
+    identity,
     reusedFrames: [],
     retainedFrames: [],
     redrawn: [],
@@ -245,7 +247,7 @@ export async function openRenderCheckpoint(
             }
           }
           const session: AutoMovieHostRender.IRenderVideoSession = await live();
-          const pictures: IAutoMovieDrawnPass[] = await session.frame(
+          const drawn: IAutoMovieDrawnPass[] = await session.frame(
             seconds,
             passes,
             inspectionDiagnostics,
@@ -254,43 +256,25 @@ export async function openRenderCheckpoint(
             options,
           );
           const pixelCount: number = subject.width * subject.height;
-          if (
-            pictures.length !== passes.length ||
-            pictures.some(
-              (entry, slot) =>
-                entry.pass !== passes[slot] ||
-                entry.picture.width !== subject.width ||
-                entry.picture.height !== subject.height ||
-                (entry.picture.pixels.length !== pixelCount * 4 &&
-                  entry.picture.pixels.length !== pixelCount * 8),
-            )
-          )
-            throw new Error(
-              `Render checkpoint frame ${index} has unexpected passes or raster`,
-            );
-          const metadata: IFrame = {
-            index,
-            identity: frameIdentity,
-            passes: pictures.map(({ picture, ...entry }) => ({
-              ...entry,
-              byteLength: picture.pixels.byteLength,
-            })),
-          };
-          await atomicFile(
-            staging,
-            target,
-            pack(
-              metadata,
-              pictures.map(
-                ({ picture }) =>
-                  new Uint8Array(
-                    picture.pixels.buffer,
-                    picture.pixels.byteOffset,
-                    picture.pixels.byteLength,
-                  ),
-              ),
-            ),
-          );
+          const invalid = () => new Error(`Render checkpoint frame ${index} has unexpected passes or raster`);
+          if (drawn.length !== passes.length) throw invalid();
+          // Validate, hash and deliver the very same view. The session lends
+          // these bytes until the write completes, including a short write.
+          const pictures: IAutoMovieDrawnPass[] = [];
+          const slices: Uint8Array[] = [];
+          const metadata: IFrame = { index, identity: frameIdentity, passes: [] };
+          for (const [slot, { picture, ...entry }] of drawn.entries()) {
+            const { width, height, pixels } = picture;
+            if (
+              entry.pass !== passes[slot] ||
+              width !== subject.width || height !== subject.height ||
+              (pixels.length !== pixelCount * 4 && pixels.length !== pixelCount * 8)
+            ) throw invalid();
+            pictures.push({ ...entry, picture: { width, height, pixels } });
+            metadata.passes.push({ ...entry, byteLength: pixels.byteLength });
+            slices.push(new Uint8Array(pixels.buffer, pixels.byteOffset, pixels.byteLength));
+          }
+          await atomicFile(staging, target, pack(metadata, slices));
           record(receipt.retainedFrames, index);
           return pictures;
         },
@@ -309,14 +293,13 @@ export async function openRenderCheckpoint(
               },
             }),
         async flow(call, what): Promise<Float32Array> {
-          const index: number = indexOf(call.seconds);
+          const { seconds, next, width, height } = call;
+          const index: number = indexOf(seconds);
           const target: string = path.join(directory, `flow-${index}.bin`);
           const metadata: IFlow = {
             index,
             identity: frameIdentity,
-            next: call.next,
-            width: call.width,
-            height: call.height,
+            next, width, height,
           };
           if (keptFlows.has(index)) {
             const kept: Float32Array | null = await readKept(
@@ -328,7 +311,7 @@ export async function openRenderCheckpoint(
                 );
                 if (
                   JSON.stringify(stored.metadata) !== JSON.stringify(metadata) ||
-                  stored.pixels.length !== call.width * call.height * 8
+                  stored.pixels.length !== width * height * 8
                 )
                   throw new Error(
                     `Render checkpoint flow identity mismatch in ${target}`,
@@ -339,7 +322,7 @@ export async function openRenderCheckpoint(
             );
             if (kept !== null) return kept;
           }
-          const flow: Float32Array = await (await live()).flow(call, what);
+          const flow: Float32Array = await (await live()).flow({ seconds, next, width, height }, what);
           await atomicFile(
             staging,
             target,

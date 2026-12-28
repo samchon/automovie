@@ -95,16 +95,15 @@ export async function renderProduction(
     return { type: "draft", result: draft };
   }
   const sdkIdentity = createCaptureSdkReader(root);
-  const asked: AutoMovieHostRender.ICheckpointRequest | null =
-    options.checkpoint;
+  const requested = options.checkpoint?.directory;
   const readIdentity: (() => Promise<string>) | undefined =
-    asked === null
+    requested === undefined
       ? undefined
       : createRenderIdentityReader({
           root,
           env: props.env,
           outputs: [
-            asked.directory,
+            requested,
             ...(options.out === null ? [] : [options.out]),
           ],
         });
@@ -114,7 +113,7 @@ export async function renderProduction(
     maximumBytes: null,
     maximumDays: null,
   });
-  if (asked !== null && readIdentity !== undefined) {
+  if (requested !== undefined && readIdentity !== undefined) {
     const rendererIdentity: string = hashText(
       JSON.stringify([
         options.module,
@@ -131,7 +130,7 @@ export async function renderProduction(
       // Each set of inputs keeps its own frames, so an edit starts a new
       // folder and the frames of the former inputs stay whole.
       directory: path.join(
-        asked.directory,
+        requested,
         hashText(
           JSON.stringify([
             identity,
@@ -234,7 +233,7 @@ export async function renderProduction(
   } finally {
     if (checkpoint !== undefined && readIdentity !== undefined)
       await tellCheckpointTrim(
-        path.resolve(root, asked!.directory),
+        path.resolve(root, requested!),
         path.resolve(root, checkpoint.directory),
         limit,
       );
