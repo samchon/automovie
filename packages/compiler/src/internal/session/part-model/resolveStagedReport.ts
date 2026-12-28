@@ -24,7 +24,7 @@ export function resolveStagedReport(
   if (!asked.some((part) => typeof part === "object" && part.type === "coordinate-sampling")) return undefined;
   const models = stagedControlModels(context, staging, open);
   if (!models) return undefined;
-  const errors: IAutoMovieCompilerFinding<"unsupported" | "reference">[] = [];
+  const errors: IAutoMovieCompilerFinding<"unsupported" | "reference" | "conflict">[] = [];
   const requests: AutoMovieStagingReportPart[] = [];
   let indices: number[] | undefined;
   for (const [index, part] of asked.entries()) {

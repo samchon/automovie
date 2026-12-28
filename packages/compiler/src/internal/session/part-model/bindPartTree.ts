@@ -631,6 +631,7 @@ function bindTreeInternal(
           uses: absent,
           joints: droppedJoints,
           sites: droppedSites,
+          ...(droppedExportControls.size > 0 && { controls: droppedExportControls }),
           channels: droppedChannels,
           ...(droppedShares.size > 0 && { shares: droppedShares }),
           ...(droppedEnds.size > 0 && { ends: droppedEnds }),

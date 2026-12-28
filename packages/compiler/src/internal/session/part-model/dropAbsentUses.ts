@@ -103,19 +103,49 @@ export function dropAbsentUses(
   );
   const channelDropped = (id: string): boolean =>
     info.channels.has(id) && !activeChannels.has(id);
+  const keptControls = controls && keep(controls, (control) =>
+    "use" in control
+      ? controlRefStands(control)
+      : "joint" in control
+        ? !jointDropped(control.joint)
+        : !channelDropped(control.channel),
+  );
+  const hasAliveControl = (id: string): boolean =>
+    keptControls !== undefined && Object.hasOwn(keptControls, id);
+  const controlDropped = (id: string): boolean =>
+    (controls !== undefined && Object.hasOwn(controls, id) && !hasAliveControl(id)) ||
+    (info.controls?.has(id) === true && !hasAliveControl(id));
+  const hasAliveChildContact = (use: string, contact: string): boolean => {
+    const childUse = Object.hasOwn(assembly.uses, use) ? assembly.uses[use] : undefined;
+    if (childUse === undefined || childUse.part.type === "reference") return false;
+    const childPart = childUse.part;
+    return (
+      (childPart.sites !== undefined && Object.hasOwn(childPart.sites, contact)) ||
+      (childPart.ports !== undefined && Object.hasOwn(childPart.ports, contact))
+    );
+  };
+  const childContactDropped = (use: string, contact: string): boolean => {
+    const droppedSite: boolean = info.childSites?.get(use)?.has(contact) === true;
+    const droppedPort: boolean = info.childPorts?.get(use)?.has(contact) === true;
+    if (!droppedSite && !droppedPort) return false;
+    return !hasAliveChildContact(use, contact);
+  };
 
   const keptRig: IAutoMoviePartAssembly["rig"] = rig
     ? pruneRig(rig, {
         absent,
         jointDropped,
         siteDropped,
+        controlDropped,
         channelDropped,
         lineDropped,
+        childContactDropped,
         droppedSharesSeed: info.shares,
         droppedEndsSeed: info.ends,
         droppedLooseSeed: info.loose,
         hasAliveLink,
         hasAliveSite,
+        hasAliveControl,
         hasAliveCoord: (id: string): boolean => isArticulated(id) || activeChannels.has(id),
       })
     : undefined;
@@ -162,14 +192,7 @@ export function dropAbsentUses(
         return true;
       }),
     }),
-    ...(controls && {
-      controls: keep(controls, (control) =>
-        "use" in control
-          ? controlRefStands(control)
-          : "joint" in control
-            ? !jointDropped(control.joint)
-            : !channelDropped(control.channel)),
-    }),
+    ...(keptControls && { controls: keptControls }),
     ...(rig && { rig: keptRig }),
   };
 }
@@ -178,13 +201,16 @@ interface IRigDropChecks {
   readonly absent: ReadonlySet<string>;
   readonly jointDropped: (id: string) => boolean;
   readonly siteDropped: (id: string) => boolean;
+  readonly controlDropped: (id: string) => boolean;
   readonly channelDropped: (id: string) => boolean;
   readonly lineDropped: (id: string) => boolean;
+  readonly childContactDropped: (use: string, contact: string) => boolean;
   readonly droppedSharesSeed?: ReadonlySet<string>;
   readonly droppedEndsSeed?: ReadonlySet<string>;
   readonly droppedLooseSeed?: ReadonlySet<string>;
   readonly hasAliveLink: (id: string) => boolean;
   readonly hasAliveSite: (id: string) => boolean;
+  readonly hasAliveControl: (id: string) => boolean;
   readonly hasAliveCoord: (id: string) => boolean;
 }
 
@@ -201,13 +227,16 @@ function pruneRig(
     absent,
     jointDropped,
     siteDropped,
+    controlDropped,
     channelDropped,
     lineDropped,
+    childContactDropped,
     droppedSharesSeed,
     droppedEndsSeed,
     droppedLooseSeed,
     hasAliveLink,
     hasAliveSite,
+    hasAliveControl,
     hasAliveCoord,
   } = checks;
   const droppedShares: Set<string> = new Set(droppedSharesSeed);
@@ -226,12 +255,16 @@ function pruneRig(
   const linkDropped = (id: string): boolean => jointDropped(id) || absent.has(id);
   const bodyDropped = (id: string): boolean => jointDropped(id) || absent.has(id);
   /**
-   * Dual-namespace frame reference (link or site, as in `loop` couplings, landmark sources
-   * and `IAutoMovieModelAnchor.contact`): prune only when the name was choice-dropped AND
-   * neither a surviving link nor a surviving site still bears that name.
+   * Enclosing-scope frame reference (joint/link, site or driving control, as in `loop`
+   * couplings, landmark sources and `IAutoMovieModelAnchor.contact` with `part: null`):
+   * prune only when the name was choice-dropped AND no surviving link, site or control
+   * still bears that name.
    */
   const frameRefDropped = (id: string): boolean =>
-    (linkDropped(id) || siteDropped(id)) && !hasAliveLink(id) && !hasAliveSite(id);
+    (linkDropped(id) || siteDropped(id) || controlDropped(id)) &&
+    !hasAliveLink(id) &&
+    !hasAliveSite(id) &&
+    !hasAliveControl(id);
 
   const keptShares = rig.shares?.filter((share) => {
     const ok: boolean = share.parts.every((part) => !coordDropped(part.coordinate));
@@ -246,7 +279,7 @@ function pruneRig(
 
   // 2. Couplings: prune any coupling referencing a dropped coordinate, link, site, use or line.
   const keptCouplings = rig.couplings?.filter((coupling) =>
-    !couplingDropped(coupling, coordDropped, linkDropped, frameRefDropped, absent, lineDropped),
+    !couplingDropped(coupling, coordDropped, linkDropped, frameRefDropped, childContactDropped, absent, lineDropped),
   );
 
   // 3. Coordinates: prune entries for dropped coordinates or rangeBy coordinates.
@@ -445,10 +478,52 @@ function anchorDropped(
   anchor: IAutoMovieModelAnchor,
   absent: ReadonlySet<string>,
   frameRefDropped: (id: string) => boolean,
+  childContactDropped: (use: string, contact: string) => boolean,
 ): boolean {
-  if (anchor.contact !== undefined && frameRefDropped(anchor.contact)) return true;
-  if (typeof anchor.part === "string") return absent.has(anchor.part);
-  if (anchor.part !== null) return absent.has(anchor.part.path[0]);
+  if (anchor.part === null) {
+    if (anchor.contact !== undefined && frameRefDropped(anchor.contact)) return true;
+  } else {
+    const use: string = typeof anchor.part === "string" ? anchor.part : anchor.part.path[0];
+    if (absent.has(use)) return true;
+    if (anchor.contact !== undefined && childContactDropped(use, anchor.contact)) return true;
+  }
+  if (anchor.nearest !== undefined && anchorDropped(anchor.nearest, absent, frameRefDropped, childContactDropped))
+    return true;
+  if (anchor.touch !== undefined && anchorDropped(anchor.touch.about, absent, frameRefDropped, childContactDropped))
+    return true;
+  if (anchor.until !== undefined && anchorDropped(anchor.until.plane, absent, frameRefDropped, childContactDropped))
+    return true;
+  if (
+    anchor.facing?.along !== undefined &&
+    typeof anchor.facing.along === "object" &&
+    "to" in anchor.facing.along &&
+    anchorDropped(anchor.facing.along.to, absent, frameRefDropped, childContactDropped)
+  )
+    return true;
+  if (
+    anchor.spread !== undefined &&
+    "to" in anchor.spread &&
+    anchorDropped(anchor.spread.to, absent, frameRefDropped, childContactDropped)
+  )
+    return true;
+  if (anchor.cast !== undefined) {
+    if (anchorDropped(anchor.cast.from, absent, frameRefDropped, childContactDropped)) return true;
+    if (
+      anchor.cast.toward !== undefined &&
+      "to" in anchor.cast.toward &&
+      anchorDropped(anchor.cast.toward.to, absent, frameRefDropped, childContactDropped)
+    )
+      return true;
+    const stops = anchor.cast.stop === undefined || typeof anchor.cast.stop === "string"
+      ? []
+      : Array.isArray(anchor.cast.stop)
+        ? anchor.cast.stop
+        : [anchor.cast.stop];
+    for (const stop of stops) {
+      const sub: IAutoMovieModelAnchor = "plane" in stop ? stop.plane : stop.from;
+      if (anchorDropped(sub, absent, frameRefDropped, childContactDropped)) return true;
+    }
+  }
   return false;
 }
 
@@ -457,6 +532,7 @@ function couplingDropped(
   coordDropped: (coord: IAutoMovieRigCoordinate) => boolean,
   linkDropped: (id: string) => boolean,
   frameRefDropped: (id: string) => boolean,
+  childContactDropped: (use: string, contact: string) => boolean,
   absent: ReadonlySet<string>,
   lineDropped: (id: string) => boolean,
 ): boolean {
@@ -482,10 +558,12 @@ function couplingDropped(
     case "linkage":
     case "pickup":
       return coordDropped(coupling.leader) || coordDropped(coupling.follower) ||
-        anchorDropped(coupling.point, absent, frameRefDropped) || anchorDropped(coupling.against, absent, frameRefDropped);
+        anchorDropped(coupling.point, absent, frameRefDropped, childContactDropped) ||
+        anchorDropped(coupling.against, absent, frameRefDropped, childContactDropped);
     case "passing":
       return coordDropped(coupling.leader) || coordDropped(coupling.follower) ||
-        anchorDropped(coupling.point, absent, frameRefDropped) || anchorDropped(coupling.plane, absent, frameRefDropped);
+        anchorDropped(coupling.point, absent, frameRefDropped, childContactDropped) ||
+        anchorDropped(coupling.plane, absent, frameRefDropped, childContactDropped);
   }
 }
 

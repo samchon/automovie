@@ -15,6 +15,9 @@ export interface IDroppedAssembly {
   /** Public site names omitted by `when`, inactive variants or absent uses. */
   readonly sites: ReadonlySet<string>;
 
+  /** Public control names omitted by `when`, inactive variants or absent uses. */
+  readonly controls?: ReadonlySet<string>;
+
   /** Local rig channel ids omitted by inactive variants. */
   readonly channels: ReadonlySet<string>;
 

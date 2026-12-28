@@ -9,6 +9,7 @@ import type {
   IAutoMoviePartRef,
   IAutoMoviePartSpace,
   IAutoMoviePartUse,
+  IAutoMovieRig,
   IAutoMovieStaging,
   IAutoMovieStagingGroup,
 } from "@automovie/interface";
@@ -1245,6 +1246,330 @@ describe("compiler.parts AC24 staged playback, exposed controls and timed attach
       }
     } finally {
       compiler.close();
+    }
+  });
+
+  test("Disambiguate public references across nested links sites and controls", (): void => {
+    const still = { x: 0, y: 0, z: 0, w: 1 } as const;
+    const faceQuat = [Math.SQRT1_2, 0, 0, Math.SQRT1_2] as const;
+
+    // 1. A hand-written rig with a joint and a site of one name keeps its ids.
+    const handRig: IAutoMovieRig = {
+      type: "rig",
+      id: "hand-rig",
+      links: [
+        { id: "root", mass: null, solids: [] },
+        { id: "lever", mass: null, solids: [] },
+      ],
+      joints: [{
+        id: "lever",
+        parent: "root",
+        child: "lever",
+        frame: { position: { x: 0.2, y: 0, z: 0 }, rotation: still },
+        motion: {
+          type: "axes" as const,
+          axes: [{ id: "travel", motion: "turn" as const, direction: { x: 0, y: 1, z: 0 }, range: { least: 0, most: 45 }, rest: 0 }],
+        },
+      }],
+      sites: [{
+        id: "leverFace",
+        on: { type: "link" as const, id: "lever", frame: { position: { x: 0, y: 0, z: 0.04 }, rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 } } },
+        surface: { type: "point" as const },
+      }],
+    };
+
+    // 2. A gun-like part with joint `trigger` and site `triggerFace` (+Z outward normal),
+    // wrapped alone and nested inside a rack that publishes `triggerFace` and `trigger`.
+    const makeTriggerPart = (faceZ: number): IAutoMoviePart => ({
+      type: "assembly",
+      base: "receiver",
+      uses: {
+        receiver: { part: block(0.2, 0.05, 0.04, { mount: port(0, 0, 0), pivot: port(0.05, 0, 0) }) },
+        blade: {
+          part: {
+            type: "leaf",
+            element: {
+              shape: { type: "box", width: 0.02, height: 0.04, depth: 0.01 },
+              weight: { type: "density", kgPerM3: 500 },
+            },
+            ports: { hub: port(0, 0, 0) },
+            sites: {
+              triggerFace: { frame: { xyz: [0, 0, faceZ], xyzw: faceQuat }, surface: { type: "point" } },
+            },
+          },
+        },
+      },
+      joins: {
+        trigger: {
+          type: "hinge",
+          from: ref("receiver", "pivot"),
+          to: ref("blade", "hub"),
+          range: [0, 30],
+        },
+      },
+      ports: { mount: ref("receiver", "mount") },
+      sites: { triggerFace: ref("blade", "triggerFace") },
+      controls: { trigger: { joint: "trigger" } },
+    });
+
+    // 3. A speaker part with a sound table and landmarks, instantiated twice inside a console.
+    const makeSpeakerPart = (coneTravel: number): IAutoMoviePart => ({
+      type: "assembly",
+      base: "box",
+      uses: {
+        box: { part: block(0.2, 0.2, 0.2, { mount: port(0, -0.1, 0), mountCone: port(0, 0, 0.1) }) },
+        cone: {
+          part: {
+            type: "leaf",
+            element: {
+              shape: { type: "box", width: 0.1, height: 0.1, depth: 0.02 },
+              weight: { type: "density", kgPerM3: 500 },
+            },
+            ports: { hub: port(0, 0, 0) },
+            sites: { emit: { frame: { xyz: [0, 0, 0.01], xyzw: faceQuat }, surface: { type: "point" } } },
+          },
+        },
+      },
+      joins: {
+        cone: {
+          type: "slide",
+          from: ref("box", "mountCone"),
+          to: ref("cone", "hub"),
+          range: [0, coneTravel],
+        },
+      },
+      ports: { mount: ref("box", "mount") },
+      sites: { emit: ref("cone", "emit") },
+      controls: { cone: { joint: "cone" } },
+      rig: {
+        sounds: [{ id: "hum", values: [{ of: "cone", value: 0.01 }] }],
+        landmarks: [{
+          id: "acoustic",
+          label: "Speaker acoustic points",
+          points: [
+            { id: "origin", source: [{ type: "joint", joint: "root", weight: 1 }] },
+            { id: "voice", source: [{ type: "joint", joint: "emit", weight: 1 }] },
+          ],
+          layers: [],
+        }],
+      },
+    });
+
+    const gunModel: IAutoMoviePartModel = {
+      type: "part-model",
+      id: "gun",
+      root: { part: makeTriggerPart(0.03) },
+    };
+    const rackModel: IAutoMoviePartModel = {
+      type: "part-model",
+      id: "rack",
+      root: {
+        part: {
+          type: "assembly",
+          base: "frame",
+          uses: {
+            frame: { part: block(0.6, 0.04, 0.2, { slot: port(0.5, 0, 0) }) },
+            gun: { part: { type: "reference", target: "part-model", id: "gun" } },
+          },
+          joins: {
+            hold: { type: "fixed", from: ref("frame", "slot"), to: ref("gun", "mount") },
+          },
+          ports: {},
+          sites: { triggerFace: ref("gun", "triggerFace") },
+          controls: { trigger: ref("gun", "trigger") },
+        },
+      },
+    };
+    const closedRackModel: IAutoMoviePartModel = {
+      type: "part-model",
+      id: "closed-rack",
+      root: {
+        part: {
+          type: "assembly",
+          base: "frame",
+          uses: {
+            frame: { part: block(0.6, 0.04, 0.2, { slot: port(0.5, 0, 0) }) },
+            gun: { part: { type: "reference", target: "part-model", id: "gun" } },
+          },
+          joins: {
+            hold: { type: "fixed", from: ref("frame", "slot"), to: ref("gun", "mount") },
+          },
+          ports: {},
+        },
+      },
+    };
+    const speakerModel: IAutoMoviePartModel = {
+      type: "part-model",
+      id: "speaker",
+      root: { part: makeSpeakerPart(0.02) },
+    };
+    const consoleModel: IAutoMoviePartModel = {
+      type: "part-model",
+      id: "console",
+      root: {
+        part: {
+          type: "assembly",
+          base: "desk",
+          uses: {
+            desk: { part: block(2, 0.1, 0.6, { leftSlot: port(-0.5, 0.05, 0), rightSlot: port(0.5, 0.05, 0) }) },
+            left: { part: { type: "reference", target: "part-model", id: "speaker" } },
+            right: { part: { type: "reference", target: "part-model", id: "speaker" } },
+          },
+          joins: {
+            mountLeft: { type: "fixed", from: ref("desk", "leftSlot"), to: ref("left", "mount") },
+            mountRight: { type: "fixed", from: ref("desk", "rightSlot"), to: ref("right", "mount") },
+          },
+          ports: {},
+          sites: { leftEmit: ref("left", "emit"), rightEmit: ref("right", "emit") },
+          controls: { leftCone: ref("left", "cone"), rightCone: ref("right", "cone") },
+        },
+      },
+    };
+    const markerModel: IAutoMoviePartModel = {
+      type: "part-model",
+      id: "marker",
+      root: { part: block(0.05, 0.05, 0.05, { origin: port(0, 0, 0) }) },
+    };
+
+    const runs: string[] = [];
+    using compiler = new AutoMovieCompiler({
+      observe({ type, name }) {
+        if (type === "execute") runs.push(name);
+      },
+    });
+    assert.ok(compiler.replace([handRig, gunModel, rackModel, closedRackModel, speakerModel, consoleModel, markerModel]).success);
+
+    // Hand-written rig keeps its ids (link `lever` and site `leverFace`).
+    const handStaging: IAutoMovieStaging = {
+      type: "staging",
+      id: "hand-check",
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      gravity: { x: 0, y: 0, z: 0 },
+      clearance: null,
+      bodies: [
+        { id: "hand", fixed: true, rig: { type: "reference", target: "rig", id: "hand-rig" }, start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0 }, rotation: still } } },
+        { id: "pin", fixed: true, rig: { type: "reference", target: "part-model", id: "marker" }, start: { in: { type: "body", body: "hand", frame: "leverFace" }, place: { position: { x: 0, y: 0, z: 0 }, rotation: still } } },
+      ],
+      statements: [{ type: "instant", id: "done", at: { type: "second", second: 1 } }],
+      end: { type: "instant", id: "done" },
+    };
+    const handMoved = compiler.staging.motion({ staging: handStaging });
+    assert.ok(handMoved.success, JSON.stringify(handMoved.success ? null : handMoved.errors));
+    const handReader = AutoMovieKinematicsMotionPlaying.prepare({ motion: handMoved.value });
+    assert.ok(handReader.success);
+    const handPin = handReader.value.read({ second: 0, side: "left", rates: false }).bodies[1];
+    assert.ok(handPin?.type === "present");
+    assert.ok(nclose(handPin.frames[0]!, 0.2, 1e-6) && nclose(handPin.frames[2]!, 0.04, 1e-6));
+
+    // Gun alone vs nested in `rack`: `triggerFace` reaches the same face (+Z normal), shifted by mount offset 0.5 m.
+    const measureFace = (modelId: string, frame: string) => {
+      const staging: IAutoMovieStaging = {
+        type: "staging",
+        id: `face-${modelId}-${frame}`,
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+        gravity: { x: 0, y: 0, z: 0 },
+        clearance: null,
+        bodies: [
+          { id: "holder", fixed: true, rig: { type: "reference", target: "part-model", id: modelId }, start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0 }, rotation: still } } },
+          { id: "finger", fixed: true, rig: { type: "reference", target: "part-model", id: "marker" }, start: { in: { type: "body", body: "holder", frame }, place: { position: { x: 0, y: 0, z: 0 }, rotation: still } } },
+        ],
+        statements: [{ type: "instant", id: "done", at: { type: "second", second: 1 } }],
+        end: { type: "instant", id: "done" },
+      };
+      return compiler.staging.motion({ staging });
+    };
+    const gunAlone = measureFace("gun", "triggerFace");
+    const gunInRack = measureFace("rack", "triggerFace");
+    assert.ok(gunAlone.success, JSON.stringify(gunAlone.success ? null : gunAlone.errors));
+    assert.ok(gunInRack.success, JSON.stringify(gunInRack.success ? null : gunInRack.errors));
+    const readFinger = (m: typeof gunAlone.value) => {
+      const r = AutoMovieKinematicsMotionPlaying.prepare({ motion: m });
+      assert.ok(r.success);
+      const b = r.value.read({ second: 0, side: "left", rates: false }).bodies[1];
+      assert.ok(b?.type === "present");
+      return b.frames;
+    };
+    const aloneFrames = readFinger(gunAlone.value);
+    const rackFrames = readFinger(gunInRack.value);
+    assert.ok(nclose(aloneFrames[0]!, 0.05, 1e-6) && nclose(aloneFrames[2]!, 0.03, 1e-6));
+    assert.ok(nclose(rackFrames[0]!, 0.55, 1e-6) && nclose(rackFrames[2]!, 0.03, 1e-6));
+    for (const i of [3, 4, 5, 6] as const) assert.ok(nclose(aloneFrames[i]!, rackFrames[i]!, 1e-6));
+
+    // Rack that publishes no `triggerFace` refuses both `triggerFace` and private nested path `gun:trigger`.
+    for (const badFrame of ["triggerFace", "gun:trigger"]) {
+      const refused = measureFace("closed-rack", badFrame);
+      assert.equal(refused.success, false, `closed-rack must refuse "${badFrame}"`);
+      assert.equal(refused.errors.length, 1, JSON.stringify(refused.errors));
+      assert.equal(refused.errors[0]!.kind, "reference");
+    }
+
+    // Two nested speakers with one sound table and nested landmarks compile with distinct scoped ids.
+    const consoleRig = compiler.model.product(
+      { type: "reference", target: "part-model", id: "console" },
+      { type: "statedRig" },
+    );
+    assert.ok(consoleRig.success && consoleRig.value !== null, JSON.stringify(consoleRig.success ? null : consoleRig.errors));
+    const soundCoords = (consoleRig.value.sounds ?? []).flatMap((s) => s.values.map((v) => v.of)).sort();
+    assert.deepEqual(soundCoords, ["left:cone", "right:cone"]);
+    assert.equal((consoleRig.value.landmarks ?? []).length, 2);
+
+    // Replacing `gun` preserves the address `triggerFace` on `rack` and updates its position cleanly.
+    const replacedGun: IAutoMoviePartModel = {
+      type: "part-model",
+      id: "gun",
+      root: { part: makeTriggerPart(0.06) },
+    };
+    assert.ok(compiler.parts.update(replacedGun).success);
+    const afterReplace = measureFace("rack", "triggerFace");
+    assert.ok(afterReplace.success, JSON.stringify(afterReplace.success ? null : afterReplace.errors));
+    const replacedFrames = readFinger(afterReplace.value);
+    assert.ok(nclose(replacedFrames[0]!, 0.55, 1e-6) && nclose(replacedFrames[2]!, 0.06, 1e-6));
+    using fresh = new AutoMovieCompiler({ capacity: 0 });
+    assert.ok(fresh.replace([replacedGun, rackModel, markerModel]).success);
+    const freshAfterReplace = fresh.staging.motion({
+      staging: {
+        type: "staging",
+        id: "face-rack-triggerFace",
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+        gravity: { x: 0, y: 0, z: 0 },
+        clearance: null,
+        bodies: [
+          { id: "holder", fixed: true, rig: { type: "reference", target: "part-model", id: "rack" }, start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0 }, rotation: still } } },
+          { id: "finger", fixed: true, rig: { type: "reference", target: "part-model", id: "marker" }, start: { in: { type: "body", body: "holder", frame: "triggerFace" }, place: { position: { x: 0, y: 0, z: 0 }, rotation: still } } },
+        ],
+        statements: [{ type: "instant", id: "done", at: { type: "second", second: 1 } }],
+        end: { type: "instant", id: "done" },
+      },
+    });
+    assert.ok(freshAfterReplace.success);
+    assert.deepEqual(readFinger(afterReplace.value), readFinger(freshAfterReplace.value));
+
+    // Work check: N = 8 and N = 16 frame references on one body each compile the 3 distinct models once
+    // (rack, gun, marker), never scaling with N, and a warm registered staging compiles 0 additional times.
+    for (const count of [8, 16] as const) {
+      runs.length = 0;
+      const multiStaging: IAutoMovieStaging = {
+        type: "staging",
+        id: `multi-frame-work-${count}`,
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+        gravity: { x: 0, y: 0, z: 0 },
+        clearance: null,
+        bodies: [
+          { id: "holder", fixed: true, rig: { type: "reference", target: "part-model", id: "rack" }, start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0 }, rotation: still } } },
+          ...Array.from({ length: count }, (_, i) => ({
+            id: `pin${i}`,
+            fixed: true,
+            rig: { type: "reference" as const, target: "part-model" as const, id: "marker" },
+            start: { in: { type: "body" as const, body: "holder", frame: "triggerFace" }, place: { position: { x: 0, y: 0, z: 0 }, rotation: still } },
+          })),
+        ],
+        statements: [{ type: "instant", id: "done", at: { type: "second", second: 1 } }],
+        end: { type: "instant", id: "done" },
+      };
+      assert.ok(compiler.add(multiStaging).success);
+      const multi = compiler.staging.motion({ staging: multiStaging.id });
+      assert.ok(multi.success, JSON.stringify(multi.success ? null : multi.errors));
+      assert.equal(runs.filter((name) => name === "partModel.compile").length, count === 8 ? 3 : 0);
     }
   });
 });

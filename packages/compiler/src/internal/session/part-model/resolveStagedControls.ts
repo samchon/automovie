@@ -18,7 +18,7 @@ export function resolveStagedControls(
 ): IAutoMovieStagingResult<IAutoMovieStaging, IAutoMovieStaging | null> {
   const models = stagedControlModels(context, staging, open);
   if (!models) return { success: true, value: staging };
-  const errors: IAutoMovieCompilerFinding<"unsupported" | "reference">[] = [];
+  const errors: IAutoMovieCompilerFinding<"unsupported" | "reference" | "conflict">[] = [];
   let bodies: IAutoMovieStaging["bodies"][number][] | undefined;
   for (const [i, body] of staging.bodies.entries()) {
     const start = nameStagedControls(body.start, models, errors, ["bodies", i, "start"], body.id, true);

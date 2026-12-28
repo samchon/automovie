@@ -856,4 +856,301 @@ describe("stagePartScene request validation without discarded pose-reader builds
       session.database.close();
     }
   });
+
+  test("answers a frame from the outermost part alone", () => {
+    const still = { x: 0, y: 0, z: 0, w: 1 } as const;
+    const portAt = (x: number, y: number = 0, z: number = 0) => ({
+      frame: { xyz: [x, y, z] as const, xyzw: [0, 0, 0, 1] as const },
+      accepts: "both" as const,
+    });
+    const boxLeaf = (
+      ports: Readonly<Record<string, ReturnType<typeof portAt>>>,
+      sites?: Readonly<Record<string, { readonly frame: { readonly xyz: readonly [number, number, number]; readonly xyzw: readonly [number, number, number, number] }; readonly surface: { readonly type: "point" } }>>,
+    ) => ({
+      type: "leaf" as const,
+      element: {
+        shape: { type: "box" as const, width: 0.1, height: 0.1, depth: 0.1 },
+        weight: { type: "measured" as const, kg: 1 },
+        color: "#808080",
+        roughness: 0.5,
+      },
+      ports,
+      ...(sites ? { sites } : {}),
+    });
+
+    // Inner part mounted at x = 1 m inside outer: root at 0 m, arm joint at 0.3 m,
+    // contact site `face` at (0.3, 0, 0.05) with outward normal +Z (+90 deg about +X turns +Y to +Z).
+    const faceQuat = [Math.SQRT1_2, 0, 0, Math.SQRT1_2] as const;
+    const innerAssembly = {
+      type: "assembly" as const,
+      base: "stem",
+      uses: {
+        stem: { part: boxLeaf({ mount: portAt(0), pivot: portAt(0.3) }) },
+        arm: {
+          part: boxLeaf(
+            { hub: portAt(0) },
+            { face: { frame: { xyz: [0, 0, 0.05], xyzw: faceQuat }, surface: { type: "point" as const } } },
+          ),
+        },
+      },
+      joins: {
+        arm: {
+          type: "hinge" as const,
+          from: { use: "stem", name: "pivot" },
+          to: { use: "arm", name: "hub" },
+          range: [-45, 45] as const,
+        },
+      },
+      ports: { mount: { use: "stem", name: "mount" } },
+      sites: { face: { use: "arm", name: "face" } },
+      controls: {
+        lift: { joint: "arm" },
+        catch: { channel: "catch" },
+      },
+      rig: {
+        channels: [{ id: "catch", unit: "share" as const, range: { least: 0, most: 1 }, rest: 0 }],
+      },
+    };
+
+    const makeOuter = (
+      id: string,
+      options: {
+        readonly sites?: Readonly<Record<string, { readonly use: string; readonly name: string }>>;
+        readonly controls?: Readonly<Record<string, { readonly use: string; readonly name: string } | { readonly joint: string } | { readonly channel: string }>>;
+        readonly ownJoint?: string;
+      },
+    ): IAutoMoviePartModel => ({
+      type: "part-model",
+      id,
+      root: {
+        part: {
+          type: "assembly",
+          base: "frame",
+          uses: {
+            frame: { part: boxLeaf({ seat: portAt(1), ownPivot: portAt(0.2) }) },
+            inner: { part: innerAssembly },
+            ...(options.ownJoint ? { ownBlade: { part: boxLeaf({ hub: portAt(0) }) } } : {}),
+          },
+          joins: {
+            mountInner: {
+              type: "fixed",
+              from: { use: "frame", name: "seat" },
+              to: { use: "inner", name: "mount" },
+            },
+            ...(options.ownJoint
+              ? {
+                  [options.ownJoint]: {
+                    type: "hinge" as const,
+                    from: { use: "frame", name: "ownPivot" },
+                    to: { use: "ownBlade", name: "hub" },
+                    range: [-45, 45] as const,
+                  },
+                }
+              : {}),
+          },
+          ports: {},
+          ...(options.sites ? { sites: options.sites } : {}),
+          ...(options.controls ? { controls: options.controls } : {}),
+        },
+      },
+    });
+
+    const models: readonly IAutoMoviePartModel[] = [
+      // Row 1: publishes site `x`, no control `x`
+      makeOuter("row1", { sites: { x: { use: "inner", name: "face" } } }),
+      // Row 2: publishes control `x`, no site `x`
+      makeOuter("row2", { controls: { x: { use: "inner", name: "lift" } } }),
+      // Row 3: publishes site `x` and non-joint control `x`
+      makeOuter("row3", {
+        sites: { x: { use: "inner", name: "face" } },
+        controls: { x: { use: "inner", name: "catch" } },
+      }),
+      // Row 4: publishes site `x` and joint-driving control `x`
+      makeOuter("row4", {
+        sites: { x: { use: "inner", name: "face" } },
+        controls: { x: { use: "inner", name: "lift" } },
+      }),
+      // Row 5: publishes neither `x`
+      makeOuter("row5", { sites: { otherSite: { use: "inner", name: "face" } }, controls: { otherCtrl: { use: "inner", name: "lift" } } }),
+      // Row 6: outer has own joint `x` and control `x` sharing the name of that public link
+      makeOuter("row6", { ownJoint: "x", controls: { x: { joint: "x" } } }),
+      // Table 4: outer mounts inner at 1 m, without and with published control `root`
+      makeOuter("rootUnpublished", { controls: { swing: { use: "inner", name: "lift" } } }),
+      makeOuter("rootPublished", { controls: { root: { use: "inner", name: "lift" } } }),
+      // Reference standalone inner model for point/normal parity
+      { type: "part-model", id: "alone", root: { part: innerAssembly } },
+    ];
+
+    const probeFrame = (compiler: AutoMovieCompiler, modelId: string, frame: string) => {
+      const marker: IAutoMoviePartModel = {
+        type: "part-model",
+        id: "marker",
+        root: { part: boxLeaf({ origin: portAt(0) }) },
+      };
+      const staging = {
+        type: "staging" as const,
+        id: `probe-frame-${modelId}-${frame}`,
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+        gravity: { x: 0, y: 0, z: 0 },
+        clearance: null,
+        bodies: [
+          {
+            id: "target",
+            fixed: true,
+            rig: { type: "reference" as const, target: "part-model" as const, id: modelId },
+            start: { in: { type: "world" as const }, place: { position: { x: 0, y: 0, z: 0 }, rotation: still } },
+          },
+          {
+            id: "probe",
+            fixed: true,
+            rig: { type: "reference" as const, target: "part-model" as const, id: marker.id },
+            start: { in: { type: "body" as const, body: "target", frame }, place: { position: { x: 0, y: 0, z: 0 }, rotation: still } },
+          },
+        ],
+        statements: [{ type: "instant" as const, id: "done", at: { type: "second" as const, second: 1 } }],
+        end: { type: "instant" as const, id: "done" },
+      };
+      return compiler.staging.motion({ staging });
+    };
+
+    const probeControl = (compiler: AutoMovieCompiler, modelId: string, control: string, value: number) => {
+      const staging = {
+        type: "staging" as const,
+        id: `probe-ctrl-${modelId}-${control}`,
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+        gravity: { x: 0, y: 0, z: 0 },
+        clearance: null,
+        bodies: [
+          {
+            id: "target",
+            fixed: true,
+            rig: { type: "reference" as const, target: "part-model" as const, id: modelId },
+            start: { in: { type: "world" as const }, place: { position: { x: 0, y: 0, z: 0 }, rotation: still } },
+          },
+        ],
+        statements: [
+          { type: "instant" as const, id: "start", at: { type: "second" as const, second: 0 } },
+          { type: "instant" as const, id: "done", at: { type: "second" as const, second: 1 } },
+          {
+            type: "keys" as const,
+            id: "drive",
+            body: "target",
+            pace: { type: "keyed" as const },
+            keys: [
+              { at: { type: "instant" as const, id: "start" }, values: [{ of: control, value: 0 }] },
+              { at: { type: "instant" as const, id: "done" }, values: [{ of: control, value }] },
+            ],
+          },
+        ],
+        end: { type: "instant" as const, id: "done" },
+      };
+      return compiler.staging.motion({ staging });
+    };
+
+    const probePosition = (motion: IAutoMovieStagedMotion): readonly [number, number, number] => {
+      const reader = AutoMovieKinematicsMotionPlaying.prepare({ motion });
+      assert.ok(reader.success);
+      const sample = reader.value.read({ second: 0, side: "left", rates: false });
+      const probe = sample.bodies[1];
+      assert.ok(probe?.type === "present");
+      return [probe.frames[0]!, probe.frames[1]!, probe.frames[2]!];
+    };
+
+    const probeQuat = (motion: IAutoMovieStagedMotion): readonly [number, number, number, number] => {
+      const reader = AutoMovieKinematicsMotionPlaying.prepare({ motion });
+      assert.ok(reader.success);
+      const sample = reader.value.read({ second: 0, side: "left", rates: false });
+      const probe = sample.bodies[1];
+      assert.ok(probe?.type === "present");
+      return [probe.frames[3]!, probe.frames[4]!, probe.frames[5]!, probe.frames[6]!];
+    };
+
+    using compiler = new AutoMovieCompiler();
+    const marker: IAutoMoviePartModel = {
+      type: "part-model",
+      id: "marker",
+      root: { part: boxLeaf({ origin: portAt(0) }) },
+    };
+    assert.ok(compiler.parts.replace([...models, marker]).success);
+
+    // Baseline standalone inner face: (0.3, 0, 0.05), +Z normal (faceQuat).
+    const aloneFace = probeFrame(compiler, "alone", "face");
+    assert.ok(aloneFace.success, JSON.stringify(aloneFace.success ? null : aloneFace.errors));
+    const alonePos = probePosition(aloneFace.value);
+    const aloneRot = probeQuat(aloneFace.value);
+    assert.ok(nclose(alonePos[0], 0.3, 1e-6) && nclose(alonePos[2], 0.05, 1e-6));
+
+    // Table 3 Row 1: site `x` published, no control `x`.
+    const r1Frame = probeFrame(compiler, "row1", "x");
+    assert.ok(r1Frame.success, JSON.stringify(r1Frame.success ? null : r1Frame.errors));
+    const r1Pos = probePosition(r1Frame.value);
+    const r1Rot = probeQuat(r1Frame.value);
+    assert.ok(nclose(r1Pos[0], 1.3, 1e-6) && nclose(r1Pos[2], 0.05, 1e-6));
+    for (const i of [0, 1, 2, 3] as const) assert.ok(nclose(r1Rot[i], aloneRot[i], 1e-6));
+    const r1Ctrl = probeControl(compiler, "row1", "x", 20);
+    assert.equal(r1Ctrl.success, false);
+    assert.ok(r1Ctrl.errors.some((e) => e.kind === "reference" && e.value === "x"));
+
+    // Table 3 Row 2: control `x` published, no site `x`.
+    const r2Frame = probeFrame(compiler, "row2", "x");
+    assert.equal(r2Frame.success, false);
+    assert.equal(r2Frame.errors.length, 1, JSON.stringify(r2Frame.errors));
+    assert.equal(r2Frame.errors[0]!.kind, "reference");
+    assert.ok(r2Frame.errors[0]!.reason.toLowerCase().includes("control"), JSON.stringify(r2Frame.errors));
+    const r2Ctrl = probeControl(compiler, "row2", "x", 20);
+    assert.ok(r2Ctrl.success, JSON.stringify(r2Ctrl.success ? null : r2Ctrl.errors));
+
+    // Table 3 Row 3: site `x` and non-joint control `x` both published.
+    const r3Frame = probeFrame(compiler, "row3", "x");
+    assert.ok(r3Frame.success, JSON.stringify(r3Frame.success ? null : r3Frame.errors));
+    assert.ok(nclose(probePosition(r3Frame.value)[0], 1.3, 1e-6));
+    const r3Ctrl = probeControl(compiler, "row3", "x", 0.5);
+    assert.ok(r3Ctrl.success, JSON.stringify(r3Ctrl.success ? null : r3Ctrl.errors));
+
+    // Table 3 Row 4: site `x` and joint-driving control `x` both published -> no frame for `x`, control `x` still works.
+    const r4Frame = probeFrame(compiler, "row4", "x");
+    assert.equal(r4Frame.success, false, "Row 4 must not grant a frame for a site clashing with a driving control");
+    const r4Ctrl = probeControl(compiler, "row4", "x", 20);
+    assert.ok(r4Ctrl.value !== null);
+
+    // Table 3 Row 5: neither published, AND private nested path `inner:arm` is refused with published sites and links.
+    for (const badName of ["x", "inner:arm"]) {
+      const r5Frame = probeFrame(compiler, "row5", badName);
+      assert.equal(r5Frame.success, false, `Row 5 must refuse "${badName}"`);
+      assert.equal(r5Frame.errors.length, 1, JSON.stringify(r5Frame.errors));
+      const err = r5Frame.errors[0]!;
+      assert.equal(err.kind, "reference");
+      assert.equal(err.value, badName);
+      assert.ok(err.reason.includes("target"), JSON.stringify(err));
+      assert.ok(err.reason.includes("otherSite") && err.reason.includes("root"), JSON.stringify(err));
+    }
+    const r5Ctrl = probeControl(compiler, "row5", "x", 20);
+    assert.equal(r5Ctrl.success, false);
+    assert.ok(r5Ctrl.errors.some((e) => e.kind === "reference" && e.value === "x" && e.reason.includes("otherCtrl")));
+
+    // Table 3 Row 6: outer has own joint `x` and control `x` sharing the name of that public link.
+    const r6Frame = probeFrame(compiler, "row6", "x");
+    assert.ok(r6Frame.success, JSON.stringify(r6Frame.success ? null : r6Frame.errors));
+    assert.ok(nclose(probePosition(r6Frame.value)[0], 0.2, 1e-6));
+    const r6Ctrl = probeControl(compiler, "row6", "x", 25);
+    assert.ok(r6Ctrl.success, JSON.stringify(r6Ctrl.success ? null : r6Ctrl.errors));
+
+    // Table 3 Row 7 & Table 4: `root` frame is ALWAYS the outer part's root link (0 m, never inner's 1 m);
+    // `root` coordinate succeeds only when outer publishes control `root`.
+    for (const modelId of ["rootUnpublished", "rootPublished"] as const) {
+      const rootFrame = probeFrame(compiler, modelId, "root");
+      assert.ok(rootFrame.success, JSON.stringify(rootFrame.success ? null : rootFrame.errors));
+      assert.ok(nclose(probePosition(rootFrame.value)[0], 0, 1e-6), `${modelId} root frame must stand at 0 m`);
+    }
+    const rootCtrlUnpub = probeControl(compiler, "rootUnpublished", "root", 20);
+    assert.equal(rootCtrlUnpub.success, false);
+    assert.ok(rootCtrlUnpub.errors.some((e) => e.kind === "reference" && e.value === "root" && e.reason.includes("swing")));
+    const rootCtrlPub = probeControl(compiler, "rootPublished", "root", 20);
+    assert.ok(rootCtrlPub.value !== null);
+    const rootReader = AutoMovieKinematicsMotionPlaying.prepare({ motion: rootCtrlPub.value });
+    assert.ok(rootReader.success);
+    const moved = rootReader.value.read({ second: 1, side: "left", rates: false }).bodies[0];
+    assert.ok(moved?.type === "present");
+    assert.ok(nclose(moved.values[0]!, 20, 1e-3), `Published control root must move inner arm to 20 deg, got ${moved.values[0]}`);
+  });
 });
