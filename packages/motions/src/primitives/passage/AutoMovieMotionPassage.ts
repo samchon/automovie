@@ -359,18 +359,11 @@ export namespace AutoMovieMotionPassage {
    *
    * @returns The act with the moments `begin` and `end`. Its passes are the cycle `pass`. A
    *   position `low` comes at the moments `way/low0`, `way/low1` and so on, one for each pass.
-   *   When another name and pass give the same id, each later occurrence in declaration
-   *   order appends one more trailing hyphen.
+   *   Each position name and pass must spell a distinct moment id; a duplicate is reported by the
+   *   compiler.
    */
   export function repeat(props: IRepeat): IAutoMovieStagingGroup {
     const { location } = props;
-    const aliases = new Map<string, string>();
-    const alias = (name: string, pass: number): string => {
-      const plain = `${name}${pass}`;
-      const id = aliases.get(plain) ?? plain;
-      aliases.set(plain, id + "-");
-      return id;
-    };
     return act(props, ({ parts, period, count }) => ({
       moments: [after("end", edge("way/pass", "end"), 0)],
       way: [
@@ -386,7 +379,7 @@ export namespace AutoMovieMotionPassage {
           Array.from({ length: count }, (
             _: unknown,
             pass: number,
-          ): StatementDraft => after(alias(name, pass), { ...at(name), pass }, 0)))),
+          ): StatementDraft => after(`${name}${pass}`, { ...at(name), pass }, 0)))),
       ],
     }));
   }

@@ -75,8 +75,9 @@ test.each([0, 0.25])("contacts and support across a pass end at phase %s", (phas
   }
 });
 
-test("two pass numbers that spell the same alias keep two distinct moments", () => {
-  const at = schedule(AutoMovieMotionPassage.repeat({
+test("two pass numbers that spell the same alias are reported by the compiler instead of renamed", () => {
+  const bodies = [placeReacher({ id: "arm", length: 0.4, at: ORIGIN })];
+  const act = AutoMovieMotionPassage.repeat({
     ...common, count: 12, parts: [{
       id: "voice", phase: 0, contacts: [], joints: [],
       positions: ["low", "low1"].map((name, i) => ({
@@ -84,12 +85,18 @@ test("two pass numbers that spell the same alias keep two distinct moments", () 
         bends: [{ coordinate: { body: "arm", of: "lift" }, value: i ? 20 : 10 }],
       })),
     }],
-  }));
-  for (const [alias, second] of [["low0", 0.5], ["low11", 11.5], ["low11-", 2], ["low111", 12]] as const) {
-    const times = at(alias);
-    assert.equal(times.length, 1);
-    assertNear(times[0]![0], second, alias, 1e-9);
-  }
+  });
+  const read = AutoMovieKinematicsStagingReading.read({
+    rigs: readStillRigs(bodies.map((body) => ({ body }))),
+    staging: {
+      type: "staging", id: "cycle", gravity: { x: 0, y: -9.81, z: 0 }, clearance: null, report: [],
+      tolerance: { distance: 0.001, angle: 0.5, time: 0.001 }, bodies,
+      statements: [{ type: "instant", id: STAGE_START.id, at: { type: "second", second: 0 } }, act],
+      end: { type: "instant", id: `${act.id}/end` },
+    },
+  });
+  assert.equal(read.success, false);
+  assert.ok(read.errors.some(({ reason, path }) => reason.includes("low11") || path.includes("low11")), JSON.stringify(read.errors));
 });
 
 test.each([1, 32, 64])("every wish of a position sets out where the one before is left, and %i written axes are never compared", (count) => {
