@@ -118,14 +118,15 @@ export function observeRecoverySections<
     const requested: number[] = [];
     for (let i: number = 0; i < input.coordinatesMm.length; ++i) {
       const coordinateMm: number = input.coordinatesMm[i]!;
-      if (requestedSet.has(coordinateMm))
+      const canonical: number = coordinateMm === 0 ? 0 : coordinateMm;
+      if (requestedSet.has(canonical))
         findings.push(recoveryAdmissionFinding(
           `$input.coordinatesMm[${i}]`, coordinateMm, "Distinct plane coordinates.",
           "The plane is named twice and cut once", "Name each plane once.",
         ));
       else {
-        requestedSet.add(coordinateMm);
-        requested.push(coordinateMm);
+        requestedSet.add(canonical);
+        requested.push(canonical);
       }
     }
     const seedsByPlane: Map<
@@ -365,14 +366,15 @@ export function observeRecoverySections<
           return interrupted(observedTerminals);
         }
         terminals = observedTerminals.value;
-        const present: Set<number> = new Set(coordinates);
         const extra: number[] = [];
         for (const terminal of terminals)
-          for (const coordinate of terminal.coordinatesMm)
-            if (!present.has(coordinate)) {
-              present.add(coordinate);
-              extra.push(coordinate);
+          for (const coordinate of terminal.coordinatesMm) {
+            const canonical: number = coordinate === 0 ? 0 : coordinate;
+            if (!requestedSet.has(canonical)) {
+              requestedSet.add(canonical);
+              extra.push(canonical);
             }
+          }
         extra.sort((a: number, b: number): number => a - b);
         coordinates.push(...extra);
       }

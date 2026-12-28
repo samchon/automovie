@@ -9,6 +9,7 @@ import type {
 } from "../contracts";
 
 import { carveRecoveryHull } from "./carveRecoveryHull";
+import { prepareRecoveryHullBlock } from "./prepareRecoveryHullBlock";
 
 describe("carveRecoveryHull", (): void => {
   const size: number = 40;
@@ -229,5 +230,31 @@ describe("carveRecoveryHull", (): void => {
     );
     assert.deepEqual(hull(result).spacingMm, [30 / 64, 30 / 64, 30 / 64]);
     assert.equal(characteristic(hull(result)), 2);
+  });
+
+  test("returns mixed without integrating when overflowing numerator products yield NaN bounds", (): void => {
+    let reads: number = 0;
+    const coverage = new Proxy(new Array<number>(16).fill(1), {
+      get(target, key, receiver): unknown {
+        if (key !== "length") ++reads;
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    // Row 0 has [1e308, -1e308, 0, 0] over x, y in [2, 3], producing Infinity + (-Infinity) = NaN
+    // while row 1 lies inside [0, 4] and depth = 1. Must return "mixed" with zero coverage reads.
+    const nanBlock = prepareRecoveryHullBlock(
+      { id: "nan", width: 4, height: 4, coverage, projection: [1e308, -1e308, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1] },
+      100,
+    );
+    assert.equal(nanBlock([2, 2, 0], [3, 3, 0]), "mixed");
+    assert.equal(reads, 0);
+
+    // Positive control: finite in-frame projection integrates the mask and votes "inside".
+    const okBlock = prepareRecoveryHullBlock(
+      { id: "ok", width: 4, height: 4, coverage, projection: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1] },
+      100,
+    );
+    assert.equal(okBlock([2, 2, 0], [3, 3, 0]), "inside");
+    assert.equal(reads, 16);
   });
 });

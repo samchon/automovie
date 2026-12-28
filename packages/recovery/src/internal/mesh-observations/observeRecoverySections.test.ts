@@ -907,6 +907,11 @@ describe("observeRecoverySections", (): void => {
       { curveFormat: "hermite" },
     );
     assert.ok(!withExcludedDerived.success && withExcludedDerived.type === "partial");
+    // Confirm the derived terminal plane y = 3 actually ran while the excluded seed received only one error.
+    assert.ok(
+      withExcludedDerived.value!.sections.some(({ coordinateMm }) => coordinateMm === 3),
+      "expected derived terminal plane at y = 3",
+    );
     const seedErrors = withExcludedDerived.errors.filter(({ path }) =>
       path.startsWith("$input.terminalSeeds[1]"),
     );
@@ -914,5 +919,26 @@ describe("observeRecoverySections", (): void => {
       seedErrors.map(({ path }) => path),
       ["$input.terminalSeeds[1].coordinateMm"],
     );
+
+    // Negative zero plane coordinate normalizes to +0 matching Set deduplication semantics.
+    const negZero = observeRecoverySections(
+      {
+        name: "neg-zero-plane",
+        coordinatesMm: [-0, 0],
+        verticesMm: vertices,
+        triangles,
+        axis: [0, 1, 0],
+        reference: [1, 0, 0],
+        toleranceMm: 0.01,
+        maxSpans: 32,
+        exactCoordinateAliases: false,
+        sourceOrientationSign: 1,
+        cornerDegrees: 45,
+      },
+      { curveFormat: "hermite" },
+    );
+    assert.ok(!negZero.success && negZero.type === "partial");
+    assert.equal(negZero.value!.sections.length, 1);
+    assert.ok(Object.is(negZero.value!.sections[0]!.coordinateMm, 0));
   });
 });

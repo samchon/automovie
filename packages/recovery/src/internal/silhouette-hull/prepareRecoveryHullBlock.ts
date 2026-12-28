@@ -54,40 +54,43 @@ export function prepareRecoveryHullBlock(
     const far: number = bound(8, true);
     if (far <= 0) return "unseen";
     const near: number = bound(8, false);
-    // Guard projection depth overflow before dividing pixel bounds by near/far.
-    if (near <= 0 || far === Infinity) return "mixed";
-    function project(start: number, upper: boolean): number {
-      const value: number = bound(start, upper);
-      return value / ((value >= 0) === upper ? near : far);
+    // Require positive near depth and finite far depth (overflowing or NaN bounds fail positive acceptance).
+    if (near > 0 && far < Infinity) {
+      function project(start: number, upper: boolean): number {
+        const value: number = bound(start, upper);
+        return value / ((value >= 0) === upper ? near : far);
+      }
+      const u0: number = project(0, false);
+      const u1: number = project(0, true);
+      if (u1 < 0 || u0 > width) return "unseen";
+      const v0: number = project(4, false);
+      const v1: number = project(4, true);
+      if (v1 < 0 || v0 > height) return "unseen";
+      // Positive acceptance rejects NaN/overflowing pixel projections before integrating the mask.
+      if (
+        u0 >= 0 &&
+        u1 <= width &&
+        v0 >= 0 &&
+        v1 <= height &&
+        Number.isInteger(width) &&
+        Number.isInteger(height) &&
+        width * height <= Math.min(points, 0x7fffffff)
+      ) {
+        const left: number = Math.max(0, Math.floor(u0 - 0.5));
+        const right: number = Math.min(width - 1, Math.ceil(u1 - 0.5));
+        const top: number = Math.max(0, Math.floor(v0 - 0.5));
+        const bottom: number = Math.min(height - 1, Math.ceil(v1 - 0.5));
+        sums ??= integrate();
+        const table: Int32Array = sums;
+        const sum: number =
+          table[bottom * width + right]! -
+          (left > 0 ? table[bottom * width + left - 1]! : 0) -
+          (top > 0 ? table[(top - 1) * width + right]! : 0) +
+          (left > 0 && top > 0 ? table[(top - 1) * width + left - 1]! : 0);
+        const area: number = (right - left + 1) * (bottom - top + 1);
+        return sum === area ? "inside" : sum === -area ? "outside" : "mixed";
+      }
     }
-    const u0: number = project(0, false);
-    const u1: number = project(0, true);
-    if (u1 < 0 || u0 > width) return "unseen";
-    const v0: number = project(4, false);
-    const v1: number = project(4, true);
-    if (v1 < 0 || v0 > height) return "unseen";
-    if (
-      u0 < 0 ||
-      u1 > width ||
-      v0 < 0 ||
-      v1 > height ||
-      !Number.isInteger(width) ||
-      !Number.isInteger(height) ||
-      width * height > Math.min(points, 0x7fffffff)
-    )
-      return "mixed";
-    const left: number = Math.max(0, Math.floor(u0 - 0.5));
-    const right: number = Math.min(width - 1, Math.ceil(u1 - 0.5));
-    const top: number = Math.max(0, Math.floor(v0 - 0.5));
-    const bottom: number = Math.min(height - 1, Math.ceil(v1 - 0.5));
-    sums ??= integrate();
-    const table: Int32Array = sums;
-    const sum: number =
-      table[bottom * width + right]! -
-      (left > 0 ? table[bottom * width + left - 1]! : 0) -
-      (top > 0 ? table[(top - 1) * width + right]! : 0) +
-      (left > 0 && top > 0 ? table[(top - 1) * width + left - 1]! : 0);
-    const area: number = (right - left + 1) * (bottom - top + 1);
-    return sum === area ? "inside" : sum === -area ? "outside" : "mixed";
+    return "mixed";
   };
 }

@@ -34,28 +34,28 @@ export function prepareMetaballTrials(
       distance = Math.min(distance, V.distance(centroid, balls[index]!.center));
     const limit: number = distance / 4;
     // The derivative uses squared distances and reciprocal squared radii.
-    // Preserve its arithmetic checks outside the normal range; check overflow to Infinity.
+    // Positive acceptance skips resting scans on overflow to Infinity or NaN.
     const square: number = limit * limit;
     if (
-      square === Infinity ||
-      limit <= start ||
-      square < Number.MIN_VALUE / Number.EPSILON ||
-      measured.distances[at]!.value >= distance * (2 / 3)
-    )
-      continue;
-    // The spatial tree can reorder the resting terms on every trial.
-    // At most two nonzero terms have the same binary64 sum in either order.
-    let supports: number = 0;
-    for (const { center, radius } of resting) {
-      if (
-        Math.abs(centroid[0] - center[0]) >= radius ||
-        Math.abs(centroid[1] - center[1]) >= radius ||
-        Math.abs(centroid[2] - center[2]) >= radius
-      )
-        continue;
-      if (++supports > 2) break;
+      limit > start &&
+      square < Infinity &&
+      square >= Number.MIN_VALUE / Number.EPSILON &&
+      measured.distances[at]!.value < distance * (2 / 3)
+    ) {
+      // The spatial tree can reorder the resting terms on every trial.
+      // At most two nonzero terms have the same binary64 sum in either order.
+      let supports: number = 0;
+      for (const { center, radius } of resting) {
+        if (
+          Math.abs(centroid[0] - center[0]) >= radius ||
+          Math.abs(centroid[1] - center[1]) >= radius ||
+          Math.abs(centroid[2] - center[2]) >= radius
+        )
+          continue;
+        if (++supports > 2) break;
+      }
+      if (supports <= 2) limits[at] = limit;
     }
-    if (supports <= 2) limits[at] = limit;
   }
   return (state) => {
     let reach: number = start;

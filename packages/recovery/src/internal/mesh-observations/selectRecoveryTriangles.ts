@@ -19,7 +19,6 @@ export function selectRecoveryTriangles(
 ): IRecoveryTriangleSelection {
   const findings: IAutoMovieRecoveryError.IAdmission[] = [];
   let sourceIds: number[] | undefined;
-  const vertexCount: number = source.verticesMm.length;
   for (let face: number = 0; face < source.triangles.length; ++face) {
     const triangle = source.triangles[face]!;
     let corner: number = -1;
@@ -36,7 +35,7 @@ export function selectRecoveryTriangles(
       findings.push(recoveryAdmissionFinding(
         `$input.triangles[${face}][${corner}]`,
         triangle[corner],
-        `A source vertex address in [0, ${vertexCount}).`,
+        `A source vertex address in [0, ${source.verticesMm.length}).`,
         "Valid source triangle addresses required; the triangle is left out",
         "Use an existing registered mesh vertex.",
       ));

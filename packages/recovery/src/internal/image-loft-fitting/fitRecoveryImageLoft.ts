@@ -287,7 +287,7 @@ export function fitRecoveryImageLoft(
       let upperY: number = currentSpan.interval.upperY;
       for (const [k, { yMm }] of samples.entries()) {
         const y: number = yMm * METRES_PER_MILLIMETRE;
-        if (y < lowerY) {
+        if (spanCursor > 0 && y <= lowerY) {
           spanCursor = 0;
           currentSpan = candidateSpans[0]!;
           lowerY = currentSpan.interval.lowerY;

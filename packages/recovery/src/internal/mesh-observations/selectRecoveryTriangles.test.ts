@@ -41,12 +41,14 @@ describe("selectRecoveryTriangles", (): void => {
     assert.equal(selection.locateLineage(record), record);
   });
 
-  test("delays identity prefix construction until the first bad face", (): void => {
+  test("delays identity prefix construction and vertex-length reads until the first bad face", (): void => {
     for (const count of [8, 16]) {
       let vertexReads: number = 0;
+      let lengthReads: number = 0;
       const trackedVertices = new Proxy(verticesMm, {
         get(target, prop, receiver): unknown {
-          if (typeof prop === "string" && /^\d+$/u.test(prop)) ++vertexReads;
+          if (prop === "length") ++lengthReads;
+          else if (typeof prop === "string" && /^\d+$/u.test(prop)) ++vertexReads;
           return Reflect.get(target, prop, receiver);
         },
       });
@@ -55,13 +57,15 @@ describe("selectRecoveryTriangles", (): void => {
       assert.equal(clean.triangles, valid);
       assert.equal(clean.findings.length, 0);
       assert.equal(vertexReads, 3 * count);
+      assert.equal(lengthReads, 0);
 
-      // Positive control: a single invalid triangle near the end backfills the exact prefix.
+      // Positive control: a single invalid triangle near the end reads length and backfills the exact prefix.
       const withFault: [number, number, number][] = [...valid, [0, 99, 2], [1, 2, 3]];
-      const filtered = selectRecoveryTriangles({ verticesMm, triangles: withFault });
+      const filtered = selectRecoveryTriangles({ verticesMm: trackedVertices, triangles: withFault });
       assert.equal(filtered.findings.length, 1);
       assert.equal(filtered.findings[0]!.path, `$input.triangles[${count}][1]`);
       assert.equal(filtered.triangles.length, count + 1);
+      assert.equal(lengthReads, 1);
       assert.deepEqual(
         filtered.restoreLineage({ ...record, sourceTriangleIds: [0, count] }).sourceTriangleIds,
         [0, count + 1],

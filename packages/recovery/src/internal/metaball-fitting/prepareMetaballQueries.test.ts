@@ -5,6 +5,7 @@ import { describe, test } from "vitest";
 
 import type { IMetaballFace } from "./IMetaballFace";
 import { prepareMetaballQueries } from "./prepareMetaballQueries";
+import { prepareMetaballTrials } from "./prepareMetaballTrials";
 
 describe("prepareMetaballQueries", (): void => {
   test("binds fixed geometry once across repeated and interleaved queries", (): void => {
@@ -84,5 +85,37 @@ describe("prepareMetaballQueries", (): void => {
       [[1, -1, -1], [2, 0, 0]],
     ] as [Point, Point][])
       assert.ok(V.distance(moved.nearest(point), expected) <= 1e-12, `${moved.nearest(point)}`);
+  });
+
+  test("skips resting-ball scans when a probe distance produces NaN or overflow", (): void => {
+    let restReads: number = 0;
+    const restingBall = {
+      id: "rest",
+      get center(): Point {
+        ++restReads;
+        return [0, 0, 0];
+      },
+      radius: 1,
+      strength: 1,
+    };
+    const freeBall = { id: "free", center: [0, 0, 0] as Point, radius: 0.5, strength: 1 };
+    const nanReuse = prepareMetaballTrials(
+      [freeBall, restingBall],
+      [0],
+      { distances: [{ value: 0, gradient: [] }] } as unknown as Parameters<typeof prepareMetaballTrials>[2],
+      { probes: [{ centroid: [Number.NaN, 0, 0] }] } as unknown as Parameters<typeof prepareMetaballTrials>[3],
+    );
+    assert.equal(restReads, 0);
+    assert.equal(nanReuse([freeBall, restingBall])(0), undefined);
+
+    // Positive control: a well-separated finite probe scans resting balls and permits reuse.
+    const okReuse = prepareMetaballTrials(
+      [freeBall, restingBall],
+      [0],
+      { distances: [{ value: 1, gradient: [] }] } as unknown as Parameters<typeof prepareMetaballTrials>[2],
+      { probes: [{ centroid: [10, 0, 0] }] } as unknown as Parameters<typeof prepareMetaballTrials>[3],
+    );
+    assert.equal(restReads, 1);
+    assert.notEqual(okReuse([freeBall, restingBall])(0), undefined);
   });
 });

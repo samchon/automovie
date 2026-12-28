@@ -168,3 +168,63 @@ it("estimates another body's controls from a document that describes itself", as
   // The model was never tested on the front view alone.
   assert.equal(await estimatePhotoControls([0.75, 0.75, null, null, null, null], load, file), null);
 });
+
+it("counts loads, decodes and ownership copies across consecutive vs A/B/A alternating files", async () => {
+  const bytesA = new Uint8Array([1, 2, 3, 4]);
+  const bytesB = new Uint8Array([9, 8, 7, 6]);
+  const fileA = {
+    name: "a.bin",
+    bytes: bytesA.length,
+    sha256: createHash("sha256").update(bytesA).digest("hex"),
+  };
+  const fileB = {
+    name: "b.bin",
+    bytes: bytesB.length,
+    sha256: createHash("sha256").update(bytesB).digest("hex"),
+  };
+  let decodes: number = 0;
+  let loads: number = 0;
+  let slices: number = 0;
+  const load = photoCoefficientReader<Uint8Array>(fileA, (read) =>
+    shareCoefficients(async () => {
+      ++decodes;
+      return new Uint8Array(await read());
+    }),
+  );
+  const sharedBuffer = new ArrayBuffer(4);
+  const sharedView = new Uint8Array(sharedBuffer);
+  const source = async (name: string): Promise<ArrayBuffer> => {
+    ++loads;
+    sharedView.set(name === "a.bin" ? bytesA : bytesB);
+    return new Proxy(sharedBuffer, {
+      get(target, key) {
+        const value = Reflect.get(target, key, target);
+        if (key === "slice") {
+          return (start?: number, end?: number): ArrayBuffer => {
+            ++slices;
+            const copy = target.slice(start, end);
+            // Mutate caller's buffer immediately after slice to verify ownership copy isolation.
+            sharedView.fill(0xff);
+            return copy;
+          };
+        }
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+  };
+
+  // Identical consecutive calls share one load, one ownership copy and one decode.
+  const firstA = await load(source, fileA);
+  const secondA = await load(source, fileA);
+  assert.equal(firstA, secondA);
+  assert.deepEqual(Array.from(firstA), [1, 2, 3, 4]);
+  assert.deepEqual([loads, slices, decodes], [1, 1, 1]);
+
+  // Alternating A -> B -> A reloads, copies and decodes on each switch (single active reader).
+  const gotB = await load(source, fileB);
+  assert.deepEqual(Array.from(gotB), [9, 8, 7, 6]);
+  assert.deepEqual([loads, slices, decodes], [2, 2, 2]);
+  const thirdA = await load(source, fileA);
+  assert.deepEqual(Array.from(thirdA), [1, 2, 3, 4]);
+  assert.deepEqual([loads, slices, decodes], [3, 3, 3]);
+});

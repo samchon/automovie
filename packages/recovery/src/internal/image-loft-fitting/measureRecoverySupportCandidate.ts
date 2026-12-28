@@ -34,7 +34,7 @@ export function measureRecoverySupportCandidate(
   let residual: number = 0;
   for (const { yMm, values } of samples) {
     const y: number = yMm * METRES_PER_MILLIMETRE;
-    if (y < lowerY) {
+    if (spanCursor > 0 && y <= lowerY) {
       spanCursor = 0;
       span = candidateSpans[0]!;
       lowerY = span.interval.lowerY;
