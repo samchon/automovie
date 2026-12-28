@@ -8,6 +8,7 @@ import { createBinaryMinHeap } from "../../priority-queue/createBinaryMinHeap";
 import { sub as sub64 } from "../engineCurveMath64/sub";
 import type { IContourEdgeRowsUse } from "./IContourEdgeRowsUse";
 import type { IContourEdgeUse } from "./IContourEdgeUse";
+import { prepareContourWalk64 } from "./prepareContourWalk64";
 
 /** Emit a periodic triangle strip between two area-spanning walks. */
 export function tessellateContourStrip64(
@@ -91,75 +92,26 @@ export function tessellateContourStrip64(
     serial: number;
   }
   let serial: number = 0;
+  const walk: ReturnType<typeof prepareContourWalk64> = prepareContourWalk64(
+    n,
+    m,
+    (step: number): number => areas[step],
+  );
   function solve(forbidden: Set<number>): Path | undefined {
     dpCalls++;
-    const cost: Float64Array = new Float64Array((n + 1) * stride * 4).fill(
-      Infinity,
+    const found: ReturnType<typeof walk> = walk([...forbidden]);
+    if (found === undefined) return undefined;
+    const tiles: Path["tiles"] = found.steps.map(
+      (step: number): Path["tiles"][number] => {
+        const cell: number = step >> 1;
+        const i: number = Math.floor(cell / stride);
+        const j: number = cell % stride;
+        return step % 2 === 0
+          ? [a[i], a[(i + 1) % n], b[j % m]]
+          : [a[i % n], b[(j + 1) % m], b[j]];
+      },
     );
-    const way: Uint8Array = new Uint8Array(cost.length);
-    cost[0] = 0;
-    for (let i: number = 0; i <= n; i++)
-      for (let j: number = 0; j <= m; j++) {
-        for (let flags: number = 0; flags < 4; flags++) {
-          const current: number = cost[(i * stride + j) * 4 + flags];
-          for (const direction of [1, 2] as const) {
-            if (direction === 1 ? i === n : j === m) continue;
-            const step: number = (i * stride + j) * 2 + direction - 1;
-            if (forbidden.has(step)) continue;
-            const next: number =
-              flags |
-              (direction === 1
-                ? j > 0 && j < m
-                  ? 1
-                  : 0
-                : i > 0 && i < n
-                  ? 2
-                  : 0);
-            const cell: number =
-              ((i + (direction === 1 ? 1 : 0)) * stride +
-                j +
-                (direction === 2 ? 1 : 0)) *
-                4 +
-              next;
-            const candidate: number = current + areas[step];
-            if (
-              candidate < cost[cell] ||
-              (candidate === cost[cell] &&
-                direction === 1 &&
-                way[cell] % 2 === 0)
-            ) {
-              cost[cell] = candidate;
-              way[cell] = flags * 2 + direction;
-            }
-          }
-        }
-      }
-    let i: number = n;
-    let j: number = m;
-    let flags: number = 3;
-    const score: number = cost[(n * stride + m) * 4 + flags];
-    const tiles: [
-      AutoMovieVector3Tuple,
-      AutoMovieVector3Tuple,
-      AutoMovieVector3Tuple,
-    ][] = [];
-    const steps: number[] = [];
-    while (i || j) {
-      const predecessor: number = way[(i * stride + j) * 4 + flags];
-      if (!predecessor)
-        throw new Error("Periodic contour predecessor is unresolved");
-      flags = Math.floor((predecessor - 1) / 2);
-      if (predecessor % 2 === 1) {
-        steps.push(((i - 1) * stride + j) * 2);
-        tiles.push([a[(i - 1) % n], a[i % n], b[j % m]]);
-        i--;
-      } else {
-        steps.push((i * stride + j - 1) * 2 + 1);
-        tiles.push([a[i % n], b[j % m], b[(j - 1) % m]]);
-        j--;
-      }
-    }
-    return { tiles, steps, forbidden, score, serial: serial++ };
+    return { ...found, tiles, forbidden, serial: serial++ };
   }
   const nodes: Map<string | AutoMovieVector3Tuple, number> = new Map();
   const representatives: Map<number, AutoMovieVector3Tuple> = new Map();
