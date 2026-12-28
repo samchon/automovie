@@ -46,6 +46,7 @@ import { prepareGarmentRows } from "./prepareGarmentRows";
  *   weights of the momentum. The other values are chosen here.
  *
  * @param props.fabric The material whose thickness sets the contact band.
+ * @param props.panels Runs whose own fabric supplies the local contact band.
  * @param props.tolerance Maximum movement in metres for the sheet to be at rest.
  * @param props.chart Particles of the cloth on the neutral skin.
  * @param props.anchors Receives the neutral skin face that carries each particle.
@@ -64,6 +65,7 @@ import { prepareGarmentRows } from "./prepareGarmentRows";
  */
 export function prepareGarmentSettle(props: {
   readonly fabric: Pick<IAutoMovieGarmentSolver.ICarried["fabric"], "thickness">;
+  readonly panels?: IAutoMovieGarmentSolver.ICarried["panels"];
   readonly tolerance?: number;
   readonly chart: Float64Array;
   readonly anchors?: Uint32Array;
@@ -128,7 +130,7 @@ export function prepareGarmentSettle(props: {
     held: props.held,
     hold,
     grip: HOLD,
-    band,
+    band: bands ?? band,
   })();
   let move: ReturnType<typeof patches> | undefined;
   const faces: IGarmentFaceLimit[] = [];
@@ -173,16 +175,32 @@ export function prepareGarmentSettle(props: {
   const local: Float64Array | undefined = props.thickness?.faces
     ? new Float64Array(total)
     : undefined;
-  if (local)
-    for (let i: number = 0; i < indices.length; ++i) {
+  // One ply of the local fabric sets the contact band. The physical
+  // radius accounts for the measured stack of plies separately.
+  const bands = props.panels?.length ? new Float64Array(total) : undefined;
+  if (bands) {
+    bands.fill(band, middle);
+    for (const { from, count, fabric } of props.panels!)
+      bands.fill(fabric.thickness, middle + from, middle + from + count);
+  }
+  if (local || bands)
+    for (let i = 0; i < indices.length; ++i) {
       const f: number = Math.floor(i / 3);
-      const radius: number = props.thickness!.faces![f]! / 2;
       const p: number = indices[i]!;
       const edge: number = count + row(p, indices[3 * f + (i + 1) % 3]!);
-      local[p] = Math.max(local[p]!, radius);
-      local[edge] = Math.max(local[edge]!, radius);
-      local[middle + f] = radius;
+      if (local) {
+        const radius: number = props.thickness!.faces![f]! / 2;
+        local[p] = Math.max(local[p]!, radius);
+        local[edge] = Math.max(local[edge]!, radius);
+        local[middle + f] = radius;
+      }
+      if (bands) {
+        const ply: number = bands[middle + f]!;
+        bands[p] = Math.max(bands[p]!, ply);
+        bands[edge] = Math.max(bands[edge]!, ply);
+      }
     }
+  const plyAt = (i: number): number => bands?.[i] || band;
   const skinGap = (i: number): number => Math.max(
     props.under[0]?.gap ?? 0,
     local?.[i] ?? base,
@@ -217,7 +235,7 @@ export function prepareGarmentSettle(props: {
       let room: number = touch.near(face, x, y, z, place);
       if (room !== Infinity) face = place[7]!;
       const reach = target(i);
-      if (solid && room > 0 && room < Math.max(reach, reach + place[6]! + band)) {
+      if (solid && room > 0 && room < Math.max(reach, reach + place[6]! + plyAt(i))) {
         // An adjacent surface may be nearer at the middle of a face even
         // outside the clearance. Find the inner support throughout the same
         // distance that the contact plane below can hold the cloth off.
@@ -275,7 +293,7 @@ export function prepareGarmentSettle(props: {
         place[0]!) * place[3]! + (spot[1]! -
         place[1]!) * place[4]! + (spot[2]! -
         place[2]!) * place[5]!;
-      gaps[i] = Math.min(reach + place[6]! + band, rooms[i]!);
+      gaps[i] = Math.min(reach + place[6]! + plyAt(i), rooms[i]!);
       if (i >= middle)
         rise.gaps[i -
         middle] = Math.min(reach, -climb(touch, chart, i, room, reach));
@@ -551,7 +569,7 @@ export function prepareGarmentSettle(props: {
         const reach: number = target(i);
         const watch: number = Math.max(
           span,
-          reach + (touch.extra ?? 0) + band,
+          reach + (touch.extra ?? 0) + plyAt(i),
         );
         // A lower garment can slide under a previously uncovered point. Its
         // current faces determine support, even past the original free edge.
@@ -561,7 +579,7 @@ export function prepareGarmentSettle(props: {
         if (!solid && distance === Infinity && own[i]! >= 0)
           distance = touch.near(own[i]!, x, y, z, place);
         if (distance < watch) {
-          if (!solid) gaps[i] = Math.min(reach + place[6]! + band, rooms[i]!);
+          if (!solid) gaps[i] = Math.min(reach + place[6]! + plyAt(i), rooms[i]!);
           on[i] = 1;
           keep(planes, i);
         }
@@ -575,7 +593,7 @@ export function prepareGarmentSettle(props: {
         }
         if (!solid) continue;
         // Two distinct supports need room for both clearance bands.
-        const separation = 2 * (reach + band);
+        const separation = 2 * (reach + plyAt(i));
         if (distance < separation) continue;
         const u: number = place[0]!;
         const v: number = place[1]!;
@@ -662,7 +680,7 @@ export function prepareGarmentSettle(props: {
             planes[to + 1]! * positions[at + 1]! +
             planes[to + 2]! * positions[at + 2]! -
             planes[to + 3]! >
-            rooms[i]! + band)
+            rooms[i]! + plyAt(i))
           ? 1
           : 0;
       lifted[i] = isUp;

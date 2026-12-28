@@ -42,7 +42,7 @@ export function prepareGarmentPatches(props: {
   ) => void;
   readonly grip: number;
   /** Width of the active contact band in metres. */
-  readonly band: number;
+  readonly band: number | Float64Array;
 }): () => (
   positions: Float64Array,
   carried: Float64Array,
@@ -187,7 +187,7 @@ export function prepareGarmentPatches(props: {
           1]! + z * positions[at +
           2]! - planes[to +
           3]! >
-          gaps[i]! + props.band
+          gaps[i]! + (typeof props.band === "number" ? props.band : props.band[i]!)
         )
           continue;
         // The pull may still lift it off its own surface.

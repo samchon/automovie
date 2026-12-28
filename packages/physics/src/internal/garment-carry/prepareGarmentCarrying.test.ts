@@ -164,6 +164,36 @@ describe("garment carrying", () => {
       assert.ok(Math.abs(height - 0.007) < 1e-12, JSON.stringify(heights));
   });
 
+  it("keeps the contact band of each panel when two runs share a fabric id", () => {
+    const support = grid(6, 0.04, 0);
+    const layer = grid(4, 0.04, 0.001);
+    const raised = grid(4, 0.04, 0.015);
+    const carrier = prepareGarmentCarrying(support);
+    assert.ok(carrier.success);
+    const square = grid(1, 0.02, 0.016);
+    const sheet = wear({
+      positions: Float64Array.of(...[-0.03, 0.03].flatMap((shift) =>
+        Array.from(square.positions, (v, i) => i % 3 === 0 ? v + shift : v))),
+      indices: [...square.indices, ...square.indices.map((point) => point + 4)],
+    }, [{ ...layer, clearance: 0.001 }]);
+    for (const widths of [[0.002, 0.0005], [0.0005, 0.002]]) {
+      const bound = carrier.value.bind({
+        ...sheet,
+        thickness: { base: sheet.fabric.thickness, faces: widths.flatMap((width) => [width, width]) },
+        panels: widths.map((thickness, panel) => ({
+          from: 2 * panel, count: 2, fabric: { ...sheet.fabric, thickness },
+        })),
+      });
+      assert.ok(bound.success);
+      const pose = bound.value(support.positions, [raised.positions]);
+      for (const [panel, thickness] of widths.entries()) {
+        const expected = 0.015 + (sheet.fabric.thickness + thickness) / 2 + thickness;
+        for (let k = 0; k < 4; ++k)
+          assert.ok(Math.abs(pose[12 * panel + 3 * k + 2]! - expected) < 1e-12, JSON.stringify({ pose, expected }));
+      }
+    }
+  });
+
   it("each read selects its own skin pose across interleaved bindings", (): void => {
     const rest = grid(2, 0.04, 0);
     const lifted = grid(2, 0.04, 0.01);

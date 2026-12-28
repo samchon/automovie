@@ -90,6 +90,7 @@ export const prepareGarmentCarrying: IAutoMovieGarmentSolver["prepareCarrying"] 
     const { settle, addLayer, tolerance } = prepareGarmentSettle({
       chart,
       fabric: cloth.fabric,
+      panels: cloth.panels,
       tolerance: cloth.tolerance,
       anchors,
       indices: cloth.indices,
