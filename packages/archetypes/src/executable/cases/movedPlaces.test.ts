@@ -11,6 +11,9 @@ import { openPartFixture } from "../../internal/test/archetypes/openPartFixture"
 import { AutoMovieArchetypeCellFront as Cell } from "../../models/architecture/building/AutoMovieArchetypeCellFront";
 import { AutoMovieArchetypeCrowdBarrier as Barrier } from "../../models/architecture/structure/AutoMovieArchetypeCrowdBarrier";
 import { AutoMovieArchetypePart as Part } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeBunkBed as Bunk } from "../../models/furniture/AutoMovieArchetypeBunkBed";
+import { AutoMovieArchetypeCrib as Crib } from "../../models/furniture/AutoMovieArchetypeCrib";
+import { AutoMovieArchetypeShoppingTrolley as Trolley } from "../../models/vehicles/land/AutoMovieArchetypeShoppingTrolley";
 import { AutoMovieArchetypeDrawerUnit as DrawerUnit } from "../../models/furniture/AutoMovieArchetypeDrawerUnit";
 import { AutoMovieArchetypeRetailCheckout as RetailCheckout } from "../../models/furniture/AutoMovieArchetypeRetailCheckout";
 import { AutoMovieArchetypeBag as Bag } from "../../models/props/container/AutoMovieArchetypeBag";
@@ -62,6 +65,106 @@ import { requireArchetypeFixture } from "../../internal/test/archetypes/requireA
 import { archetypeFamilyCompiler } from "./internal/archetypeFamilyCompiler";
 
 const location = { file: "movedPlaces.test.ts", line: 1, column: 1 } as const;
+
+for (const detail of ["low", "high"] as const) {
+  test(`Preserve clear gaps and pitch in repeated assemblies: crib gaps at ${detail}`, () => {
+    const fixture = openPartFixture({
+      crib: Part.use(Crib.part({ length: { dimension: "depth" }, width: 0.8 }), {
+        detail, draw: { family: "cot", units: { depth: "m" }, fixed: { depth: 1.6 } },
+      }),
+    });
+    try {
+      const scene = requireArchetypeFixture(
+        fixture.compiler.model.product({ target: "part-model", id: "crib" }, { type: "scene" }),
+      );
+      const columns = new Map<number, Set<number>>();
+      for (const { id, transform } of scene.parts) {
+        if (!id.includes("slatSide") || !transform) continue;
+        const { x, z } = transform.translation;
+        const row = columns.get(x) ?? new Set<number>();
+        row.add(z);
+        columns.set(x, row);
+      }
+      assert.equal(columns.size, 2);
+      for (const row of columns.values()) {
+        const zs = [...row].sort((a, b) => a - b);
+        assert.equal(zs.length, 20);
+        for (let i = 0; i < zs.length; ++i)
+          assert.ok(Math.abs(zs[i]! - (i * 0.08 - 0.76)) < 1e-9);
+      }
+      assert.ok(Math.abs(fixture.weigh("crib").mass - 25) < 1e-9);
+    } finally {
+      fixture.close();
+    }
+  });
+
+  test(`Preserve clear gaps and pitch in repeated assemblies: bunk pitch at ${detail}`, () => {
+    const fixture = openPartFixture({
+      bed: Part.use(Bunk.part({ gap: { dimension: "rise" }, clearance: 0.35 }), {
+        detail, draw: { family: "cabin", units: { rise: "m" }, fixed: { rise: 1.1 } },
+      }),
+    });
+    try {
+      assert.equal(fixture.sites("bed").filter((id) => /^rung\d+$/.test(id)).length, 5);
+      for (let i = 0; i < 5; ++i) {
+        const grip = fixture.port("bed", `rung${i}`);
+        assert.ok(Math.abs(grip.at[1] - (i + 0.5) * 0.29) < 1e-9);
+        assert.ok(Math.abs(grip.out[0] - 1) < 1e-9);
+      }
+    } finally {
+      fixture.close();
+    }
+  });
+
+  test(`Preserve clear gaps and pitch in repeated assemblies: basket wire pitch at ${detail}`, () => {
+    const fixture = openPartFixture({
+      cart: Part.use(Trolley.part({
+        length: 1.125, rearGap: 0.125, width: 0.625, wire: 0.005,
+        basketDepth: 0.3, wirePitch: { dimension: "pitch" },
+      }), {
+        detail, draw: { family: "basket", units: { pitch: "m" }, fixed: { pitch: 0.125 } },
+      }),
+    });
+    try {
+      const scene = requireArchetypeFixture(
+        fixture.compiler.model.product({ target: "part-model", id: "cart" }, { type: "scene" }),
+      );
+      const wires = scene.parts.filter(({ id }) => /wires(Along|Across|Up)/.test(id));
+      // Six across and nine along the floor. Three courses above it and 26 distinct uprights.
+      assert.equal(wires.length, 6 + 9 + 4 * 3 + 26);
+      const uprights = wires.filter(({ id }) => id.includes("wiresUp"));
+      const points = new Set(uprights.map(({ transform }) => {
+        assert.ok(transform);
+        const { x, z } = transform.translation;
+        return `${x},${z}`;
+      }));
+      assert.equal(points.size, 26);
+      assert.ok(Math.abs(fixture.weigh("cart").mass - 23) < 1e-9);
+    } finally {
+      fixture.close();
+    }
+  });
+}
+
+for (const [family, make] of [
+  ["crib", (n: number) => Crib.part({ sideSlats: n, endSlats: n })],
+  ["bunk", (n: number) => Bunk.part({ rungs: n })],
+  ["trolley", (n: number) => Trolley.part({ wires: { across: n, along: n, up: n } })],
+] as const)
+  test(`Preserve clear gaps and pitch in repeated assemblies without mounting each ${family} element`, () => {
+    const mounts = vi.spyOn(Part, "fixed");
+    try {
+      const work = [8, 16].map((count) => {
+        mounts.mockClear();
+        make(count);
+        return mounts.mock.calls.length;
+      });
+      assert.ok(work[0]! > 0);
+      assert.equal(work[1], work[0]);
+    } finally {
+      mounts.mockRestore();
+    }
+  });
 
 test("Preserve clear gaps and pitch in repeated assemblies across a width edit and undo", () => {
   const part = Cell.part({

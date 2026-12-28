@@ -2,9 +2,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeCrib as Crib } from "../../../models/furniture/AutoMovieArchetypeCrib";
 import { BED_BANDS } from "../../bed-geometry/BED_BANDS";
-import type { IPartSolid } from "../mechanism/IPartSolid";
 import type { PartMeasure } from "../mechanism/PartMeasure";
-import type { PartPoint } from "../mechanism/PartPoint";
 import { blockSolid } from "../mechanism/blockSolid";
 import { boxSolid } from "../mechanism/boxSolid";
 import { cornerCopies } from "../mechanism/cornerCopies";
@@ -17,6 +15,7 @@ import { middling } from "../mechanism/middling";
 import { minus } from "../mechanism/minus";
 import { padContact } from "../mechanism/padContact";
 import { plus } from "../mechanism/plus";
+import { rodRow } from "../mechanism/rodRow";
 import { sized } from "../mechanism/sized";
 import { times } from "../mechanism/times";
 import { tubeSolid } from "../mechanism/tubeSolid";
@@ -25,7 +24,7 @@ type Dimension = Exclude<Crib.Dimension, "mass">;
 
 /** Declare a mattress on its support inside four slatted sides between corner posts. */
 export function declareCribPart(params: Crib.IPartParams = {}): IAutoMoviePartAssembly {
-  const { build: own, sideSlats = 17, endSlats = 9, mass, drawings, ...stated } = params;
+  const { build: own, sideSlats, endSlats, mass, drawings, ...stated } = params;
   const build = { ...Crib.BUILD, ...own };
   const { bar, post, deck, slat } = build;
   const listed: Record<string, number> = {};
@@ -41,22 +40,19 @@ export function declareCribPart(params: Crib.IPartParams = {}): IAutoMoviePartAs
   const endZ: PartMeasure = plus(z, 0.5 * bar);
   const crown: PartMeasure = minus(height, 0.5 * bar);
 
-  const sides: Record<string, PartPoint> = {};
-  const ends: Record<string, PartPoint> = {};
-  const place = (index: number, count: number, span: PartMeasure): PartMeasure =>
-    times((index + 0.5) / count - 0.5, span);
-  for (let index = 0; index < sideSlats; ++index) {
-    const at: PartMeasure = place(index, sideSlats, length);
-    sides[`left${index}`] = [sideX, support, at];
-    sides[`right${index}`] = [times(-1, sideX), support, at];
-  }
-  for (let index = 0; index < endSlats; ++index) {
-    const at: PartMeasure = place(index, endSlats, width);
-    ends[`front${index}`] = [at, support, endZ];
-    ends[`rear${index}`] = [at, support, times(-1, endZ)];
-  }
-  const slats = (copies: Readonly<Record<string, PartPoint>>): IPartSolid =>
-    tubeSolid("beech", [0.5 * slat, 0], minus(rail, bar), [0, 0, 0], { copies, ...heft(0.16) });
+  const slats = {
+    material: "beech", radius: 0.5 * slat, length: minus(rail, bar),
+    pitch: build.slatGap + slat, space: "around", ...heft(0.16),
+  } as const;
+  const side = rodRow({
+    ...slats, name: "slatSide", span: length, count: sideSlats, along: "z",
+    drawing: drawings?.["body-slatSide"],
+  });
+  const end = rodRow({
+    ...slats, name: "slatEnd", span: width, count: endSlats, drawing: drawings?.["body-slatEnd"],
+  });
+  const rear = times(-1, z);
+  const right = times(-1, x);
   const hold = (sign: 1 | -1) =>
     gripContact(
       length,
@@ -114,8 +110,6 @@ export function declareCribPart(params: Crib.IPartParams = {}): IAutoMoviePartAs
             },
             ...heft(0.3),
           }),
-          slatSide: slats(sides),
-          slatEnd: slats(ends),
         },
         sites: {
           top: padContact([width, length], [0, plus(support, thickness), 0], facing("+y")),
@@ -131,6 +125,12 @@ export function declareCribPart(params: Crib.IPartParams = {}): IAutoMoviePartAs
           ),
         },
       },
+    },
+    fixtures: {
+      leftSlats: { part: side, by: { at: [sideX, support, rear] } },
+      rightSlats: { part: side, by: { at: [times(-1, sideX), support, rear] } },
+      frontSlats: { part: end, by: { at: [right, support, endZ] } },
+      rearSlats: { part: end, by: { at: [right, support, times(-1, endZ)] } },
     },
     pairs: [
       ["leftRailGrip", "rightRailGrip"],

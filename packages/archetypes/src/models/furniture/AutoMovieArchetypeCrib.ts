@@ -120,17 +120,17 @@ export namespace AutoMovieArchetypeCrib {
     extends Readonly<
       Partial<Record<Exclude<Dimension, "mass">, IAutoMovieModelDeclaration.IBind<number, string>>>
     > {
-    /** Slats of each long side, evenly spaced over the length. Default 17. */
+    /** Explicit slats per long side. Otherwise the clear gap sets the count, 17 at reference length. */
     readonly sideSlats?: number;
 
-    /** Slats of each end, evenly spaced over the width. Default 9. */
+    /** Explicit slats per end. Otherwise the clear gap sets the count, 9 at reference width. */
     readonly endSlats?: number;
 
     /** Mass of the crib with its mattress, kilograms. */
     readonly mass?: number;
 
     /** What differs from {@link BUILD}. */
-    readonly build?: Readonly<Partial<Omit<IBuild, "slatGap" | "mattressDensity">>>;
+    readonly build?: Readonly<Partial<Omit<IBuild, "mattressDensity">>>;
 
     /** High-detail forms of single solids, keyed `<member>-<solid>`. */
     readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;

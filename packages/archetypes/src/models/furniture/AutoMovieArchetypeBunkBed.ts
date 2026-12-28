@@ -148,14 +148,14 @@ export namespace AutoMovieArchetypeBunkBed {
     extends Readonly<
       Partial<Record<Exclude<Dimension, "mass">, IAutoMovieModelDeclaration.IBind<number, string>>>
     > {
-    /** Rungs of the ladder, evenly spaced up to the upper mattress. Default 4. */
+    /** Explicit rung count. Otherwise the maximum pitch sets the count, four at the reference rise. */
     readonly rungs?: number;
 
     /** Mass of the empty bed with its mattresses, kilograms. */
     readonly mass?: number;
 
     /** What differs from {@link BUILD}. */
-    readonly build?: Readonly<Partial<Omit<IBuild, "rungSpacing" | "mattressDensity">>>;
+    readonly build?: Readonly<Partial<Omit<IBuild, "mattressDensity">>>;
 
     /** High-detail forms of single solids, keyed `<member>-<solid>`. */
     readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;

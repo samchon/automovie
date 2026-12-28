@@ -1,3 +1,4 @@
+import type { IStandingBodies } from "../IStandingBodies";
 import type { IPartContact } from "./IPartContact";
 import type { PartMeasure } from "./PartMeasure";
 import type { PartPoint } from "./PartPoint";
@@ -16,7 +17,7 @@ export function gripContact(
   radius: PartMeasure,
   at: PartPoint,
   turn: PartTurn,
-): IPartContact {
+): IPartContact & IStandingBodies.ISite {
   return {
     at,
     turn,
