@@ -73,6 +73,28 @@ const holds = (made: ReturnType<typeof make>, masses: Readonly<Record<string, nu
   assert.ok(nclose(model.properties!.centerOfMass.y, height, 1e-12), `balances at ${model.properties!.centerOfMass.y}`);
 };
 
+test("a referenced open group reaches its enclosing budget and fails only as a standalone root", () => {
+  const part = stack({
+    low: [bar({ type: "allocated", share: 1 }), ""],
+    high: [bar({ type: "allocated", share: 3 }), "half"],
+  }, null, null);
+  const root = { part };
+  const standalone = AutoMovieGeometryModel.assemblePart({ id: "group", root });
+  assert.ok(!standalone.success);
+  assert.equal(standalone.errors.length, 2);
+  const inner = AutoMovieGeometryModel.assemblePart({ id: "group", root, reference: true, mass: "omit" });
+  assert.ok(inner.success, JSON.stringify(inner.success || inner.errors));
+  const outer = stack({
+    low: [bar(open), ""], barrel: [{ type: "reference", target: "part-model", id: "group" }, "half"],
+  }, { at: { use: "low", name: "at" }, offset: 0.35, against: ["barrel"] });
+  const made = AutoMovieGeometryModel.assemblePart({
+    id: "bat", root: { part: outer }, resolveCompiled: () => inner.value,
+  });
+  assert.ok(made.success, JSON.stringify(made.success || made.errors));
+  holds(made, { "low:low": 1.8, "barrel:low:low": 0.3, "barrel:high:high": 0.9 }, 0.35);
+  assert.deepEqual(made.value.unknownMass, []);
+});
+
 test("a stated balance divides what a total leaves by the law of the lever", (): void => {
   const two = { low: [bar(open), ""], high: [bar(open), "half"] } as const;
   // Bars at 0 and 0.5 m balance at 0.2 m as 0.3 to 0.2.

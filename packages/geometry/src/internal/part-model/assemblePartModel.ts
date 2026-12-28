@@ -89,7 +89,8 @@ import { distance, dot, scale, subtract } from "../vectors/vector3";
 import type { IAssemblyNames } from "./IAssemblyNames";
 import type { IPartLineSpec } from "./IPartLineSpec";
 import { aggregatePartMass } from "./aggregatePartMass";
-import { deferredPartIds, placePartMass } from "./finishPartMass";
+import { deferredPartIds } from "./deferredPartIds";
+import { placePartMass } from "./placePartMass";
 import { balanceAllocated } from "./balanceAllocated";
 import { bindPartPayload } from "./bindPartPayload";
 import { buildPartFollowChain } from "./buildPartFollowChain";
@@ -172,7 +173,7 @@ export function assemblePartModel(
     );
 
     // Unclaimed allocated leaves remaining at the root have no enclosing mass budget.
-    for (const pending of rootTree.pendingAllocated) {
+    if (!input.reference) for (const pending of rootTree.pendingAllocated) {
       issues.tell(
         "model.mass",
         "reference",
@@ -732,6 +733,9 @@ export function assemblePartModel(
       unweighed,
       unknownMass,
       ...(deferred && { deferredMass: rootTree.massItems }),
+      ...(input.reference && rootTree.pendingAllocated.length > 0 && {
+        pendingAllocated: rootTree.pendingAllocated,
+      }),
       solids,
       joints,
       links: partLinks,
@@ -1378,9 +1382,17 @@ export function assemblePartModel(
             let volume = stockVolumes.get(key);
             if (volume === undefined) {
               const shapePath = [...path, "shape"];
-              // Only cones and cylinders would tessellate a hull for an
-              // analytic volume. Drawing deviation never sets their mass.
-              if (piece.type === "cone" || piece.type === "cylinder") {
+              // Only the enclosing shape needs a collision form.
+              if (piece.type === "box") {
+                for (const field of ["width", "height", "depth"] as const) {
+                  const size = piece[field];
+                  if (size <= 0 || size === Infinity)
+                    issues.tell("model.form", "range", [...shapePath, field],
+                      "Stock dimensions must be finite and positive.", size);
+                }
+                if (issues.errors.length === before)
+                  volume = issues.attempt("model.form", shapePath, () => primitiveMatter(piece).volume);
+              } else if (piece.type === "cone" || piece.type === "cylinder") {
                 for (const field of ["radius", "height", "deviation"] as const) {
                   const size = piece[field];
                   if (field === "deviation" && size === undefined) continue;
@@ -4645,22 +4657,7 @@ interface ISubtreePart {
 
 type ISubtreeMassItem = IAutoMovieGeometryPartCompiled.IMassItem;
 
-interface IPendingAllocated {
-  /** Its stated share of the mass, or null where its volume decides. */
-  readonly share: number | null;
-  readonly volume: number;
-  /** The use of the assembly that it stands in. Absent in the part itself. */
-  readonly use?: string;
-  readonly path: readonly (string | number)[];
-  readonly cells: readonly {
-    readonly partId: string;
-    readonly link: string;
-    readonly volumeFraction: number;
-    readonly localCom: IAutoMovieVector3;
-    readonly unitInertia: IAutoMovieVector3;
-    readonly localInertiaRotation: IAutoMovieTransform["rotation"];
-  }[];
-}
+type IPendingAllocated = IAutoMovieGeometryPartCompiled.IPendingAllocated;
 
 interface ISubtreePort {
   readonly link: string;
@@ -5014,11 +5011,7 @@ function rigidFrame(
 function prepareCompiledParts(compiled: IAutoMovieGeometryPartCompiled) {
   const rootLink = compiled.rootLink;
   const unknown = new Set(compiled.unknownMass ?? compiled.unweighed);
-  const weighted = compiled.deferredMass
-    ? Object.fromEntries(placePartMass(compiled.deferredMass, new Map(Object.entries(compiled.linkFrames)))
-        .sort((a, b) => compareCodeUnits(a.partId, b.partId))
-        .map((row) => [row.partId, row] as const))
-    : compiled.moments;
+  const unweighed = new Set(compiled.unweighed);
   const parts: Omit<ISubtreePart, "sourcePath">[] = [];
   const massItems: Omit<ISubtreeMassItem, "path">[] = [];
   const frames = new Map<string, IAutoMovieTransform>();
@@ -5077,13 +5070,16 @@ function prepareCompiledParts(compiled: IAutoMovieGeometryPartCompiled) {
         : null,
       cell: compiled.model.cells.get(part.id) ?? null,
       solids: partSolids,
-      drawnOnly: !Object.hasOwn(weighted, part.id) && partSolids.length === 0 && !unknown.has(part.id),
-      weightless: !unknown.has(part.id) && !Object.hasOwn(weighted, part.id),
+      drawnOnly: unweighed.has(part.id) && partSolids.length === 0 && !unknown.has(part.id),
+      weightless: !unknown.has(part.id) && unweighed.has(part.id),
       featureIndex: typeof source?.feature === "number" ? source.feature : 0,
       occurrence: source?.path.slice(1) ?? [part.id],
     });
   }
-  for (const [partId, moment] of Object.entries(weighted)) {
+  // Deferred rows already live in the link frame. Do not round-trip
+  // their centres or axes through world coordinates at each reference.
+  if (compiled.deferredMass) return { parts, massItems: compiled.deferredMass, frames };
+  for (const [partId, moment] of Object.entries(compiled.moments)) {
     const link: string = compiled.links[partId] ?? rootLink;
     const { invLink, toPoint } = getInvLink(link);
     massItems.push({
@@ -5139,6 +5135,11 @@ function subtreeFromCompiled(
     tree.parts.push({ ...part, occurrence: [...occPath, ...part.occurrence], sourcePath });
   for (const item of prepared.massItems)
     tree.massItems.push({ ...item, path: sourcePath });
+  for (const pending of compiled.pendingAllocated ?? [])
+    tree.pendingAllocated.push({
+      ...pending,
+      path: [...sourcePath, "part", ...pending.path.slice(1)],
+    });
   for (const [name, port] of Object.entries(compiled.ports)) {
     tree.ports.set(name, {
       link: port.link,

@@ -24,6 +24,9 @@ export interface IAutoMovieGeometryPartInput {
    */
   readonly mass?: "omit";
 
+  /** Compile for insertion into a parent that may supply the nearest mass budget. */
+  readonly reference?: true;
+
   /**
    * Optional resolver for `"part-model"` references returning raw root occurrences.
    *

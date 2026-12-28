@@ -10,7 +10,8 @@ import { roundCounts } from "../primitive-meshing/roundCounts";
  * to the general form so it can report the precise failing field.
  */
 export function plainDrawing(shape: IAutoMoviePartLeaf.Shape): IModelForm["geometry"] | undefined {
-  const safe = (x: number): boolean => x >= 2 ** -100 && x <= 2 ** 100;
+  const limit = 0x10_0000_0000_0000_0000_0000_0000; // 2^100
+  const safe = (x: number): boolean => x >= 1 / limit && x <= limit;
   if (shape.type === "box") {
     if (shape.edge || !safe(shape.width) || !safe(shape.height) || !safe(shape.depth))
       return undefined;

@@ -55,6 +55,9 @@ export interface IAutoMovieGeometryPartCompiled {
   /** Validated link-local masses awaiting a physical product request. */
   readonly deferredMass?: readonly IAutoMovieGeometryPartCompiled.IMassItem[];
 
+  /** Shares still awaiting the first enclosing total, only for a reference. */
+  readonly pendingAllocated?: readonly IAutoMovieGeometryPartCompiled.IPendingAllocated[];
+
   /** Physical collision shapes keyed by compiled part identifier, in model rest coordinates. */
   readonly solids: Readonly<Record<string, readonly IAutoMoviePhysicalShape[]>>;
 
@@ -138,6 +141,24 @@ export interface IAutoMovieGeometryPartCompiled {
 }
 
 export namespace IAutoMovieGeometryPartCompiled {
+  /** Unclaimed stock measured in its owning link, before the enclosing allocation. */
+  export interface IPendingAllocated {
+    /** Stated share, or null to use the volume of all cells. */
+    readonly share: number | null;
+    readonly volume: number;
+    /** Local assembly use, replaced at each enclosing level. */
+    readonly use?: string;
+    readonly path: readonly (string | number)[];
+    readonly cells: readonly {
+      readonly partId: string;
+      readonly link: string;
+      readonly volumeFraction: number;
+      readonly localCom: IAutoMovieVector3;
+      readonly unitInertia: IAutoMovieVector3;
+      readonly localInertiaRotation: IAutoMovieTransform["rotation"];
+    }[];
+  }
+
   /** One contribution in its carrying link before rest placement. */
   export interface IMassItem {
     readonly partId: string;

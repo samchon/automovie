@@ -76,6 +76,10 @@ function nameLeaf(
     ...(source.unknownMass && { unknownMass: source.unknownMass.map(name) }),
     ...(source.deferredMass && { deferredMass: source.deferredMass.map((item) =>
       ({ ...item, partId: name(item.partId) })) }),
+    ...(source.pendingAllocated && { pendingAllocated: source.pendingAllocated.map((item) => ({
+      ...item,
+      cells: item.cells.map((cell) => ({ ...cell, partId: name(cell.partId) })),
+    })) }),
     ...(source.looseParts && { looseParts: source.looseParts.map(name) }),
     features: source.features.map((row) => ({ ...row, partId: name(row.partId) })),
     contacts: source.contacts.map((row) => ({ ...row, part: name(row.part) })),

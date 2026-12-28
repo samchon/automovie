@@ -99,6 +99,57 @@ test("deferred mass leaves no transformed rows until requested and restores all 
   assert.deepEqual(counts, [0, 0]);
 });
 
+test("deferred mass keeps link-local moments through reference chains without world placement", () => {
+  const runs = [4, 8].map((depth) => {
+    const first = AutoMovieGeometryModel.assemblePart({
+      id: "base", root: { part: doors({}) }, mass: "omit",
+    });
+    assert.ok(first.success);
+    let source = first.value;
+    let placements = 0;
+    for (let i = 0; i < depth; ++i) {
+      const linkFrames = new Proxy(source.linkFrames, {
+        ownKeys(target) {
+          ++placements;
+          return Reflect.ownKeys(target);
+        },
+      });
+      const next = AutoMovieGeometryModel.assemblePart({
+        id: String(i), mass: "omit",
+        root: { part: { type: "reference", target: "part-model", id: source.id } },
+        resolveCompiled: () => ({ ...source, linkFrames }),
+      });
+      assert.ok(next.success);
+      source = next.value;
+    }
+    assert.deepEqual(AutoMovieGeometryModel.finishPartMass(source).moments,
+      AutoMovieGeometryModel.finishPartMass(first.value).moments);
+    return placements;
+  });
+  assert.deepEqual(runs, [0, 0]);
+});
+
+test("density stock reads box dimensions without constructing a second form", () => {
+  for (const count of [8, 16]) {
+    let built = 0;
+    const own = block({});
+    const made = AutoMovieGeometryModel.assemblePart({
+      id: "stock", root: { part: { ...own, element: { ...own.element, weight: {
+        type: "density", kgPerM3: 1, stock: { count, shape: {
+          type: "box", width: 1, height: 2, depth: 3,
+        } },
+      } } } },
+      formsOf: (request) => {
+        ++built;
+        return AutoMovieGeometryModel.buildForms(request);
+      },
+    });
+    assert.ok(made.success);
+    assert.deepEqual(made.value.masses, { stock: count * 6 });
+    assert.equal(built, 1);
+  }
+});
+
 test("deferred mass never needs a physical form for a simple drawing", () => {
   const counts = [4, 8].map((n) => {
     let calls = 0;
@@ -1470,7 +1521,8 @@ test("density stock weighs a repeated piece once and keeps the envelope's inerti
     assert.deepEqual(dense.value.moments, measured.value.moments);
     assert.deepEqual(dense.value.solids, measured.value.solids);
     assert.deepEqual(dense.value.model.parts, measured.value.model.parts);
-    assert.equal(reads, 1);
+    // The analytic piece contributes mass and never builds a collision form.
+    assert.equal(reads, 0);
   }
 });
 
@@ -1530,7 +1582,8 @@ test("density stock follows nested mirrored bindings and shape edits without add
     assert.deepEqual(Object.values(edited.value.masses), [copies/16, copies/16, copies/16]);
     assert.deepEqual(Object.values(first.value.solids).map((list) => list.length), [1, 1, 1]);
     assert.deepEqual(edited.value.solids, first.value.solids);
-    assert.equal(builds, 5);
+    // Only one envelope form per assembly, including across width edits.
+    assert.equal(builds, 2);
   }
 });
 
