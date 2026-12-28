@@ -825,6 +825,7 @@ test("a long advance bounds pelvis reversal and gives the derivative through the
         { ...pin("right", 1.2, 1.53, xyz(-0.125, 0, 0.26)), begin: { over: 0, clear: 0.02 } },
       ],
     });
+    const prepared = read.work();
     report.check(Number.isFinite(braking) && braking >= -gravity, `${site} centre brakes at ${braking} m/s²`);
     const root = (second: number) => read.at(second)("pelvis");
     const end = root(site === "Toe" ? 1.2 : 1.53).at.position.z;
@@ -886,6 +887,7 @@ test("a long advance bounds pelvis reversal and gives the derivative through the
       }
       report.point(root(second).velocity.linear, V.scale(diff, 1 / (2 * h)), site + " pelvis speed at " + second, 1e-5);
     }
+    report.at(read.work(), prepared, site + " extra work during frame and derivative reads", 0);
   }
   report.done();
 });

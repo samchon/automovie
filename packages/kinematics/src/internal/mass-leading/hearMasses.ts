@@ -44,7 +44,14 @@ export function hearMasses(
       root && missed.some(({ statement }) => reads.statements[statement]!.may.some((
         one,
       ) => one.body === body && one.root)) &&
-      active.some((number) => placesRoot(staging.statements[number]!, body) || placesRootAlone(timed, body, number)),
+      (active.some((number) => placesRoot(staging.statements[number]!, body) || placesRootAlone(timed, body, number)) ||
+        missed.some(({ statement }) => {
+          const { statement: wish, frames } = staging.statements[statement]!;
+          if (!active.includes(statement) || wish.type !== "goal" || wish.aim.type !== "frame") return false;
+          const own = frames[1]!;
+          return own.type === "fixed" && own.body === body && own.link > 0 &&
+            inTransfer(movement, body, second);
+        })),
     ).map(({ body }) => body);
     if (aside.length === 0) continue;
     const there: ReturnType<typeof placeMasses> = placeMasses(
@@ -62,4 +69,20 @@ export function hearMasses(
     );
   }
   return { success: true, value: places };
+}
+
+/** During a transfer the centre need not stand over the intermediate support. */
+function inTransfer(
+  { masses }: Pick<IMovement, "masses">,
+  body: number,
+  second: number,
+): boolean {
+  const own = masses.filter((one) => one.leads && one.bodies.includes(body));
+  const at = own.find(({ interval }) => interval.start <= second && second < interval.end);
+  if (!at || at.load === null || !at.bearing.length) return false;
+  const { bearing } = at;
+  const changes = (one: IMovement.IMass) => one.load !== null &&
+    one.bearing.some((number) => !bearing.includes(number));
+  return own.some((one) => one.interval.end <= second && changes(one)) &&
+    own.some((one) => one.interval.start > second && changes(one));
 }
