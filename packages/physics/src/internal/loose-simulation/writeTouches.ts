@@ -29,11 +29,9 @@ import { readRunOut } from "./readRunOut";
 import { readSpeed } from "./readSpeed";
 import { squared } from "./squared";
 import { staysSliding } from "./staysSliding";
-import {
-  type IPreparedRigidYield,
-  prepareRigidYield,
-  yieldFromPrepared,
-} from "./yieldOfRigid";
+import type { IPreparedRigidYield } from "./IPreparedRigidYield";
+import { prepareRigidYield } from "./prepareRigidYield";
+import { yieldFromPrepared } from "./yieldFromPrepared";
 
 /** A cord does not rebound from what is firm, so nothing of its speed is left there. */
 const FIRM: Pick<ILooseRule, "sides" | "ratio"> = {

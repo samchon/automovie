@@ -22,12 +22,10 @@ import { findLoosenedJoin } from "./findLoosenedJoin";
 import { groupImpactRows } from "./groupImpactRows";
 import { prepareContacts } from "./prepareContacts";
 import { prepareImpactBody } from "./prepareImpactBody";
-import {
-  type IJoinConflictState,
-  findJoinConflicts,
-  firstJoinConflict,
-  projectJoins,
-} from "./projectJoins";
+import type { IJoinConflictState } from "./IJoinConflictState";
+import { findJoinConflicts } from "./findJoinConflicts";
+import { firstJoinConflict } from "./firstJoinConflict";
+import { projectJoins } from "./projectJoins";
 import { pushBodies } from "./pushBodies";
 import { pushImpactRow } from "./pushImpactRow";
 import { readImpactAfter } from "./readImpactAfter";

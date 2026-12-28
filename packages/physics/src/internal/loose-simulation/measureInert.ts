@@ -1,11 +1,9 @@
 import { STATE } from "../free-flight/STATE";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseMeet } from "./ILooseMeet";
-import {
-  type IPreparedRigidYield,
-  prepareRigidYield,
-  yieldFromPrepared,
-} from "./yieldOfRigid";
+import type { IPreparedRigidYield } from "./IPreparedRigidYield";
+import { prepareRigidYield } from "./prepareRigidYield";
+import { yieldFromPrepared } from "./yieldFromPrepared";
 
 /**
  * Measure which mass a push between two bodies has to move along its direction.

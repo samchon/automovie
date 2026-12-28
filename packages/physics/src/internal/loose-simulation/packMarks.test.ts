@@ -30,7 +30,7 @@ import { readJoint } from "./readJoint";
 import { readLooseRule } from "./readLooseRule";
 import { standStill } from "./standStill";
 import { strikeRigids } from "./strikeRigids";
-import type { IPreparedRigidYield } from "./yieldOfRigid";
+import type { IPreparedRigidYield } from "./IPreparedRigidYield";
 
 describe("sparse marks, binary-search contents weighing, and midpoint-first fitRows (W55, W38, R17)", (): void => {
   test("packMarks iterates sparse marks directly instead of scanning all items * solids slots (W55)", (): void => {

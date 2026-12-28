@@ -4,11 +4,13 @@ import { describe, test } from "vitest";
 
 import { createFindingReport } from "../findings/createFindingReport";
 import type { ILooseCoupling } from "./ILooseCoupling";
+import { addBlock } from "./addBlock";
 import { createState } from "./createState";
 import { eliminateBlocks } from "./eliminateBlocks";
 import { layStart } from "./layStart";
 import { prepareLoose } from "./prepareLoose";
 import { prepareSpan } from "./prepareSpan";
+import { prepareSystem } from "./prepareSystem";
 
 describe("prepareSpan active coupling binding regression guard E", (): void => {
   function curve(kind: IAutoMovieStagedCurve["kind"], values: readonly number[]): IAutoMovieStagedCurve {
@@ -110,21 +112,73 @@ describe("prepareSpan active coupling binding regression guard E", (): void => {
     assert.equal(span.arrange([cC]), sysOther, "unchanged active couplings must stay bound");
     const rebuilt1 = span.arrange([cA, cB]);
     assert.notEqual(rebuilt1, sys1, "returning after a coupling change rebuilds the bound system");
+    assert.equal(rebuilt1.elimination, sys1.elimination, "returning reuses immutable symbolic elimination");
+    assert.notEqual(rebuilt1.values, sys1.values, "fresh numeric values buffer on transition");
+    assert.notEqual(rebuilt1.right, sys1.right, "fresh numeric right buffer on transition");
+    assert.notEqual(rebuilt1.scratch, sys1.scratch, "fresh numeric scratch buffer on transition");
 
-    // Cold rebuild must solve identically to the original bound system.
-    const solveDiag = (sys: typeof rebuilt1): Float64Array => {
+    // Alternating AB -> C -> AB -> C reuses the two symbolic eliminations without recomputing them.
+    const seenEliminations: Set<typeof sys1.elimination> = new Set([
+      sys1.elimination,
+      sysOther.elimination,
+      rebuilt1.elimination,
+      span.arrange([cC]).elimination,
+      span.arrange([cB, cA]).elimination,
+    ]);
+    assert.equal(seenEliminations.size, 2, "alternating AB/C must build only 2 symbolic eliminations");
+
+    // Poisoning the old workspace after a switch must not affect the rebuilt system's off-diagonal coupled solve.
+    sys1.values.fill(1e9);
+    sys1.right.fill(-1e9);
+    sys1.scratch?.fill(1e9);
+    const { one } = makeCordCase(20);
+    const cold = prepareSystem(one, [], [cA, cB]);
+    const solveCoupled = (sys: typeof rebuilt1): Float64Array => {
       sys.values.fill(0);
       for (let node: number = 0; node < sys.elimination.sizes.length; ++node) {
         const sz: number = sys.elimination.sizes[node]!;
         const off: number = sys.elimination.diagOffsets![node]!;
-        for (let k: number = 0; k < sz; ++k) sys.values[off + (sz + 1) * k] = 2 + (node % 5);
+        for (let k: number = 0; k < sz; ++k) sys.values[off + (sz + 1) * k] = 4 + (node % 5);
       }
+      // Couple points 1-3 (cA) and 2-4 (cB) with symmetric off-diagonal 3x3 blocks.
+      const couplingBlock: readonly number[] = [0.25, 0.05, 0, 0.05, 0.25, 0, 0, 0, 0.25];
+      addBlock(sys, sys.points[1]!, sys.points[3]!, couplingBlock, 1);
+      addBlock(sys, sys.points[3]!, sys.points[1]!, couplingBlock, 1);
+      addBlock(sys, sys.points[2]!, sys.points[4]!, couplingBlock, 1);
+      addBlock(sys, sys.points[4]!, sys.points[2]!, couplingBlock, 1);
       const rhs: Float64Array = Float64Array.from({ length: sys.elimination.unknowns }, (_, i) => (i + 1) * 0.5);
       assert.equal(eliminateBlocks(sys.elimination, sys.values, rhs, sys.scratch), true);
       return rhs;
     };
-    const origSol = solveDiag(sys1);
-    const coldSol = solveDiag(rebuilt1);
-    assert.deepEqual(coldSol, origSol);
+    const rebuiltSol = solveCoupled(rebuilt1);
+    const coldSol = solveCoupled(cold);
+    assert.deepEqual(rebuiltSol, coldSol);
+  });
+
+  test("canonical coupling key scales near-linearly at N and 2N without O(C^2) pairwise coupling scans", (): void => {
+    const { span } = makeCordCase(40);
+    const runHitCount = (count: number): number => {
+      let reads: number = 0;
+      const couplings: ILooseCoupling[] = Array.from({ length: count }, (_, i) => {
+        const pts: readonly number[] = [1 + (i % 18), 2 + ((i + 5) % 18)];
+        return {
+          get points(): readonly number[] {
+            ++reads;
+            return pts;
+          },
+          rigids: [],
+        };
+      });
+      const first = span.arrange(couplings);
+      reads = 0;
+      const second = span.arrange(couplings);
+      assert.equal(second, first);
+      return reads;
+    };
+    const nReads: number = runHitCount(16);
+    const twoNReads: number = runHitCount(32);
+    // Each coupling's points getter is read once on hit (O(C) instead of O(C^2) = 1056).
+    assert.equal(nReads, 16);
+    assert.equal(twoNReads, 32);
   });
 });

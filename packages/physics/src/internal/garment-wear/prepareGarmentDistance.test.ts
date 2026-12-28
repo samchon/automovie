@@ -133,10 +133,12 @@ describe("prepareGarmentDistance closed/open surface queries, touch threshold, a
         positions: counter.positions, indices: Uint32Array.from(surface.indices), normals: null, uvs: null, skin: null,
       } as unknown as IAutoMovieMesh;
       counter.reset();
-      createMeshWindingQuery(mesh, true);
+      const classify = createMeshWindingQuery(mesh, true);
+      classify([1, 0, 0]);
       const classifyReads: number = counter.count();
       counter.reset();
       const sums = createMeshWindingQuery(mesh);
+      sums([1, 0, 0]);
       const fullReads: number = counter.count();
       if (isOpen) assert.equal(classifyReads, fullReads);
       else assert.ok(classifyReads < fullReads, `${classifyReads} reads instead of ${fullReads}`);

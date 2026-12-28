@@ -2,6 +2,7 @@ import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 
 import type { IBearing } from "./IBearing";
 import type { ILoadOutcome } from "./ILoadOutcome";
+import type { ILoadWarmBasis } from "./ILoadWarmBasis";
 import { SUPPORT_RESOLUTION } from "./SUPPORT_RESOLUTION";
 import { SupportLoadSolver4x4 } from "./SupportLoadSolver4x4";
 import { farthestForce } from "./farthestForce";
@@ -13,16 +14,6 @@ const ROWS: number = 4;
 const ROUNDING: number = 256 * Number.EPSILON;
 
 const { factor4x4, solve4x4, solve4x4Transposed } = SupportLoadSolver4x4;
-
-/** Reusable 4-column feasible basis saved across queries on the same contacts. */
-export interface ILoadWarmBasis {
-  readonly owners: Int32Array;
-  readonly forces: Float64Array;
-  readonly push: Float64Array;
-  readonly demand: Float64Array;
-  readonly shares: Float64Array;
-  valid: boolean;
-}
 
 /**
  * Prepare the search over the loads that contacts put on a body.

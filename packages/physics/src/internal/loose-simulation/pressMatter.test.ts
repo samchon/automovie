@@ -361,3 +361,14 @@ test("pressMatter binary-searches large pressure tables instead of scanning line
   // Binary search on 65 knots reads <= 12 pressure entries (linear scan read 59 entries at depth 0.0585).
   assert.ok(pressureReads <= 12, `expected <= 12 pressure reads, got ${pressureReads}`);
 });
+
+test("layered contact at zero depth with zero firm compliance returns zero force instead of -Infinity", (): void => {
+  const layers: readonly ILooseLayer[] = [
+    { side: 0, pressed: { area: 2, rows: [{ force: 200, depth: 0.01 }, { force: 1_000, depth: 0.02 }], greatest: 0.02 } },
+    { side: 1, pressed: { area: 1, rows: [{ force: 300, depth: 0.01 }], greatest: 0.05 } },
+  ];
+  const zero = pressMatter({ give: null, layers, sides: null }, 0, { area: 0.05, part: 0.25 }, 0);
+  assert.equal(zero.force, 0);
+  assert.equal(zero.first, 0);
+  assert.ok(zero.give > 0 && zero.give < Infinity);
+});

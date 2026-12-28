@@ -8,8 +8,8 @@ import type { ILoosePair } from "./ILoosePair";
 import type { ILooseSheet } from "./ILooseSheet";
 import type { ILooseWall } from "./ILooseWall";
 import type { IPreparedSheetMatter } from "./IPreparedSheetMatter";
-import type { IPiercedCache } from "./listPierced";
-import type { ISunkenCache } from "./listSunken";
+import type { IPiercedCache } from "./IPiercedCache";
+import type { ISunkenCache } from "./ISunkenCache";
 
 /** What holds for sheets and volumes between two known seconds. */
 export interface ILooseMeshSpan {

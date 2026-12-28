@@ -2,20 +2,11 @@ import type { IBoxTree } from "./IBoxTree";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseCross } from "./ILooseCross";
 import type { ILoosePierced } from "./ILoosePierced";
+import type { ISunkenCache } from "./ISunkenCache";
 import { buildBoxTree } from "./buildBoxTree";
 import { findBoxes } from "./findBoxes";
 import { refitBoxTree } from "./refitBoxTree";
 import { sizeCell } from "./sizeCell";
-
-/** Span-scoped reusable volume tetrahedron boxes and refittable trees for {@link listSunken}. */
-export interface ISunkenCache {
-  readonly trees: Map<number, {
-    cells: Uint32Array;
-    around: Float64Array;
-    tree: IBoxTree | null;
-  }>;
-  spots: Float64Array;
-}
 
 /**
  * List which points of one part lie inside the volume of another. A point on a side between two cells counts once.

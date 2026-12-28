@@ -32,6 +32,7 @@ export function layOver(
   for (const pair of over) lowers[Math.floor(pair / count)]!.push(pair % count);
   // Every lower sheet has already been lifted by the time anything rests on it.
   const supports = new Map<number, ReturnType<typeof support>>();
+  const weights: Float64Array = new Float64Array(3);
   // What lies on more sheets lies higher.
   const order: readonly number[] = [...matters.keys()].sort(
     (a, b) => lowers[a].length - lowers[b].length || a - b,
@@ -68,7 +69,6 @@ export function layOver(
     return { triangles, tree, around, spacing, borders, stride };
   }
 
-  const weights: Float64Array = new Float64Array(3);
   function lift(upper: number, lower: number): void {
     let shape = supports.get(lower);
     if (!shape) {

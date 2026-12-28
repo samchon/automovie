@@ -9,8 +9,10 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMoviePhysicsBalance as Balance } from "../../operations/AutoMoviePhysicsBalance";
+import type { ILoadWarmBasis } from "./ILoadWarmBasis";
 import { prepareBearing } from "./prepareBearing";
-import { type ILoadWarmBasis, prepareLoadSearch } from "./prepareLoadSearch";
+import { prepareLoadSearch } from "./prepareLoadSearch";
+import { prepareSupportSearch } from "./prepareSupportSearch";
 
 type Contact = Balance.ISupportContact;
 type Region = Balance.ISupportRegion;
@@ -640,5 +642,30 @@ describe("prepareSupportRegion", () => {
     assert.equal(resBad.success, false);
     assert.ok(armReads > 4, "infeasible force must fall back to simplex");
     assert.equal(warm.valid, true, "failed carry must preserve prior valid warm basis");
+  });
+
+  test("prepareSupportSearch returns bit-identical answers regardless of prior query order", () => {
+    const loads: readonly (readonly [Vector, number])[] = [
+      [{ x: 0, y: WEIGHT, z: 0 }, 0],
+      [{ x: -0.02 * WEIGHT, y: WEIGHT, z: 0.01 * WEIGHT }, 0],
+      [{ x: 0.03 * WEIGHT, y: WEIGHT, z: -0.02 * WEIGHT }, 0.5],
+      [{ x: -0.01 * WEIGHT, y: WEIGHT, z: 0.02 * WEIGHT }, -0.4],
+    ];
+    const directions: readonly (readonly [number, number])[] = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    const probe = (search: ReturnType<typeof prepareSupportSearch>, [force, twist]: readonly [Vector, number]): readonly number[] => {
+      const carried = search.carry(force, twist, false);
+      assert.equal(carried.success, true);
+      return directions.flatMap(([dx, dz]) => {
+        const r = carried.reach(dx, dz);
+        return [r.open ? 1 : 0, r.x, r.z];
+      });
+    };
+    const forwardSearch = prepareSupportSearch({ contacts: LEANING });
+    const forward: readonly (readonly number[])[] = loads.map((load) => probe(forwardSearch, load));
+    const reverseSearch = prepareSupportSearch({ contacts: LEANING });
+    const reverse: readonly (readonly number[])[] = [...loads].reverse().map((load) => probe(reverseSearch, load)).reverse();
+    const fresh: readonly (readonly number[])[] = loads.map((load) => probe(prepareSupportSearch({ contacts: LEANING }), load));
+    assert.deepEqual(forward, fresh);
+    assert.deepEqual(reverse, fresh);
   });
 });

@@ -4,10 +4,10 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 type Reading = readonly [second: number, value: number];
 
 /**
- * Default time resolution (`2^-20` s ≈ 0.95 microseconds) when no caller time tolerance is passed.
- * Even at 100 m/s, displacement over `2^-20` s is `< 0.1 mm` (10x below a 1 mm tolerance).
+ * Default time resolution (`2^-30` s ≈ 0.93 nanoseconds) when no caller time tolerance is passed.
+ * Preserves sub-nanosecond crossing knots for piecewise-cubic right endpoints and event seconds.
  */
-const DEFAULT_WIDTH: number = 1 / 1_048_576;
+const DEFAULT_WIDTH: number = 1 / 1_073_741_824;
 
 /**
  * Find where a value changes between above 0 and not above it.
@@ -62,4 +62,4 @@ export function findCrossing(
 const SECANTS: number = 24;
 
 /** Maximum fallback bisection rounds so discontinuous brackets always terminate. */
-const MAX_BISECTIONS: number = 32;
+const MAX_BISECTIONS: number = 64;

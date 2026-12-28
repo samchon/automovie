@@ -11,7 +11,7 @@ import type { ISupportLimit } from "./ISupportLimit";
 import type { ISupportRegionProps } from "./ISupportRegionProps";
 import type { IUnbalancedSupport } from "./IUnbalancedSupport";
 import { prepareBearing } from "./prepareBearing";
-import { type ILoadWarmBasis, prepareLoadSearch } from "./prepareLoadSearch";
+import { prepareLoadSearch } from "./prepareLoadSearch";
 
 const ZERO: Vector = { x: 0, y: 0, z: 0 };
 
@@ -37,15 +37,6 @@ export function prepareSupportSearch(
   const turns: readonly Vector[] = bearings.map(({ arm, normal }) =>
     V.cross(arm, normal),
   );
-  /** Last feasible 4-column basis saved after `carry()` for warm-starting subsequent loads. */
-  const warm: ILoadWarmBasis = {
-    owners: new Int32Array(4).fill(-1),
-    forces: new Float64Array(12),
-    push: new Float64Array(3),
-    demand: new Float64Array(4),
-    shares: new Float64Array(4),
-    valid: false,
-  };
 
   /** Move a plane from the mean of the contacts to the world. */
   function limit({ moment, force }: ILoadOutcome): ISupportLimit {
@@ -91,7 +82,6 @@ export function prepareSupportSearch(
         (V.dot(turned, push) + lift * slant * slant) / extent,
       ),
       extent,
-      warm,
     );
 
     const { success, outcome: carried } = search.carry();

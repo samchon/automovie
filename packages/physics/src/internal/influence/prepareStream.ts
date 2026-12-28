@@ -1,6 +1,6 @@
 import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
-import type { IAutoMovieStagingInfluenceFluid } from "@automovie/interface";
 
+import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
 import type { IGustWave } from "../wind/IGustWave";
 import { drawGusts } from "../wind/drawGusts";
 
@@ -15,7 +15,7 @@ import { drawGusts } from "../wind/drawGusts";
  * @reference NREL/TP-5000-60429, equation 4-2: the growth with the height.
  */
 export function prepareStream(
-  { flow, shear, gusts }: Pick<IAutoMovieStagingInfluenceFluid, "flow" | "shear" | "gusts">,
+  { flow, shear, gusts }: Pick<AutoMoviePhysicsInfluencePreparing.ILaw.IFluid, "flow" | "shear" | "gusts">,
 ): ((along: number, height: number, second: number) => number) | null {
   const speed: number = Math.sqrt(
     flow.x * flow.x + flow.y * flow.y + flow.z * flow.z,

@@ -7,7 +7,9 @@ import type { IImpactSystem } from "./IImpactSystem";
 import { composeImpactSystem } from "./composeImpactSystem";
 import { composeMass } from "./composeMass";
 import { dropJoin } from "./dropJoin";
-import { findJoinConflicts, firstJoinConflict, projectJoins } from "./projectJoins";
+import { findJoinConflicts } from "./findJoinConflicts";
+import { firstJoinConflict } from "./firstJoinConflict";
+import { projectJoins } from "./projectJoins";
 import { readImpactAfter } from "./readImpactAfter";
 import { resolveImpact } from "./resolveImpact";
 

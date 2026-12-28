@@ -20,8 +20,8 @@ import { isEased } from "./isEased";
 import { isPoint } from "./isPoint";
 import { isSoft } from "./isSoft";
 import { listAnswering } from "./listAnswering";
+import type { IPreparedRigidYield } from "./IPreparedRigidYield";
 import { measureInert } from "./measureInert";
-import type { IPreparedRigidYield } from "./yieldOfRigid";
 import { prepareLayers } from "./prepareLayers";
 import { pressMatter } from "./pressMatter";
 import { pushSpring } from "./pushSpring";
@@ -88,6 +88,7 @@ export function writeMeets(
   const hits: ILooseHit[] = [];
   const lying: ILooseSpot[] = [];
   const rolls: ILooseRoll[] = [];
+  const yieldCache: Map<number, IPreparedRigidYield> = new Map();
   /** How a place moves with both sides, the first against the second. */
   function gripsAt(
     { a, b }: ILooseMeet,
@@ -373,7 +374,6 @@ export function writeMeets(
     );
     if (roll) rolls.push(roll);
   }
-  const yieldCache: Map<number, IPreparedRigidYield> = new Map();
   return { hits, lying, rolls };
 
   /** What all points of a pair stop together, seen from the middle of their push. */

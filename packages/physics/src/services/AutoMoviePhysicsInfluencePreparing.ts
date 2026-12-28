@@ -1,5 +1,6 @@
 import type { AutoMovieGeometryFrameRuleOperations } from "@automovie/geometry";
 import type {
+  AutoMovieResolvedNumbers,
   IAutoMovieFrameAimed,
   IAutoMovieMotionInterval,
   IAutoMovieRigFlow,
@@ -373,7 +374,10 @@ export namespace AutoMoviePhysicsInfluencePreparing {
       extends
         IBase,
         IOn,
-        Pick<IAutoMovieStagingInfluenceFluid, "bounded" | "waves" | "density" | "viscosity" | "flow" | "shear" | "gusts"> {
+        Pick<
+          AutoMovieResolvedNumbers<IAutoMovieStagingInfluenceFluid>,
+          "bounded" | "waves" | "density" | "viscosity" | "flow" | "shear" | "gusts"
+        > {
       /** The variant. */
       readonly type: "fluid";
 

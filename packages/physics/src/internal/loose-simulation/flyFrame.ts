@@ -5,7 +5,7 @@ import { STATE } from "../free-flight/STATE";
 import { cutWay } from "../free-flight/cutWay";
 import { fallFreely } from "../free-flight/fallFreely";
 import { readWays } from "../free-flight/readWays";
-import { writeRootInto } from "../free-flight/writeRoot";
+import { writeRootInto } from "../free-flight/writeRootInto";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseFrame } from "./ILooseFrame";
 import type { ILooseSpan } from "./ILooseSpan";

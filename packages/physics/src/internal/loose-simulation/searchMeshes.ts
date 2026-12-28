@@ -248,20 +248,20 @@ export function searchMeshes(
     const along1 = matterEdgeBoxes[m1]!;
     const long1 = matterEdgeLong[m1]!;
     const targetMatters = partners[m1]!;
-    for (let k: number = 0; k < targetMatters.length; ++k) {
-      const m2: number = targetMatters[k]!;
-      if (m2 < m1 || m2 < cordCount) continue;
-      const tree2 = matterEdgeTrees[m2];
-      if (!tree2) continue;
-      const ids2 = matterEdgeIds[m2]!;
-      const along2 = matterEdgeBoxes[m2]!;
-      const long2 = matterEdgeLong[m2]!;
-      const same: boolean = m1 === m2;
-      for (let local1: number = 0; local1 < ids1.length; ++local1) {
-        const edge: number = ids1[local1]!;
-        const a: number = edges[2 * edge]!;
-        const bPt: number = edges[2 * edge + 1]!;
-        const longEdge: number = long1[local1]!;
+    for (let local1: number = 0; local1 < ids1.length; ++local1) {
+      const edge: number = ids1[local1]!;
+      const a: number = edges[2 * edge]!;
+      const bPt: number = edges[2 * edge + 1]!;
+      const longEdge: number = long1[local1]!;
+      for (let k: number = 0; k < targetMatters.length; ++k) {
+        const m2: number = targetMatters[k]!;
+        if (m2 < m1 || m2 < cordCount) continue;
+        const tree2 = matterEdgeTrees[m2];
+        if (!tree2) continue;
+        const ids2 = matterEdgeIds[m2]!;
+        const along2 = matterEdgeBoxes[m2]!;
+        const long2 = matterEdgeLong[m2]!;
+        const same: boolean = m1 === m2;
         for (const local2 of findBoxes(tree2, along2, along1, local1, same ? local1 + 1 : 0)) {
           const other: number = ids2[local2]!;
           const c: number = edges[2 * other]!;

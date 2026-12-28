@@ -4,21 +4,10 @@ import type { IBoxTree } from "./IBoxTree";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseCross } from "./ILooseCross";
 import type { ILoosePierced } from "./ILoosePierced";
+import type { IPiercedCache } from "./IPiercedCache";
 import { buildBoxTree } from "./buildBoxTree";
 import { findBoxes } from "./findBoxes";
 import { refitBoxTree } from "./refitBoxTree";
-
-/** Span-scoped reusable topology, box arrays, and refittable facet tree for {@link listPierced}. */
-export interface IPiercedCache {
-  facets: Uint32Array | null;
-  edges: Uint32Array | null;
-  crosses: ReadonlyMap<number, ILooseCross> | null;
-  sideVerts: Uint32Array;
-  lineVerts: Uint32Array;
-  around: Float64Array;
-  along: Float64Array;
-  tree: IBoxTree | null;
-}
 
 /**
  * List where edges go through triangles of another part, or of the same one where they have no common point. Points that

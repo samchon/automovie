@@ -30,11 +30,9 @@ import { readMover } from "./readMover";
 import { readRigidFrame } from "./readRigidFrame";
 import { readRows } from "./readRows";
 import { readSpeed } from "./readSpeed";
-import {
-  type IPreparedRigidYield,
-  prepareRigidYield,
-  yieldFromPrepared,
-} from "./yieldOfRigid";
+import type { IPreparedRigidYield } from "./IPreparedRigidYield";
+import { prepareRigidYield } from "./prepareRigidYield";
+import { yieldFromPrepared } from "./yieldFromPrepared";
 
 /**
  * Let cords rebound from what is firm, behind the step in which they met it.

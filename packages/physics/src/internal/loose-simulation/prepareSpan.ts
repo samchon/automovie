@@ -6,6 +6,7 @@ import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseState } from "./ILooseState";
 import type { ILooseSystem } from "./ILooseSystem";
 import { SAME } from "./SAME";
+import { bindSystemWorkspace } from "./bindSystemWorkspace";
 import { listHeld } from "./listHeld";
 import { listMeets } from "./listMeets";
 import { measurePieces } from "./measurePieces";
@@ -117,25 +118,32 @@ export function prepareSpan(
     })),
   };
   const system: ILooseSystem = prepareSystem(joined, strung, []);
-  const arranged: {
-    readonly couplings: readonly ILooseCoupling[];
-    readonly system: ILooseSystem;
-  }[] = [];
+  const symbolic: Map<
+    string,
+    Omit<ILooseSystem, "values" | "right" | "forces" | "scratch">
+  > = new Map();
+  let activeKey: string = "";
+  let activeSystem: ILooseSystem = system;
   function arrange(couplings: readonly ILooseCoupling[]): ILooseSystem {
-    if (couplings.length === 0) return system;
-    for (let i: number = arranged.length - 1; i >= 0; --i) {
-      if (sameCouplings(arranged[i]!.couplings, couplings))
-        return arranged[i]!.system;
+    if (couplings.length === 0) {
+      activeKey = "";
+      activeSystem = system;
+      return system;
     }
-    const next: ILooseSystem = prepareSystem(joined, strung, couplings);
-    if (arranged.length >= 64) arranged.shift();
-    arranged.push({
-      couplings: couplings.map(({ points, rigids }) => ({
-        points: points.slice(),
-        rigids: rigids.slice(),
-      })),
-      system: next,
-    });
+    const key: string = canonicalCouplingKey(couplings);
+    if (key === activeKey) return activeSystem;
+    let layout = symbolic.get(key);
+    let next: ILooseSystem;
+    if (layout !== undefined) {
+      next = bindSystemWorkspace(layout, masses.length);
+    } else {
+      next = prepareSystem(joined, strung, couplings);
+      const { values: _v, right: _r, forces: _f, scratch: _s, ...immutable } = next;
+      layout = immutable;
+      symbolic.set(key, layout);
+    }
+    activeKey = key;
+    activeSystem = next;
     return next;
   }
   const outside = rigids.map((rigid) =>
@@ -180,37 +188,18 @@ export function prepareSpan(
   };
 }
 
-/** Check whether two coupling lists name the same set of couplings without stringification or sorting. */
-function sameCouplings(
-  a: readonly ILooseCoupling[],
-  b: readonly ILooseCoupling[],
-): boolean {
-  if (a.length === 0) return false;
-  for (let i: number = 0; i < b.length; ++i)
-    if (!hasCoupling(a, b[i]!)) return false;
-  for (let i: number = 0; i < a.length; ++i)
-    if (!hasCoupling(b, a[i]!)) return false;
-  return true;
-}
-
-function hasCoupling(
-  list: readonly ILooseCoupling[],
-  target: ILooseCoupling,
-): boolean {
-  for (let i: number = 0; i < list.length; ++i) {
-    const item: ILooseCoupling = list[i]!;
-    if (
-      item.points.length === target.points.length &&
-      item.rigids.length === target.rigids.length &&
-      sameNumbers(item.points, target.points) &&
-      sameNumbers(item.rigids, target.rigids)
-    )
-      return true;
+/** Canonical order- and duplicate-invariant key over couplings in O(C log C). */
+function canonicalCouplingKey(couplings: readonly ILooseCoupling[]): string {
+  const tokens: string[] = new Array<string>(couplings.length);
+  for (let i: number = 0; i < couplings.length; ++i) {
+    const { points, rigids } = couplings[i]!;
+    tokens[i] = `${points.join(",")}|${rigids.join(",")}`;
   }
-  return false;
-}
-
-function sameNumbers(a: readonly number[], b: readonly number[]): boolean {
-  for (let i: number = 0; i < a.length; ++i) if (a[i] !== b[i]) return false;
-  return true;
+  if (tokens.length > 1) tokens.sort();
+  let key: string = tokens[0]!;
+  for (let i: number = 1; i < tokens.length; ++i) {
+    const token: string = tokens[i]!;
+    if (token !== tokens[i - 1]) key += `;${token}`;
+  }
+  return key;
 }

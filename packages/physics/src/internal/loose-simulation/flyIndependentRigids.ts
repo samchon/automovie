@@ -4,7 +4,7 @@ import type { IFlightWay } from "../free-flight/IFlightWay";
 import { STATE } from "../free-flight/STATE";
 import { fallFreely } from "../free-flight/fallFreely";
 import { readWays } from "../free-flight/readWays";
-import { writeRootInto } from "../free-flight/writeRoot";
+import { writeRootInto } from "../free-flight/writeRootInto";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseState } from "./ILooseState";

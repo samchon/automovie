@@ -265,7 +265,6 @@ function splitBySigns(
         (second) => rowAt(second)[sign]!,
         marks,
         split?.[1] ?? end,
-        SIGN_SHORTEST / 16,
       );
       if (
         found !== null &&
@@ -288,7 +287,7 @@ function cross(
   value: (second: number) => number,
   marks: readonly number[],
   until: number,
-  width: number,
+  width?: number,
 ): readonly [before: number, after: number] | null {
   let from: Reading = [marks[0]!, value(marks[0]!)];
   const above: boolean = from[1] > 0;

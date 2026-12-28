@@ -65,15 +65,17 @@ export function pressMatter(
   const lean: number = ((sides?.[0].compliance ?? 0) * area) / part;
   const { pressures, leastFirst, leastSum, mostFirst, mostSum } = prepared ?? preparedLayers ?? prepareLayers(layers);
   const count: number = pressures.length;
-  // Binary search for the first knot whose upper depth `mostSum[i] + own * pressures[i]` reaches `depth`.
+  // Binary search for the first knot whose upper depth reaches `depth`, skipping
+  // degenerate zero-width knots at `depth <= 0` just as the linear scan does.
   let lo: number = 0;
   let hi: number = count;
   while (lo < hi) {
     const mid: number = (lo + hi) >> 1;
-    if (mostSum[mid]! + own * pressures[mid]! >= depth) hi = mid;
+    const farMid: number = mostSum[mid]! + own * pressures[mid]!;
+    if (depth > 0 ? farMid >= depth : farMid > 0) hi = mid;
     else lo = mid + 1;
   }
-  if (lo < count) {
+  while (lo < count) {
     const pressure: number = pressures[lo]!;
     const near: number = leastSum[lo]! + own * pressure;
     const far: number = mostSum[lo]! + own * pressure;
@@ -98,6 +100,7 @@ export function pressMatter(
         first: lean * now + beforeFirst + share * (l0 - beforeFirst),
       };
     }
+    ++lo;
   }
   const from: number = count === 0 ? 0 : pressures[count - 1]!;
   const low: number = count === 0 ? 0 : mostSum[count - 1]! + own * from;
