@@ -34,9 +34,9 @@ Every entry of `IPhrase.signs` supplies complete authored `times` (`arrives`, `c
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionSign.test.ts` reads from the declaration that the signs come one after the other and that only a sign with a hand moves one. `AutoMovieMotionSign.bodies.test.ts` plays a three-sign phrase with a nod and return, and `AutoMovieMotionExpressive.manner.test.ts` plays `phrase` under a manner with two seeds, two skill table values, outside-id preservation, and height/return checks. Broken: no test passes `toward` to `phrase`, or a `face` to one of its signs.
+`AutoMovieMotionSign.test.ts` reads from the declaration that the signs come one after the other and that only a sign with a hand moves one. `AutoMovieMotionSign.bodies.test.ts` plays a three-sign phrase with a nod and return, and `AutoMovieMotionExpressive.manner.test.ts` plays `phrase` under a manner with two seeds, two skill table values, outside-id preservation, and height/return checks. "a phrase keeps both eyes on its target while only its first sign smiles" reads `toward` and a sign's `face` from the declaration.
 
-- satisfied: false
+- satisfied: true
 
 # src/templates/expression/expressive/AutoMovieMotionSign.ts#AutoMovieMotionSign.point
 
@@ -56,9 +56,9 @@ Every entry of `IPhrase.signs` supplies complete authored `times` (`arrives`, `c
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionSign.test.ts` reads from the declaration which end each of the four ways aims at the place, and how the open palm is turned. "the hand comes up to point with the … and goes back" in `AutoMovieMotionSign.bodies.test.ts` plays all four ways: every aim within the stated degrees, the seconds of the beats, the raised hand, its way home and no leap at a join. `AutoMovieMotionExpressive.manner.test.ts` plays `point` under a manner with two seeds, two skill table values, outside-id preservation, and aim/return checks. Broken: no test passes `stood` to `point`, so the effect of that option is unobserved.
+`AutoMovieMotionSign.test.ts` reads from the declaration which end each of the four ways aims at the place, and how the open palm is turned. "the hand comes up to point with the … and goes back" in `AutoMovieMotionSign.bodies.test.ts` plays all four ways: every aim within the stated degrees, the seconds of the beats, the raised hand, its way home and no leap at a join. `AutoMovieMotionExpressive.manner.test.ts` plays `point` under a manner with two seeds, two skill table values, outside-id preservation, and aim/return checks. "point and a single size return to the stated palms unless asked to stay" reads `stood` from the way home.
 
-- satisfied: false
+- satisfied: true
 
 # src/templates/expression/expressive/AutoMovieMotionSign.ts#AutoMovieMotionSign.size
 
@@ -78,6 +78,6 @@ Every entry of `IPhrase.signs` supplies complete authored `times` (`arrives`, `c
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionSign.test.ts` reads from the declaration that each palm is half of the stated metres beside the chest, and that a second size follows without a rest. "the palms stand as far apart as the size that is shown, and then as the next one" in `AutoMovieMotionSign.bodies.test.ts` plays both sizes: the metres between the palms, the seconds of the beats, both hands home and no leap at a join. `AutoMovieMotionExpressive.manner.test.ts` plays `size` under a manner with two seeds, two skill table values, outside-id preservation, and palm spacing/return checks. Broken: no test calls `size` without `to`, with `back: null` or with `stood`, and `ISize` keeps the `palmUp` of `IPoint` that `size` never reads, so that option has no effect.
+`AutoMovieMotionSign.test.ts` reads from the declaration that each palm is half of the stated metres beside the chest, and that a second size follows without a rest. "the palms stand as far apart as the size that is shown, and then as the next one" in `AutoMovieMotionSign.bodies.test.ts` plays both sizes: the metres between the palms, the seconds of the beats, both hands home and no leap at a join. `AutoMovieMotionExpressive.manner.test.ts` plays `size` under a manner with two seeds, two skill table values, outside-id preservation, and palm spacing/return checks. "point and a single size return to the stated palms unless asked to stay" reads one size without `to`, `stood` and `back: null`, and `ISize` omits `palmUp`.
 
-- satisfied: false
+- satisfied: true
