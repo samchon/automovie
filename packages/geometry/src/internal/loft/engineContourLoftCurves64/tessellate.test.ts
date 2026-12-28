@@ -97,4 +97,13 @@ describe("tessellate", () => {
     );
     assert.throws(() => tessellate(contour(gap), 0.1), /exact C0-connected source spans/);
   });
+
+  test("enforces the shared leaf subdivision budget across a closed contour", () => {
+    const lens: AutoMovieCubicBezierControls3[] = [
+      [[0, 0, 0], [1, 1, 0], [2, 1, 0], [3, 0, 0]],
+      [[3, 0, 0], [2, -1, 0], [1, -1, 0], [0, 0, 0]],
+    ];
+    assert.throws(() => tessellate(contour(lens), 1e-12), /leaf subdivision budget/);
+    assert.throws(() => tessellate(contour(lens), 1e-3, 8), /leaf subdivision budget/);
+  });
 });

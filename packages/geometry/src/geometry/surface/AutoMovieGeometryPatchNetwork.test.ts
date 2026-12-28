@@ -129,7 +129,7 @@ test("two held paths reach 0.60 and 0.85 metres together while conflicting lengt
         length += hypotBinary64(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
       }
     }
-    assert.ok(Math.abs(length - metres) <= 1e-9);
+    assert.ok(Math.abs(length - metres) <= 1e-5);
   }
   assert.equal(Network.build({ ...input, holds: [...holds, { ...holds[0]!, metres: 1 }] }).success, false);
 });

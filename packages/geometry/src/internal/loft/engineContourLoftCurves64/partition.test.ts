@@ -117,4 +117,19 @@ describe("partition", () => {
     );
     assert.ok(loopPieces.length >= 2);
   });
+
+  test("enforces an explicit leaf subdivision budget instead of recursing toward 2^30 leaves", () => {
+    const leaf: IAutoMovieContourLoftCurves64.ILeaf = {
+      original: arch,
+      path: 0,
+      start: 0,
+      end: 1,
+      depth: 0,
+    };
+    // At 1e-12 mm tolerance, arch would otherwise require depth 21 (> 2 million leaves).
+    assert.throws(() => partition(leaf, 1e-12), /leaf subdivision budget/);
+    // Tighter explicit budget trips before exhausting default budget, while normal tolerance succeeds.
+    assert.throws(() => partition(leaf, 1e-3, 8), /leaf subdivision budget/);
+    assert.ok(partition(leaf, 1e-3).length > 8);
+  });
 });
