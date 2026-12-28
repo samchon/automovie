@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V, AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector as V, AutoMovieGeometryTolerance as Tolerance, AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionDiagnostic,
@@ -115,26 +115,6 @@ export function sketchHumanFoot(
   const taken: boolean = body.heelBreadth !== undefined && at >= 0 && first.rest !== undefined &&
     !told.some(({ detail }) => detail.startsWith("heelBreadth"));
   const heelTape = taken ? readHumanHeel(foot, joints, TURNS) : null;
-  if (heelTape) {
-    told.length = 0;
-    const { ratio, rest } = broadenHeel(
-      footForm,
-      sizes,
-      first.rest!,
-      at,
-      (body.heelBreadth! - heelTape.breadth) * body.heelBreadth! / heelTape.breadth,
-    );
-    const second: IFoot = lay(
-      { ...footForm, stations: footForm.stations.map((station, i) => (i === at ? { ...station, ratio, calipers: undefined } : station)) },
-      told,
-      rest,
-    );
-    foot = second.tube;
-    const secondRounds: number = second.rest?.rounds ?? 0;
-    fitRounds.push(secondRounds);
-    rounds += secondRounds;
-  }
-  notes.push(...told);
   const scale: number = Math.min(
     1.2,
     Math.max(0.7, body.ballOfFootCircumference / FOOT_SCALE_REF),
@@ -142,6 +122,77 @@ export function sketchHumanFoot(
   const footDetail: number = DETAIL * scale;
   const footStep: number = STEP * Math.min(1, scale);
   const toeDetail: number = HUMAN_DIGIT_DETAIL * scale;
+  const draw = (foot: IHumanLimbTube) => {
+    // The leg passes onto the foot. Were the foot to pass onto the leg too, a groove would run round the ankle between them.
+    // The broad ball needs shorter chords round its sides. Carry those directions
+    // in from the arch, then back to the even ring before the narrow end closes
+    // between the toes. Keeping the ball's bearings there distorted the toe join.
+    const from = footForm.stations[ballRow - 2]?.place;
+    const middle = footForm.stations[ballRow]?.place;
+    const to = footForm.stations[ballRow + 1]?.place;
+    let previous: number | undefined;
+    let share = 0;
+    const atFoot: IHumanLimbTube["at"] = from === undefined || middle === undefined || to === undefined
+      ? foot.at
+      : (place, turn) => {
+        if (place <= from || place >= to || turn === 260 || turn === 280) return foot.at(place, turn);
+        if (previous !== place) {
+          previous = place;
+          const end = place < middle ? from : to;
+          share = U.smoothstep((place - end) / (middle - end));
+        }
+        return foot.at(place, turn + share * BALL_OFFSETS[(turn % 180) / 10]!);
+      };
+    const sketch = drawHumanTube({ reach: foot.reach, at: atFoot }, TURNS, footStep, footDetail, atFoot, tapes);
+    let width: number | undefined;
+    const aligned = heelTape?.align(sketch, atFoot, tapes, (drawn) => { width = drawn; });
+    return { sketch: aligned ?? sketch, width };
+  };
+  let drawing: ReturnType<typeof draw>;
+  if (heelTape) {
+    const asked = body.heelBreadth!;
+    const adjust = (more: number) => {
+      const { ratio, rest } = broadenHeel(footForm, sizes, first.rest!, at, more);
+      const findings: IAutoMovieConstructionDiagnostic[] = [];
+      const next = lay(
+        { ...footForm, stations: footForm.stations.map((station, i) => (i === at ? { ...station, ratio, calipers: undefined } : station)) },
+        findings,
+        rest,
+      );
+      const count = next.rest?.rounds ?? 0;
+      fitRounds.push(count);
+      rounds += count;
+      return { foot: next.tube, drawing: draw(next.tube), findings };
+    };
+    const more = (asked - heelTape.breadth) * asked / heelTape.breadth;
+    let best = adjust(more);
+    // The jaw beside the arch can move less than the fitted section.
+    // Use the width already read to align the free row. Only a missed
+    // tape needs a secant correction, before any toes are drawn.
+    const width = best.drawing.width;
+    if (more !== 0 && width !== undefined && !Tolerance.withinSize(width, asked)) {
+      const response = (width - heelTape.breadth) / (asked - heelTape.breadth);
+      if (response > 0.5 && response < 2) {
+        const trial = adjust(more / response);
+        if (trial.drawing.width !== undefined && Math.abs(trial.drawing.width - asked) < Math.abs(width - asked))
+          best = trial;
+      }
+    }
+    foot = best.foot;
+    drawing = best.drawing;
+    notes.push(...best.findings);
+  } else {
+    drawing = draw(foot);
+    notes.push(...told);
+  }
+  if (taken) {
+    const asked = body.heelBreadth!;
+    const place = footForm.stations[at]!.place;
+    if (drawing.width === undefined)
+      noteHumanGirths(notes, "foot").missing?.("heelBreadth", place, asked, "The heel has no level section behind the ankle.");
+    else if (!Tolerance.withinSize(drawing.width, asked))
+      noteHumanGirths(notes, "foot")("heelBreadth", place, asked, drawing.width);
+  }
   const parts: Record<string, IHumanSkinSketch> = {};
   const formsList: readonly (readonly [string, IHumanDigitForm])[] = Object.entries(
     forms?.toes ?? HUMAN_TOE_FORMS,
@@ -182,28 +233,7 @@ export function sketchHumanFoot(
     parts[name] = skin;
     parts[`${name}Nail`] = nail;
   }
-  // The leg passes onto the foot. Were the foot to pass onto the leg too, a groove would run round the ankle between them.
-  // The broad ball needs shorter chords round its sides. Carry those directions
-  // in from the arch, then back to the even ring before the narrow end closes
-  // between the toes. Keeping the ball's bearings there distorted the toe join.
-  const from = footForm.stations[ballRow - 2]?.place;
-  const middle = footForm.stations[ballRow]?.place;
-  const to = footForm.stations[ballRow + 1]?.place;
-  let previous: number | undefined;
-  let share = 0;
-  const atFoot: IHumanLimbTube["at"] = from === undefined || middle === undefined || to === undefined
-    ? foot.at
-    : (place, turn) => {
-      if (place <= from || place >= to) return foot.at(place, turn);
-      if (previous !== place) {
-        previous = place;
-        const end = place < middle ? from : to;
-        share = U.smoothstep((place - end) / (middle - end));
-      }
-      return foot.at(place, turn + share * BALL_OFFSETS[(turn % 180) / 10]!);
-    };
-  const sketch = drawHumanTube({ reach: foot.reach, at: atFoot }, TURNS, footStep, footDetail, atFoot, tapes);
-  parts.foot = { ...(heelTape?.align(sketch, atFoot, tapes) ?? sketch), half: ankle.girdle };
+  parts.foot = { ...drawing.sketch, half: ankle.girdle };
   return { sole: foot, parts, rounds, fitRounds };
 }
 
@@ -260,12 +290,12 @@ const TURNS: readonly number[] = Array.from({ length: 36 }, (_, i) => 10 * i);
 /**
  * ESTIMATE across builds and ages. The ball is about twice as broad as deep.
  * Shift each ten-degree bearing towards the side, giving six-degree chords
- * at the metatarsal heads. Keep the bearings beside the vertical on the
- * standing grid. Moving 260° to 257° left the lowest pad between samples.
+ * through the first twenty-four degrees on either side of the foot.
+ * Keep the bearings beside the sole on the standing grid. Moving 260° to 257° left the lowest pad between samples.
  */
 const BALL_OFFSETS: readonly number[] = [
-  0, -4, -8, -10, -10, -9, -7, -5, 0,
-  0, 0, 5, 7, 9, 10, 10, 8, 4,
+  0, -4, -8, -12, -16, -16, -14, -10, -5,
+  0, 5, 10, 14, 16, 16, 12, 8, 4,
 ];
 /** Reference distance of sketches and finest cell of the foot at adult scale, in millimetres. */
 const STEP: number = 9;

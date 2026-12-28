@@ -22,7 +22,7 @@ export function readHumanHeel(
   turns: readonly number[],
 ): {
   breadth: number;
-  align(sketch: IHumanSkinSketch, at: IHumanLimbTube["at"], tapes: readonly number[]): IHumanSkinSketch;
+  align(sketch: IHumanSkinSketch, at: IHumanLimbTube["at"], tapes: readonly number[], measure?: (breadth: number) => void): IHumanSkinSketch;
 } | null {
   const { between: [low, high] } = HUMAN_MEASURE_RANGES.heelBreadth({ joints });
   const ankle: AutoMovieVector3Tuple = low.point;
@@ -41,11 +41,13 @@ export function readHumanHeel(
     const place = from + (end - from) * i / PLACES;
     return turns.map((turn) => project(foot.at(place, turn)));
   };
-  const first = spanHumanHeel(row, PLACES, low.point[1], high.point[1]);
+  // Fit between the straight drawing and the rounded loft. The free row
+  // below still lands on the actual edges of the drawing.
+  const first = spanHumanHeel(row, PLACES, low.point[1], high.point[1], "fit");
   if (!first) return null;
   return {
     breadth: first.breadth,
-    align(sketch, at, tapes) {
+    align(sketch, at, tapes, measure) {
       // The medial jaw can end on the ankle plane between two rows.
       // Seat the nearer free row at that crossing on the fitted surface.
       // Keep both end caps and every declared tape where they were.
@@ -56,6 +58,7 @@ export function readHumanHeel(
         .map((points) => points.map(project));
       const widest = spanHumanHeel((i) => heel[i]!, heel.length - 1, low.point[1], high.point[1]);
       if (!widest) return sketch;
+      measure?.(widest.breadth);
       let before: number | undefined;
       for (const [i, points] of heel.entries()) {
         const after = medial(points, widest.height);

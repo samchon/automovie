@@ -4,7 +4,9 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 /** Greatest breadth on the level jaws behind the ankle. Rows give across, height and forward in millimetres. */
 export function spanHumanHeel(
   row: (i: number) => readonly AutoMovieVector3Tuple[], last: number, low: number, high: number,
+  surface: "drawing" | "fit" = "drawing",
 ): { breadth: number; height: number } | null {
+  const fit = surface === "fit";
   const levels = Array.from({ length: LEVELS + 1 }, (_, step) => ({
     height: low + (high - low) * step / LEVELS,
     inner: Infinity,
@@ -39,9 +41,9 @@ export function spanHumanHeel(
         const jaws = levels[k]!;
         if (jaws.height > top) break;
         cut.length = 0;
-        cross(cut, a, b, jaws.height);
+        cross(cut, a, b, jaws.height, fit ? previous : undefined, j);
         cross(cut, b, c, jaws.height);
-        cross(cut, c, d, jaws.height);
+        cross(cut, d, c, jaws.height, fit ? current : undefined, j);
         cross(cut, d, a, jaws.height);
         for (let p = 0; p < cut.length; ++p) {
           const point = cut[p]!;
@@ -65,9 +67,26 @@ export function spanHumanHeel(
   return breadth > 0 ? { breadth, height } : null;
 }
 
-function cross(cut: AutoMovieVector3Tuple[], a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple, level: number): void {
-  if (a[1] < level !== b[1] < level)
-    cut.push(V.add(a, V.scale(V.sub(b, a), (level - a[1]) / (b[1] - a[1]))));
+function cross(
+  cut: AutoMovieVector3Tuple[], a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple, level: number,
+  row?: readonly AutoMovieVector3Tuple[], i = 0,
+): void {
+  if (a[1] < level === b[1] < level) return;
+  const t = (level - a[1]) / (b[1] - a[1]);
+  const point = V.add(a, V.scale(V.sub(b, a), t));
+  // Along a side wall estimate the bend from the two neighbouring
+  // second differences. At fixed height the vertical bend moves the
+  // crossing along the chord. The quadratic correction is t(1-t)
+  // times half the mean bend. Share it equally between the drawn
+  // chord and the smooth loft. Leave nearly horizontal edges alone.
+  if (row && Math.abs(b[1] - a[1]) > Math.abs(b[0] - a[0])) {
+    const before = row[(i + row.length - 1) % row.length]!;
+    const after = row[(i + 2) % row.length]!;
+    const dx = a[0] + b[0] - before[0] - after[0];
+    const dy = a[1] + b[1] - before[1] - after[1];
+    point[0] += t * (1 - t) * (dx - dy * (b[0] - a[0]) / (b[1] - a[1])) / 8;
+  }
+  cut.push(point);
 }
 
 function take(jaws: { inner: number; outer: number }, way: number): void {
