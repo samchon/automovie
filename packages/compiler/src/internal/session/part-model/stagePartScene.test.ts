@@ -2,6 +2,7 @@ import type { IAutoMoviePartModel } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieCompiler } from "../../../AutoMovieCompiler";
 import { createSession } from "../createSession";
 import { productionServices } from "../productionServices";
 import type { IPartModelQueries } from "./IPartModelQueries";
@@ -29,6 +30,96 @@ function coupledPartModel(): IAutoMoviePartModel {
 }
 
 describe("stagePartScene request validation without discarded pose-reader builds", () => {
+  test("forwards performance physics to the scene and restores defaults on omission", () => {
+    const observed: unknown[] = [];
+    const session = createSession({}, {
+      ...productionServices,
+      staging(registry, host) {
+        const open = productionServices.staging(registry, host);
+        return (request) => {
+          const staging = open(request);
+          return {
+            ...staging,
+            motion(props) {
+              const declaration = props.staging;
+              assert.ok(typeof declaration !== "string" && "gravity" in declaration);
+              const { gravity, tolerance, clearance } = declaration;
+              observed.push({ gravity, tolerance, clearance });
+              return staging.motion(props);
+            },
+          };
+        };
+      },
+    });
+    try {
+      assert.ok(session.database.submit("", [coupledPartModel()]).success);
+      const parts = session.open("").parts;
+      const explicit = {
+        gravity: { x: 0, y: -1.625, z: 0 },
+        tolerance: { distance: 0.002, angle: 0.25, time: 0.005 },
+        clearance: { margin: 0, tolerance: 0.0005 },
+      };
+      const defaults = {
+        gravity: { x: 0, y: -9.81, z: 0 },
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+        clearance: null,
+      };
+      for (const settings of [{}, explicit, {}]) {
+        const result = parts.stage({
+          bodies: { lever: "lever" },
+          body: "lever",
+          seconds: 1,
+          request: { ports: ["middle"], controls: [] },
+          statements: [],
+          ...settings,
+        });
+        assert.ok(result.success, JSON.stringify(result.success ? [] : result.errors));
+        result.value.close();
+      }
+      assert.deepEqual(observed, [defaults, explicit, defaults]);
+    } finally {
+      session.database.close();
+    }
+  });
+
+  test("authored groups can use the names of generated part statements without changing playback", () => {
+    const runs: string[] = [];
+    using compiler = new AutoMovieCompiler({
+      observe({ type, name }) {
+        if (type === "execute") runs.push(name);
+      },
+    });
+    assert.ok(compiler.parts.replace([coupledPartModel()]).success);
+    const read = (names: string[]) => {
+      const result = compiler.parts.stage({
+        bodies: { lever: "lever" },
+        body: "lever",
+        seconds: 1,
+        request: { ports: ["middle"], controls: [] },
+        statements: names.map((id) => ({
+          type: "group",
+          id,
+          statements: [{ type: "instant", id: "mark", at: { type: "second", second: 0.5 } }],
+        })),
+      });
+      assert.ok(result.success, JSON.stringify(result.success ? [] : result.errors));
+      try {
+        runs.length = 0;
+        const samples = [1, 0.5, 0].map((second) => result.value.sample(second));
+        assert.ok(samples.every((one) => one.success));
+        assert.deepEqual(runs, []);
+        return samples;
+      } finally {
+        result.value.close();
+      }
+    };
+    const ordinary = read(["a", "b", "c", "d"]);
+    assert.deepEqual(
+      read(["__part_scene_end", "__part_scene_end_1", "__part_binding_0", "__part_attachment_0"]),
+      ordinary,
+    );
+  });
+
   test("validates requested ports and controls without compiling discarded pose-reader law tables", () => {
     let sessionQueries: IPartModelQueries | undefined;
     const session = createSession(

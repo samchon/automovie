@@ -21,6 +21,7 @@ export function buildAttachmentRelations(
   attachments: readonly IAutoMoviePartAttachment[],
   compiledByBody: ReadonlyMap<string, IAutoMovieGeometryPartCompiled>,
   errors: IAutoMovieCompilerFinding[],
+  internalId: (stem: string) => string,
 ): IBuiltAttachments {
   const relations: IAutoMovieStagingRelation[] = [];
   const metadataById: Map<
@@ -146,7 +147,7 @@ export function buildAttachmentRelations(
       continue;
     }
 
-    const relationId: string = `__part_attachment_${i}`;
+    const relationId: string = internalId(`__part_attachment_${i}`);
     metadataById.set(relationId, {
       support: attachment.support.body,
       base: attachment.base.body,

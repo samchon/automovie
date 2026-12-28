@@ -1100,7 +1100,10 @@ describe("compiler.parts AC24 staged playback, exposed controls and timed attach
         ],
         bindings: [],
         attachments: [attachment],
-        statements: [driveGroup],
+        statements: [
+          driveGroup,
+          { type: "group", id: "__part_attachment_0", statements: [] },
+        ],
         seconds: 2,
         body: "wheel",
         request: { ports: ["rim"], controls: [] },

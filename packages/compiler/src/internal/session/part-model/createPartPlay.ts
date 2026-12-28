@@ -78,7 +78,8 @@ export function createPartPlay(
   if (props.attachmentMetadata !== undefined) {
     for (let i: number = 0; i < props.motion.relations.length; ++i) {
       const rel = props.motion.relations[i]!;
-      const relId: string | undefined = rel.statement.path.at(-1);
+      if (rel.statement.path.length !== 1) continue;
+      const relId: string | undefined = rel.statement.path[0];
       if (relId !== undefined) {
         const meta = props.attachmentMetadata.get(relId);
         if (meta !== undefined) attachmentByRelationIndex.set(i, meta);

@@ -166,6 +166,15 @@ export function stagePartScene(
         faults,
         ["statements"],
       );
+      // Leave the author's names and references intact, including duplicate diagnostics.
+      const names = new Set(groups.map(({ id }) => id));
+      const internalId = (stem: string): string => {
+        let id: string = stem;
+        for (let suffix = 1; names.has(id); ++suffix) id = `${stem}_${suffix}`;
+        names.add(id);
+        return id;
+      };
+      const end = internalId("__part_scene_end");
       const bindings = nameStagedControls(
         input.bindings,
         compiledByBody,
@@ -174,12 +183,12 @@ export function stagePartScene(
       ).map(
         (one, i): IAutoMovieStagingGroup => ({
           type: "group",
-          id: `__part_binding_${i}`,
+          id: internalId(`__part_binding_${i}`),
           statements: [],
           bindings: one,
         }),
       );
-      kept.attached = buildAttachmentRelations(input.attachments, compiledByBody, faults);
+      kept.attached = buildAttachmentRelations(input.attachments, compiledByBody, faults, internalId);
       if (laid.value.staticParts.length > 0 || laid.value.layouts.length > 0)
         for (const [i, { id, simulates = [] }] of bodies.entries())
           if (simulates.length > 0)
@@ -209,15 +218,15 @@ export function stagePartScene(
         value: {
           type: "staging",
           id: `__part_scene_${space.id}_${target}`,
-          tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
-          gravity: { x: 0, y: -9.81, z: 0 },
-          clearance: null,
-          end: { type: "instant", id: "__part_scene_end" },
+          tolerance: input.tolerance ?? { distance: 0.001, angle: 0.1, time: 0.001 },
+          gravity: input.gravity ?? { x: 0, y: -9.81, z: 0 },
+          clearance: input.clearance ?? null,
+          end: { type: "instant", id: end },
           bodies: standing,
           statements: [
             {
               type: "instant",
-              id: "__part_scene_end",
+              id: end,
               at: { type: "second", second: seconds },
             },
             ...groups,
