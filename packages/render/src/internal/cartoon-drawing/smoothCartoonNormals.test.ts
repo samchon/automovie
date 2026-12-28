@@ -112,4 +112,53 @@ describe("smoothCartoonNormals", (): void => {
     );
     assert.deepEqual([...smoothed!.slice(9)], [0, 1, 0]);
   });
+
+  test("reads each surface buffer once across diffusion stages", (): void => {
+    for (const size of [4, 8]) {
+      const pieces: ISmoothCartoonNormalsPiece[] = Array.from(
+        { length: size },
+        (_, i: number) => sheet(2 * i, 2 * i + 2, 0.002, 0.02),
+      );
+      const expected: Float32Array[] = smoothCartoonNormals(pieces, 0.006);
+      const reads: number[][] = pieces.map(() => [0, 0, 0]);
+      const measured: ISmoothCartoonNormalsPiece[] = pieces.map((piece, i) => ({
+        get positions(): ArrayLike<number> {
+          ++reads[i]![0]!;
+          return piece.positions;
+        },
+        get normals(): ArrayLike<number> {
+          ++reads[i]![1]!;
+          return piece.normals;
+        },
+        get indices(): ArrayLike<number> | null {
+          ++reads[i]![2]!;
+          return piece.indices;
+        },
+      }));
+      assert.deepEqual(smoothCartoonNormals(measured, 0.006), expected);
+      for (const count of reads) assert.deepEqual(count, [1, 1, 1]);
+    }
+  });
+
+  test("does not weld vertices separated by 2^32 weld cells (~42.95 km)", (): void => {
+    // 2^32 * 1e-5 m = 42949.67296 m wraps to 0 under 32-bit integer truncation.
+    const farX: number = 42949.67296;
+    const [nearNormals, farNormals]: Float32Array[] = smoothCartoonNormals(
+      [
+        {
+          positions: Float64Array.from([0, 0, 0, 0.01, 0, 0, 0, 0.01, 0]),
+          normals: Float32Array.from([0, 0, 1, 0, 0, 1, 0, 0, 1]),
+          indices: Uint32Array.from([0, 1, 2]),
+        },
+        {
+          positions: Float64Array.from([farX, 0, 0, farX + 0.01, 0, 0, farX, 0.01, 0]),
+          normals: Float32Array.from([0, 1, 0, 0, 1, 0, 0, 1, 0]),
+          indices: Uint32Array.from([0, 1, 2]),
+        },
+      ],
+      0.01,
+    );
+    assert.deepEqual([...nearNormals!.slice(0, 3)], [0, 0, 1]);
+    assert.deepEqual([...farNormals!.slice(0, 3)], [0, 1, 0]);
+  });
 });

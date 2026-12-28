@@ -31,35 +31,42 @@ export function smoothCartoonNormals(
   radius: number,
 ): Float32Array[] {
   let totalVertices: number = 0;
-  for (let p: number = 0; p < pieces.length; ++p)
-    totalVertices += pieces[p]!.positions.length / 3;
+  let totalCorners: number = 0;
+  const coordinates: ArrayLike<number>[] = [];
+  const triangles: (ArrayLike<number> | null)[] = [];
+  for (const { positions, indices } of pieces) {
+    coordinates.push(positions);
+    triangles.push(indices);
+    totalVertices += positions.length / 3;
+    totalCorners += indices?.length ?? positions.length / 3;
+  }
   let capacity: number = 16;
-  while (capacity < totalVertices * 2) capacity <<= 1;
+  while (capacity < totalVertices * 2) capacity *= 2;
   const mask: number = capacity - 1;
   const buckets: Int32Array = new Int32Array(capacity).fill(-1);
   const nextWeld: Int32Array = new Int32Array(totalVertices).fill(-1);
-  const gridX: Int32Array = new Int32Array(totalVertices);
-  const gridY: Int32Array = new Int32Array(totalVertices);
-  const gridZ: Int32Array = new Int32Array(totalVertices);
+  const gridX: Float64Array = new Float64Array(totalVertices);
+  const gridY: Float64Array = new Float64Array(totalVertices);
+  const gridZ: Float64Array = new Float64Array(totalVertices);
   const points: Float64Array = new Float64Array(totalVertices * 3);
   let count: number = 0;
 
   const pointsOf: Uint32Array[] = new Array<Uint32Array>(pieces.length);
   for (let p: number = 0; p < pieces.length; ++p) {
-    const positions: ArrayLike<number> = pieces[p]!.positions;
+    const positions: ArrayLike<number> = coordinates[p]!;
     const vCount: number = positions.length / 3;
     const own: Uint32Array = new Uint32Array(vCount);
     for (let i: number = 0; i < vCount; ++i) {
       const x: number = positions[3 * i]!;
       const y: number = positions[3 * i + 1]!;
       const z: number = positions[3 * i + 2]!;
-      const gx: number = Math.round(x / WELD) | 0;
-      const gy: number = Math.round(y / WELD) | 0;
-      const gz: number = Math.round(z / WELD) | 0;
+      const gx: number = Math.round(x / WELD);
+      const gy: number = Math.round(y / WELD);
+      const gz: number = Math.round(z / WELD);
       const slot: number =
-        (Math.imul(gx, 73856093) ^
-          Math.imul(gy, 19349663) ^
-          Math.imul(gz, 83492791)) &
+        (Math.imul(gx | 0, 73856093) ^
+          Math.imul(gy | 0, 19349663) ^
+          Math.imul(gz | 0, 83492791)) &
         mask;
       let point: number = -1;
       for (
@@ -93,7 +100,9 @@ export function smoothCartoonNormals(
   }
 
   const start: Float32Array = new Float32Array(3 * count);
-  const list: number[] = [];
+  // Each triangle contributes three directed edges in winding order.
+  const edges: Uint32Array = new Uint32Array(2 * totalCorners);
+  let cursor: number = 0;
   for (let index: number = 0; index < pieces.length; ++index) {
     const piece: ISmoothCartoonNormalsPiece = pieces[index]!;
     const own: Uint32Array = pointsOf[index]!;
@@ -105,17 +114,21 @@ export function smoothCartoonNormals(
       start[dst + 1] = start[dst + 1]! + normals[src + 1]!;
       start[dst + 2] = start[dst + 2]! + normals[src + 2]!;
     }
-    const indices: ArrayLike<number> | null = piece.indices;
+    const indices: ArrayLike<number> | null = triangles[index] ?? null;
     const corners: number = indices === null ? own.length : indices.length;
     for (let i: number = 0; i < corners; i += 3) {
       const p0: number = own[indices === null ? i : indices[i]!]!;
       const p1: number = own[indices === null ? i + 1 : indices[i + 1]!]!;
       const p2: number = own[indices === null ? i + 2 : indices[i + 2]!]!;
-      list.push(p0, p1, p1, p2, p2, p0);
+      edges[cursor++] = p0;
+      edges[cursor++] = p1;
+      edges[cursor++] = p1;
+      edges[cursor++] = p2;
+      edges[cursor++] = p2;
+      edges[cursor++] = p0;
     }
   }
   normalize(start);
-  const edges: Uint32Array = Uint32Array.from(list);
 
   const degree: Float32Array = new Float32Array(count);
   const square: Float32Array = new Float32Array(count);
@@ -133,7 +146,6 @@ export function smoothCartoonNormals(
   }
   // A point without an edge of any length has no neighbourhood and keeps its rate of zero.
   const rates: Float32Array = new Float32Array(count);
-  const invDegree: Float32Array = new Float32Array(count);
   let highest: number = 0;
   for (let v: number = 0; v < count; ++v) {
     if (square[v] === 0) continue;
@@ -142,7 +154,6 @@ export function smoothCartoonNormals(
       (MOST * MOST + MOST) / 4,
     );
     rates[v] = r;
-    invDegree[v] = 1 / degree[v]!;
     if (r > highest) highest = r;
   }
   const stages: number = Math.min(
@@ -213,13 +224,13 @@ export function smoothCartoonNormals(
       const r: number = rates[v]!;
       if (r === 0) continue;
       const factor: number = share * r;
-      const invD: number = invDegree[v]!;
+      const deg: number = degree[v]!;
       const at: number = 3 * v;
-      to[at] = to[at]! + factor * (sums[at]! * invD - from[at]!);
+      to[at] = to[at]! + factor * (sums[at]! / deg - from[at]!);
       to[at + 1] =
-        to[at + 1]! + factor * (sums[at + 1]! * invD - from[at + 1]!);
+        to[at + 1]! + factor * (sums[at + 1]! / deg - from[at + 1]!);
       to[at + 2] =
-        to[at + 2]! + factor * (sums[at + 2]! * invD - from[at + 2]!);
+        to[at + 2]! + factor * (sums[at + 2]! / deg - from[at + 2]!);
     }
   }
 }
