@@ -1,6 +1,8 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { SIN_FLOOR } from "./SIN_FLOOR";
+
 /**
  * Smooth near-extension hinge snap on one or more 2-link chains sharing a 1D root shift axis
  * (such as pelvis height) using banded Gauss–Newton optimization.
@@ -644,9 +646,6 @@ export namespace smoothTwoLinkSnap {
 /** Lower half-bandwidth of 2nd+3rd difference normal equations (`3` subdiagonals + `1` diagonal). */
 const BAND_HALF_WIDTH: number = 3;
 const BAND_STRIDE: number = BAND_HALF_WIDTH + 1;
-
-/** Minimum `sin(theta)` floor used to regularize the 2-link Jacobian near full extension. */
-export const SIN_FLOOR: number = 0.05;
 
 /** Numerical tolerance on squared reach comparison (m²). */
 const REACH_EPS: number = 1e-12;

@@ -4,7 +4,8 @@ import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 import type { ILevelFrame } from "../mass-movement/ILevelFrame";
 import type { IMassStretch } from "../mass-movement/IMassStretch";
 import type { IMassTrack } from "../mass-movement/IMassTrack";
-import { SIN_FLOOR, smoothTwoLinkSnap } from "./smoothTwoLinkSnap";
+import { SIN_FLOOR } from "./SIN_FLOOR";
+import { smoothTwoLinkSnap } from "./smoothTwoLinkSnap";
 
 /**
  * Ease only the free heights of a borne run before its rates are chosen.
@@ -72,14 +73,17 @@ export function easePinnedHeights({
       for (let i = 0; i < count; ++i) {
         const a = roots[i]!;
         const b = targets[i]!;
-        const across = (a.x - b.x) ** 2 + (a.z - b.z) ** 2;
+        const x = a.x - b.x;
+        const z = a.z - b.z;
+        const across = x * x + z * z;
         const rise = a.y - b.y;
-        const low = Math.sqrt(Math.max(0, (folded ?? 0) ** 2 - across));
+        const minimum = folded ?? 0;
+        const low = Math.sqrt(Math.max(0, minimum * minimum - across));
         if (rise < low) return;
         minShift[i] = Math.max(minShift[i]!, low - rise);
-        const cosine = (across + rise * rise - upperLength ** 2 - lowerLength ** 2) /
+        const cosine = (across + rise * rise - upperLength * upperLength - lowerLength * lowerLength) /
           (2 * upperLength * lowerLength);
-        if (minShift[i]! < 0 && cosine > 0 && 1 - cosine * cosine < SIN_FLOOR ** 2)
+        if (minShift[i]! < 0 && cosine > 0 && 1 - cosine * cosine < SIN_FLOOR * SIN_FLOOR)
           extending = true;
       }
       chains.push({ roots, targets, active, upperLength, lowerLength });

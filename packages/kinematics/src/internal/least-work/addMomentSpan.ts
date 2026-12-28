@@ -51,7 +51,8 @@ export function addMomentSpan(
     if (kept !== 0) {
       spans.copyWithin(kept, index);
       spans.length -= index - kept;
-      index = kept = 0;
+      index = 0;
+      kept = 0;
     }
   }
   spans.length = kept;

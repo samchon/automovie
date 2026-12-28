@@ -14,7 +14,8 @@ import { lengthOfWay } from "../way-playing/lengthOfWay";
 import type { IApproachPlan } from "./IApproachPlan";
 import type { IArrival } from "./IArrival";
 import type { IPosedTarget } from "./IPosedTarget";
-import { indexArrivals, listArrivals } from "./listArrivals";
+import { indexArrivals } from "./indexArrivals";
+import { listArrivals } from "./listArrivals";
 import { speedAsked } from "./speedAsked";
 
 /**

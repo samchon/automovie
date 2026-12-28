@@ -17,12 +17,13 @@ import type { ISpanProblem } from "./ISpanProblem";
 import type { IWrittenProblem } from "./IWrittenProblem";
 import { REFLECTION } from "./REFLECTION";
 import { chooseProblemFrame } from "./chooseProblemFrame";
-import { findSpanProblem, prepareSpanIndex } from "./findSpanProblem";
+import { findSpanProblem } from "./findSpanProblem";
 import type { imageBody } from "./imageBody";
 import { imageProblem } from "./imageProblem";
 import { mapDirection } from "./mapDirection";
 import { movementIndex } from "./movementIndex";
 import { prepareImages } from "./prepareImages";
+import { prepareSpanIndex } from "./prepareSpanIndex";
 import { prepareProblemContent } from "./prepareProblemContent";
 
 /**

@@ -10,7 +10,7 @@ import type { AutoMovieKinematicsMotionFolding } from "../../services/AutoMovieK
 import { standCurve } from "../curve-writing/standCurve";
 import { groupPieces } from "../piece-joining/groupPieces";
 import { indexOverlays } from "../piece-joining/indexOverlays";
-import { correctCurves } from "./correctCurve";
+import { correctCurves } from "./correctCurves";
 import { foldCurve } from "./foldCurve";
 import { meetsCorrection } from "./meetsCorrection";
 import { refuseLeastWork } from "./refuseLeastWork";

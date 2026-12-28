@@ -19,18 +19,7 @@ import type { IApproachPlan } from "./IApproachPlan";
 import type { IArrival } from "./IArrival";
 import type { IPosedTarget } from "./IPosedTarget";
 import { earliestShare } from "./earliestShare";
-
-/** Locations stay valid when fitting changes the timing of a meet without reordering it. */
-export function indexArrivals(plans: readonly IApproachPlan[]) {
-  const byTarget = new Map<number, { plan: number; place: number }[]>();
-  for (const [plan, { meets }] of plans.entries())
-    for (const [place, { target }] of meets.entries()) {
-      let list = byTarget.get(target);
-      if (!list) byTarget.set(target, list = []);
-      if (list.at(-1)?.plan !== plan) list.push({ plan, place });
-    }
-  return (target: number) => byTarget.get(target) ?? [];
-}
+import { indexArrivals } from "./indexArrivals";
 
 /**
  * Tell how far each freedom has come when a target is met, and in how many seconds.

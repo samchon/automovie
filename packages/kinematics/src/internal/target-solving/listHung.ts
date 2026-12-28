@@ -63,7 +63,8 @@ export function listHung(
       }
       const created: Set<number> = new Set();
       for (let k: number = 0; k < bodies.length; ++k) created.add(bodies[k]!.body);
-      bodySets[index] = set = created;
+      bodySets[index] = created;
+      set = created;
     }
     return set.has(a) && set.has(b);
   };

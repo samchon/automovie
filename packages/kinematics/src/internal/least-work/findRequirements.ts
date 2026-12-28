@@ -62,7 +62,13 @@ export function findRequirements(
     return measureContext;
   };
   let index: ReturnType<typeof movementIndex> | undefined;
-  const indexed = { ...props, indexMovement: () => index ??= movementIndex(props) };
+  const indexed = {
+    ...props,
+    indexMovement: () => {
+      index ??= movementIndex(props);
+      return index;
+    },
+  };
   const piecesOf = (body: number): readonly IAutoMovieResolvedPieces[] =>
     indexed.indexMovement().byBody.get(body) ?? [];
   const answer = (
