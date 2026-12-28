@@ -203,12 +203,26 @@ test("timing omits the session instrumentation and a counted bundle rejects miss
   const counted = await markWorkload("sessions", [], false);
   assert.ok(counted);
   const file = "packages/compiler/src/internal/records/register.ts";
-  const source = "const { record, answer } = find(request, frame, query, asked);";
-  assert.throws(() => counted.instrument(file, ""));
-  assert.throws(() => counted.instrument(file, source + source));
+  const source = "const { record, answer, borrowed } = find(request, frame, query, asked);";
+  const legacy = "const { record, answer } = find(request, frame, query, asked);";
+  for (const invalid of ["", source + source, legacy + legacy, legacy + source,
+    source.replace("answer, borrowed", "borrowed"), source.replace("asked", "other")])
+    assert.throws(() => counted.instrument(file, invalid), /Unexpected site/u);
+  const previous = await markWorkload("sessions", [], false);
+  assert.ok(previous);
+  const old = previous.instrument(file, legacy);
+  assert.equal(old.split(legacy).length, 2);
+  assert.doesNotMatch(old, /borrowed/u);
+  assert.match(old, /pose-input[\s\S]+find\(request[\s\S]+pose-answer.*serial: record\.serial/u);
   const marked = counted.instrument(file, source);
   assert.throws(() => counted.instrument(file, source), /Repeated session source/u);
   assert.equal(marked.split(source).length, 2);
+  for (const text of [old, marked]) {
+    assert.equal(text.split('name: "pose.lookup"').length, 2);
+    assert.equal(text.split('kind: "pose-input"').length, 2);
+    assert.equal(text.split('kind: "pose-answer"').length, 2);
+  }
+  assert.match(marked, /pose-answer.*answer, version: asked\.version, serial: record\.serial, borrowed/u);
   assert.ok(
     marked.indexOf("pose-input") < marked.indexOf(source) && marked.indexOf(source) < marked.indexOf("pose-answer"),
   );

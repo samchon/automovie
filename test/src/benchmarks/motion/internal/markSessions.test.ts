@@ -21,7 +21,8 @@ test("session accounting instruments the complete physical owner set before acce
       expected["packages/" + folder + "/" + name + ".ts"] = count;
   }
   include("compiler/src/internal/records", {
-    runRecord: 5, workOf: 1, register: 1, keepAnswer: 1, testRecord: 2, inputHolds: 3,
+    runRecord: 5, workOf: 1, register: 1, keepAnswer: 1, testRecord: 2, inputHolds: 4,
+    recordHolds: 1,
     measureValue: 9, ownInput: 1, charge: 2, createSharedStore: 2, createDatabase: 2,
     lendAnswer: 1, shareLists: 8,
   });
@@ -41,12 +42,18 @@ test("session accounting instruments the complete physical owner set before acce
   include("physics/src/internal/clearance", {
     readLinkDistance: 1, readSolidDistance: 1, proveOverTime: 3, sweptApart: 4,
   });
+  const failures: string[] = [];
   for (const file of Object.keys(expected)) {
-    const original = source(file);
-    const marked = markers.instrument(file, original);
-    assert.equal(marked.split("const ownerProbe = ").length, 2, file);
-    assert.throws(() => markers.instrument(file, original), /Repeated session source/u);
+    try {
+      const original = source(file);
+      const marked = markers.instrument(file, original);
+      assert.equal(marked.split("const ownerProbe = ").length, 2, file);
+      assert.throws(() => markers.instrument(file, original), /Repeated session source/u);
+    } catch (error) {
+      failures.push(file + ": " + String(error));
+    }
   }
+  assert.deepEqual(failures, []);
   const { sites } = markers.finish();
   assert.deepEqual(sites, expected);
   const shareFile = "packages/compiler/src/internal/records/shareLists.ts";
@@ -56,6 +63,43 @@ test("session accounting instruments the complete physical owner set before acce
   );
   const legacyMarked = markSessions().instrument(shareFile, legacyShare);
   assert.equal(legacyMarked.split('name: "ownership.descriptors"').length, 6);
+});
+
+test("session accounting charges nested reads only on a digest miss or an uncached read", () => {
+  const file = "packages/compiler/src/internal/records/inputHolds.ts";
+  const live = source(file);
+  const marked = markSessions().instrument(file, live);
+  const digest = "Plain.digestPlainContent(item)";
+  assert.equal(marked.split('name: "records.inputDigests"').length, 3);
+  assert.match(marked, /if \(!request\.digests\) return \(ownerProbe\.publish\(\{ name: "records\.inputDigests".*Plain\.digestPlainContent\(item\)\);/u);
+  assert.match(marked, /if \(previous !== undefined\) return previous;\s*const digest = \(ownerProbe\.publish\(\{ name: "records\.inputDigests".*Plain\.digestPlainContent\(item\)\);/u);
+  for (const site of ["return " + digest, "const digest = " + digest]) {
+    assert.throws(() => markSessions().instrument(file, live.replace(site, "return previous")), /Unexpected site/u);
+    assert.throws(() => markSessions().instrument(file, live + "\n" + site), /Unexpected site/u);
+  }
+  const legacy = live.slice(0, live.indexOf("  function nestedDigest("))
+    .replace("? nestedDigest()", "? " + digest) + "}";
+  const old = markSessions().instrument(file, legacy);
+  assert.equal(old.split('name: "records.inputDigests"').length, 2);
+  assert.match(old, /rest\.length\s*\? \(ownerProbe\.publish\(\{ name: "records\.inputDigests"/u);
+  assert.throws(() => markSessions().instrument(file, legacy + digest), /Unexpected site/u);
+});
+
+test("session accounting includes each dependency considered before borrowing or retaining an answer", () => {
+  const root = "packages/compiler/src/internal/records/";
+  const live = source(root + "recordHolds.ts");
+  for (const [file, code] of [
+    ["recordHolds.ts", live],
+    ["keepOwned.ts", live.replace("!edge.inner.length && ", "")],
+  ] as const) {
+    const site = "record.edges.every((edge) => ";
+    const instrument = (text: string) => markSessions().instrument(root + file, text);
+    const marked = instrument(code);
+    assert.equal(marked.split('name: "records.edgesVisited"').length, 2);
+    assert.match(marked, /record\.edges\.every\(\(edge\) => \(ownerProbe\.publish\(\{ name: "records\.edgesVisited"/u);
+    assert.throws(() => instrument(code.replace(site, "record.edges.some((edge) => ")), /Unexpected site/u);
+    assert.throws(() => instrument(code + code), /Unexpected site/u);
+  }
 });
 
 test("session accounting counts hidden field scans only on retained data and charges prefix copies at the loop", () => {

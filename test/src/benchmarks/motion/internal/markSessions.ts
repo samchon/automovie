@@ -52,6 +52,9 @@ export function markSessions() {
     [movement + "leg-solving/runRounds.ts", 3],
   ]);
   function instrument(file: string, contents: string): string {
+    if (file === compiler + "recordHolds.ts" ||
+        (file === compiler + "keepOwned.ts" && !contents.includes('from "./recordHolds"')))
+      expected.set(file, 1);
     if (file === clearance + "sweptApart.ts" ||
         (file.startsWith(clearance) && contents.includes('from "./sweptApart"')))
       expected.set(clearance + "sweptApart.ts", 4);
@@ -97,11 +100,17 @@ export function markSessions() {
         break;
       }
       case compiler + "register.ts": {
-        const call = "const { record, answer } = find(request, frame, query, asked);";
+        const lookup = "find(request, frame, query, asked)";
+        assert.equal(source.split(lookup).length, 2, "Unexpected site in " + file + ": " + lookup);
+        const borrowed = source.includes("const { record, answer, borrowed } = " + lookup);
+        const call = "const { record, answer" + (borrowed ? ", borrowed" : "") + " } = " + lookup + ";";
+        expected.set(compiler + (borrowed ? "recordHolds.ts" : "keepOwned.ts"), 1);
         const pose = 'if (query.name === "stagingCompilation.pose") ';
         replace(call, pose + "{ " + count("pose.lookup") + "; " +
           note("pose-input", "unit: key.input.unit, props: key.input.props, version: asked.version") + " }" +
-          "\n" + call + "\n" + pose + note("pose-answer", "unit: key.input.unit, answer, version: asked.version, serial: record.serial"));
+          "\n" + call + "\n" + pose + note("pose-answer",
+            "unit: key.input.unit, answer, version: asked.version, serial: record.serial" +
+            (borrowed ? ", borrowed" : "")));
         break;
       }
       case compiler + "runRecord.ts": {
@@ -139,11 +148,28 @@ export function markSessions() {
         replace(edge, "(" + count("records.edgesVisited") + ", " + edge + ")");
         break;
       }
+      case compiler + "recordHolds.ts":
+      case compiler + "keepOwned.ts": {
+        // Borrowing and retention share this walk. Count even the first rejecting edge.
+        const visit = "record.edges.every((edge) => ";
+        const probe = count("records.edgesVisited");
+        if (file === compiler + "recordHolds.ts")
+          replace(visit + "!edge.inner.length", visit + "(" + probe + ", !edge.inner.length)");
+        else
+          replace(visit + '(edge.type === "input"', visit + "(" + probe + ', edge.type === "input"');
+        break;
+      }
       case compiler + "inputHolds.ts": {
         tally("const group: ICollection | undefined = forest.collections.get(", "records.inputsVisited");
         tally("const key: PropertyKey | undefined = selectChild(item, step, request);", "records.pathSteps");
         const digest = "Plain.digestPlainContent(item)";
-        replace(digest, "(" + count("records.inputDigests") + ", " + digest + ")");
+        const starts = source.includes("function nestedDigest(")
+          ? ["if (!request.digests) return ", "const digest = "]
+          : ["? "];
+        expected.set(file, 2 + starts.length);
+        assert.equal(source.split(digest).length, starts.length + 1, "Unexpected site in " + file + ": " + digest);
+        for (const start of starts)
+          replace(start + digest, start + "(" + count("records.inputDigests") + ", " + digest + ")");
         break;
       }
       case compiler + "keepAnswer.ts":
