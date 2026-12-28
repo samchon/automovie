@@ -247,6 +247,7 @@ export function preparePlacement(
     null,
   );
   let hasGateStation: boolean = false;
+  let hasNonGateStation: boolean = false;
   const own: (IRead | null)[] = keys.map(({ goal, path }, i) => {
     if (!needed[i]) return null;
     if (goal.type === "single" || goal.type === "pair") {
@@ -261,6 +262,7 @@ export function preparePlacement(
     }
     const nonGate: IRead = makeNonGateRead(goal);
     nonGateReads[i] = nonGate;
+    hasNonGateStation = true;
     return nonGate;
   });
 
@@ -281,6 +283,8 @@ export function preparePlacement(
   if (own.every((entry): boolean => entry === null))
     return conclude<IPlacementReader | null>(null, found);
   const initialReads: readonly (IRead | null)[] = resolveFallbacks(own);
+  const initialReadAt = (index: number): IRead | null =>
+    initialReads[index] ?? null;
   const arounds: readonly (string | null)[] = keys.map((
     { around, aroundPath },
     i,
@@ -305,7 +309,7 @@ export function preparePlacement(
 
   function bindTrack(
     activeProjection: IAutoMovieFilmView.IProjection,
-    activeReads: readonly (IRead | null)[],
+    readAt: (index: number) => IRead | null,
   ): IPlacementReader {
     const cachedAround: (ICachedAround | undefined)[] = new Array<
       ICachedAround | undefined
@@ -322,10 +326,10 @@ export function preparePlacement(
         const regions: IRegions = regionsAt(sample);
         const { from, to, share }: IKeySegment = track!(sample.filmSecond, sample.side);
         const left: IAutoMovieResolvedCamera | null =
-          activeReads[from]?.(sample, parents, place, regions, activeProjection) ?? null;
+          readAt(from)?.(sample, parents, place, regions, activeProjection) ?? null;
         if (from === to || !left) return left;
         const right: IAutoMovieResolvedCamera | null =
-          activeReads[to]?.(sample, parents, place, regions, activeProjection) ?? null;
+          readAt(to)?.(sample, parents, place, regions, activeProjection) ?? null;
         if (!right) return null;
         const around: string | null = arounds[from] ?? null;
         if (around !== null) {
@@ -448,29 +452,86 @@ export function preparePlacement(
           nextProjection: IAutoMovieFilmView.IProjection,
         ): IPlacementReader | null {
           if (nextProjection === activeProjection) return reader;
-          if (!hasGateStation) return bindTrack(nextProjection, activeReads);
-          const nextOwn: (IRead | null)[] = new Array<IRead | null>(keys.length).fill(null);
-          let anyValid: boolean = false;
-          for (let i: number = 0; i < keys.length; ++i) {
-            if (!needed[i]) continue;
+          if (!hasGateStation) return bindTrack(nextProjection, initialReadAt);
+          const ownCache: (IRead | null | undefined)[] = new Array<
+            IRead | null | undefined
+          >(keys.length);
+          const fallbackCache: (IRead | null | undefined)[] = new Array<
+            IRead | null | undefined
+          >(keys.length);
+
+          function getOwn(i: number): IRead | null {
+            const cached: IRead | null | undefined = ownCache[i];
+            if (cached !== undefined) return cached;
+            if (!needed[i]) {
+              ownCache[i] = null;
+              return null;
+            }
             const goal: IStation = keys[i]!.goal;
             if (goal.type === "single" || goal.type === "pair") {
-              if (!regionValid[i]) continue;
+              if (!regionValid[i]) {
+                ownCache[i] = null;
+                return null;
+              }
               const fit: IComposition | null = compositionForGate(
                 goal,
                 nextProjection,
               );
-              if (fit) {
-                nextOwn[i] = makeCompositionRead(fit);
-                anyValid = true;
-              }
-            } else {
-              nextOwn[i] = nonGateReads[i]!;
-              anyValid = true;
+              const resolved: IRead | null = fit
+                ? makeCompositionRead(fit)
+                : null;
+              ownCache[i] = resolved;
+              return resolved;
             }
+            const resolved: IRead = nonGateReads[i]!;
+            ownCache[i] = resolved;
+            return resolved;
           }
-          if (!anyValid) return null;
-          return bindTrack(nextProjection, resolveFallbacks(nextOwn));
+
+          function nextReadAt(i: number): IRead | null {
+            const cached: IRead | null | undefined = fallbackCache[i];
+            if (cached !== undefined) return cached;
+            if (!needed[i]) {
+              fallbackCache[i] = null;
+              return null;
+            }
+            const entry: IRead | null = getOwn(i);
+            if (entry !== null) {
+              fallbackCache[i] = entry;
+              return entry;
+            }
+            for (let j: number = i - 1; j >= 0; --j) {
+              const prev: IRead | null = getOwn(j);
+              if (prev !== null) {
+                fallbackCache[i] = prev;
+                return prev;
+              }
+            }
+            for (let j: number = i + 1; j < keys.length; ++j) {
+              const next: IRead | null = getOwn(j);
+              if (next !== null) {
+                fallbackCache[i] = next;
+                return next;
+              }
+            }
+            fallbackCache[i] = null;
+            return null;
+          }
+
+          // When no non-gate key guarantees a valid fallback, verify at least one
+          // needed gate key succeeds (stopping at the first valid key in O(1)).
+          if (!hasNonGateStation) {
+            let anyValid: boolean = false;
+            for (let i: number = 0; i < keys.length; ++i) {
+              if (!needed[i] || !regionValid[i]) continue;
+              if (getOwn(i) !== null) {
+                anyValid = true;
+                break;
+              }
+            }
+            if (!anyValid) return null;
+          }
+          return bindTrack(nextProjection, nextReadAt);
         },
       },
     );
@@ -479,7 +540,7 @@ export function preparePlacement(
 
   // Non-looping segment timing; world poses are evaluated at one instant and blended as rigid poses.
   return conclude<IPlacementReader | null>(
-    bindTrack(projection, initialReads),
+    bindTrack(projection, initialReadAt),
     found,
   );
 }

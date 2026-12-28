@@ -24,6 +24,17 @@ export function simplifySurfaceMotion(
   const last: number = moments.length - 1;
   if (last <= 0)
     return { kept: moments.length === 1 ? [0] : [], evidence: [] };
+
+  // For adaptive simplification (`tolerance > 0`), pre-index only vertex
+  // triplets that actually move across `moments` so stationary vertices (zero
+  // linear error on every gap) are skipped inside every RDP subdivision step.
+  const movingPositions: Int32Array | null =
+    tolerance > 0 && last >= 2 ? collectMovingOffsets("positions") : null;
+  const movingNormals: Int32Array | null =
+    tolerance > 0 && last >= 2 && moments[0]!.normals !== null
+      ? collectMovingOffsets("normals")
+      : null;
+
   const corners: number[] = tolerance === 0 ? bends() : [0, last];
   const kept: Set<number> = new Set(corners);
   const gaps: [number, number][] = corners
@@ -54,6 +65,28 @@ export function simplifySurfaceMotion(
     kept: [...kept].sort((a: number, b: number): number => a - b),
     evidence,
   };
+
+  /** Collect byte/float offsets (`i = 0, 3, 6, ...`) of vertices that vary across `moments`. */
+  function collectMovingOffsets(stream: "positions" | "normals"): Int32Array {
+    const base: ArrayLike<number> | null = moments[0]![stream];
+    if (base === null) return new Int32Array(0);
+    const length: number = base.length;
+    const moving: number[] = [];
+    for (let i: number = 0; i < length; i += 3) {
+      const x0: number = base[i]!;
+      const y0: number = base[i + 1]!;
+      const z0: number = base[i + 2]!;
+      for (let m: number = 1; m <= last; ++m) {
+        const cur: ArrayLike<number> | null = moments[m]![stream];
+        if (cur === null) continue;
+        if (cur[i] !== x0 || cur[i + 1] !== y0 || cur[i + 2] !== z0) {
+          moving.push(i);
+          break;
+        }
+      }
+    }
+    return Int32Array.from(moving);
+  }
 
   /**
    * The samples at which a motion that keeps every exact sample bends: each one that
@@ -97,14 +130,81 @@ export function simplifySurfaceMotion(
     const start: number = moments[from]!.time;
     const u: number =
       (moments[at]!.time - start) / (moments[to]!.time - start);
+    const oneMinusU: number = 1 - u;
+    const offsets: Int32Array | null =
+      stream === "positions" ? movingPositions : movingNormals;
+    const isPos: boolean = stream === "positions";
+    if (offsets !== null) {
+      if (isPos) {
+        let bestSq: number = 0;
+        let overflowed: boolean = false;
+        let bestIdx: number = 0;
+        let bestDx: number = 0;
+        let bestDy: number = 0;
+        let bestDz: number = 0;
+        for (let k: number = 0; k < offsets.length; ++k) {
+          const i: number = offsets[k]!;
+          const dx: number = x[i]! - oneMinusU * a[i]! - u * b[i]!;
+          const dy: number = x[i + 1]! - oneMinusU * a[i + 1]! - u * b[i + 1]!;
+          const dz: number = x[i + 2]! - oneMinusU * a[i + 2]! - u * b[i + 2]!;
+          if (!overflowed) {
+            const sq: number = dx * dx + dy * dy + dz * dz;
+            if (sq < Infinity && (sq > 0 || (dx === 0 && dy === 0 && dz === 0))) {
+              if (sq > bestSq) {
+                bestSq = sq;
+                bestIdx = i;
+                bestDx = dx;
+                bestDy = dy;
+                bestDz = dz;
+                if (enough < Infinity && sq > enough * enough) break;
+              }
+              continue;
+            }
+            overflowed = true;
+            result.value =
+              bestSq > 0
+                ? AutoMovieGeometryMath.hypot(bestDx, bestDy, bestDz)
+                : 0;
+            result.entry = bestIdx / 3;
+          }
+          const value: number = AutoMovieGeometryMath.hypot(dx, dy, dz);
+          if (value > result.value) {
+            result.value = value;
+            result.entry = i / 3;
+            if (value > enough) break;
+          }
+        }
+        if (!overflowed && bestSq > 0) {
+          result.value = AutoMovieGeometryMath.hypot(bestDx, bestDy, bestDz);
+          result.entry = bestIdx / 3;
+        }
+      } else {
+        for (let k: number = 0; k < offsets.length; ++k) {
+          const i: number = offsets[k]!;
+          const dx: number = Math.abs(x[i]! - oneMinusU * a[i]! - u * b[i]!);
+          const dy: number = Math.abs(
+            x[i + 1]! - oneMinusU * a[i + 1]! - u * b[i + 1]!,
+          );
+          const dz: number = Math.abs(
+            x[i + 2]! - oneMinusU * a[i + 2]! - u * b[i + 2]!,
+          );
+          const value: number = Math.max(dx, dy, dz);
+          if (value > result.value) {
+            result.value = value;
+            result.entry = i / 3;
+            if (value > enough) break;
+          }
+        }
+      }
+      return result;
+    }
     for (let i: number = 0; i < x.length; i += 3) {
-      const dx: number = x[i]! - (1 - u) * a[i]! - u * b[i]!;
-      const dy: number = x[i + 1]! - (1 - u) * a[i + 1]! - u * b[i + 1]!;
-      const dz: number = x[i + 2]! - (1 - u) * a[i + 2]! - u * b[i + 2]!;
-      const value: number =
-        stream === "positions"
-          ? AutoMovieGeometryMath.hypot(dx, dy, dz)
-          : Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dz));
+      const dx: number = x[i]! - oneMinusU * a[i]! - u * b[i]!;
+      const dy: number = x[i + 1]! - oneMinusU * a[i + 1]! - u * b[i + 1]!;
+      const dz: number = x[i + 2]! - oneMinusU * a[i + 2]! - u * b[i + 2]!;
+      const value: number = isPos
+        ? AutoMovieGeometryMath.hypot(dx, dy, dz)
+        : Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dz));
       if (value > result.value) {
         result.value = value;
         result.entry = i / 3;

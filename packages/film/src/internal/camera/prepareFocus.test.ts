@@ -84,3 +84,37 @@ test("every easing starts at its key, ends at the next and never turns back", ()
   for (const share of [0.1, 0.5, 0.9]) assert.ok(Math.abs(straight!(share) - share) < 1e-15);
   assert.equal(prepareShotEasing({ x1: 0, y1: -0.1, x2: 1, y2: 1 }), null);
 });
+
+test("closed-form cubic Bezier easing matches exact parametric inverse across Cardano, Viète, inflection and near-quadratic branches", (): void => {
+  const evalAxis = (u: number, p1: number, p2: number): number =>
+    (((1 - 3 * p2 + 3 * p1) * u + (3 * p2 - 6 * p1)) * u + 3 * p1) * u;
+
+  const curves = [
+    { x1: 0.42, y1: 0, x2: 0.58, y2: 1 }, // Cardano / Viète standard ease-in-out
+    { x1: 1, y1: 0, x2: 0, y2: 1 }, // Inflection point with zero slope at u = 0.5
+    { x1: 0, y1: 0.8, x2: 1, y2: 0.2 }, // Three-real-root trigonometric Viète branch
+    { x1: 0, y1: 0.1, x2: 1 / 3, y2: 0.9 }, // Exact quadratic ax = 0, bx > 0
+    { x1: 2 / 3, y1: 0.2, x2: 1, y2: 0.8 }, // Exact quadratic ax = 0, bx < 0
+    { x1: 0.5, y1: 0.1, x2: 0.5 + 1 / 3 + 1e-8, y2: 0.9 }, // Near-quadratic |ax| = 3e-8
+    { x1: 1 / 3, y1: 0.9, x2: 2 / 3, y2: 0.1 }, // Linear x-axis ax = bx = 0
+  ] as const;
+
+  for (const curve of curves) {
+    const ease = prepareShotEasing(curve);
+    assert.ok(ease);
+    for (const u of [0.01, 0.1, 0.25, 0.45, 0.5, 0.55, 0.75, 0.9, 0.99]) {
+      const share: number = evalAxis(u, curve.x1, curve.x2);
+      const actual: number = ease(share);
+      const expected: number = evalAxis(u, curve.y1, curve.y2);
+      assert.ok(
+        Math.abs(actual - expected) < 1e-12,
+        `curve=${JSON.stringify(curve)} u=${u} share=${share} actual=${actual} expected=${expected}`,
+      );
+    }
+  }
+
+  // Positive control: changing a control point moves the eased value.
+  const base = prepareShotEasing({ x1: 0.42, y1: 0, x2: 0.58, y2: 1 })!;
+  const shifted = prepareShotEasing({ x1: 0.1, y1: 0.6, x2: 0.58, y2: 1 })!;
+  assert.ok(Math.abs(base(0.25) - shifted(0.25)) > 0.1);
+});

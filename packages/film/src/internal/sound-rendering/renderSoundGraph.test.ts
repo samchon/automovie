@@ -149,4 +149,54 @@ describe("renderSoundGraph", (): void => {
     );
     assert.ok(brighter.some((v, i) => Math.abs(v - steady[i]!) > 0.1));
   });
+
+  test("evaluates deeply nested sound graphs iteratively with exact gain chaining and left-to-right noise order", (): void => {
+    const depth: number = 400;
+    let deep: AutoMovieSoundNode = { type: "oscillator", hz: 440 };
+    let expectedScale: number = 1;
+    for (let i: number = 0; i < depth; ++i) {
+      deep = { type: "gain", gain: 0.999, input: deep };
+      expectedScale *= 0.999;
+    }
+    const base: Float64Array = render({ type: "oscillator", hz: 440 }, 0.01);
+    const actual: Float64Array = render(deep, 0.01);
+    let maxDiff: number = 0;
+    for (let i: number = 0; i < base.length; ++i)
+      maxDiff = Math.max(maxDiff, Math.abs(actual[i]! - base[i]! * expectedScale));
+    assert.ok(maxDiff < 1e-12, `maxDiff=${maxDiff}`);
+
+    // Verify left-to-right noise stream identity across nested sum children.
+    const first: Float64Array = render({ type: "noise" }, 0.01);
+    const pairSum: Float64Array = render(
+      {
+        type: "sum",
+        inputs: [
+          { type: "noise" },
+          { type: "gain", gain: 0.5, input: { type: "noise" } },
+        ],
+      },
+      0.01,
+    );
+    const doubleSum: Float64Array = render(
+      {
+        type: "sum",
+        inputs: [{ type: "noise" }, { type: "noise" }],
+      },
+      0.01,
+    );
+    // Recover second noise stream from doubleSum - first and verify pairSum = first + 0.5 * second.
+    let orderDiff: number = 0;
+    for (let i: number = 0; i < first.length; ++i) {
+      const second: number = doubleSum[i]! - first[i]!;
+      orderDiff = Math.max(orderDiff, Math.abs(pairSum[i]! - (first[i]! + 0.5 * second)));
+    }
+    assert.ok(orderDiff < 1e-12, `orderDiff=${orderDiff}`);
+
+    // Positive control: altering a gain inside the chain changes output.
+    const altered: Float64Array = render(
+      { type: "gain", gain: 0.5, input: deep },
+      0.01,
+    );
+    assert.ok(altered.some((v, i) => Math.abs(v - actual[i]!) > 0.1));
+  });
 });

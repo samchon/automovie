@@ -64,3 +64,45 @@ test("the last bit of a point moves the camera by no more than rounding", (): vo
     assert.ok(AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.subtract(moved.position, camera.position)) < 1e-12);
   }
 });
+
+test("hull-pruned fitSingle matches the 8-corner box on a dense interior cloud and reads each point once", (): void => {
+  const corners: IAutoMovieVector3[] = box({ x: 1.4, y: 0.9, z: 0.6 }, 0.45);
+  const expected: IAutoMovieResolvedCamera = solve(corners);
+  const cloud: IAutoMovieVector3[] = [...corners];
+  for (let i: number = 0; i < 192; ++i) {
+    const u: number = ((i * 37) % 100) / 100 - 0.5;
+    const v: number = ((i * 53) % 100) / 100 - 0.5;
+    const w: number = ((i * 71) % 100) / 100 - 0.5;
+    cloud.push(
+      AutoMovieGeometryQuaternion.rotateVector(
+        { x: 0, y: Math.sin(0.45 / 2), z: 0, w: Math.cos(0.45 / 2) },
+        { x: u * 1.4, y: v * 0.9, z: w * 0.6 },
+      ),
+    );
+  }
+  let coordReads: number = 0;
+  const tracked: IAutoMovieVector3[] = cloud.map((p): IAutoMovieVector3 => ({
+    get x(): number { ++coordReads; return p.x; },
+    get y(): number { ++coordReads; return p.y; },
+    get z(): number { ++coordReads; return p.z; },
+  }));
+  const actual: IAutoMovieResolvedCamera = solve(tracked);
+  assert.equal(coordReads, cloud.length * 3);
+  assert.ok(
+    AutoMovieGeometryVector3.length(
+      AutoMovieGeometryVector3.subtract(actual.position, expected.position),
+    ) < 1e-12,
+  );
+
+  // Positive control: pushing one exterior point outward moves the fitted camera.
+  const expanded: IAutoMovieVector3[] = [
+    ...cloud,
+    { x: 0, y: 2.5, z: 0 },
+  ];
+  const moved: IAutoMovieResolvedCamera = solve(expanded);
+  assert.ok(
+    AutoMovieGeometryVector3.length(
+      AutoMovieGeometryVector3.subtract(moved.position, actual.position),
+    ) > 0.5,
+  );
+});

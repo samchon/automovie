@@ -80,11 +80,20 @@ function cut(
   outline: readonly IAutoMovieVector3[],
   inside: (place: IAutoMovieVector3) => number,
 ): readonly IAutoMovieVector3[] {
-  const depths: readonly number[] = outline.map((corner): number => inside(corner) + ECHO_FLAT);
-  if (depths.every((depth): boolean => depth >= 0)) return outline;
+  const count: number = outline.length;
+  if (count === 0) return outline;
+  const depths: Float64Array = new Float64Array(count);
+  let allInside: boolean = true;
+  for (let i: number = 0; i < count; ++i) {
+    const d: number = inside(outline[i]!) + ECHO_FLAT;
+    depths[i] = d;
+    if (d < 0) allInside = false;
+  }
+  if (allInside) return outline;
   const kept: IAutoMovieVector3[] = [];
-  for (const [index, corner] of outline.entries()) {
-    const next: number = (index + 1) % outline.length;
+  for (let index: number = 0; index < count; ++index) {
+    const corner: IAutoMovieVector3 = outline[index]!;
+    const next: number = index + 1 === count ? 0 : index + 1;
     const here: number = depths[index]!;
     const there: number = depths[next]!;
     if (here >= 0) kept.push(corner);

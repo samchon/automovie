@@ -88,4 +88,50 @@ describe("simplifySurfaceMotion", (): void => {
     assert.ok(nclose(evidence[1]!.maximum, 0.6, 1e-12));
     assert.deepEqual(simplifySurfaceMotion(bent, 0.01), { kept: [0, 1, 2], evidence: [] });
   });
+
+  test("skips stationary vertices across RDP subdivision at positive tolerance with equal output", (): void => {
+    const vertexCount: number = 101;
+    const momentCount: number = 61;
+    function build(moveSecond: boolean): {
+      readonly frames: IMoment[];
+      readonly reads: () => number;
+    } {
+      let reads: number = 0;
+      const frames: IMoment[] = Array.from(
+        { length: momentCount },
+        (_: unknown, k: number): IMoment => {
+          const time: number = (2 * k) / (momentCount - 1);
+          const data: Float64Array = new Float64Array(vertexCount * 3);
+          data[1] = 0.1 * Math.sin(Math.PI * time);
+          for (let v: number = 1; v < vertexCount; ++v) data[v * 3] = v;
+          if (moveSecond && k === 30) data[50 * 3 + 1] = 0.05;
+          const proxy: Float64Array = new Proxy(data, {
+            get: (target, key): unknown => {
+              if (typeof key === "string" && /^\d/u.test(key)) ++reads;
+              return Reflect.get(target, key, target);
+            },
+          });
+          return { time, positions: proxy, normals: null };
+        },
+      );
+      return { frames, reads: (): number => reads };
+    }
+
+    const reference = simplifySurfaceMotion(
+      moments(momentCount, (t) => 0.1 * Math.sin(Math.PI * t)),
+      0.001,
+    );
+    const single = build(false);
+    const result = simplifySurfaceMotion(single.frames, 0.001);
+    assert.deepEqual(result, reference);
+    // 100 stationary vertices are scanned once (100 * 61 * 3 = 18300) and skipped
+    // across every RDP gap; without pre-indexing, RDP reads > 120000 coordinates.
+    assert.ok(single.reads() < 30_000, `reads=${single.reads()}`);
+
+    // Positive control: moving a second vertex adds its reads and changes kept/evidence.
+    const both = build(true);
+    const moved = simplifySurfaceMotion(both.frames, 0.001);
+    assert.ok(both.reads() > single.reads());
+    assert.ok(moved.kept.includes(30));
+  });
 });
