@@ -88,6 +88,9 @@ export function moveHumanFaceSkin({ region, positions, stations, mobility, accur
   // place contributes one sparse column, even when used in several motions.
   const columns: Map<ICentre, IColumn> = new Map();
   const field: Float64Array = new Float64Array(3 * vertices.length);
+  // At zero tolerance even a row outside all columns must be emitted.
+  const touched = leastShift > 0 ? new Uint32Array(Math.ceil(vertices.length / 32)) : undefined;
+  const words: number[] = [];
   function near(at: ArrayLike<number>, row: number, centre: ICentre): number {
     const d: number = AutoMovieGeometryMath.hypot(
       at[4 * row]! - centre[0], at[4 * row + 1]! - centre[1],
@@ -193,14 +196,20 @@ export function moveHumanFaceSkin({ region, positions, stations, mobility, accur
     centres.forEach((centre: ICentre, n: number): void => {
       const { rows, shares }: IColumn = column(centre);
       for (let i: number = 0; i < rows.length; ++i) {
-        const offset: number = 3 * rows[i]!;
+        const row: number = rows[i]!;
+        if (touched) {
+          const word = row >>> 5;
+          if (!touched[word]) words.push(word);
+          touched[word]! |= 1 << (row & 31);
+        }
+        const offset: number = 3 * row;
         const share: number = shares[i]!;
         field[offset]! += share * pulls[0]![n]!;
         field[offset + 1]! += share * pulls[1]![n]!;
         field[offset + 2]! += share * pulls[2]![n]!;
       }
     });
-    for (const row of active) {
+    function emit(row: number): void {
       const scale: number = mobility[row]!;
       const offset: number = 3 * row;
       const x: number = field[offset]! * scale;
@@ -210,9 +219,25 @@ export function moveHumanFaceSkin({ region, positions, stations, mobility, accur
       field[offset] = 0;
       field[offset + 1] = 0;
       field[offset + 2] = 0;
-      if (AutoMovieGeometryMath.hypot(x, y, z) < leastShift) continue;
+      if (AutoMovieGeometryMath.hypot(x, y, z) < leastShift) return;
       moved.push(vertices[row]!);
       shifts.push(x, y, z);
+    }
+    if (!touched) {
+      for (const row of active) emit(row);
+    } else {
+      // A column is ordered, but its union with the preceding columns
+      // need not be. Visit occupied words, then their low bits first.
+      words.sort((a, b) => a - b);
+      for (const word of words) {
+        let mask: number = touched[word]!;
+        touched[word] = 0;
+        while (mask) {
+          emit(32 * word + 31 - Math.clz32(mask & -mask));
+          mask &= mask - 1;
+        }
+      }
+      words.length = 0;
     }
     return { name, indices: moved, positions: shifts, normals: null };
   }

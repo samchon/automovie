@@ -81,8 +81,94 @@ describe("moveHumanFaceSkin", (): void => {
     });
     const repeated: IAutoMovieMeshMorphTarget[] = moveHumanFaceSkin({ ...sheet, mobility }, []);
     assert.deepEqual(repeated, [...targets.values()]);
-    // Membership once and one scale per channel, independent of the number of places.
+    // At y=1440 on the midline only the chin, its side and the sublabial
+    // place reach this row within 0.9 * 64 mm. Six motions use them,
+    // including lipSuckInward whose chin centre has zero target shift.
+    assert.equal(reads, 1 + 6);
+    reads = 0;
+    const dense = moveHumanFaceSkin({ ...sheet, mobility, accuracy: 0 }, []);
     assert.equal(reads, 1 + targets.size);
+    assert.equal(dense.length, targets.size);
+    for (const target of dense) {
+      assert.equal(target.indices!.length, count);
+      const other = targets.get(target.name)!;
+      for (let i = 0; i < other.indices!.length; ++i) {
+        const at = other.indices![i]!;
+        assert.equal(target.indices![at], at);
+        for (let k = 0; k < 3; ++k)
+          assert.equal(target.positions[3 * at + k], other.positions[3 * i + k]);
+      }
+    }
+  });
+
+  test.each([16, 32])("Test regional face motion scaling when only eye separation changes with %i rows", (size) => {
+    const measure = (scale: number, apart: number): number => {
+      const face = scale === 1 ? sheet : createHumanFaceSheet(scale);
+      const { globe, cheilion } = face.stations;
+      const moved: AutoMovieVector3Tuple = [globe[0], globe[1], apart * globe[2]];
+      const vertices = Int32Array.from({ length: size }, (_, i) => face.find(1508, 24 - i * 2));
+      const lips = Int8Array.from(vertices, (v) => face.region.lips[v]!);
+      const seen: number[] = [];
+      const positions = new Proxy(face.positions, {
+        get(target, key) {
+          if (typeof key === "string" && /^\d+$/u.test(key)) seen.push(Number(key));
+          return Reflect.get(target, key, target);
+        },
+      });
+      const actions = moveHumanFaceSkin({
+        ...face, positions,
+        stations: { ...face.stations, globe: moved },
+        region: { ...face.region, vertices, lips, lipSides: lips.slice() },
+        mobility: new Float64Array(size).fill(1),
+      }, []);
+      assert.equal(seen.length, 3 * size);
+      const smile = byName(actions).get("mouthSmileRight")!;
+      const row = smile.indices!.indexOf(vertices[0]!);
+      assert.ok(row >= 0);
+      return 1000 * smile.positions[3 * row + 1]! / (2 * cheilion[2]);
+    };
+    const reference = measure(1, 1);
+    const wider = measure(1, 1.1);
+    const scaled = measure(0.5, 1);
+    near([scaled], [reference]);
+    // This records the sensitivity of the eye-normalized calibration.
+    // The measured corner does not have to move by exactly ten percent.
+    assert.notEqual(wider, reference);
+    assert.equal(measure(1, 1), reference);
+  });
+
+  test.each([16, 32])("Clear and threshold only touched face motion rows on sparse expressions with %i distant vertices", (n) => {
+    const core = [sheet.find(1600, 16), sheet.find(1600, -16), sheet.find(1508, 0, 1), sheet.find(1508, 0, -1)];
+    const evaluate = (extra: number) => {
+      const positions = [
+        ...core.flatMap((v) => [...sheet.positions.slice(3 * v, 3 * v + 3)]),
+        ...Array.from({ length: extra }, (_, i) => [2 + i, 2, 2]).flat(),
+      ];
+      const size = core.length + extra;
+      const lips = Int8Array.from({ length: size }, (_, i) => i < core.length ? sheet.region.lips[core[i]!]! : 0);
+      const region = {
+        vertices: Int32Array.from({ length: size }, (_, i) => i),
+        head: new Float64Array(size).fill(1),
+        lips,
+        lipSides: lips.slice(),
+        lining: [],
+      };
+      let farReads = 0;
+      const mobility = new Proxy(new Float64Array(size).fill(1), {
+        get(target, key) {
+          if (typeof key === "string" && /^\d+$/u.test(key) && Number(key) >= core.length) ++farReads;
+          return Reflect.get(target, key, target);
+        },
+      });
+      const told: IAutoMovieConstructionDiagnostic[] = [];
+      const actions = moveHumanFaceSkin({ ...sheet, region, positions, mobility }, told);
+      return { result: { actions, told }, farReads };
+    };
+    const expected = evaluate(0);
+    assert.ok(expected.result.actions.some(({ indices }) => indices!.length > 0));
+    const actual = evaluate(n);
+    assert.deepEqual(actual.result, expected.result);
+    assert.equal(actual.farReads, n);
   });
 
   test("an asymmetric sheet keeps ascending vertices and leaves distant rows out of later motions", (): void => {
