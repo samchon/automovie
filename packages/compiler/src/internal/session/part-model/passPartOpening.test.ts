@@ -1,6 +1,12 @@
 import { nclose } from "@automovie/config";
 import { AutoMovieGeometryModel } from "@automovie/geometry";
-import type { IAutoMoviePartSpace } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerFinding,
+  IAutoMovieEnvironment,
+  IAutoMovieModelProducts,
+  IAutoMoviePartSpace,
+  IAutoMovieResult,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test, vi } from "vitest";
 
@@ -36,6 +42,59 @@ function crateAt(x: number): IAutoMoviePartSpace["places"] {
 }
 
 describe("parts.passage AC26", () => {
+  test.each([2, 4])("one environment admits %i occurrences of the same plan and publishes each opening", (count) => {
+    const runs: string[] = [];
+    using compiler = new AutoMovieCompiler({
+      observe({ type, name }) { if (type === "execute") runs.push(name); },
+    });
+    const street = saloonRooms();
+    const plan = street.children![0]!.space;
+    const space: IAutoMoviePartSpace = {
+      ...street,
+      children: Array.from({ length: count }, (_, i) => ({
+        name: "r" + i, frame: { xyz: [12 * i, 0, 0], xyzw: [0, 0, 0, 1] }, space: plan,
+      })),
+    };
+    const yard = { type: "environment", id: "yard", entries: [], space } as const;
+    const added = compiler.replace([saloonModel(), yard]);
+    assert.ok(added.success, JSON.stringify(added.success ? [] : added.errors));
+    const built = compiler.environment.compile("yard");
+    assert.ok(built.success, JSON.stringify(built.success ? [] : built.errors));
+    for (let i = 0; i < count; ++i) {
+      const path: readonly string[] = ["r" + i, ...SALOON];
+      const door: IAutoMovieEnvironment.IPlacement | undefined =
+        built.value.placements.find(({ id }) => id === "yard/" + path.join("/"));
+      assert.ok(door?.model);
+      assert.deepEqual(door.path, path);
+      assert.equal(door.frame.position.x, 12 * i + 4);
+      const joints: IAutoMovieResult<IAutoMovieModelProducts["joints"], IAutoMovieCompilerFinding,
+        IAutoMovieModelProducts["joints"] | null> = compiler.model.product(door.model, { type: "joints" });
+      assert.ok(joints.success);
+      assert.equal(joints.value.length, 2);
+    }
+    assert.ok(compiler.parts.passage(space, AT, { left: 90, right: -90 }).success);
+    assert.equal(runs.filter((name) => name === "partModel.space").length, 1);
+    // Only the first occurrence moves. The second still owns the same opening.
+    const moved: IAutoMoviePartSpace = {
+      ...space,
+      children: space.children!.map((child, i) => i ? child : {
+        ...child, frame: { xyz: [-1, 0, 0], xyzw: [0, 0, 0, 1] },
+      }),
+    };
+    runs.length = 0;
+    assert.ok(compiler.update({ ...yard, space: moved }).success);
+    const after = compiler.environment.compile("yard");
+    assert.ok(after.success);
+    assert.notEqual(after.value.key, built.value.key);
+    assert.deepEqual(after.value.placements.filter(({ model }) => model).map(({ frame }) => frame.position.x),
+      Array.from({ length: count }, (_, i) => i ? 12 * i + 4 : 3));
+    assert.equal(runs.filter((name) => name === "environment.source").length, 1);
+    assert.equal(runs.filter((name) => name === "partModel.space").length, 1);
+    using fresh = new AutoMovieCompiler({ capacity: 0 });
+    assert.ok(fresh.replace([saloonModel(), { ...yard, space: moved }]).success);
+    assert.deepEqual(after, fresh.environment.compile("yard"));
+  });
+
   test("a slash in a placement name keeps its own dimensions beside the nested placement", () => {
     using compiler = new AutoMovieCompiler();
     const crate = cubeModel("crate", 0.2);
