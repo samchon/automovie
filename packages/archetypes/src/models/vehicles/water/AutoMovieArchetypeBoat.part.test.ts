@@ -218,6 +218,43 @@ test("builds a boat of the author's own form", (): void => {
   refusePart(Boat.part({ kind: "own", form, ...HULL, ...OARS }), /endHeight/);
 });
 
+/** How many relations a declaration holds. */
+function relations(thing: unknown): number {
+  return JSON.stringify(thing).match(/"(operator|function)":/g)?.length ?? 0;
+}
+
+test("states each size of a boat once, however long the relation that gives it", (): void => {
+  type Beam = Boat.IPartParams["beam"];
+  // The beam of twice its half, wrapped in eight additions of nothing.
+  const wrapped = (count: number): Beam =>
+    Array.from({ length: count }).reduce<NonNullable<Beam>>(
+      (left) => ({ operator: "+", left, right: 0 }),
+      { operator: "*", left: 2, right: { dimension: "half" } },
+    );
+  const boat = (beam: Beam) => Boat.part({ kind: "rowboat", ...HULL, ...OARS, beam });
+  assert.equal(relations(boat(wrapped(8))) - relations(boat(wrapped(0))), 8);
+  // The laws of the oars, their angles and the solids read the size by its name.
+  readPart(boat(1.2), (stated) =>
+    readPart(
+      A.use(boat(wrapped(8)), {
+        draw: { family: "boat", units: { half: "m" }, fixed: { half: 0.6 } },
+      }),
+      (bound) => {
+        for (const name of ["leftTip", "rightGrip", "gunwale", "thwart1"])
+          assertTriple(bound.port(name).at, stated.port(name).at, name);
+      },
+    ),
+  );
+});
+
+test("refuses a boat whose sizes do not fit each other", (): void => {
+  refusePart(Boat.part({ kind: "rowboat", ...HULL, draft: 0.5 }), /gunwale stands over the water/);
+  refusePart(
+    Boat.part({ kind: "rowboat", ...HULL, ...OARS, oarInboard: 2.2 }),
+    /blade stands outboard of the lock/,
+  );
+});
+
 test("refuses a hull with no plank and one whose mass is a length", (): void => {
   refusePart(Boat.part({ kind: "rowboat", oars: "none", ...HULL, post: 0 }), /positive/);
   refusePart(

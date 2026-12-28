@@ -48,9 +48,11 @@ export function declareHelicopterPart(
   };
   const build: Helicopter.IBuild = { ...Helicopter.BUILD, ...stated };
   return declareDrawnPart(
-    "helicopter",
-    { length: "m", width: "m", height: "m", rotor: "m", tailRotor: "m" },
-    { length, width, height, rotor, tailRotor },
+    {
+      family: "helicopter",
+      units: { length: "m", width: "m", height: "m", rotor: "m", tailRotor: "m" },
+      bands: { length, width, height, rotor, tailRotor },
+    },
     sizes,
     (size) => rotorcraft(size, ratio, build, mass ?? middling(Helicopter.BANDS.mass), drawings),
   );

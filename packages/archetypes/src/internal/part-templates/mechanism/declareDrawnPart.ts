@@ -1,8 +1,6 @@
 import type {
-  AutoMovieModelUnit,
-  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelValue,
+  IAutoMovieModelDraw,
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
@@ -10,31 +8,39 @@ import type { PartMeasure } from "./PartMeasure";
 import { passedOn } from "./passedOn";
 
 /**
- * Let a family draw each size that its author leaves open from its published range.
+ * Declare each size of a thing once by its name, and let its family decide what the author leaves
+ * open.
  *
- * A stated number is the size, and a stated relation is bound to it. The seed is that of the
+ * A stated number is the size, and a stated relation is bound to it. A size that has a law follows
+ * the others by it, and one that has a published range is drawn from it. The seed is that of the
  * use of the part, and without one a range gives its middle.
  *
- * @param family The name of the draw.
- * @param units The unit of each size.
- * @param bands The published range or value of each size that is drawn.
- * @param sizes What the author states.
+ * @param draw The family with the unit of every size, and its ranges, laws, limits and constraints.
+ * @param sizes What the author states and the reference gives. A name that is `undefined` is not
+ *   stated.
  * @param build The part from the names of its sizes.
+ * @param awaited Sizes that the use of the part has to give where nothing states them.
  */
 export function declareDrawnPart<Dimension extends string>(
-  family: string,
-  units: Readonly<Record<Dimension, AutoMovieModelUnit>>,
-  bands: Readonly<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>,
+  draw: Pick<
+    IAutoMovieModelDraw<Dimension>,
+    "family" | "units" | "bands" | "limits" | "laws" | "constraints"
+  >,
   sizes: Readonly<Partial<Record<Dimension, PartMeasure>>>,
   build: (size: Readonly<Record<Dimension, PartMeasure>>) => IAutoMoviePartAssembly,
+  awaited: readonly Dimension[] = [],
 ): IAutoMoviePartAssembly {
-  const names = Object.keys(bands) as Dimension[];
-  const fixed: Record<string, number> = {};
+  const names = Object.keys(draw.units) as Dimension[];
+  const fixed: Partial<Record<Dimension, number>> = {};
   const bindings: Record<string, IAutoMovieModelDeclaration.IExpression<string>> = {};
+  for (const name of awaited) bindings[name] = { dimension: name };
   for (const name of names) {
     const size: PartMeasure | undefined = sizes[name];
-    if (typeof size === "number") fixed[name] = size;
-    else if (size !== undefined) bindings[name] = size;
+    if (size === undefined) continue;
+    if (typeof size === "number") {
+      fixed[name] = size;
+      delete bindings[name];
+    } else bindings[name] = size;
   }
   return passedOn(
     build(
@@ -42,6 +48,6 @@ export function declareDrawnPart<Dimension extends string>(
         Record<Dimension, PartMeasure>
       >,
     ),
-    { draw: { family, units, bands, fixed, unseeded: "midpoint" }, bindings },
+    { draw: { ...draw, fixed, unseeded: "midpoint" }, bindings },
   );
 }

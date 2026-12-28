@@ -40,9 +40,11 @@ export function declareAircraftPart(params: Aircraft.IPartParams = {}): IAutoMov
   const ratio: Readonly<Record<Aircraft.FormDimension, number>> = { ...Aircraft.REFERENCE, ...form };
   const build: Aircraft.IBuild = { ...Aircraft.BUILD, ...stated };
   return declareDrawnPart(
-    "aircraft",
-    { length: "m", span: "m", height: "m", wingArea: "m2" },
-    { length, span, height, wingArea },
+    {
+      family: "aircraft",
+      units: { length: "m", span: "m", height: "m", wingArea: "m2" },
+      bands: { length, span, height, wingArea },
+    },
     sizes,
     (size) => airframe(size, ratio, build, mass ?? middling(Aircraft.BANDS.mass), drawings),
   );

@@ -1,6 +1,8 @@
-import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeScenicShip as ScenicShip } from "../../../models/vehicles/water/AutoMovieArchetypeScenicShip";
+import { quantity } from "../../authored-measures/quantity";
+import { sum } from "../../authored-measures/sum";
 import { SCENIC_SHIP_FORMS } from "../../watercraft-geometry/SCENIC_SHIP_FORMS";
 import { SCENIC_SHIP_UNITS } from "../../watercraft-geometry/SCENIC_SHIP_UNITS";
 import { listShipConstraints } from "../../watercraft-geometry/listShipConstraints";
@@ -10,15 +12,16 @@ import type { IPartContact } from "../mechanism/IPartContact";
 import type { IPartMember } from "../mechanism/IPartMember";
 import type { IPartSolid } from "../mechanism/IPartSolid";
 import type { PartMeasure } from "../mechanism/PartMeasure";
+import { declareDrawnPart } from "../mechanism/declareDrawnPart";
 import { declareMechanismPart } from "../mechanism/declareMechanismPart";
 import { facing } from "../mechanism/facing";
 import { minus } from "../mechanism/minus";
 import { padContact } from "../mechanism/padContact";
-import { passedOn } from "../mechanism/passedOn";
 import { stroking } from "../mechanism/stroking";
 import { times } from "../mechanism/times";
 import type { IShipOutfit } from "./IShipOutfit";
 import type { ShipSize } from "./ShipSize";
+import { oarHang } from "./oarHang";
 import { shipHelm } from "./shipHelm";
 import { shipHouse } from "./shipHouse";
 import { shipHull } from "./shipHull";
@@ -26,6 +29,12 @@ import { shipOars } from "./shipOars";
 import { shipSails } from "./shipSails";
 
 const NAMES = Object.keys(SCENIC_SHIP_UNITS) as ScenicShip.Dimension[];
+
+/** How each oar hangs in its lock over the deck. */
+const HANG = oarHang<keyof ShipSize>(
+  "oarRest",
+  sum<keyof ShipSize>(quantity("freeboard"), quantity("lock")),
+);
 
 /** Declare a fictional ship on its waterline with its bow toward `+Z`, rowed, sailed or powered. */
 export function declareScenicShipPart(params: ScenicShip.IPartParams): IAutoMoviePartAssembly {
@@ -36,27 +45,47 @@ export function declareScenicShipPart(params: ScenicShip.IPartParams): IAutoMovi
   const reference: Readonly<Partial<Record<ScenicShip.Dimension, number>>> =
     params.kind === "own" ? referShip(form) : ScenicShip.REFERENCE[params.kind];
   const stated: Readonly<Partial<Record<ScenicShip.Dimension, PartMeasure>>> = params;
-  const fixed: Partial<Record<ScenicShip.Dimension, number>> = {};
-  const bindings: Record<string, IAutoMovieModelDeclaration.IExpression<string>> = {};
-  for (const name of NAMES) {
-    const size: PartMeasure | undefined = stated[name] ?? reference[name];
-    if (typeof size === "number") fixed[name] = size;
-    else if (size !== undefined) bindings[name] = size;
-  }
+  const own: Readonly<Partial<Record<ScenicShip.Dimension, PartMeasure>>> = Object.fromEntries(
+    NAMES.map((name) => [name, stated[name] ?? reference[name]]),
+  );
+  /** A size that the declaration itself reads, as a count or a row of a table does. */
+  const read = (name: ScenicShip.Dimension): number | undefined => {
+    const size: PartMeasure | undefined = own[name];
+    return typeof size === "number" ? size : undefined;
+  };
 
   // The posts of the rail are counted, and the two turns stand in a table.
   const counted = {
-    straight: (fixed.straight ??= (2 / 3) * (fixed.length ?? 0)),
-    gate: fixed.gate ?? 0,
-    postSpacing: fixed.postSpacing ?? 0,
+    straight: read("straight") ?? (2 / 3) * (read("length") ?? 0),
+    gate: read("gate") ?? 0,
+    postSpacing: read("postSpacing") ?? 0,
   };
-  const turns = { wheelTurn: fixed.wheelTurn ?? 0, rudderTurn: fixed.rudderTurn ?? 0 };
-  const size: ShipSize = {
-    ...(Object.fromEntries(
-      NAMES.map((name) => [name, { dimension: name }]),
-    ) as unknown as ShipSize),
-    ...turns,
-  };
+  const turns = { wheelTurn: read("wheelTurn") ?? 0, rudderTurn: read("rudderTurn") ?? 0 };
+  return declareDrawnPart<keyof ShipSize>(
+    {
+      family: "scenic ship",
+      units: { ...SCENIC_SHIP_UNITS, oarRest: "degrees", oarLift: "degrees" },
+      laws: {
+        ...listShipLaws(form, stated.mass !== undefined),
+        ...(form.oars ? { oarRest: HANG.rest, oarLift: HANG.lift } : {}),
+      },
+      constraints: listShipConstraints(form, benches, build),
+    },
+    own,
+    (named) => shipOf({ ...named, ...turns }, turns, counted, form, build, benches, masts, drawings),
+  );
+}
+
+function shipOf(
+  size: ShipSize,
+  turns: Readonly<Record<"wheelTurn" | "rudderTurn", number>>,
+  counted: Readonly<Record<"straight" | "gate" | "postSpacing", number>>,
+  form: ScenicShip.IForm,
+  build: ScenicShip.IBuild,
+  benches: number,
+  masts: ScenicShip.IPartParams["masts"],
+  drawings: ScenicShip.IPartParams["drawings"],
+): IAutoMoviePartAssembly {
   const oars = form.oars ? shipOars(benches, size, build) : undefined;
   const outfits: readonly IShipOutfit[] = [
     ...(oars === undefined ? [] : [oars]),
@@ -74,7 +103,7 @@ export function declareScenicShipPart(params: ScenicShip.IPartParams): IAutoMovi
     Object.assign(sites, outfit.sites);
     Object.assign(members, outfit.members);
   }
-  const ship: IAutoMoviePartAssembly = declareMechanismPart({
+  return declareMechanismPart({
     members: { body: { solids, sites }, ...members },
     couplings:
       form.helm === "oar"
@@ -89,16 +118,6 @@ export function declareScenicShipPart(params: ScenicShip.IPartParams): IAutoMovi
     // Of the whole ship, which displaces its mass at its draft.
     totalKg: size.mass,
     drawings,
-  });
-  return passedOn(ship, {
-    draw: {
-      family: "scenic ship",
-      units: SCENIC_SHIP_UNITS,
-      fixed,
-      laws: listShipLaws(form, stated.mass !== undefined),
-      constraints: listShipConstraints(form, benches, build),
-    },
-    bindings,
   });
 }
 

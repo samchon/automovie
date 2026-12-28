@@ -28,16 +28,18 @@ export function declareSpacecraftPart(
   const { walkway = true, engines = false, build: stated, drawings, ...sizes } = params;
   const build: Spacecraft.IBuild = { ...Spacecraft.BUILD, ...stated };
   return declareDrawnPart(
-    "spacecraft",
     {
-      length: "m",
-      width: "m",
-      cabinHeight: "m",
-      hatchWidth: "m",
-      hatchHeight: "m",
-      walkwayLength: "m",
+      family: "spacecraft",
+      units: {
+        length: "m",
+        width: "m",
+        cabinHeight: "m",
+        hatchWidth: "m",
+        hatchHeight: "m",
+        walkwayLength: "m",
+      },
+      bands: Spacecraft.BANDS,
     },
-    Spacecraft.BANDS,
     sizes,
     (size) => craft(size, build, { walkway, engines }, drawings),
   );

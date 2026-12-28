@@ -13,7 +13,6 @@ import { seatContact } from "../mechanism/seatContact";
 import { times } from "../mechanism/times";
 import type { IShipOutfit } from "./IShipOutfit";
 import type { ShipSize } from "./ShipSize";
-import { oarAngle } from "./oarAngle";
 import { oarMembers } from "./oarMembers";
 
 /**
@@ -43,14 +42,6 @@ export function shipOars(
   const lockAt = (z: PartMeasure): PartMeasure => minus(front(z), size.lockAft);
 
   const height: PartMeasure = plus(freeboard, size.lock);
-  const half: PartMeasure = times(0.5, size.bladeWidth);
-  const outboard: PartMeasure = minus(size.oarLength, size.oarInboard);
-  // The upper corner of the blade by the loom lies in the water's surface.
-  const rest: PartMeasure = oarAngle(minus(outboard, size.bladeLength), half, height);
-  const lift: PartMeasure = minus(
-    rest,
-    oarAngle(outboard, times(-1, half), minus(height, size.bladeClear)),
-  );
   const names = (side: ScenicShip.Side, bench: number) => ({
     sweep: `oarSweep-${side}-${bench}`,
     dip: `oarDip-${side}-${bench}`,
@@ -90,9 +81,8 @@ export function shipOars(
           pivot: [times(sign, edge), height, lockAt(z)],
           size,
           lock: { bar: size.lockBar, shank: size.lockShank, rise: size.lock, closed: false },
-          rest,
-          // It lifts until the blade's lower outer corner stands clear.
-          dip: [0, lift],
+          rest: size.oarRest,
+          dip: [0, size.oarLift],
           material: "spruce",
           ...BY_VOLUME,
         }),
