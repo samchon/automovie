@@ -249,6 +249,28 @@ describe("the net of an average woman fits her and other adults", () => {
           count: turned.length, at: turned.length ? read(positions, net.indices[turned[0]!]!) : null,
         });
         const names: readonly string[] = lost.map((on) => on.join(" and "));
+        const lostIds = new Map(carried.lostCrossings.map((crossing, i) => [crossing, i]));
+        assert.equal(lostIds.size, names.length);
+        const locations: string[] = [];
+        const probe = prepareHumanJoinProbe(own.tree);
+        if (lostIds.size) net.crossings.forEach((crossing, ordinal) => {
+          const i = lostIds.get(crossing);
+          if (i === undefined) return;
+          assert.deepEqual(crossing.on.map(({ part }) => net.parts[part]), lost[i]);
+          // A lost chart correspondence does not establish that the target
+          // parts separated. Measure each part at the same two world points.
+          const sample = (point: AutoMovieVector3Tuple) => ({
+            point, distances: lost[i]!.map((part) => probe(part, point)),
+          });
+          const vertices = crossing.vertices.map((v) => ({
+            vertex: v, cut: read(mesh.positions, v),
+            landed: sample([landing.coordinate(v, 0), landing.coordinate(v, 1), landing.coordinate(v, 2)]),
+            opened: sample(read(positions, v)),
+          }));
+          const detail = { comes: crossing.comes, lift: crossing.lift, vertices };
+          locations.push(`lost ${names[i]} at crossing ${ordinal} in mm ${JSON.stringify(detail)}`);
+        });
+        assert.equal(locations.length, lost.length);
         const changes: ReturnType<typeof compareHumanNetFaces> | null =
           turned.length ? compareHumanNetFaces(indices, mesh, carried, reference.turned, turned) : null;
         const failures: string[] = [
@@ -258,6 +280,7 @@ describe("the net of an average woman fits her and other adults", () => {
           ...(pressed.at ? [`${pressed.count} places stay folded between rows pushed past each other, one of them at ${place([...pressed.at])}`] : []),
           ...[...new Set(names)].map((on) =>
             `${on} no longer meet at ${names.filter((other) => other === on).length} of ${net.crossings.length} crossings`),
+          ...locations,
           ...tellTurned(net, positions, turned),
           ...(changes ? [`changes from the cut (signed projections in mm²) ${JSON.stringify(changes)}`,
             tellCorners(indices, changes.first?.offset ?? turned[0]!, mesh, carried)] : []),
@@ -275,7 +298,6 @@ describe("the net of an average woman fits her and other adults", () => {
           }
           if (residual.distance > 1000 * HUMAN_SKIN_ACCURACY)
             failures.push(`landing at the largest residual (mm) ${JSON.stringify(landing.read(residual.vertex, positions))}`);
-          const probe = prepareHumanJoinProbe(own.tree);
           let target: AutoMovieGeometryLoftAssembly.IMesh | undefined;
           // A vertex coming within reach of the other limb does not tell
           // whether the faces touch. Check each separated mirror pair once
