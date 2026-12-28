@@ -70,6 +70,7 @@ test("draw skin, neutral appearance and scene share the same assembled rig and w
     assert.deepEqual(appearance.value?.model, skin.value.model);
     assert.equal(calls("human.skinSurface"), 1);
     assert.equal(calls("human.boundSkin"), 1);
+    assert.equal(calls("human.drawSkin"), 1);
     assert.equal(calls("model.assembly"), 1);
   } finally {
     compiler.close();

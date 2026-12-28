@@ -43,6 +43,7 @@ import { humanSkinIdentity } from "./humanSkinIdentity";
 import { installHumanAppearance } from "./installHumanAppearance";
 import { installHumanArms } from "./installHumanArms";
 import type { installHumanHeadLayout } from "./installHumanHeadLayout";
+import { passHumanFindings } from "./passHumanFindings";
 import { prepareHumanSkinSurface } from "./prepareHumanSkinSurface";
 import { readWearerDeviation } from "./readWearerDeviation";
 
@@ -247,6 +248,27 @@ export function installModelSkin(
       },
     };
   }
+  // The scene, skin and unpainted appearance need the same published
+  // drawing. Keep topology restoration and the large model assembly key
+  // behind the smaller preparation key. Coordinate readers have closures
+  // and stay local to the request.
+  function assembleDrawing(
+    current: IAutoMovieCompilerQueryContext, input: IPreparation,
+  ): ReturnType<IQueries["drawing"]> {
+    const result = skin(current, input);
+    if (!result.success) return result;
+    const made = assemble(current, result.value.model);
+    return passHumanFindings<IAutoMovieModelProducts.ISkin>(
+      result, made.value && { ...result.value, model: made.value }, made,
+    );
+  }
+  const drawn = registry.register<
+    IPreparation, IAutoMovieModelProducts.ISkin, IAutoMovieModelReader.Finding, IAutoMovieModelProducts.ISkin | null
+  >({
+    name: "human.drawSkin",
+    settled: true,
+    execute: (current, { input }) => assembleDrawing(current, input),
+  });
   function encode(
     context: IAutoMovieCompilerQueryContext,
     input: IPreparation,
@@ -430,6 +452,9 @@ export function installModelSkin(
   };
   return {
     skin,
+    drawing: (current, input) => input.construction.detail === "draw"
+      ? drawn(current, { input })
+      : assembleDrawing(current, input),
     encode,
     appearance,
     sections,
@@ -478,6 +503,10 @@ interface IRegisteredWearer {
 }
 
 interface IQueries {
+  drawing(
+    context: IAutoMovieCompilerQueryContext,
+    input: IPreparation,
+  ): IAutoMovieResult<IAutoMovieModelProducts.ISkin, ReturnType<typeof humanFinding>, IAutoMovieModelProducts.ISkin | null>;
   sections(
     context: IAutoMovieCompilerQueryContext,
     input: IPreparation,

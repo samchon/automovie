@@ -348,6 +348,24 @@ test("a missing bind separates only the selected attachment revisions across ins
   }
 });
 
+test("neutral drawings reuse the projected binding, including an unavailable body", () => {
+  const queries = fixture();
+  const input = identify({
+    construction: { accuracy: 0.0001, detail: "draw" },
+    skeleton: { bones: [], centerlines: [], helpers: [] },
+    parameters: createHumanParameterExample(),
+  });
+  const first = queries.drawing(context, input);
+  assert.ok(!first.success && first.errors.some(({ reason }) => reason.includes("native bind")));
+  assert.deepEqual(queries.drawing(context, input), first);
+  assert.equal(queries.executions("human.drawSkin"), 1);
+  assert.equal(queries.executions("human.boundSkin"), 1);
+  const edited = identify({ ...input, bind: [] });
+  assert.ok(!queries.drawing(context, edited).success);
+  assert.deepEqual(queries.drawing(context, input), first);
+  assert.equal(queries.executions("human.drawSkin"), 2);
+});
+
 test("paint revisions request one coordinate binding and separate appearance keys", (): void => {
   const queries: IFixture = fixture();
   const input: IPreparation = identify({

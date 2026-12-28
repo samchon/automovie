@@ -852,13 +852,19 @@ export function installHumanModel(
                 };
               });
               if (!prepared.success) return prepared;
+              if (!author.appearance && !author.pigmentation) {
+                const drawing = registered.drawing(context, prepared.value);
+                return withHumanWarnings(prepared.warnings, passHumanFindings<IAutoMovieModelProducts.IAppearance>(
+                  drawing, drawing.value && { model: drawing.value.model, losses: [] },
+                ));
+              }
               return withHumanWarnings(prepared.warnings,
                 assembleSkin(registered.appearance(context, prepared.value, author, demand.size)));
             },
             skin: (): IProjection<"skin"> => {
               const prepared: IProjection<"skinPreparation"> = results.skinPreparation!();
               if (!prepared.success) return prepared;
-              return withHumanWarnings(prepared.warnings, assembleSkin(registered.skin(context, prepared.value)));
+              return withHumanWarnings(prepared.warnings, registered.drawing(context, prepared.value));
             },
             wearer: (): IProjection<"wearer"> => {
               neutralWearer ??= resolveWearer();
