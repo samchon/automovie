@@ -43,7 +43,7 @@ export function readBegunTies(props: {
     if (motion === null) return null;
     const read: readonly ITieState[] = AutoMovieKinematicsTieCarrying.carry(
       body,
-      null,
+      body.start?.ties ?? null,
       AutoMovieKinematicsTieCarrying.valuesAt(motion, number, begin, "right"),
       staging.tolerance,
     );

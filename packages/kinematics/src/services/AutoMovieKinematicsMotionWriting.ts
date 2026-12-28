@@ -16,6 +16,9 @@ import { writeStagedMotion } from "../internal/staged-motion/writeStagedMotion";
 export namespace AutoMovieKinematicsMotionWriting {
   /** What is asked. */
   export interface IProps {
+    /** Changing ties in body order, when any exist. */
+    readonly ties?: readonly (readonly IAutoMovieStagedBody.ITieChange[])[];
+
     /** The staging that was read. */
     readonly staging: IAutoMovieResolvedStaging;
 

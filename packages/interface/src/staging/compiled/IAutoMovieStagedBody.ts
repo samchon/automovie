@@ -51,8 +51,24 @@ export interface IAutoMovieStagedBody {
    * seconds at which they do. Absent, none does.
    */
   readonly opened?: readonly IAutoMovieStagedBody.IOpened[];
+
+  /** Initial state and changes of the ties in time order. Absent, no tie has memory. */
+  readonly ties?: readonly IAutoMovieStagedBody.ITieChange[];
 }
 export namespace IAutoMovieStagedBody {
+  /** What each coupling remembers from this second on, in rig order. */
+  export interface ITieChange {
+    readonly second: number;
+    readonly states: readonly ITieState[];
+  }
+
+  /** The engagement and slack origin of a tie, and its last one-way stop if any. */
+  export interface ITieState {
+    readonly engaged: boolean;
+    readonly at: number;
+    readonly caught: number | null;
+  }
+
   /** A pose of a body before anything has moved it. */
   export interface IStart {
     /** The root link in the world. */

@@ -57,6 +57,12 @@ export function writeStagedMotion(
   ): IAutoMovieStagingResult<IAutoMovieStagedMotion, IAutoMovieStagedMotion> => {
     const whole: IAutoMovieStagedMotion = {
       ...played,
+      ...(props.ties && {
+        bodies: played.bodies.map((body, index) => {
+          const ties = props.ties![index];
+          return ties?.length ? { ...body, ties } : body;
+        }),
+      }),
       groups: listStagedGroups(staging, played),
     };
     const value: IAutoMovieStagedMotion = {

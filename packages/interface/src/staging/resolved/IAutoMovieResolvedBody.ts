@@ -65,6 +65,9 @@ export namespace IAutoMovieResolvedBody {
      */
     readonly velocity: IAutoMovieStagingVelocity | null;
 
+    /** Tie memory from an earlier motion. Absent, ties engage from this start. */
+    readonly ties?: IAutoMovieStagedSamplePresent["ties"];
+
     /**
      * Its loose parts, the links that came off and the loops of joints that let go, as an
      * earlier motion leaves them, in the world. `frames` and `velocities` place the links

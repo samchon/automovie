@@ -18,7 +18,7 @@ export function firstTies(
       const { id, rig, start } = body;
       const first = AutoMovieKinematicsTieCarrying.carry(
         body,
-        null,
+        start?.ties ?? null,
         start?.values ?? rig.coordinates.map(({ rest }) => rest),
         staging.tolerance,
       );

@@ -67,8 +67,14 @@ function renumber(
     (after.rig.couplings ?? []).findIndex(
       ({ id }) => id === before.rig.couplings![coupling]!.id,
     );
+  const remembered = sample.ties && new Map(sample.ties.map((state, index) =>
+    [before.rig.couplings![index]!.id, state]));
   return {
     ...sample,
+    ...(remembered && {
+      ties: (after.rig.couplings ?? []).map(({ id }) =>
+        remembered.get(id) ?? { engaged: true, at: 0, caught: null }),
+    }),
     values: pickRows(values, coordinates, 1),
     rates: rates && pickRows(rates, coordinates, 1),
     frames: pickRows(frames, links, 7),

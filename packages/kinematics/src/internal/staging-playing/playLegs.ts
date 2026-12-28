@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedDecision,
   IAutoMovieResolvedStatement,
+  IAutoMovieStagedBody,
   IAutoMovieStagedMotion,
   IAutoMovieStagedState,
   IAutoMovieStagingResult,
@@ -86,6 +87,7 @@ export function playLegs(props: {
     movement: AutoMovieKinematicsStepPlaying.IMovement,
     loose: readonly AutoMovieKinematicsLooseStopping.ILooseRun[],
     end?: number,
+    ties?: readonly (readonly IAutoMovieStagedBody.ITieChange[])[],
   ) => Written;
   readonly draft: (
     timed: AutoMovieKinematicsStepPlaying.ITimed,
@@ -111,6 +113,7 @@ export function playLegs(props: {
   let { edition } = props;
   // Those of this edition for the next one, up to the first from which nothing can be taken over.
   const legs: IEditionLeg[] = [];
+  const remembered = new Map<string, IAutoMovieStagedBody.ITieChange[]>();
   for (;;) {
     const answer: INext | IAutoMovieStagingResult<IPlayedLegs, AutoMovieKinematicsStepPlaying.ILegRead | null> = playOne(
       next,
@@ -444,6 +447,22 @@ export function playLegs(props: {
       : Infinity;
     // Which work is left out hangs on the end, so what a leg with another end has given is not the same.
     if (behind !== null && known!.end !== ending) return withoutEdition();
+    // Keep only accepted legs. A replay while the initial pose is being found has no history.
+    if (ties)
+      for (const { id, from, to } of staging.bodies) {
+        const states = ties.states.get(id);
+        if (!states) continue;
+        const second = Math.max(leg.second, timed.schedule.seconds[from]!);
+        if (!(second < Math.min(ending, horizon, timed.schedule.seconds[to]!))) continue;
+        const history = remembered.get(id);
+        if (!history) remembered.set(id, [{ second, states }]);
+        else {
+          const previous = history.at(-1)!.states;
+          if (states.some(({ engaged, at, caught }, i) =>
+            engaged !== previous[i]!.engaged || at !== previous[i]!.at || caught !== previous[i]!.caught))
+            history.push({ second, states });
+        }
+      }
     if (
       legs.length === depth &&
       ties === null &&
@@ -483,7 +502,10 @@ export function playLegs(props: {
       const writeEnd: number | undefined = horizon < timed.schedule.seconds[1]!
         ? horizon
         : undefined;
-      const written: Written = write(timed, whole.movement, runs, writeEnd);
+      const written: Written = write(
+        timed, whole.movement, runs, writeEnd,
+        remembered.size ? staging.bodies.map(({ id }) => remembered.get(id) ?? []) : undefined,
+      );
       if (written.value === null)
         return { success: false, value: reading, errors: [...AutoMovieKinematicsFindingPlacing.read(written)] };
       const faults: readonly AutoMovieKinematicsStepPlaying.IFinding[] = place(AutoMovieKinematicsFindingPlacing.read(written).map((

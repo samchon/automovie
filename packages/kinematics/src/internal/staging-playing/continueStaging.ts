@@ -31,8 +31,9 @@ export function continueStaging(
     if (index === undefined) return body;
     const before = state.bodies[index]!;
     if (before.rig.digest !== body.rig.digest || before.sample.type !== "present") return body;
-    const start = AutoMovieKinematicsStagingOpening.start(before);
-    if (start === null) return body;
+    const pose = AutoMovieKinematicsStagingOpening.start(before);
+    if (pose === null) return body;
+    const start = before.sample.ties ? { ...pose, ties: before.sample.ties } : pose;
     carried?.set(body.id, index);
     const { loose, looseSpeeds, cells, rest, memory, frames, velocities, parted = [], opened = [] } = before.sample;
     // Whole and without a loose part it has nothing more to go on from.

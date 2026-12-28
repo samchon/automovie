@@ -58,9 +58,10 @@ export function playStagingMotion(
       );
       return playLeg(demand === null ? asked : { ...asked, demand }, seen);
     },
-    write: (timed, movement, loose, end) =>
+    write: (timed, movement, loose, end, ties) =>
       AutoMovieKinematicsMovementWriting.write(timed, movement, {
         name: timed.staging.staging.id,
+        ...(ties && { ties }),
         loose,
         ...(end === undefined ? {} : { end }),
       }),

@@ -1,6 +1,7 @@
 import type {
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedStaging,
+  IAutoMovieStagedBody,
   IAutoMovieStagedMotion,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
@@ -32,7 +33,12 @@ export namespace AutoMovieKinematicsMovementWriting {
   export function write(
     timed: ITimed,
     movement: Pick<IMovement, "pieces">,
-    props: { readonly name: string | null; readonly loose: readonly Pick<ILooseRun, "loose" | "events" | "opened">[]; readonly end?: number },
+    props: {
+      readonly name: string | null;
+      readonly loose: readonly Pick<ILooseRun, "loose" | "events" | "opened">[];
+      readonly end?: number;
+      readonly ties?: readonly (readonly IAutoMovieStagedBody.ITieChange[])[];
+    },
   ): IAutoMovieStagingResult<IAutoMovieStagedMotion, IAutoMovieStagedMotion | null> {
     return writeMovement(timed, movement, props);
   }

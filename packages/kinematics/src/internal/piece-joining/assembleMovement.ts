@@ -35,7 +35,12 @@ import { listLeftStarts } from "./listLeftStarts";
 export function assembleMovement(
   timed: ITimed,
   { pieces }: Pick<IMovement, "pieces">,
-  props: { readonly name: string | null; readonly loose: readonly Pick<ILooseRun, "loose" | "events" | "opened">[]; readonly end?: number },
+  props: {
+    readonly name: string | null;
+    readonly loose: readonly Pick<ILooseRun, "loose" | "events" | "opened">[];
+    readonly end?: number;
+    readonly ties?: AutoMovieKinematicsMotionWriting.IProps["ties"];
+  },
   impacts?: (
     timed: ITimed,
     pieces: readonly IAutoMovieResolvedPieces[],
@@ -85,6 +90,7 @@ export function assembleMovement(
     staging,
     schedule,
     pieces: cut,
+    ...(props.ties && { ties: props.ties }),
     loose,
     events,
     ...(opened.length === 0 ? {} : { opened }),
