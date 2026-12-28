@@ -369,7 +369,8 @@ describe("The support of a movement at single seconds", (): void => {
     const { read } = prepare(props);
     for (const share of [0.1, 0.3, 0.5, 0.7, 0.9]) {
       const reserve: number = acceptStaged(read(share * end, "right"));
-      assert.ok(reserve > 0 && reserve <= truth(props, share * end) + 1e-4);
+      const expected = truth(props, share * end);
+      assert.ok(reserve > 0 && Math.abs(reserve - expected) <= 1e-4, `${reserve} against ${expected}`);
     }
     // By the lever the common centre lies 0.80 metres before the middle, and half the width over both tracks is 1.25.
     assert.ok(leastOf(props) < 0.46);
@@ -463,6 +464,7 @@ describe("The support of a movement at single seconds", (): void => {
         const second: number = (step / 20) * end;
         const [found, expected] = [acceptStaged(read(second, "right")), truth(props, second)];
         assert.ok(found <= expected + 1e-3 * size, `seed ${seed} at ${second}: ${found} above ${expected}`);
+        assert.ok(found >= expected - 1e-3 * size, `seed ${seed} at ${second}: ${found} below ${expected}`);
       }
     }
   });
