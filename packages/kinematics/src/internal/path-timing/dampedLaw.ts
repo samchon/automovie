@@ -93,16 +93,17 @@ export function dampedLaw(
       reason: "At this frequency the requested timing precision needs too many pieces.",
       fix: "Use a higher frequency.",
     });
-  const turns: readonly number[] = Array.from(
-    { length: count + 1 },
-    (_, at: number): number => (over * at) / count,
-  );
+  const times: number[] = new Array<number>(count + 1);
+  times[0] = 0;
+  let first: number = 0;
   const coefficients: Float64Array = new Float64Array(4 * count);
   let place: number = to - length;
   let rate: number = pull * length * (1 - bend);
   for (let piece: number = 0; piece < count; ++piece) {
-    const first: number = turns[piece]!;
-    const last: number = turns[piece + 1]!;
+    // Keep the knot in turns until the duration is formed. Subtracting
+    // rounded seconds would change the polynomial at short intervals.
+    const last: number = (over * (piece + 1)) / count;
+    times[piece + 1] = last / pull;
     const ends: boolean = piece === count - 1;
     let nextPlace: number = to;
     let nextRate: number = 0;
@@ -120,13 +121,11 @@ export function dampedLaw(
       nextPlace,
       nextRate,
     );
+    first = last;
     place = nextPlace;
     rate = nextRate;
   }
   const least: number = over / pull;
-  const times: readonly number[] = turns.map(
-    (turn: number): number => turn / pull,
-  );
   return {
     success: true,
     value: {

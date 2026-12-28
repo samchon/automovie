@@ -1,10 +1,41 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { readWords } from "../test/readWords";
 import { dampedLaw } from "./dampedLaw";
+import { forwardPieces } from "./forwardPieces";
 
 describe("Critically damped timing law", (): void => {
+  for (const pieces of [8, 16])
+    test(`writes ${pieces} damped pieces without materializing a second clock`, () => {
+      const pull = 2 * Math.PI;
+      const stretch = { from: 0, to: 1, start: pull, end: 0 };
+      const tolerance = Math.exp(-(pieces - .5) / 4) * Math.E / pull;
+      const from = vi.spyOn(Array, "from");
+      try {
+        const result = dampedLaw({ type: "damped", frequency: 1 }, stretch, tolerance);
+        assert.ok(result.success);
+        const { least, draw } = result.value;
+        const exact = draw(least);
+        assert.equal(exact.times.length, pieces + 1);
+        const over = -AutoMovieGeometryMath.log((pull * tolerance) / Math.E);
+        for (let i = 0; i <= pieces; ++i)
+          assert.equal(exact.times[i], (over * i) / pieces / pull);
+        assert.deepEqual(draw(least / 2), forwardPieces(stretch, least / 2));
+        assert.deepEqual(draw(least * 2), {
+          times: [...exact.times, least * 2],
+          coefficients: [...exact.coefficients, 1, 0, 0, 0],
+        });
+        assert.equal(dampedLaw({ type: "damped", frequency: 1 },
+          { ...stretch, end: 1 }, tolerance).success, false);
+        assert.equal(from.mock.calls.filter(([source]) =>
+          "length" in source && source.length === pieces + 1).length, 0);
+      } finally {
+        from.mockRestore();
+      }
+    });
+
   test("shares each knot exponential between position and speed and carries endpoints across pieces", (): void => {
     const stretch = { from: 0, to: 1, start: 1.5, end: 0 };
     const measure = (tolerance: number): { readonly pieces: number; readonly exps: number; readonly least: number } => {
