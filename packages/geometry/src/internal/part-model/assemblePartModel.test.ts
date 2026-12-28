@@ -211,6 +211,41 @@ test("middle hinges reflect their angle while joined ports determine the whole p
   }
 });
 
+test("a door with one-sided travel needs no invented mirror, and paired axes keep their stated signs", () => {
+  const plain = doors({});
+  const one: IAutoMoviePartAssembly = {
+    ...plain,
+    uses: { post: plain.uses.post!, left: plain.uses.left! },
+    joins: { left: {
+      type: "hinge", from: { use: "post", name: "west" }, to: { use: "left", name: "pin" }, range: [0, 90],
+    } },
+    controls: { left: { joint: "left" } },
+  };
+  const single = AutoMovieGeometryModel.assemblePart({ id: "one", root: { part: one } });
+  assert.ok(single.success);
+  assert.equal(single.value.statedRig?.symmetries?.length ?? 0, 0);
+  assert.deepEqual(single.value.joints[0]!.axes[0]!.range, [0, 90]);
+
+  // A reflection across X leaves both Y directions fixed. It reverses
+  // a turn about Y and preserves a translation along Y in both directions.
+  for (const type of ["hinge", "slide"] as const) {
+    const values = type === "hinge"
+      ? ["left", "right"].map((of) => ({ coordinate: { of }, factor: -1, offset: 0 }))
+      : [];
+    const part: IAutoMoviePartAssembly = {
+      ...plain,
+      joins: {
+        left: { type, from: { use: "post", name: "west" }, to: { use: "left", name: "pin" }, range: [-1, 1] },
+        right: { type, from: { use: "post", name: "east" }, to: { use: "right", name: "pin" }, range: [-1, 1] },
+      },
+      rig: { symmetries: [{ ...everything.symmetries![0]!, values }] },
+    };
+    const pair = AutoMovieGeometryModel.assemblePart({ id: "pair", root: { part } });
+    assert.ok(pair.success);
+    assert.deepEqual(pair.value.statedRig!.symmetries![0]!.values, values);
+  }
+});
+
 test("a stated mirror reports wrong hinge and slide signs while preserving channels", () => {
   for (const type of ["hinge", "slide"] as const) {
     const part: IAutoMoviePartAssembly = {
