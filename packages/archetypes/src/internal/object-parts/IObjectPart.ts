@@ -94,6 +94,22 @@ export namespace IObjectPart {
 
     /** Its form at high detail, in its own axes. */
     readonly drawing?: IAutoMoviePartLeaf["drawing"];
+    /** The point of its own axes that comes to its place; their origin when absent. */
+    readonly mount?: Point;
+    /** How it gives way under load; rigid when absent. */
+    readonly yields?: IAutoMoviePartLeaf["yields"];
+    /**
+     * Further points at which a limp piece is fast to what carries it, by name: the point
+     * `own` of its own axes lies `at` this place of the object.
+     */
+    readonly pins?: Readonly<Record<string, { readonly own: Point; readonly at: Point }>>;
+    /** The shapes that a control takes it through. The object shows that control. */
+    readonly form?: IAutoMoviePartLeaf["form"];
+    /**
+     * Places on the piece in its own axes, which go along with its form and where it gives
+     * way. The object shows them by their names.
+     */
+    readonly sites?: Readonly<Record<string, Omit<ISite, "on">>>;
 
     /** Its color as `#rrggbb`; that of its matter when absent. */
     readonly color?: string;

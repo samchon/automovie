@@ -3,8 +3,6 @@ import type {
   IAutoMoviePartAssembly,
   IAutoMoviePartAxis,
   IAutoMoviePartFixed,
-  IAutoMoviePartFrame,
-  IAutoMoviePartLeaf,
   IAutoMoviePartPort,
   IAutoMoviePartRef,
   IAutoMoviePartSurface,
@@ -12,12 +10,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
-import { scaled } from "../authored-measures/scaled";
 import { asPartUse } from "../part-templates/asPartUse";
 import type { IObjectPart } from "./IObjectPart";
-import { MATTER_DENSITIES } from "./MATTER_DENSITIES";
-import { MATTER_LOOKS } from "./MATTER_LOOKS";
-import { OBJECT_TURNS } from "./OBJECT_TURNS";
+import { pieceLeaf } from "./pieceLeaf";
+import { placedPort } from "./placedPort";
+import { placedSurface } from "./placedSurface";
 
 /**
  * Declare an object from pieces, moving groups and supplied parts in one set of coordinates.
@@ -35,15 +32,15 @@ export function declareObjectPart(input: IObjectPart): IAutoMoviePartAssembly {
   const sites: Record<string, IAutoMoviePartRef> = {};
   const bands: Record<string, NonNullable<IAutoMoviePartAssembly["bands"]>[string]> = {};
   const frames: Record<string, IFrame> = {
-    [OBJECT]: { ports: { base: portOf({}) }, sites: {} },
+    [OBJECT]: { ports: { base: placedPort({}) }, sites: {} },
   };
   const moves = Object.entries(input.moves ?? {});
   for (const [name, move] of moves)
-    frames[frameOf(name)] = { ports: { base: portOf(move) }, sites: {} };
+    frames[frameOf(name)] = { ports: { base: placedPort(move) }, sites: {} };
   const carry = (name: string, placed: IObjectPart.IPlaced): IAutoMoviePartRef => {
     const owner: string = frameOf(placed.on);
     // An unknown carrier stays in the reference, and the compiler names it.
-    if (frames[owner] !== undefined) frames[owner].ports[name] = portOf(placed);
+    if (frames[owner] !== undefined) frames[owner].ports[name] = placedPort(placed);
     return AutoMovieArchetypePart.ref(owner, name);
   };
 
@@ -60,11 +57,21 @@ export function declareObjectPart(input: IObjectPart): IAutoMoviePartAssembly {
     controls[name] = { joint: name };
   }
   for (const [name, piece] of Object.entries(input.pieces)) {
-    uses[name] = AutoMovieArchetypePart.use(leafOf(piece, input.kg !== undefined));
+    uses[name] = AutoMovieArchetypePart.use(pieceLeaf(piece, input.kg !== undefined));
+    // The least key places a limp piece, so its pins come after its mount.
     joins[`${name}Mount`] = AutoMovieArchetypePart.fixed(
       carry(`piece:${name}`, piece),
       AutoMovieArchetypePart.ref(name, "base"),
     );
+    for (const [pin, { at }] of Object.entries(piece.pins ?? {}))
+      joins[`${name}Mount:${pin}`] = AutoMovieArchetypePart.fixed(
+        carry(`pin:${name}:${pin}`, { ...piece, at }),
+        AutoMovieArchetypePart.ref(name, pin),
+      );
+    for (const key of Object.keys(piece.sites ?? {}))
+      sites[key] = AutoMovieArchetypePart.ref(name, key);
+    if (piece.form !== undefined)
+      controls[piece.form.control] = AutoMovieArchetypePart.ref(name, piece.form.control);
   }
   for (const [name, component] of Object.entries(input.components ?? {})) {
     uses[name] = asPartUse(component.part);
@@ -96,7 +103,7 @@ export function declareObjectPart(input: IObjectPart): IAutoMoviePartAssembly {
     ports[name] = carry(name, port);
   for (const [name, site] of Object.entries(input.sites ?? {})) {
     const owner: string = frameOf(site.on);
-    if (frames[owner] !== undefined) frames[owner].sites[name] = siteOf(site);
+    if (frames[owner] !== undefined) frames[owner].sites[name] = placedSurface(site);
     sites[name] = AutoMovieArchetypePart.ref(owner, name);
   }
   for (const { id } of input.rig?.channels ?? []) controls[id] = { channel: id };
@@ -132,68 +139,4 @@ interface IFrame {
 
 function frameOf(move: string | undefined): string {
   return move === undefined ? OBJECT : `${move}Frame`;
-}
-
-function placeOf(
-  placed: IObjectPart.IPlaced,
-): IAutoMovieModelDeclaration.IBind<IAutoMoviePartFrame, string> {
-  return {
-    xyz: placed.at ?? [0, 0, 0],
-    xyzw: placed.turn ?? OBJECT_TURNS.IDENTITY,
-  };
-}
-
-function portOf(placed: IObjectPart.IPlaced): IAutoMoviePartPort {
-  return { frame: placeOf(placed), accepts: "both" };
-}
-
-function siteOf(
-  site: IObjectPart.ISite,
-): IAutoMovieModelDeclaration.IBind<IAutoMoviePartSurface, string> {
-  return {
-    frame: placeOf(site),
-    surface: site.surface,
-    ...(site.width !== undefined ? { width: site.width } : {}),
-    ...(site.depth !== undefined ? { depth: site.depth } : {}),
-    ...(site.height !== undefined ? { height: site.height } : {}),
-    ...(site.holds !== undefined ? { holds: site.holds } : {}),
-    ...(site.matter !== undefined ? { material: site.matter } : {}),
-  };
-}
-
-function leafOf(piece: IObjectPart.IPiece, weighed: boolean): IAutoMoviePartLeaf {
-  return AutoMovieArchetypePart.leaf({
-    element: {
-      shape: piece.shape,
-      material: piece.matter,
-      weight: weightOf(piece, weighed),
-      ...lookOf(piece),
-    },
-    ports: { base: portOf({}) },
-    ...(piece.drawing !== undefined ? { drawing: piece.drawing } : {}),
-  });
-}
-
-/** What the piece states of its look, with the color and the roughness of its matter elsewhere. */
-function lookOf(
-  piece: IObjectPart.IPiece,
-): Pick<IAutoMoviePartLeaf.IElement, "color" | "roughness" | "opacity"> {
-  const { color, roughness } = MATTER_LOOKS[piece.matter];
-  return {
-    color: piece.color ?? color,
-    roughness: piece.roughness ?? roughness,
-    ...(piece.opacity !== undefined ? { opacity: piece.opacity } : {}),
-  };
-}
-
-function weightOf(
-  piece: IObjectPart.IPiece,
-  weighed: boolean,
-): IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.Weight, string> {
-  if (piece.drawn) return { type: "drawing" };
-  if (piece.kg !== undefined) return { type: "measured", kg: piece.kg };
-  const density: number = piece.kgPerM3 ?? MATTER_DENSITIES[piece.matter];
-  return weighed
-    ? { type: "allocated", share: scaled(density, piece.volume) }
-    : { type: "density", kgPerM3: density };
 }
