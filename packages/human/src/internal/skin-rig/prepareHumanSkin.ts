@@ -377,24 +377,17 @@ export function prepareHumanSkin(
   });
   lap("bodyCorrectives");
 
-  // A globe is hung as every part. The lids and the model read it about the joint of its eye.
+  // A rigid globe turns about the joint of its eye. The lids and the model use the same local coordinates.
   const eyeMeshes: IAutoMovieHumanPreparedSkinEye[] = (options.eyePieces ?? []).flatMap(
     (piece): IAutoMovieHumanPreparedSkinEye[] => {
       const { name, joint } = piece;
-      const part: IAutoMovieHumanPreparedSkinMouthPart | undefined =
-        bindHumanSkinPiece({ ...piece, material: "human.eye" }, { ...hung, links: new Set(palette) });
-      if (!part) return [];
+      const globe = bindHumanSkinPiece.globe(piece, paletteIndex, pieceNotes);
+      if (!globe) return [];
       const origin: AutoMovieVector3Tuple = rig.jointPositions.get(joint)!;
-      const places: number[] = Array.from(part.mesh.positions, (value, k) => value - origin[k % 3]!);
-      return [{
-        bone: joint,
-        name,
-        mesh: {
-          ...part.mesh,
-          positions: places,
-          skin: null,
-        },
-      }];
+      // The new array is ours. Keep the world-space normals before translation.
+      for (let i: number = 0; i < globe.positions.length; ++i)
+        globe.positions[i] = globe.positions[i]! - origin[i % 3]!;
+      return [{ bone: joint, name, mesh: globe }];
     },
   );
   lap("eyes");

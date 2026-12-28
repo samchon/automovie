@@ -10,6 +10,7 @@ import {
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
+  IAutoMovieConstructionDiagnostic,
   IAutoMovieConstructionRealization,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSkinInstance,
@@ -29,6 +30,7 @@ import { createHumanSkinTubeMesh } from "../test/skin-rig/createHumanSkinTubeMes
 import { createHumanTubeConstruction } from "../test/skin-rig/createHumanTubeConstruction";
 import { bindHumanTube } from "../test/skin-rig/bindHumanTube";
 import { stateHumanValues } from "../test/skin-rig/stateHumanValues";
+import { bindHumanSkinPiece } from "./bindHumanSkinPiece";
 import { createHumanSkinInstance } from "./createHumanSkinInstance";
 import { prepareHumanTargetShape } from "./prepareHumanTargetShape";
 import { smoothSkinNormals } from "./smoothSkinNormals";
@@ -800,3 +802,44 @@ test("preparation and archive preserve a person whose sides differ and tell thei
       assert.ok(AutoMovieGeometryVector3.distance(placeOf(skin, name), at) < 1e-12, name);
     }
 });
+
+for (const count of [16, 32])
+  test(`A rigid globe needs no discarded skin or joint scans for ${count} vertices`, (): void => {
+    let scans: number = 0;
+    class Palette extends Map<string, number> {
+      public override keys(): MapIterator<string> {
+        ++scans;
+        return super.keys();
+      }
+    }
+    const palette = new Palette([["rightEye", 0], ["head", 1]]);
+    const notes: IAutoMovieConstructionDiagnostic[] = [];
+    const positions = Array.from({ length: count }, (_, i) => [i % 2, i >> 1, -0]).flat();
+    const indices = Array.from({ length: count - 2 }, (_, i) =>
+      i % 2 ? [i, i + 2, i + 1] : [i, i + 1, i + 2]).flat();
+    const piece = { name: "globe", joint: "rightEye" as const, positions, indices };
+    const mesh = bindHumanSkinPiece.globe(piece, palette, notes);
+    assert.ok(mesh);
+    assert.deepEqual(mesh.positions, positions);
+    assert.deepEqual(mesh.indices, indices);
+    assert.notEqual(mesh.positions, positions);
+    assert.notEqual(mesh.indices, indices);
+    assert.deepEqual(mesh.normals, smoothSkinNormals(positions, indices));
+    assert.ok(mesh.normals?.every((x, i) => x === (i % 3 === 2 ? 1 : 0)));
+    assert.deepEqual(notes, []);
+    palette.delete("rightEye");
+    assert.equal(bindHumanSkinPiece.globe(piece, palette, notes), undefined);
+    assert.deepEqual(notes, [{
+      node: "globe", contract: "a piece hangs from a link of the skin",
+      detail: "The skin has no link rightEye, so globe is left out.",
+    }]);
+    palette.set("rightEye", 2);
+    mesh.positions[0] = 5;
+    mesh.indices![0] = 2;
+    const again = bindHumanSkinPiece.globe(piece, palette, notes);
+    assert.deepEqual(again?.positions, positions);
+    assert.deepEqual(again?.indices, indices);
+    assert.equal(notes.length, 1);
+    const slots = (mesh.skin?.boneIndices.length ?? 0) + (mesh.skin?.weights.length ?? 0);
+    assert.deepEqual({ scans, slots }, { scans: 0, slots: 0 });
+  });

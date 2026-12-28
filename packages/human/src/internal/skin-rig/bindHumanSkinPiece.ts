@@ -5,6 +5,7 @@ import type {
   IAutoMovieMeshMorphTarget,
 } from "@automovie/interface";
 
+import type { IHumanEyePiece } from "./IHumanEyePiece";
 import type { IHumanSkinChainRig } from "./IHumanSkinChainRig";
 import type { IHumanSkinPiece } from "./IHumanSkinPiece";
 import type { IHumanSkinSlide } from "./IHumanSkinSlide";
@@ -36,11 +37,7 @@ export function bindHumanSkinPiece(
 ): IAutoMovieHumanPreparedSkinMouthPart | undefined {
   const { name, joint, material, chain } = piece;
   if (!links.has(joint)) {
-    notes.push({
-      node: name,
-      contract: "a piece hangs from a link of the skin",
-      detail: `The skin has no link ${joint}, so ${name} is left out.`,
-    });
+    missingLink(piece, notes);
     return undefined;
   }
   const bends: IHumanSkinChainRig | undefined = chain === undefined
@@ -150,4 +147,38 @@ function skinnedMesh(
     },
     ...(targets.length === 0 ? {} : { targets }),
   };
+}
+
+export namespace bindHumanSkinPiece {
+  /** Prepare the globe in world space before moving it onto the eye joint. */
+  export function globe(
+    piece: IHumanEyePiece,
+    palette: ReadonlyMap<string, number>,
+    notes: IAutoMovieConstructionDiagnostic[],
+  ): IAutoMovieMesh | undefined {
+    if (!palette.has(piece.joint)) {
+      missingLink(piece, notes);
+      return undefined;
+    }
+    const positions = Array.from(piece.positions);
+    const indices = Array.from(piece.indices);
+    return {
+      positions,
+      indices,
+      normals: smoothSkinNormals(positions, indices),
+      skin: null,
+      uvs: null,
+    };
+  }
+}
+
+function missingLink(
+  { name, joint }: Pick<IHumanSkinPiece, "name" | "joint">,
+  notes: IAutoMovieConstructionDiagnostic[],
+): void {
+  notes.push({
+    node: name,
+    contract: "a piece hangs from a link of the skin",
+    detail: `The skin has no link ${joint}, so ${name} is left out.`,
+  });
 }
