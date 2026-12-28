@@ -18,6 +18,7 @@ import { meshSweepCost } from "./meshSweepCost";
 import { nameRestHindrance } from "./nameRestHindrance";
 import { placeLooseLinks } from "./placeLooseLinks";
 import { prepareSheetFall } from "./prepareSheetFall";
+import { prepareSheetLayout } from "./prepareSheetLayout";
 import { prepareSheetRelaxing } from "./prepareSheetRelaxing";
 import { pressFacets } from "./pressFacets";
 import { readEnd } from "./readEnd";
@@ -183,18 +184,17 @@ export function solveSheetRest(
   const pull: number = Math.sqrt(
     gravity.x * gravity.x + gravity.y * gravity.y + gravity.z * gravity.z,
   );
-  const relaxing: ISheetRelaxing = prepareSheetRelaxing(
+  const layout = prepareSheetLayout(
     shape,
     fabrics,
     nodes,
     count,
-    weights,
-    [gravity.x, gravity.y, gravity.z],
     [...ties, ...pairs.map(({ a, b }) => [a, b] as const)].map(([a, b]) => [
       nodes[a]!,
       nodes[b]!,
     ]),
   );
+  const relaxing: ISheetRelaxing = prepareSheetRelaxing(layout, weights, [gravity.x, gravity.y, gravity.z]);
   const corners: number = meshes.facets.length;
   const walls: Float64Array = new Float64Array(4 * count);
   const nearest: Float64Array = new Float64Array(count);

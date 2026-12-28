@@ -11,15 +11,16 @@ import { orderSheet } from "./orderSheet";
  *
  * @param rows Where the slots of each place begin.
  * @param columns Three times the other place of each slot. Each pair has both of its slots, and each place its own.
+ * @param order Elimination order for these rows and columns.
  * @reference T. A. Davis, Algorithm 849: a concise sparse Cholesky factorization package, ACM Trans. Mathematical Software
  *   31, 2005: row after row along the elimination tree, here with three by three blocks
  */
 export function prepareSheetFactor(
   rows: Int32Array,
   columns: Int32Array,
+  order: Int32Array = orderSheet(rows, columns),
 ): ISheetFactor {
   const count: number = rows.length - 1;
-  const order: Int32Array = orderSheet(rows, columns);
   const turns: Int32Array = new Int32Array(count);
   for (let turn: number = 0; turn < count; ++turn) turns[order[turn]!] = turn;
   /** At which turn the other place of each slot is taken out. */

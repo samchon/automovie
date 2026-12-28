@@ -13,6 +13,7 @@ import { createMesh } from "../loose-simulation/createMesh";
 import { labelPieces } from "../loose-simulation/labelPieces";
 import { measurePair } from "../loose-simulation/measurePair";
 import { prepareSheet } from "../loose-simulation/prepareSheet";
+import { prepareSheetLayout } from "../loose-simulation/prepareSheetLayout";
 import { prepareSheetRelaxing } from "../loose-simulation/prepareSheetRelaxing";
 import { weighMatter } from "../loose-simulation/weighMatter";
 import type { IGarmentFaceLimit } from "./IGarmentFaceLimit";
@@ -130,7 +131,13 @@ export function prepareCarriedSheet(
       const run = sheet.fabrics[f]!;
       timeSquared += weights[f]! / Math.max(run.stretch!, run.across!);
     }
-    return { points, faces, shape, fabrics, nodes, own, levels, speeds, reduced, pairs, lengths, timeSquared };
+    // Rigid transport needs no solve. Once a piece deforms, only its layout survives between poses.
+    let layout: ReturnType<typeof prepareSheetLayout> | undefined;
+    function start(): ISheetRelaxing {
+      layout ??= prepareSheetLayout(shape, fabrics, nodes, points.length, pairs);
+      return prepareSheetRelaxing(layout, own, [0, 0, 0]);
+    }
+    return { points, faces, start, levels, speeds, reduced, pairs, lengths, timeSquared };
   });
   return { errors, begin };
 
@@ -153,7 +160,7 @@ export function prepareCarriedSheet(
   }
 
   function open(
-    { points, faces, shape, fabrics, nodes, own, levels, speeds, reduced, pairs, lengths, timeSquared }: (typeof pieces)[number],
+    { points, faces, start, levels, speeds, reduced, pairs, lengths, timeSquared }: (typeof pieces)[number],
     carried: Float64Array,
     limits: readonly (IGarmentFaceLimit | null)[],
   ) {
@@ -175,7 +182,7 @@ export function prepareCarriedSheet(
     }
     const seconds = Math.sqrt(timeSquared / (1 + inverse * timeSquared));
     const share = inverse * seconds;
-    const solve = prepareSheetRelaxing(shape, fabrics, nodes, points.length, own, [0, 0, 0], pairs);
+    const solve = start();
     const previous = new Map<number, ISheetRelaxing.IGap>();
     return (all: Float64Array, walls: readonly IGarmentWall[]): ISheetRelaxing.IDescent => {
       const places = reduced ?? all;

@@ -4,6 +4,7 @@ import { describe, test } from "vitest";
 import type { ILooseFabric } from "./ILooseFabric";
 import type { ILooseFold } from "./ILooseFold";
 import type { ISheetRelaxing } from "./ISheetRelaxing";
+import { prepareSheetLayout } from "./prepareSheetLayout";
 import { prepareSheetRelaxing } from "./prepareSheetRelaxing";
 
 describe("prepareSheetRelaxing", (): void => {
@@ -16,7 +17,7 @@ describe("prepareSheetRelaxing", (): void => {
     // The lower triangle of a square has its corners at (0, 0), (1, 0) and (0, 1), the upper one at (1, 0), (1, 1) and (0, 1).
     const slopes = Float64Array.from({ length: 6 * total }, (_, k) => [-1, -1, 1, 0, 0, 1, 0, -1, 1, 1, -1, 0][k % 12]!);
     const fabric: ILooseFabric = { material: "cloth", retardation: 0, thickness: 0.001, density: 1, stretch: STRETCH, across: STRETCH, shear: STRETCH, bend: 0, contraction: null };
-    return prepareSheetRelaxing(
+    const layout = prepareSheetLayout(
       {
         areas: new Float64Array(total).fill(1 / 2),
         slopes: read ? new Proxy(slopes, {
@@ -25,14 +26,15 @@ describe("prepareSheetRelaxing", (): void => {
             return Reflect.get(target, key);
           },
         }) : slopes,
-        mesh: { cells: Uint32Array.from({ length: 3 * total }, (_, k) => 2 * Math.floor(k / 6) + [0, 1, 2, 1, 3, 2][k % 6]!) } as Parameters<typeof prepareSheetRelaxing>[0]["mesh"],
+        mesh: { cells: Uint32Array.from({ length: 3 * total }, (_, k) => 2 * Math.floor(k / 6) + [0, 1, 2, 1, 3, 2][k % 6]!) },
         folds: fold ? [fold] : [],
         curvatures: Array.from({ length: total }, (_, cell) => fold && cell < 2 ? [{ fold: 0, xx: 1, xy: 0, yy: 0 }] : []),
       },
       Array.from({ length: total }, () => ({ ...fabric, bend })),
       Int32Array.from({ length: 2 * (ROWS + 1) }, (_, point) => point),
-      2 * (ROWS + 1), masses, [0, -weight, 0],
+      2 * (ROWS + 1),
     );
+    return prepareSheetRelaxing(layout, masses, [0, -weight, 0]);
   }
 
   /** Relax until the places are known, with a new look for each step. */
@@ -306,7 +308,8 @@ describe("prepareSheetRelaxing", (): void => {
       mesh: { cells: Uint32Array.of(0, 1, 2) }, folds: [], curvatures: [[]],
     };
     const fabric = { material: "cloth", retardation: 0, thickness: 0.001, density: 1, stretch: STRETCH, across: STRETCH, shear: STRETCH, bend: 0, contraction: null };
-    const open = () => prepareSheetRelaxing(shape, [fabric], Int32Array.of(0, 1, 2), 3, new Float64Array(3).fill(0.02 / 3), [0, 0, 0]);
+    const layout = prepareSheetLayout(shape, [fabric], Int32Array.of(0, 1, 2), 3);
+    const open = () => prepareSheetRelaxing(layout, new Float64Array(3).fill(0.02 / 3), [0, 0, 0]);
     const free = open(), blocked = open(), alone = open();
     const turn = (solver: ISheetRelaxing, levels: Float64Array): Float64Array => {
       const places = start.slice();
