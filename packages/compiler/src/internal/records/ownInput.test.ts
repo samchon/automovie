@@ -1,12 +1,54 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { DECLARATION_KINDS } from "../session/DECLARATION_KINDS";
+import { sequence } from "../test/sequence";
 import { createDatabase } from "./createDatabase";
 import type { IQuery } from "./IQuery";
+import { snapshotRoot } from "./inputs/snapshotRoot";
+import { measureValue } from "./measureValue";
 import { ownInput } from "./ownInput";
 import { readInput } from "./readInput";
 
 describe("ownInput single-pass plain ownership and defensive exotic guards", (): void => {
+  test.each([8, 16])("owns inherited names and literal __proto__ across %i copied prefixes", (n) => {
+    const db = createDatabase();
+    const name = "testCompilerField";
+    let writes = 0;
+    let reads = 0;
+    const rows = Array.from({ length: n }, (_, i) => Object.freeze({
+      [name]: i,
+      ["__proto__"]: Object.freeze({ index: i }),
+      get tail() { ++reads; return i + 1; },
+    }));
+    assert.equal(Object.hasOwn(Object.prototype, name), false);
+    Object.defineProperty(Object.prototype, name, { configurable: true, set() { ++writes; } });
+    try {
+      const owned = ownInput(db.store, rows).key.input;
+      const measured = measureValue(db.store, rows, { snapshot: true }).value;
+      const declared = snapshotRoot(DECLARATION_KINDS, new Map(), { ...sequence("s"), rows } as ReturnType<typeof sequence>, [], []);
+      const copies = [owned, measured, declared.node.data.rows];
+      assert.deepEqual([writes, reads], [0, 3 * n]);
+      for (const copy of copies) {
+        assert.ok(Array.isArray(copy));
+        assert.equal(copy.length, n);
+        for (const [i, row] of copy.entries()) {
+          assert.equal(Object.getPrototypeOf(row), Object.prototype);
+          // A declaration orders its fields canonically. Other copies keep insertion order.
+          assert.deepEqual(Object.keys(row), copy === declared.node.data.rows
+            ? ["__proto__", "tail", name] : [name, "__proto__", "tail"]);
+          assert.equal(row[name], i);
+          assert.deepEqual(row["__proto__"], { index: i });
+          assert.equal(row.tail, i + 1);
+        }
+      }
+      assert.equal(reads, 3 * n);
+    } finally {
+      Reflect.deleteProperty(Object.prototype, name);
+      db.close();
+    }
+  });
+
   test("traverses each mutable plain node once without allocating bulk descriptor maps or entries", (): void => {
     const db = createDatabase();
     const origGetOwnPropertyDescriptors = Object.getOwnPropertyDescriptors;

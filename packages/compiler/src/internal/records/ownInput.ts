@@ -6,6 +6,7 @@ import type { IStore } from "./IStore";
 import { LONG_LIST } from "./LONG_LIST";
 import { SMALL_PART } from "./SMALL_PART";
 import { ownBinary } from "./ownBinary";
+import { setOwnProperty } from "./setOwnProperty";
 
 /** Shared frozen empty array reused for unfrozen or exotic zero-length arrays. */
 const EMPTY_ARRAY: readonly unknown[] = Object.freeze([]);
@@ -246,22 +247,6 @@ export function ownInput(store: IStore, value: unknown): IOwnedInput {
     objects,
     ...(sawAccessor ? { sawAccessor: true } : {}),
   };
-}
-
-/** Define an own enumerable data property safely, including `"__proto__"`. */
-function setOwnProperty(
-  target: Record<string, unknown>,
-  name: string,
-  value: unknown,
-): void {
-  if (name === "__proto__")
-    Object.defineProperty(target, name, {
-      value,
-      enumerable: true,
-      writable: true,
-      configurable: true,
-    });
-  else target[name] = value;
 }
 
 /** Materialize a clean standard array copy for already-verified prefix indices `0..limit-1`. */

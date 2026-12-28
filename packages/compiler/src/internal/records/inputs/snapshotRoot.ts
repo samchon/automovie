@@ -10,6 +10,7 @@ import type {
 import { finding } from "../../diagnostics/finding";
 import { comparePairs } from "../comparePairs";
 import { freezePlain } from "../freezePlain";
+import { setOwnProperty } from "../setOwnProperty";
 import type { DeclarationKinds } from "./DeclarationKinds";
 import type { IBrands } from "./IBrands";
 import type { ICollection } from "./ICollection";
@@ -387,14 +388,7 @@ export function snapshotRoot(
       const copied: unknown = rows
         ? visit(record[name], { rows, siblings })
         : copyOnce(record[name]);
-      if (name === "__proto__")
-        Object.defineProperty(data, name, {
-          value: copied,
-          enumerable: true,
-          writable: true,
-          configurable: true,
-        });
-      else data[name] = copied;
+      setOwnProperty(data, name, copied);
       path.pop();
     }
     naming = named;

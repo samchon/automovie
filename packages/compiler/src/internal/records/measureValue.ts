@@ -8,6 +8,7 @@ import { freezePlain } from "./freezePlain";
 import { inheritsSlots } from "./inheritsSlots";
 import { isMutable } from "./isMutable";
 import { ownBinary } from "./ownBinary";
+import { setOwnProperty } from "./setOwnProperty";
 
 interface IMeasured {
   readonly value: unknown;
@@ -343,25 +344,11 @@ export function measureValue(
         for (let j: number = 0; j < index; ++j) {
           const prior: string = names[j]!;
           const priorValue: unknown = (item as Readonly<Record<string, unknown>>)[prior];
-          if (prior === "__proto__")
-            Object.defineProperty(copy, prior, {
-              value: priorValue,
-              enumerable: true,
-              writable: true,
-              configurable: true,
-            });
-          else copy[prior] = priorValue;
+          setOwnProperty(copy, prior, priorValue);
         }
         own = copy;
       }
-      if (name === "__proto__")
-        Object.defineProperty(own, name, {
-          value: next,
-          enumerable: true,
-          writable: true,
-          configurable: true,
-        });
-      else own[name] = next;
+      setOwnProperty(own, name, next);
     }
     return own ?? item;
   }
