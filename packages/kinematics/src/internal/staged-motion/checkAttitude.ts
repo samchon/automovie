@@ -28,6 +28,9 @@ export function checkAttitude(
   // Both sides of every inserted knot share the same two unit endpoints.
   // Find those endpoints and check the continuation once for the whole run.
   let after = 0;
+  let origin = 0;
+  let through = 0;
+  const part = new Float64Array(4);
   let allowance: number | null = 0;
   const whole = (length: number, knot: number): boolean => {
     if (near(length)) return true;
@@ -35,9 +38,28 @@ export function checkAttitude(
       const before = knot - 1;
       after = knot + 1;
       while (after <= pieces && !isUnit(after)) ++after;
-      allowance = before < 0 || after > pieces
-        ? 0
-        : leavesSphere(curve, before, after);
+      if (before < 0 || after > pieces) allowance = 0;
+      else {
+        // An impact can itself have unit length. Restart later cuts
+        // from the original coefficients, never from a rounded restart.
+        while (through < before) {
+          ++through;
+          if (!leavesSphere.continues(times, coefficients, origin, through, part))
+            origin = through;
+        }
+        allowance = leavesSphere(curve, before, after, origin, part);
+        // A newly authored piece at a unit knot may agree exactly with
+        // its predecessor yet be the source of the following cuts.
+        if (allowance !== null && origin < before) {
+          origin = before;
+          allowance = leavesSphere(curve, before, after, origin, part);
+        }
+        through = after - 1;
+        if (allowance !== null) {
+          origin = after;
+          through = after;
+        }
+      }
     }
     return allowance === null || Math.abs(length - 1) <= checkAttitude.UNIT + allowance;
   };

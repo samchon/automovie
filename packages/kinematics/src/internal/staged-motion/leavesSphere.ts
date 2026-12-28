@@ -13,8 +13,12 @@ export function leavesSphere(
   { times, coefficients }: IAutoMovieStagedCurve,
   before: number,
   after: number,
+  origin: number,
+  part: Float64Array,
 ): number | null {
-  if (continues(times, coefficients, before, after)) return null;
+  let knot = before + 1;
+  while (knot < after && leavesSphere.continues(times, coefficients, origin, knot, part)) ++knot;
+  if (knot === after) return null;
   let squared: number = 0;
   for (let c: number = 0; c < 16; c += 4) {
     const end: number = AutoMovieGeometryCubicPieceOperations.cubicValue(
@@ -28,14 +32,15 @@ export function leavesSphere(
   return 1 - Math.sqrt(squared);
 }
 
-function continues(
-  times: Float64Array,
-  coefficients: Float64Array,
-  before: number,
-  after: number,
-): boolean {
-  const part = new Float64Array(4);
-  for (let knot = before + 1; knot < after; ++knot) {
+export namespace leavesSphere {
+  /** Whether all four component cubics are exact cuts of the same source piece. */
+  export function continues(
+    times: Float64Array,
+    coefficients: Float64Array,
+    before: number,
+    knot: number,
+    part: Float64Array,
+  ): boolean {
     const elapsed = times[knot]! - times[before]!;
     for (let c = 0; c < 16; c += 4) {
       AutoMovieGeometryCubicPieceOperations.restartCubicPiece(
@@ -44,6 +49,6 @@ function continues(
       for (let power = 0; power < 4; ++power)
         if (part[power] !== coefficients[16 * knot + c + power]) return false;
     }
+    return true;
   }
-  return true;
 }
