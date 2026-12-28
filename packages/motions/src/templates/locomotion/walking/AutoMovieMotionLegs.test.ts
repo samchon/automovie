@@ -5,6 +5,7 @@ import { describe, test } from "vitest";
 import { onPart } from "../../../internal/statement/onPart";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
+import { compileActs } from "../../../internal/test/staging/compileActs";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { drawActs } from "../../../internal/test/staging/drawActs";
 import { findStatement } from "../../../internal/test/staging/findStatement";
@@ -68,6 +69,50 @@ describe("Legged gaits through the SDK", (): void => {
   const crawl = (more: Partial<AutoMovieMotionLegs.IGo> = {}) => AutoMovieMotionLegs.go({
     id: "walks", from: STAGE_START, body: "walker", trunk: onPart("walker"),
     feet: CRAWLS, passes: 2, stride: { z: 0.16 }, period: 2, duty: 0.8, lift: 0.02, sinks: 0.03, near: 0.015, ...more,
+  });
+
+  test.each([4, 8, 16])("Build leg departure moments directly from phase and period, %i feet", (count) => {
+    const feet = Object.fromEntries(Array.from({ length: count }, (_, i) => [`foot${i}`, ((i * 3) % count) / count]));
+    for (const [period, duration] of [[0.7, 0.7], [2, 2], [{ type: "sum", terms: [{ value: 0.3 }, { value: 0.4 }] }, 0.7], [0.7, 0.7]] as const) {
+      for (const leaves of [0.125, 0.5, 1]) {
+        const act = crawl({ feet, period, leaves });
+        const { members } = findStatement(act, "way/steps/way/pass", "cycle");
+        const { course } = findStatement(act, "way/goes", "path");
+        assert.ok(course.type === "points");
+        const distance = course.points.at(-1)?.shift?.z;
+        assert.ok(typeof distance === "object" && distance.type === "sum");
+        const latest = distance.by?.[0]?.terms.at(-1)?.value;
+        assert.ok(typeof latest === "object" && latest.type === "greatest");
+        let reads = 0;
+        for (const term of latest.terms) {
+          const { value } = term;
+          Object.defineProperty(term, "value", { enumerable: true, get() { ++reads; return value; } });
+        }
+        const second = secondsOf(act);
+        for (const member of members) {
+          const stand = member.before?.find((one) => one.type === "relation");
+          assert.ok(stand?.type === "relation" && stand.during.to !== null);
+          const expected = Math.min(leaves, member.phase) * duration;
+          assertNear(second(stand.during.to), expected, "first departure", 1e-12);
+        }
+        const departures = reads;
+        for (const [i, point] of course.points.slice(1, -1).entries())
+          assertNear(second(point.at ?? assert.fail("no moment")), duration * (i + 1) / 4, "trunk", 1e-12);
+        const trunk = reads - departures;
+        const end = 2 + (count - 1) / count;
+        assertNear(second("end"), end * duration, "last stand", 1e-12);
+        assertNear(numberOf(distance), end * 0.16, "last displacement", 1e-12);
+        assert.deepEqual([departures, trunk, reads - departures - trunk], [typeof period === "number" ? 0 : count, 0, count]);
+      }
+    }
+  });
+
+  test("an empty gait reports an empty cycle without inventing a foot", () => {
+    const result = compileActs({
+      bodies: [ground, placeWalker({ id: "walker", legs: 4, height: 0.52, speed: 0 })],
+      statements: [crawl({ feet: {} })],
+    });
+    assert.ok(!result.success && result.errors.some(({ reason }) => reason.includes("The cycle repeats nothing.")));
   });
 
   test("equal phases share their last stand without rereading the feet for each leg", (): void => {
@@ -208,9 +253,7 @@ describe("Legged gaits through the SDK", (): void => {
       for (const { phase, before } of members) {
         const stand = before?.find((one) => one.type === "relation");
         assert.ok(stand?.type === "relation" && stand.during.to !== null);
-        const until: number = stand.during.to.type === "between"
-          ? secondsOf(act)(stand.during.to)
-          : 2 * phase;
+        const until: number = stand.during.to.type === "edge" ? 2 * phase : secondsOf(act)(stand.during.to);
         if (phase === 0) {
           assert.equal(until, 0, "the cycle skips the empty initial stand");
           continue;

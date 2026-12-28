@@ -24,7 +24,7 @@ import { sized } from "../../../internal/whole-body/sized";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 
-const { act, at } = labelled("Legs");
+const { act, at, edge } = labelled("Legs");
 
 /**
  * A body with any number of feet goes at one speed.
@@ -40,6 +40,8 @@ export namespace AutoMovieMotionLegs {
      * The sites of the feet, each with the share of a pass by which it is later than the pass. A foot
      * meets the ground in the one point of its site, such as a hoof or a claw. One that rolls over a
      * flat sole walks by `AutoMovieMotionWalk`.
+     *
+     * @minProperties 1
      */
     readonly feet: Readonly<Record<string, number>>;
     readonly passes: number;
@@ -93,17 +95,28 @@ export namespace AutoMovieMotionLegs {
       { trunk, feet, stride: { x = 0, z = 0 }, period, passes, duty, leaves, lift, sinks = 0, near },
     ) => {
       const entries = Object.entries(feet);
+      const start = at("begin");
+      const window = { least: period, most: period };
+      // Leave an empty cycle to the staging reader, which reports the missing member.
+      if (entries.length === 0) return {
+        moments: [after("end", edge("way/pass", "end"), 0)],
+        way: [{
+          type: "cycle", id: "pass", from: start, until: { type: "passes", count: passes },
+          period: window, members: [],
+        }],
+      };
       const [phase0, ...phases] = entries.map(([, value]) => ({ value }));
       /** The share of a pass by which the last foot is later than the pass. */
       const latest: IAutoMovieNumberSum.ITerm = { value: { type: "greatest", terms: [phase0!, ...phases] } };
       /** Passes until it has done its last one. */
       const far: IAutoMovieNumberSum = sum(passes, latest);
-      const start: IAutoMovieInstantReference = at("begin");
       const world = { type: "world" } as const;
       // Only the displacement advances with the cycle. Its axes follow the trunk at the start.
       const axes: IAutoMovieFrameReference = { type: "aligned", place: world, attitude: trunk };
-      /** So many passes after the begin. */
-      const passesOn = (share: sized.IShare): IAutoMovieInstantReference => ({ type: "between", from: start, to: at("end"), share, of: far });
+      // A drawn period belongs to the cycle. Name its first pass once so that no foot draws it again.
+      const passesOn = (share: number | IAutoMovieNumberSum.IExtremum): IAutoMovieInstantReference =>
+        typeof period === "number" ? at("begin", sum({ value: share, factor: period }))
+          : { type: "between", from: start, to: at("firstPass"), share: typeof share === "number" ? share : sum({ value: share }) };
       const point = (
         share: sized.IShare,
         down: sized.ILength,
@@ -112,8 +125,6 @@ export namespace AutoMovieMotionLegs {
         ({ place: ORIGIN, shift: { x: sized.times(x, share), y: sized.times(down, -1), z: sized.times(z, share) }, at: when });
       /** Passes until a foot is half way through its first stand after a swing. */
       const half = (phase: number): IAutoMovieNumberSum => sum(phase, 1, { value: duty, factor: -0.5 });
-      /** Passes until a foot leaves its first place. */
-      const until = (phase: number): sized.IShare => (leaves === undefined ? phase : sum({ value: { type: "least", terms: [{ value: phase }, { value: leaves }] } }));
       /** Where a foot stands so many passes after the begin. */
       const placed = (
         foot: string,
@@ -137,7 +148,7 @@ export namespace AutoMovieMotionLegs {
           // `after` is already shifted by `(passes - 1) * stride`, matching the foot's last pass place.
           before: [{
             ...stands, a: facing(held(onPart(body, foot), start)),
-            ...(leaves === undefined ? {} : { to: passesOn(until(phase)) }),
+            ...(leaves === undefined ? {} : { to: passesOn({ type: "least", terms: [{ value: phase }, { value: leaves }] }) }),
           }],
           after: [{ ...stands, a: place }],
         };
@@ -145,7 +156,10 @@ export namespace AutoMovieMotionLegs {
       // Sink over the first quarter pass, then hold steady height and speed to the end (O(1) waypoints).
       const shares: readonly number[] = [0.25, 0.5];
       return {
-        moments: [after("end", at("way/steps/end"), 0)],
+        moments: [
+          after("end", at("way/steps/end"), 0),
+          ...(typeof period === "number" ? [] : [after("firstPass", { type: "between", from: start, to: at("end"), share: 1, of: far }, 0)]),
+        ],
         way: [
           {
             type: "path" as const, id: "goes", during: during(start, at("end")), pace: { type: "keyed" as const }, tolerance: { ...(near === undefined ? {} : { distance: near }), angle: 4 },
@@ -157,7 +171,7 @@ export namespace AutoMovieMotionLegs {
             },
           },
           AutoMovieMotionPassage.steps({
-            id: "steps", location, from: start, period: { least: period, most: period }, count: passes, carrier: null, balanced: [], ends: [first!, ...others],
+            id: "steps", location, from: start, period: window, count: passes, carrier: null, balanced: [], ends: [first!, ...others],
             shift: { in: axes, by: { position: ORIGIN, rotation: LEVEL }, shift: { x, z } },
             beside: [],
           }),
