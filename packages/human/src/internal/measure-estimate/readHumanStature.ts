@@ -23,5 +23,6 @@ export function readHumanStature(
     sex,
     ageYears,
     system,
+    ["stature"],
   ).stature.value;
 }

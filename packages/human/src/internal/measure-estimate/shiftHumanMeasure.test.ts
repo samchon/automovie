@@ -6,6 +6,8 @@ import { HUMAN_MEASURE_TABLE } from "./HUMAN_MEASURE_TABLE";
 import { HUMAN_STATURE_GROWTH } from "./HUMAN_STATURE_GROWTH";
 import type { HumanMeasureName } from "./HumanMeasureName";
 import { estimateHumanMeasures } from "./estimateHumanMeasures";
+import { holdHumanMeasure } from "./holdHumanMeasure";
+import { prepareHumanMeasureLinks } from "./prepareHumanMeasureLinks";
 import { shiftHumanMeasure } from "./shiftHumanMeasure";
 
 /** Means of children over their stature, girls and boys apart where the survey tells them so, in millimetres. */
@@ -85,4 +87,49 @@ describe.each(["female", "male"] as const)("the heights of a small %s person", (
   test("are those of the adults from the smallest of these on", (): void => {
     for (const stature of [edge + 1e-9, tall!, tall! + run!]) for (const name of measures) assert.equal(shiftHumanMeasure(name, sex, stature), 0, name);
   });
+});
+
+test.each([16, 32])("Avoid unused measure coefficients and repeated correlation products for %d queries", (count): void => {
+  for (const sex of ["female", "male"] as const) {
+    const original = HUMAN_MEASURE_TABLE[sex];
+    let reads = 0;
+    const measured = (row: readonly number[]): number[] => {
+      const items = row.slice();
+      row.forEach((value, i) => {
+        if (i >= 2) Object.defineProperty(items, i, { get() { ++reads; return value; } });
+      });
+      return items;
+    };
+    const table = { ...original, stature: measured(original.stature), chestDepth: measured(original.chestDepth) };
+    const links = prepareHumanMeasureLinks(table);
+    const height = original.stature[0]!;
+    for (let i = 0; i < count; ++i) {
+      assert.equal(holdHumanMeasure("stature", height, sex, height, links), height);
+      assert.equal(holdHumanMeasure("chestDepth", 600, sex, undefined, links), holdHumanMeasure("chestDepth", 600, sex));
+      assert.equal(shiftHumanMeasure("chestDepth", sex, height + i, 30, links), 0);
+      assert.equal(shiftHumanMeasure("chestDepth", sex, undefined, 12, links), 0);
+    }
+    const idle = reads;
+    for (let i = 0; i < count; ++i) {
+      const tall = height - 60 - i;
+      const expected = shiftHumanMeasure("chestDepth", sex, tall, 12);
+      assert.notEqual(expected, 0);
+      assert.equal(shiftHumanMeasure("chestDepth", sex, tall, 12, links), expected);
+      assert.equal(holdHumanMeasure("chestDepth", 600, sex, tall, links), holdHumanMeasure("chestDepth", 600, sex, tall));
+    }
+    assert.deepEqual([idle, reads - idle], [0, 2 * (original.stature.length - 2)]);
+    // Removing the common traits makes the flesh limit independent of stature.
+    const row = original.chestDepth.slice();
+    const changed = { ...original, chestDepth: row };
+    row.fill(0, 2);
+    const neutral = prepareHumanMeasureLinks(changed);
+    const unclipped = holdHumanMeasure("chestDepth", 600, sex);
+    assert.equal(holdHumanMeasure("chestDepth", 600, sex, height - 100, neutral), unclipped);
+    const previous = holdHumanMeasure("chestDepth", 600, sex, height - 100, links);
+    assert.notEqual(previous, unclipped);
+    changed.chestDepth = original.chestDepth.slice();
+    const restored = prepareHumanMeasureLinks(changed);
+    assert.equal(holdHumanMeasure("chestDepth", 600, sex, height - 100, restored), previous);
+    assert.equal(holdHumanMeasure("chestDepth", 600, sex, height - 100, neutral), unclipped);
+  }
 });

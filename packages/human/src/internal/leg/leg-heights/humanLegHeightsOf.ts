@@ -1,5 +1,4 @@
 import { HUMAN_MEASURE_TABLE } from "../../measure-estimate/HUMAN_MEASURE_TABLE";
-import type { HumanMeasureName } from "../../measure-estimate/HumanMeasureName";
 import { estimateHumanMeasures } from "../../measure-estimate/estimateHumanMeasures";
 import type { IHumanLegHeights } from "../IHumanLegHeights";
 import { HUMAN_LEG_BONES_HIP } from "../leg-bones/HUMAN_LEG_BONES_HIP";
@@ -20,12 +19,15 @@ export function humanLegHeightsOf({
   mass,
   legs,
 }: IHumanLegHeights.IInput): Record<"left" | "right", IHumanLegHeights.IOutput> {
-  const average: Read = (name) => HUMAN_MEASURE_TABLE[sex][name][0]!;
+  const average = (name: "stature" | Level): number => HUMAN_MEASURE_TABLE[sex][name][0]!;
   const [usual, heavy]: readonly Read[] = [{ stature }, { stature, mass }].map(
     (known): Read => {
-      const estimate: ReturnType<typeof estimateHumanMeasures> = estimateHumanMeasures(
+      const estimate = estimateHumanMeasures(
         known,
         sex,
+        undefined,
+        undefined,
+        LEVELS,
       );
       return (name) => estimate[name].value;
     },
@@ -49,5 +51,6 @@ export function humanLegHeightsOf({
   return { left: leg(legs.left), right: leg(legs.right) };
 }
 
-/** One measure of a person. */
-type Read = (name: HumanMeasureName) => number;
+const LEVELS = ["inseam", "ankleHeight", "midpatellaHeight"] as const;
+type Level = typeof LEVELS[number];
+type Read = (name: Level) => number;

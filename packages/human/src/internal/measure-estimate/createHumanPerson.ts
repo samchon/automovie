@@ -27,7 +27,7 @@ export function createHumanPerson(
         `createHumanPerson: percentile share for ${name} must lie in (0, 1); got ${String(share)}.`,
       );
     }
-    const { value, deviation } = estimateHumanMeasures(known, sex)[name];
+    const { value, deviation } = estimateHumanMeasures(known, sex, undefined, undefined, [name])[name];
     known[name] = value + normalQuantile(share) * deviation;
   }
   const estimate: ReturnType<typeof estimateHumanMeasures> = estimateHumanMeasures(

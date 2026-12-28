@@ -4,6 +4,7 @@ import { HUMAN_BONE_MEASURES } from "./HUMAN_BONE_MEASURES";
 import { HUMAN_MEASURE_EDGE } from "./HUMAN_MEASURE_EDGE";
 import { HUMAN_MEASURE_TABLE } from "./HUMAN_MEASURE_TABLE";
 import type { HumanMeasureName } from "./HumanMeasureName";
+import { prepareHumanMeasureLinks } from "./prepareHumanMeasureLinks";
 
 /**
  * What a known measure tells about the bones of a person.
@@ -21,10 +22,13 @@ export function holdHumanMeasure(
   value: number,
   sex: AutoMovieHumanSex,
   stature?: number,
+  survey?: ReturnType<typeof prepareHumanMeasureLinks>,
 ): number {
   if (HUMAN_BONE_MEASURES.has(name)) return value;
-  const [mean, spread, ...ties] = HUMAN_MEASURE_TABLE[sex][name] as readonly [number, number, ...number[]];
-  const [middle, run, ...links] = HUMAN_MEASURE_TABLE[sex].stature as readonly [number, number, ...number[]];
+  const table = survey?.table ?? HUMAN_MEASURE_TABLE[sex];
+  const row = table[name];
+  const mean = row[0]!;
+  const spread = row[1]!;
   const clamp = (expected: number, reach: number): number => Math.max(
     expected - reach,
     Math.min(expected + reach, value),
@@ -32,7 +36,9 @@ export function holdHumanMeasure(
   if (stature === undefined)
     return clamp(mean, HUMAN_MEASURE_EDGE[sex] * spread);
   // The two vary together by what they share of the traits.
-  const shared: number = ties.reduce((sum, tie, i) => sum + tie * links[i]!, 0);
+  const middle = table.stature[0]!;
+  const run = table.stature[1]!;
+  const shared = (survey ?? prepareHumanMeasureLinks(table)).correlation(name);
   return clamp(
     mean + shared * spread * (stature - middle) / run,
     HUMAN_MEASURE_EDGE[sex] * spread * Math.sqrt(1 - shared * shared),

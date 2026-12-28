@@ -63,9 +63,11 @@ export function inferHumanBody(
     }
   }
   const estimates: ReturnType<typeof estimateHumanMeasures> | null =
-    covariates === null || sex === undefined
+    covariates === null || sex === undefined ||
+      (selected !== undefined && (observed[selected] !== undefined || !Object.hasOwn(HUMAN_MEASURE_TABLE.female, selected)))
       ? null
-      : estimateHumanMeasures(known, sex, covariates.ageYears, system);
+      : estimateHumanMeasures(known, sex, covariates.ageYears, system,
+          selected === undefined ? undefined : [selected as HumanMeasureName]);
   const anatomy: IAutoMovieHumanBodyAnatomy = { ...observed };
   const inferred: AutoMovieHumanParameters.IPrediction[] = [];
   const missing: AutoMovieHumanParameters.IUnresolved[] = [];

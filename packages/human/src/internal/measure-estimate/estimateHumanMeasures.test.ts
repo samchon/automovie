@@ -4,9 +4,11 @@ import { test } from "vitest";
 
 import { HUMAN_BONE_MEASURES } from "./HUMAN_BONE_MEASURES";
 import { HUMAN_MEASURE_EDGE } from "./HUMAN_MEASURE_EDGE";
+import { HUMAN_MEASURE_ROWS } from "./HUMAN_MEASURE_ROWS";
 import { HUMAN_MEASURE_TABLE } from "./HUMAN_MEASURE_TABLE";
 import type { HumanMeasureName } from "./HumanMeasureName";
 import { estimateHumanMeasures } from "./estimateHumanMeasures";
+import { prepareHumanMeasureSystem } from "./prepareHumanMeasureSystem";
 
 /** Mean stature and breadth of the face at 3, 8 and 12 years as shares of those at 18 (PMC13796033, tables 2 and 4). */
 const GROWTH = { female: [[0.5778, 0.8234], [0.7748, 0.8969], [0.9286, 0.9553]], male: [[0.5412, 0.7986], [0.7266, 0.8712], [0.8571, 0.9252]] } as const;
@@ -122,3 +124,53 @@ for (const sex of ["female", "male"] as const) {
     }
   });
 }
+
+test.each([16, 32])("Limit conditioned measure estimates to the stature and leg outputs requested for %d surveys", (count): void => {
+  const prepare = prepareHumanMeasureSystem();
+  let solves = 0;
+  let reads = 0;
+  const system: typeof prepare = (sex, sites) => {
+    const solve = prepare(sex, sites);
+    return (right) => {
+      ++solves;
+      const answer = solve(right);
+      const measured = answer.slice();
+      answer.forEach((value, i) => Object.defineProperty(measured, i, { get() { ++reads; return value; } }));
+      return measured;
+    };
+  };
+  const names = ["inseam", "ankleHeight", "midpatellaHeight"] as const;
+  let held = 0;
+  for (let i = 0; i < count; ++i) {
+    const sex = i % 2 ? "male" : "female";
+    const age = i % 3 ? 30 : 12;
+    const given = { calfCircumference: 350 + i };
+    const stature = estimateHumanMeasures(given, sex, age, system, ["stature"]);
+    const expected = estimateHumanMeasures(given, sex, age);
+    assert.equal(stature.stature.value, expected.stature.value);
+    for (const known of [{ stature: 1650 + i }, { stature: 1650 + i, mass: 65 + i }]) {
+      // Outside the conditional survey the measured mass moves the
+      // inseam, while the bone heights require a second, held solution.
+      if (known.mass !== undefined) {
+        const { mass, stature } = HUMAN_MEASURE_ROWS[sex].byName;
+        const correlation = mass.loadings.reduce((sum, x, k) => sum + x * stature.loadings[k]!, 0);
+        const mean = mass.mean + correlation * mass.spread * (known.stature - stature.mean) / stature.spread;
+        const bound = HUMAN_MEASURE_EDGE[sex] * mass.spread * Math.sqrt(1 - correlation * correlation);
+        if (Math.abs(known.mass - mean) > bound) ++held;
+      }
+      const legs = estimateHumanMeasures(known, sex, undefined, system, names);
+      const full = estimateHumanMeasures(known, sex);
+      for (const name of names) assert.equal(legs[name].value, full[name].value);
+    }
+  }
+  const width = HUMAN_MEASURE_ROWS.female.byName.stature.loadings.length;
+  assert.equal(held, count === 16 ? 0 : 4);
+  assert.deepEqual({ reads, ordinary: solves - held }, { reads: 7 * count * width, ordinary: 3 * count });
+  // An extreme mass must still carry the knee's excess to the lower thigh.
+  const heavy = { stature: 1700, mass: 180 };
+  const wanted = ["lowerThighCircumference", "mass"] as const;
+  const full = estimateHumanMeasures(heavy, "male");
+  const selected = estimateHumanMeasures(heavy, "male", undefined, system, wanted);
+  assert.deepEqual(Object.keys(selected), wanted);
+  for (const name of wanted) assert.deepEqual(selected[name], full[name]);
+});
