@@ -3,6 +3,32 @@ import { test } from "vitest";
 import { limitTruePeak } from "./limitTruePeak";
 import { prepareTruePeaks } from "./prepareTruePeaks";
 
+test("uses one look-ahead ring across repeated gain trials and bypasses quiet input", () => {
+  const uses: number[] = [];
+  for (const frames of [8, 16]) {
+    const held = new Float32Array(4).fill(-1);
+    const scratch = { held, required: new Float32Array(frames) };
+    const settings = {
+      sampleRate: 48000, ceilingDbtp: -6, lookAheadSeconds: 3 / 48000, releaseSeconds: 0.001,
+    };
+    const quiet = new Float32Array(2 * frames);
+    assert.equal(limitTruePeak({ ...settings, scratch, pcm: quiet }).gainDb, 0);
+    assert.ok(held.every((value) => value === -1));
+    for (const level of [1, 2]) {
+      const pcm = new Float32Array(2 * frames);
+      pcm[0] = level;
+      pcm[pcm.length - 1] = -level;
+      const direct = pcm.slice();
+      const result = limitTruePeak({ ...settings, scratch, pcm });
+      assert.deepEqual(result, limitTruePeak({ ...settings, pcm: direct }));
+      assert.deepEqual(pcm, direct);
+      assert.ok(result.gainDb < 0);
+      uses.push(held.filter((value) => value !== -1).length);
+    }
+  }
+  assert.deepEqual(uses, [4, 4, 4, 4]);
+});
+
 test("limits a stereo impulse in place without changing its channel balance", () => {
   const pcm = Float32Array.of(1, -1);
   const measured = limitTruePeak({

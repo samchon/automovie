@@ -70,7 +70,7 @@ export function limitTruePeak(
   }
   for (let frame: number = 0; frame < frames; ++frame)
     required[frame] = Math.min(1, aim / (peaks[frame]! * level));
-  const heldLength: number = frames + lookAhead;
+  const heldLength: number = 1 + lookAhead;
   const held: Float32Array =
     props.scratch && props.scratch.held.length >= heldLength
       ? props.scratch.held.subarray(0, heldLength)

@@ -104,7 +104,7 @@ export function masterMixedSound(
         }
         scratch ??= {
           required: new Float32Array(frames),
-          held: new Float32Array(frames + lookAhead),
+          held: new Float32Array(1 + lookAhead),
         };
         // The closest master keeps its samples, so it need not be made again.
         let samples: Float32Array | undefined = buffers.find((buffer): boolean =>
