@@ -64,7 +64,7 @@ export function boundMotion(
       kind: "range", segments: ["interval"], value: [stated.start, stated.end], expected: `An interval inside ${motion.interval.start} to ${motion.interval.end} s`,
       reason: `The motion has no movement over the whole time from ${stated.start} to ${stated.end} s. It is bounded from ${interval.start} to ${interval.end} s.`, fix: "Ask inside the seconds of the motion.",
     });
-  const recent: unrollCurve.IRecent = new Map();
+  const recent: unrollCurve.IRecent = { short: new Map() };
   const named: readonly number[] = bodies
     ? Array.from(bodies)
     : Array.from(motion.bodies.keys());

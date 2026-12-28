@@ -46,6 +46,35 @@ test("dividing placements inside each pass reuses the repeated curve for the sam
   }
 });
 
+test("bounds on many children read a shared long repeat window once", () => {
+  const base = carryMotion(42, Array(4).fill(BALL_AND_SLIDE_RIG));
+  const parent = base.bodies[0]!;
+  const child = base.bodies[1]!;
+  const place = parent.placements[0]!.place;
+  for (const count of [8, 16]) {
+    let reads = 0;
+    const curve: IAutoMovieStagedCurve = {
+      kind: "place", width: 3, times: Float64Array.of(0, 3 / count),
+      get coefficients() {
+        ++reads;
+        return Float64Array.of(0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+      },
+      repeats: { count, rise: Float64Array.of(3 / count, 0, 0) },
+    };
+    const bound = (value: IAutoMovieStagedCurve) => boundMotion({
+      interval: base.interval, links: true, bodies: Int32Array.from({ length: count }, (_, i) => i + 1),
+      motion: {
+        ...base, bodies: [parent, ...Array.from({ length: count }, (_, i) => ({ ...child, id: `part${i}` }))],
+        curves: base.curves.map((one, i) => i === place ? value : one),
+      },
+    });
+    const expected = bound(unrollCurve(curve));
+    reads = 0;
+    assert.deepEqual(bound(curve), expected);
+    assert.equal(reads, 1);
+  }
+});
+
 test("bounds read shared parent intervals without extending an isolated appearance into a span", (): void => {
   const original: IAutoMovieStagedMotion = carryMotion();
   const [parent, child] = original.bodies;

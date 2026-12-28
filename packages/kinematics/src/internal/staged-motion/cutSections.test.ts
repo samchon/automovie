@@ -55,6 +55,32 @@ test("relation cuts retain the same active placements and opened links", () => {
   }
 });
 
+test("a placement cut reads only the body that changed and reuses unrelated lists", () => {
+  const base = carryMotion(2);
+  for (const count of [16, 32]) {
+    let visits = 0;
+    const body = base.bodies[0]!;
+    const placements = Array.from({ length: count }, (_, i) => ({
+      ...body.placements[0]!, interval: { start: 3 * i / count, end: 3 * (i + 1) / count },
+    }));
+    const bodies = Array.from({ length: count }, (_, i) => i === 0 ? { ...body, placements } : {
+      ...body, get parted() { ++visits; return body.parted; },
+    });
+    const { sections } = cutSections({
+      ...base, bodies, relations: [], orders: [{ interval: base.interval, bodies: Int32Array.from(bodies.keys()) }],
+    }, bodies.map(() => true), null);
+    assert.equal(sections.length, count);
+    assert.ok(visits <= 2 * count, String(visits));
+    for (const [i, section] of sections.entries()) {
+      assert.equal(section.placements[0], i);
+      assert.equal(section.placements[count - 1], 0);
+      assert.equal(section.order, sections[0]!.order);
+      assert.equal(section.opened, sections[0]!.opened);
+      assert.equal(section.parted, sections[0]!.parted);
+    }
+  }
+});
+
 test("a selected body needs only the holders on its side of a cut", (): void => {
   const motion: IAutoMovieStagedMotion = carryMotion(2);
   const full: IPlayback = prepareStagedMotion(motion, [true, true, true, true]);

@@ -33,7 +33,8 @@ export function unrollCurve(
   const to: number = during
     ? Math.max(Math.min(passOf(during.end) + 2, count), from + 1)
     : count;
-  const known = recent?.get(curve);
+  const short = to - from <= 4;
+  const known = short ? recent?.short.get(curve) : recent?.long?.curve === curve ? recent.long : undefined;
   if (known && known.from === from && known.to === to) return known.value;
   const pass = curve.coefficients;
   const times: Float64Array = new Float64Array((to - from) * pieces + 1);
@@ -61,15 +62,22 @@ export function unrollCurve(
     : undefined;
   const value = { kind, width, times, coefficients, ...(terminal && { terminal }) };
   // Two passes straddling a cut and one guard pass on each side cover neighbouring short spans.
-  if (to - from <= 4) recent?.set(curve, { from, to, value });
+  if (recent) {
+    if (short) recent.short.set(curve, { from, to, value });
+    else recent.long = { curve, from, to, value };
+  }
   return value;
 }
 
 export declare namespace unrollCurve {
-  /** The last short pass window of each repeated curve in one bounding request. */
-  export type IRecent = Map<IAutoMovieStagedCurve, {
+  /** Share long windows across siblings but retain at most one large expansion per request. */
+  export interface IRecent {
+    readonly short: Map<IAutoMovieStagedCurve, IWindow>;
+    long?: IWindow & { readonly curve: IAutoMovieStagedCurve };
+  }
+  interface IWindow {
     readonly from: number;
     readonly to: number;
     readonly value: IAutoMovieStagedCurve;
-  }>;
+  }
 }
