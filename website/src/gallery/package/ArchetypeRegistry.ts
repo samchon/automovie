@@ -91,7 +91,7 @@ export namespace ArchetypeRegistry {
     owners: ReadonlyMap<InstalledFactory, string>;
     /** Installed factories that wrap a `.part` producer rather than a legacy `.create`. */
     partWrapped: ReadonlySet<InstalledFactory>;
-    /** Lookup from raw `.part` function or owner namespace to its wrapped installed factory. */
+    /** Dispatcher references to the same callable as the owner's public ID. */
     byPartSource: ReadonlyMap<unknown, InstalledFactory>;
   }
 
@@ -115,24 +115,15 @@ export namespace ArchetypeRegistry {
         const id: string = `create${name.slice(OWNER_PREFIX.length)}`;
         const create: unknown = owner["create"];
         const part: unknown = owner["part"];
-        const defaultModelId: string = name.slice(OWNER_PREFIX.length).toLowerCase();
-        const wrappedPart: InstalledFactory | undefined = isPartFactory(part)
-          ? wrapPart(defaultModelId, part)
-          : undefined;
-        let factory: InstalledFactory | undefined;
+        let factory: InstalledFactory;
         if (isFactory(create)) {
           factory = create;
-        } else if (wrappedPart !== undefined) {
-          factory = wrappedPart;
-          partWrapped.add(wrappedPart);
-        }
-        if (wrappedPart !== undefined) {
-          byPartSource.set(part, wrappedPart);
-          byPartSource.set(owner, wrappedPart);
-          if (!owners.has(wrappedPart)) owners.set(wrappedPart, name);
-          partWrapped.add(wrappedPart);
-        }
-        if (factory === undefined) continue;
+        } else if (isPartFactory(part)) {
+          factory = wrapPart(name.slice(OWNER_PREFIX.length).toLowerCase(), part);
+          partWrapped.add(factory);
+        } else continue;
+        byPartSource.set(owner, factory);
+        if (isPartFactory(part)) byPartSource.set(part, factory);
         const root: IRoot = {
           id,
           call: factory,
@@ -275,9 +266,9 @@ export namespace ArchetypeRegistry {
     const [key, values]: readonly [string, readonly string[]] = Object.entries(metadata.CHOICES ?? {})[0] ?? ["", []];
     const producers: Record<string, IFactory> = {};
     for (const [name, child] of Object.entries(metadata.PRODUCERS ?? {})) {
-      const wrapped: InstalledFactory | undefined = reg.byPartSource.get(child);
-      if (wrapped !== undefined)
-        producers[name] = record(`${id}.${name}`, wrapped);
+      const installed: InstalledFactory | undefined = reg.byPartSource.get(child);
+      if (installed !== undefined)
+        producers[name] = record(`${id}.${name}`, installed);
       else if (isFactory(child))
         producers[name] = record(`${id}.${name}`, child);
     }
