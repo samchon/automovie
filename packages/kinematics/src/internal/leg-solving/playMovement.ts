@@ -185,7 +185,7 @@ export function playMovement(
   const rolled: ReturnType<typeof layRolling> = layRolling(
     timed,
     listPieces(laid.value),
-    handOver(timed.rolling, movement),
+    handOver(timed.rolling, movement, free),
     made?.rolled,
   );
   if (!rolled.success) return rolled;
@@ -379,15 +379,23 @@ function stripResumedOuter(
 }
 
 /**
- * Let a mass, or a way to a target, take over what rolling has moved.
+ * Let a mass, a way to a target or a simulated root take over what rolling has moved.
  *
  * Their curves begin at what is there, rolling included, so nothing of it may lie on them again.
  */
 function handOver(
   plan: IRollingPlan,
   { led, taken }: Pick<IMovement, "led" | "taken">,
+  free: readonly IAutoMovieResolvedPieces[],
 ): IRollingPlan {
   if (plan.layers.length === 0) return plan;
+  const starts = new Map<number, Set<number>>();
+  for (const roots of [led, free])
+    for (const { body, interval } of roots) {
+      const known = starts.get(body);
+      if (known) known.add(interval.start);
+      else starts.set(body, new Set([interval.start]));
+    }
   return {
     ...plan,
     layers: plan.layers.map((layer): IRollingPlan.ILayer => {
@@ -398,7 +406,9 @@ function handOver(
         ...layer,
         taken: [
           ...layer.taken,
-          ...led.flatMap(({ body, interval: { start } }) => (body === layer.body && start > begin ? [{ coordinate: -1, second: start }] : [])),
+          ...Array.from(starts.get(layer.body) ?? []).flatMap((second) =>
+            second > begin ? [{ coordinate: -1, second }] : [],
+          ),
           ...taken.flatMap(({ body, coordinate, second }) =>
             body === layer.body && layer.leads.some(({ coordinates }) => coordinates.includes(coordinate)) ? [{ coordinate, second }] : [],
           ),

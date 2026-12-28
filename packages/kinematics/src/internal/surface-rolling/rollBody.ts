@@ -18,6 +18,7 @@ import type { IPlaceState } from "../least-work/IPlaceState";
 import { coordinateName } from "../least-work/coordinateName";
 import { coordinateTolerance } from "../least-work/coordinateTolerance";
 import { placeSeenFrom } from "../least-work/placeSeenFrom";
+import { poseBody } from "../least-work/poseBody";
 import { readCoordinate } from "../least-work/readCoordinate";
 import { readKnot } from "../least-work/readKnot";
 import { listCurveKnots } from "../mass-movement/listCurveKnots";
@@ -114,6 +115,7 @@ export function rollBody({
   const movesRoot: boolean = leads.some(
     ({ lead }): boolean => lead.shifts || lead.turns,
   );
+  const lastTouch = leads.reduce((last, { interval }) => Math.max(last, interval.end), begin);
 
   const worked: IWorked[] = [];
   let state: Float64Array = new Float64Array(
@@ -170,6 +172,13 @@ export function rollBody({
       carried.delete(coordinate);
     }
 
+    const takenRoot = movesRoot && last !== undefined && changed?.has(-1);
+    if (takenRoot) {
+      const fault = giveBackRoot(last, interval.start);
+      if (fault !== null) return stop(fault);
+      // After the final release there is no rolling correction left to fit.
+      if (interval.start >= lastTouch && led.size === 0) break;
+    }
     const cuts: Set<number> = new Set([interval.start, interval.end]);
     for (const { roller } of active) {
       const own: readonly number[] | string = rollingCuts(
@@ -210,16 +219,14 @@ export function rollBody({
             : null,
     };
     const look: Look = prepareRollSection(staging, pieces, section);
-    if (movesRoot && last !== undefined) {
+    if (movesRoot && last !== undefined && !takenRoot) {
       const isOther: boolean =
         last.section.anchor !== section.anchor ||
         last.section.pivot !== section.pivot;
-      const fault: string | null = changed?.has(-1)
-        ? giveBackRoot(last, look, interval.start)
-        : isOther
-          ? restate(last, section, look, interval.start)
-          : null;
-      if (fault !== null) return stop(fault);
+      if (isOther) {
+        const fault = restate(last, section, look, interval.start);
+        if (fault !== null) return stop(fault);
+      }
     }
     const isEntrySmooth = (second: number): boolean => {
       const entry = entries.find(
@@ -401,15 +408,15 @@ export function rollBody({
   /** Leave the root to the statement that takes it over, and give what is missing. */
   function giveBackRoot(
     last: IWorked,
-    look: Look,
     second: number,
   ): string | null {
     const { length, subtract } = AutoMovieGeometryVector3;
-    const plain: Float64Array = withoutRoot();
-    const wanted: IRollLook | string = look(second, "right", plain);
+    // The former support can disappear at release. Only the incoming owner
+    // supplies the world pose on the right.
+    const wanted = poseBody(staging, pieces, body, second, "right", new Map());
     if (typeof wanted === "string") return wanted;
     if (state.subarray(0, 6).some((one: number): boolean => one !== 0)) {
-      state = plain;
+      state = withoutRoot();
       jumps.add(second);
     }
     const one: IAutoMovieRigidTransform = last.walked.stretches
