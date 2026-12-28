@@ -86,4 +86,27 @@ describe("prepareChordContacts64", (): void => {
     assert.equal(same.next(), undefined);
     assert.ok(asked <= 64);
   });
+
+  test("caches ring B chord extents in flat arrays instead of re-reading b.points during binary search (NM13)", (): void => {
+    const count: number = 64;
+    const a: Ring = circle("a", count, 1, 0, 1);
+    const rawB: Ring = circle("b", count, 1.05, 0.04, 1);
+    let bPointReads: number = 0;
+    const b: Ring = {
+      ...rawB,
+      points: new Proxy(rawB.points, {
+        get(target, prop, receiver) {
+          if (typeof prop === "string" && /^\d+$/.test(prop)) bPointReads += 1;
+          return Reflect.get(target, prop, receiver);
+        },
+      }),
+    };
+    const contacts = prepareChordContacts64(a, b, [0, 2], (): boolean => false);
+    assert.equal(contacts.next(), undefined);
+    // Single pass over b.points to build flat extents: <= 2 * count reads (vs 1200+ with span() in binary search).
+    assert.ok(
+      bPointReads <= 2 * count,
+      `expected <= ${2 * count} b.points reads, got ${bPointReads}`,
+    );
+  });
 });

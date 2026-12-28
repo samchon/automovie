@@ -22,7 +22,8 @@ import { refineContourInteractions64 } from "./refineContourInteractions64";
 /**
  * Refine shared boundaries to one state before freezing any slit.
  *
- * Groups are revisited until no source restriction changes.
+ * Groups whose rings changed since the last pass are revisited until no source
+ * restriction changes, leaving untouched slabs unexamined on follow-up passes.
  */
 export function prepareContourBoundaries64<
   R extends IAutoMoviePrepareContourBoundaries64Ring,
@@ -40,31 +41,83 @@ export function prepareContourBoundaries64<
 ): IAutoMoviePrepareContourBoundaries64.IResult<G> {
   const interactions: Map<G, IPrepareContourBoundaries64InteractionsEntry> =
     new Map();
+  const diagnosticSets: Map<G, Set<string>> = new Map();
   const observations: NonNullable<
     IAutoMovieContourLoft64.IResult["interactionObservations"]
   > = [];
-  for (const plan of plans)
+  for (const plan of plans) {
+    const beforeSection: R[] = rings[plan.k - 1]!;
+    const afterSection: R[] = rings[plan.k]!;
     for (const group of plan.groups) {
-      const invalid: R | undefined = [
-        ...group.a.map((i: number): R => rings[plan.k - 1][i]),
-        ...group.b.map((i: number): R => rings[plan.k][i]),
-      ].find((ring: R): boolean => ring.unsupported !== undefined);
-      if (invalid !== undefined && group.unsupported === undefined)
-        group.unsupported = invalid.unsupported;
+      if (group.unsupported !== undefined) continue;
+      let invalidReason: string | undefined;
+      for (let i: number = 0; i < group.a.length; ++i) {
+        const reason: string | undefined = beforeSection[group.a[i]!]!.unsupported;
+        if (reason !== undefined) {
+          invalidReason = reason;
+          break;
+        }
+      }
+      if (invalidReason === undefined) {
+        for (let i: number = 0; i < group.b.length; ++i) {
+          const reason: string | undefined = afterSection[group.b[i]!]!.unsupported;
+          if (reason !== undefined) {
+            invalidReason = reason;
+            break;
+          }
+        }
+      }
+      if (invalidReason !== undefined) group.unsupported = invalidReason;
     }
+  }
+
   let pass: number = 0;
-  function refine(): void {
-    let refining: boolean;
-    do {
-      refining = false;
+  function recordRingLengths(): Map<R, number> {
+    const lengths: Map<R, number> = new Map();
+    for (let s: number = 0; s < rings.length; ++s) {
+      const section = rings[s]!;
+      for (let i: number = 0; i < section.length; ++i) {
+        const ring = section[i]!;
+        lengths.set(ring, ring.points.length);
+      }
+    }
+    return lengths;
+  }
+
+  function groupTouchesDirty(
+    beforeSection: R[],
+    afterSection: R[],
+    group: G,
+    dirty: Set<R>,
+  ): boolean {
+    for (let i: number = 0; i < group.a.length; ++i)
+      if (dirty.has(beforeSection[group.a[i]!]!)) return true;
+    for (let i: number = 0; i < group.b.length; ++i)
+      if (dirty.has(afterSection[group.b[i]!]!)) return true;
+    return false;
+  }
+
+  function refine(initialDirty: Set<R> | null): void {
+    let dirty: Set<R> | null = initialDirty;
+    for (;;) {
+      let refining: boolean = false;
+      const nextDirty: Set<R> = new Set();
       pass++;
-      for (const plan of plans)
-        for (const [groupIndex, group] of plan.groups.entries()) {
+      for (const plan of plans) {
+        const beforeSection: R[] = rings[plan.k - 1]!;
+        const afterSection: R[] = rings[plan.k]!;
+        for (let groupIndex: number = 0; groupIndex < plan.groups.length; ++groupIndex) {
+          const group: G = plan.groups[groupIndex]!;
           if (group.unsupported !== undefined) continue;
+          if (
+            dirty !== null &&
+            !groupTouchesDirty(beforeSection, afterSection, group, dirty)
+          )
+            continue;
           try {
             const before: IAutoMovieRefineContourInteractions64.IResult =
               refineContourInteractions64(
-                rings[plan.k - 1],
+                beforeSection,
                 group.a,
                 leaf,
                 register,
@@ -72,7 +125,7 @@ export function prepareContourBoundaries64<
               );
             const after: IAutoMovieRefineContourInteractions64.IResult =
               refineContourInteractions64(
-                rings[plan.k],
+                afterSection,
                 group.b,
                 leaf,
                 register,
@@ -80,8 +133,8 @@ export function prepareContourBoundaries64<
               );
             if (group.a.length > 1)
               observations.push({
-                beforeMm: coordinates[plan.k - 1],
-                afterMm: coordinates[plan.k],
+                beforeMm: coordinates[plan.k - 1]!,
+                afterMm: coordinates[plan.k]!,
                 group: groupIndex,
                 pass,
                 side: "before",
@@ -89,26 +142,36 @@ export function prepareContourBoundaries64<
               });
             if (group.b.length > 1)
               observations.push({
-                beforeMm: coordinates[plan.k - 1],
-                afterMm: coordinates[plan.k],
+                beforeMm: coordinates[plan.k - 1]!,
+                afterMm: coordinates[plan.k]!,
                 group: groupIndex,
                 pass,
                 side: "after",
                 ...after,
               });
+            let diagSet: Set<string> | undefined = diagnosticSets.get(group);
+            if (diagSet === undefined) {
+              diagSet = new Set();
+              diagnosticSets.set(group, diagSet);
+            }
+            for (let i: number = 0; i < before.diagnostics.length; ++i)
+              diagSet.add(`Interaction pass ${pass}: ${before.diagnostics[i]!}`);
+            for (let i: number = 0; i < after.diagnostics.length; ++i)
+              diagSet.add(`Interaction pass ${pass}: ${after.diagnostics[i]!}`);
             interactions.set(group, {
               qualified: before.qualified && after.qualified,
-              diagnostics: [
-                ...new Set([
-                  ...(interactions.get(group)?.diagnostics ?? []),
-                  ...[...before.diagnostics, ...after.diagnostics].map(
-                    (message: string): string =>
-                      `Interaction pass ${pass}: ${message}`,
-                  ),
-                ]),
-              ],
+              diagnostics: [...diagSet],
             });
-            refining ||= before.refinements + after.refinements > 0;
+            if (before.refinements > 0) {
+              refining = true;
+              for (let i: number = 0; i < group.a.length; ++i)
+                nextDirty.add(beforeSection[group.a[i]!]!);
+            }
+            if (after.refinements > 0) {
+              refining = true;
+              for (let i: number = 0; i < group.b.length; ++i)
+                nextDirty.add(afterSection[group.b[i]!]!);
+            }
           } catch (failure: unknown) {
             interactions.set(group, {
               qualified: false,
@@ -118,32 +181,30 @@ export function prepareContourBoundaries64<
             });
           }
         }
-    } while (refining);
+      }
+      if (!refining) break;
+      dirty = nextDirty;
+    }
   }
-  refine();
-  function knotCount(): number {
-    return rings.reduce(
-      (total: number, section: R[]): number =>
-        total +
-        section.reduce(
-          (count: number, ring: R): number => count + ring.points.length,
-          0,
-        ),
-      0,
-    );
-  }
-  const beforeSlits: number = knotCount();
-  for (const plan of plans)
+
+  refine(null);
+  const beforeSlits: Map<R, number> = recordRingLengths();
+  for (const plan of plans) {
+    const beforeSection: R[] = rings[plan.k - 1]!;
+    const afterSection: R[] = rings[plan.k]!;
     for (const group of plan.groups) {
       if (group.unsupported !== undefined) continue;
       try {
-        if (group.a.length > 1) prepareSlit(rings[plan.k - 1], group.a);
-        if (group.b.length > 1) prepareSlit(rings[plan.k], group.b);
+        if (group.a.length > 1) prepareSlit(beforeSection, group.a);
+        if (group.b.length > 1) prepareSlit(afterSection, group.b);
       } catch (failure: unknown) {
-        group.unsupported =
-          `Contour slit preparation unresolved: ${failure instanceof Error ? failure.message : String(failure)}`;
+        group.unsupported = `Contour slit preparation unresolved: ${failure instanceof Error ? failure.message : String(failure)}`;
       }
     }
-  if (knotCount() !== beforeSlits) refine();
+  }
+  const changedAfterSlits: Set<R> = new Set();
+  for (const [ring, priorLen] of beforeSlits)
+    if (ring.points.length !== priorLen) changedAfterSlits.add(ring);
+  if (changedAfterSlits.size > 0) refine(changedAfterSlits);
   return { interactions, observations };
 }

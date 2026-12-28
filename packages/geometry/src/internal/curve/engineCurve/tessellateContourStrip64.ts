@@ -5,10 +5,33 @@ import { AutoMovieGeometryContourLoftCurves64 } from "../../../geometry/loft/Aut
 import { hypotBinary64 } from "../../binary64/binary64Operations";
 import type { IBinaryMinHeap } from "../../priority-queue/IBinaryMinHeap";
 import { createBinaryMinHeap } from "../../priority-queue/createBinaryMinHeap";
-import { sub as sub64 } from "../engineCurveMath64/sub";
 import type { IContourEdgeRowsUse } from "./IContourEdgeRowsUse";
 import type { IContourEdgeUse } from "./IContourEdgeUse";
 import { prepareContourWalk64 } from "./prepareContourWalk64";
+
+/** Compute triangle area directly from scalar coordinates without tuple allocations. */
+function triangleArea(
+  p: AutoMovieVector3Tuple,
+  q: AutoMovieVector3Tuple,
+  r: AutoMovieVector3Tuple,
+): number {
+  const px: number = p[0],
+    py: number = p[1],
+    pz: number = p[2];
+  const ux: number = q[0] - px,
+    uy: number = q[1] - py,
+    uz: number = q[2] - pz;
+  const vx: number = r[0] - px,
+    vy: number = r[1] - py,
+    vz: number = r[2] - pz;
+  return (
+    hypotBinary64(
+      uy * vz - uz * vy,
+      uz * vx - ux * vz,
+      ux * vy - uy * vx,
+    ) / 2
+  );
+}
 
 /** Emit a periodic triangle strip between two area-spanning walks. */
 export function tessellateContourStrip64(
@@ -26,24 +49,28 @@ export function tessellateContourStrip64(
     expandedConflicts: number = 0,
     peakQueue: number = 0;
   const diagnostics: Set<string> = new Set();
-  for (const ring of [rawA, rawB])
-    if (!AutoMovieGeometryContourLoftCurves64.hasArea(ring))
-      throw new Error("A contour strip needs two area-spanning boundaries");
+  if (
+    !AutoMovieGeometryContourLoftCurves64.hasArea(rawA) ||
+    !AutoMovieGeometryContourLoftCurves64.hasArea(rawB)
+  )
+    throw new Error("A contour strip needs two area-spanning boundaries");
   const a: AutoMovieVector3Tuple[] =
     AutoMovieGeometryContourLoftCurves64.exterior(rawA);
+  const a0: AutoMovieVector3Tuple = a[0]!;
   let offset: number = 0;
   let best: number = Infinity;
-  rawB.forEach((p: AutoMovieVector3Tuple, i: number): void => {
+  for (let i: number = 0; i < rawB.length; ++i) {
+    const p: AutoMovieVector3Tuple = rawB[i]!;
     const d: number = hypotBinary64(
-      p[0] - a[0][0],
-      p[1] - a[0][1],
-      p[2] - a[0][2],
+      p[0] - a0[0],
+      p[1] - a0[1],
+      p[2] - a0[2],
     );
     if (d < best) {
       best = d;
       offset = i;
     }
-  });
+  }
   const b: AutoMovieVector3Tuple[] = [
     ...rawB.slice(offset),
     ...rawB.slice(0, offset),
@@ -51,35 +78,27 @@ export function tessellateContourStrip64(
   const n: number = a.length;
   const m: number = b.length;
   const stride: number = m + 1;
-  function area(
-    p: AutoMovieVector3Tuple,
-    q: AutoMovieVector3Tuple,
-    r: AutoMovieVector3Tuple,
-  ): number {
-    const u: AutoMovieVector3Tuple = sub64(q, p);
-    const v: AutoMovieVector3Tuple = sub64(r, p);
-    const value: number =
-      hypotBinary64(
-        u[1] * v[2] - u[2] * v[1],
-        u[2] * v[0] - u[0] * v[2],
-        u[0] * v[1] - u[1] * v[0],
-      ) / 2;
-    return value;
-  }
   const areas: Float64Array = new Float64Array((n + 1) * stride * 2).fill(
     Infinity,
   );
-  for (let i: number = 0; i <= n; i++)
+  for (let i: number = 0; i <= n; i++) {
+    const ai: AutoMovieVector3Tuple = a[i === n ? 0 : i]!;
+    const aiNext: AutoMovieVector3Tuple = a[i + 1 === n ? 0 : i + 1]!;
+    const rowBase: number = i * stride;
     for (let j: number = 0; j <= m; j++) {
+      const bj: AutoMovieVector3Tuple = b[j === m ? 0 : j]!;
+      const cell2: number = (rowBase + j) * 2;
       if (i < n) {
-        const value: number = area(a[i], a[(i + 1) % n], b[j % m]);
-        if (value >= 0) areas[(i * stride + j) * 2] = value;
+        const value: number = triangleArea(ai, aiNext, bj);
+        if (value >= 0) areas[cell2] = value;
       }
       if (j < m) {
-        const value: number = area(a[i % n], b[(j + 1) % m], b[j]);
-        if (value >= 0) areas[(i * stride + j) * 2 + 1] = value;
+        const bjNext: AutoMovieVector3Tuple = b[j + 1 === m ? 0 : j + 1]!;
+        const value: number = triangleArea(ai, bjNext, bj);
+        if (value >= 0) areas[cell2 + 1] = value;
       }
     }
+  }
   interface Path {
     tiles: [
       AutoMovieVector3Tuple,
@@ -87,7 +106,7 @@ export function tessellateContourStrip64(
       AutoMovieVector3Tuple,
     ][];
     steps: number[];
-    forbidden: Set<number>;
+    forbidden: number[];
     score: number;
     serial: number;
   }
@@ -95,70 +114,96 @@ export function tessellateContourStrip64(
   const walk: ReturnType<typeof prepareContourWalk64> = prepareContourWalk64(
     n,
     m,
-    (step: number): number => areas[step],
+    (step: number): number => areas[step]!,
   );
-  function solve(forbidden: Set<number>): Path | undefined {
+  function solve(forbidden: number[]): Path | undefined {
     dpCalls++;
-    const found: ReturnType<typeof walk> = walk([...forbidden]);
+    const found: ReturnType<typeof walk> = walk(forbidden);
     if (found === undefined) return undefined;
-    const tiles: Path["tiles"] = found.steps.map(
-      (step: number): Path["tiles"][number] => {
-        const cell: number = step >> 1;
-        const i: number = Math.floor(cell / stride);
-        const j: number = cell % stride;
-        return step % 2 === 0
-          ? [a[i], a[(i + 1) % n], b[j % m]]
-          : [a[i % n], b[(j + 1) % m], b[j]];
-      },
-    );
+    const stepList: number[] = found.steps;
+    const tiles: Path["tiles"] = new Array(stepList.length);
+    for (let k: number = 0; k < stepList.length; ++k) {
+      const step: number = stepList[k]!;
+      const cell: number = step >> 1;
+      const i: number = Math.floor(cell / stride);
+      const j: number = cell - i * stride;
+      tiles[k] =
+        (step & 1) === 0
+          ? [a[i]!, a[i + 1 === n ? 0 : i + 1]!, b[j === m ? 0 : j]!]
+          : [a[i === n ? 0 : i]!, b[j + 1 === m ? 0 : j + 1]!, b[j]!];
+    }
     return { ...found, tiles, forbidden, serial: serial++ };
   }
+  // Cache resolved node IDs by point reference so identity() is called at most
+  // once per distinct point object across boundary checks and conflict rounds.
+  const pointToId: Map<AutoMovieVector3Tuple, number> = new Map();
   const nodes: Map<string | AutoMovieVector3Tuple, number> = new Map();
-  const representatives: Map<number, AutoMovieVector3Tuple> = new Map();
+  const representatives: AutoMovieVector3Tuple[] = [];
   function node(p: AutoMovieVector3Tuple): number {
+    const cached: number | undefined = pointToId.get(p);
+    if (cached !== undefined) return cached;
     const key: string | AutoMovieVector3Tuple | undefined =
       identity === undefined ? p : identity(p);
     if (key === undefined)
       throw new Error("A contour tile lacks its declared sheet identity");
-    if (!nodes.has(key)) nodes.set(key, nodes.size);
-    const id: number = nodes.get(key)!;
-    const previous: AutoMovieVector3Tuple | undefined = representatives.get(id);
-    if (
-      previous !== undefined &&
-      previous.some((x: number, k: number): boolean => x !== p[k])
-    )
-      throw new Error(
-        "One contour sheet identity has conflicting physical points",
-      );
-    representatives.set(id, p);
+    let id: number | undefined = nodes.get(key);
+    if (id === undefined) {
+      id = representatives.length;
+      nodes.set(key, id);
+      representatives.push(p);
+    } else {
+      const previous: AutoMovieVector3Tuple = representatives[id]!;
+      if (previous[0] !== p[0] || previous[1] !== p[1] || previous[2] !== p[2])
+        throw new Error(
+          "One contour sheet identity has conflicting physical points",
+        );
+    }
+    pointToId.set(p, id);
     return id;
   }
-  function edgeKey(p: number, q: number): string {
-    return p < q ? `${p},${q}` : `${q},${p}`;
+
+  // Pre-assign IDs for all ring points so node count is known and edge keys pack as integers.
+  const aIds: Int32Array = new Int32Array(n);
+  for (let k: number = 0; k < n; ++k) aIds[k] = node(a[k]!);
+  const bIds: Int32Array = new Int32Array(m);
+  for (let k: number = 0; k < m; ++k) bIds[k] = node(b[k]!);
+  const edgeStride: number = representatives.length + 1;
+  function edgeKey(p: number, q: number): number {
+    return p < q ? p * edgeStride + q : q * edgeStride + p;
   }
-  const boundaries: Map<string, IContourEdgeUse> =
-    new Map();
+
+  const boundaries: Map<number, IContourEdgeUse> = new Map();
   const boundaryProblems: string[] = [];
-  for (const [ring, orientation] of [
-    [a, 1],
-    [b, -1],
-  ] as [AutoMovieVector3Tuple[], number][])
-    ring.forEach((p: AutoMovieVector3Tuple, k: number): void => {
-      const next: AutoMovieVector3Tuple = ring[(k + 1) % ring.length];
-      const u: number = node(p),
-        v: number = node(next);
-      if (p.every((x: number, axis: number): boolean => x === next[axis]))
+  function recordRingBoundary(
+    ring: AutoMovieVector3Tuple[],
+    ringIds: Int32Array,
+    orientation: number,
+  ): void {
+    const len: number = ring.length;
+    for (let k: number = 0; k < len; ++k) {
+      const nextIdx: number = k + 1 === len ? 0 : k + 1;
+      const p: AutoMovieVector3Tuple = ring[k]!;
+      const next: AutoMovieVector3Tuple = ring[nextIdx]!;
+      const u: number = ringIds[k]!;
+      const v: number = ringIds[nextIdx]!;
+      if (p[0] === next[0] && p[1] === next[1] && p[2] === next[2])
         boundaryProblems.push(
           "The supplied contour walk has a zero-length physical edge; distinct sheet identities remain separate",
         );
-      if (u === v) return;
-      const key: string = edgeKey(u, v);
-      if (!boundaries.has(key))
-        boundaries.set(key, { uses: 0, orientation: 0 });
-      const edge: IContourEdgeUse = boundaries.get(key)!;
+      if (u === v) continue;
+      const key: number = edgeKey(u, v);
+      let edge: IContourEdgeUse | undefined = boundaries.get(key);
+      if (edge === undefined) {
+        edge = { uses: 0, orientation: 0 };
+        boundaries.set(key, edge);
+      }
       edge.uses++;
       edge.orientation += orientation * (u < v ? 1 : -1);
-    });
+    }
+  }
+  recordRingBoundary(a, aIds, 1);
+  recordRingBoundary(b, bIds, -1);
+
   const boundaryVertices: Set<number> = new Set();
   for (const [key, boundary] of boundaries) {
     if (
@@ -168,56 +213,99 @@ export function tessellateContourStrip64(
       boundaryProblems.push(
         "The supplied contour walk has unqualified boundary incidence",
       );
-    if (boundary.uses === 1)
-      for (const id of key.split(",").map(Number)) boundaryVertices.add(id);
+    if (boundary.uses === 1) {
+      const lo: number = Math.floor(key / edgeStride);
+      const hi: number = key - lo * edgeStride;
+      boundaryVertices.add(lo);
+      boundaryVertices.add(hi);
+    }
   }
   let conflict: number[] = [];
   function admit(path: Path): void {
     const tiles: Path["tiles"] = path.tiles;
+    const steps: number[] = path.steps;
+    const tileCount: number = tiles.length;
     function fail(rows: number[], reason: string): never {
-      conflict = [
-        ...new Set(rows.map((row: number): number => path.steps[row])),
-      ].sort((a: number, b: number): number => a - b);
+      const set: Set<number> = new Set();
+      for (let k: number = 0; k < rows.length; ++k) set.add(steps[rows[k]!]!);
+      conflict = [...set].sort((x: number, y: number): number => x - y);
       throw new Error(reason);
     }
+    function failAll(reason: string): never {
+      const all: number[] = new Array<number>(tileCount);
+      for (let k: number = 0; k < tileCount; ++k) all[k] = k;
+      return fail(all, reason);
+    }
     const faces: Map<string, number> = new Map();
-    const edges: Map<string, IContourEdgeRowsUse> = new Map();
+    const edges: Map<number, IContourEdgeRowsUse> = new Map();
     const links: Map<number, Map<number, Set<number>>> = new Map();
-    for (let ti: number = 0; ti < tiles.length; ti++) {
-      const tile: Path["tiles"][number] = tiles[ti];
-      const ids: number[] = tile.map(node);
-      const face: string = [...ids]
-        .sort((p: number, q: number): number => p - q)
-        .join(",");
-      const measure: number = area(...tile);
-      if (new Set(ids).size !== 3 || measure <= 0)
+    for (let ti: number = 0; ti < tileCount; ti++) {
+      const tile: Path["tiles"][number] = tiles[ti]!;
+      const id0: number = node(tile[0]);
+      const id1: number = node(tile[1]);
+      const id2: number = node(tile[2]);
+      // Reuse precomputed step area instead of recomputing triangleArea per tile.
+      const measure: number = areas[steps[ti]!]!;
+      if (id0 === id1 || id1 === id2 || id0 === id2 || measure <= 0)
         fail([ti], "A contour tiling has a repeated or unresolved-area face");
+      // Sort 3 distinct IDs inline without array allocation.
+      let s0: number = id0,
+        s1: number = id1,
+        s2: number = id2;
+      if (s0 > s1) {
+        const tmp = s0;
+        s0 = s1;
+        s1 = tmp;
+      }
+      if (s1 > s2) {
+        const tmp = s1;
+        s1 = s2;
+        s2 = tmp;
+      }
+      if (s0 > s1) {
+        const tmp = s0;
+        s0 = s1;
+        s1 = tmp;
+      }
+      const face: string = `${s0},${s1},${s2}`;
       const previous: number | undefined = faces.get(face);
       if (previous !== undefined)
         fail([previous, ti], "A contour tiling repeats a sheet face");
       faces.set(face, ti);
       for (let k: number = 0; k < 3; k++) {
-        const p: number = ids[k],
-          q: number = ids[(k + 1) % 3],
-          r: number = ids[(k + 2) % 3];
-        const key: string = edgeKey(p, q);
-        if (!edges.has(key))
-          edges.set(key, { uses: 0, orientation: 0, rows: [] });
-        const edge: IContourEdgeRowsUse = edges.get(key)!;
+        const p: number = k === 0 ? id0 : k === 1 ? id1 : id2;
+        const q: number = k === 0 ? id1 : k === 1 ? id2 : id0;
+        const r: number = k === 0 ? id2 : k === 1 ? id0 : id1;
+        const key: number = edgeKey(p, q);
+        let edge: IContourEdgeRowsUse | undefined = edges.get(key);
+        if (edge === undefined) {
+          edge = { uses: 0, orientation: 0, rows: [] };
+          edges.set(key, edge);
+        }
         edge.uses++;
         edge.orientation += p < q ? 1 : -1;
         edge.rows.push(ti);
-        if (!links.has(p)) links.set(p, new Map());
-        const link: Map<number, Set<number>> = links.get(p)!;
-        if (!link.has(q)) link.set(q, new Set());
-        if (!link.has(r)) link.set(r, new Set());
-        link.get(q)!.add(r);
-        link.get(r)!.add(q);
+        let link: Map<number, Set<number>> | undefined = links.get(p);
+        if (link === undefined) {
+          link = new Map();
+          links.set(p, link);
+        }
+        let lq: Set<number> | undefined = link.get(q);
+        if (lq === undefined) {
+          lq = new Set();
+          link.set(q, lq);
+        }
+        let lr: Set<number> | undefined = link.get(r);
+        if (lr === undefined) {
+          lr = new Set();
+          link.set(r, lr);
+        }
+        lq.add(r);
+        lr.add(q);
       }
     }
     for (const [key, edge] of edges) {
-      const boundary: IContourEdgeUse | undefined =
-        boundaries.get(key);
+      const boundary: IContourEdgeUse | undefined = boundaries.get(key);
       const exterior: boolean = boundary?.uses === 1;
       const expected: number = exterior ? 1 : 2;
       if (edge.uses > expected)
@@ -228,63 +316,62 @@ export function tessellateContourStrip64(
       if (
         edge.uses !== expected ||
         edge.orientation !== (exterior ? boundary!.orientation : 0)
-      )
-        fail(
-          edge.uses === expected
-            ? edge.rows
-            : tiles.map((_: unknown, i: number): number => i),
-          "A contour tiling leaves an unpaired oriented sheet edge",
-        );
+      ) {
+        if (edge.uses === expected)
+          fail(
+            edge.rows,
+            "A contour tiling leaves an unpaired oriented sheet edge",
+          );
+        failAll("A contour tiling leaves an unpaired oriented sheet edge");
+      }
     }
     for (const key of boundaries.keys())
       if (!edges.has(key))
-        fail(
-          tiles.map((_: unknown, i: number): number => i),
-          "A contour walk has unsupported boundary incidence",
-        );
+        failAll("A contour walk has unsupported boundary incidence");
     for (const [vertex, link] of links) {
       const first: number = link.keys().next().value!;
       const seen: Set<number> = new Set([first]),
         queue: number[] = [first];
       for (let k: number = 0; k < queue.length; k++)
-        for (const next of link.get(queue[k])!)
+        for (const next of link.get(queue[k]!)!)
           if (!seen.has(next)) {
             seen.add(next);
             queue.push(next);
           }
-      const ends: number = [...link.values()].filter(
-        (neighbors: Set<number>): boolean => neighbors.size === 1,
-      ).length;
+      let ends: number = 0;
+      let badDegree: boolean = false;
+      for (const neighbors of link.values()) {
+        const deg: number = neighbors.size;
+        if (deg === 1) ends++;
+        else if (deg !== 2) {
+          badDegree = true;
+          break;
+        }
+      }
       if (
         seen.size !== link.size ||
-        [...link.values()].some(
-          (neighbors: Set<number>): boolean =>
-            neighbors.size < 1 || neighbors.size > 2,
-        ) ||
+        badDegree ||
         ends !== (boundaryVertices.has(vertex) ? 2 : 0)
       )
-        fail(
-          tiles.map((_: unknown, i: number): number => i),
-          "A contour tiling pinches its sheet vertex link",
-        );
+        failAll("A contour tiling pinches its sheet vertex link");
     }
   }
   const open: IBinaryMinHeap<Path> = createBinaryMinHeap(
-    (a: Path, b: Path): boolean =>
-      a.score < b.score || (a.score === b.score && a.serial < b.serial),
+    (x: Path, y: Path): boolean =>
+      x.score < y.score || (x.score === y.score && x.serial < y.serial),
   );
   function push(path: Path): void {
     open.push(path);
-    peakQueue = Math.max(peakQueue, open.size());
+    const sz: number = open.size();
+    if (sz > peakQueue) peakQueue = sz;
   }
-  const initial: Path | undefined = solve(new Set());
+  const initial: Path | undefined = solve([]);
   if (initial === undefined)
     throw new Error("No finite-area periodic contour path exists");
   function publish(path: Path, qualified: boolean): void {
-    const finite: Path["tiles"] = path.tiles.filter(
-      (_: Path["tiles"][number], i: number): boolean =>
-        areas[path.steps[i]] > 0,
-    );
+    const finite: Path["tiles"] = [];
+    for (let i: number = 0; i < path.tiles.length; ++i)
+      if (areas[path.steps[i]!]! > 0) finite.push(path.tiles[i]!);
     if (finite.length === 0)
       throw new Error("No positive-area contour primitive exists");
     const omitted: number = path.tiles.length - finite.length;
@@ -292,7 +379,10 @@ export function tessellateContourStrip64(
       diagnostics.add(
         `Zero-area contour primitive count omitted: ${omitted}; retained tile count: ${finite.length}`,
       );
-    for (const tile of finite) emit(...tile);
+    for (let i: number = 0; i < finite.length; ++i) {
+      const tile = finite[i]!;
+      emit(tile[0], tile[1], tile[2]);
+    }
     observe?.({
       n,
       m,
@@ -330,14 +420,32 @@ export function tessellateContourStrip64(
     expandedConflicts++;
     diagnostics.add(`Rejected search candidate: ${failure.message}`);
     if (!conflict.length) throw failure;
-    for (const step of conflict) {
-      const forbidden: Set<number> = new Set([...path.forbidden, step]);
-      const key: string = [...forbidden]
-        .sort((a: number, b: number): number => a - b)
-        .join(",");
+    const baseForbidden: number[] = path.forbidden;
+    for (let ci: number = 0; ci < conflict.length; ++ci) {
+      const step: number = conflict[ci]!;
+      // Insert `step` into the already-sorted `baseForbidden` without Set/sort overhead.
+      const nextForbidden: number[] = new Array<number>(baseForbidden.length + 1);
+      let insertedStep: boolean = false;
+      let duplicate: boolean = false;
+      let wi: number = 0;
+      for (let k: number = 0; k < baseForbidden.length; ++k) {
+        const v: number = baseForbidden[k]!;
+        if (v === step) {
+          duplicate = true;
+          break;
+        }
+        if (!insertedStep && step < v) {
+          nextForbidden[wi++] = step;
+          insertedStep = true;
+        }
+        nextForbidden[wi++] = v;
+      }
+      if (duplicate) continue;
+      if (!insertedStep) nextForbidden[wi] = step;
+      const key: string = nextForbidden.join(",");
       if (visited.has(key)) continue;
       visited.add(key);
-      const next: Path | undefined = solve(forbidden);
+      const next: Path | undefined = solve(nextForbidden);
       if (next !== undefined) push(next);
     }
   }

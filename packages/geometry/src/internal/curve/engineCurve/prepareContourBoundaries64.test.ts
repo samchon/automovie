@@ -111,4 +111,38 @@ describe("prepareContourBoundaries64", () => {
     assert.equal(entry.diagnostics.length, 1);
     assert.match(entry.diagnostics[0]!, /^Source interaction arithmetic unresolved: .*; geometry retained; work observation incomplete$/);
   });
+
+  test("skips untouched slabs on follow-up refinement passes (NM10)", () => {
+    const g0: Group = { a: [0], b: [0, 1] };
+    const g1: Group = { a: [0, 1], b: [0] };
+    const after0: Ring[] = [square("b0", 0), square("b1", 5)];
+    const before1: Ring[] = [square("c0", 10), square("c1", 20)];
+    const out = prepareContourBoundaries64<Ring, Group>(
+      [
+        { k: 1, groups: [g0] },
+        { k: 3, groups: [g1] },
+      ],
+      [[square("a0", 0)], after0, before1, [square("d0", 10)]],
+      [0, 5, 10, 15],
+      (): undefined => undefined,
+      (): void => {},
+      (rings: Ring[]): void => {
+        // Only slab 0's rings receive a slit knot.
+        if (rings === after0) {
+          const p: AutoMovieVector3Tuple = [0.5, 0, 0];
+          rings[0]!.points.splice(1, 0, p);
+        }
+      },
+      0.25,
+    );
+    const slab0Passes = out.observations
+      .filter((o) => o.beforeMm === 0)
+      .map((o) => o.pass);
+    const slab1Passes = out.observations
+      .filter((o) => o.beforeMm === 10)
+      .map((o) => o.pass);
+    assert.deepEqual(slab0Passes, [1, 2]);
+    // Untouched slab 1 must not be re-checked in pass 2.
+    assert.deepEqual(slab1Passes, [1]);
+  });
 });

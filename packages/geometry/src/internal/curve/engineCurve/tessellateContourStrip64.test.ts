@@ -213,4 +213,28 @@ describe("tessellateContourStrip64", () => {
       "unique identities",
     );
   });
+
+  test("caches point identities once per vertex instead of re-querying per tile and edge (NM2)", (): void => {
+    const a: O.V[] = O.polygon(12, 0, 1);
+    const b: O.V[] = O.polygon(12, 1, 1, 0.05);
+    const all: O.V[] = [...a, ...b];
+    let identityCalls: number = 0;
+    let emitted: number = 0;
+    tessellateContourStrip64(
+      a,
+      b,
+      (): void => {
+        emitted += 1;
+      },
+      (p: O.V): string => {
+        identityCalls += 1;
+        return `v:${all.indexOf(p)}`;
+      },
+    );
+    assert.equal(emitted, 24);
+    assert.ok(
+      identityCalls <= all.length,
+      `expected <= ${all.length} identity calls, got ${identityCalls}`,
+    );
+  });
 });

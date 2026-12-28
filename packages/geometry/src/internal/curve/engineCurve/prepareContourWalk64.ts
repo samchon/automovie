@@ -35,7 +35,11 @@ export function prepareContourWalk64(
   /** The states that a step replaced: place, cost and way in turn. */
   const log: number[] = [];
   /** The steps forbidden now, and how long the log was before each. */
-  const laid: { readonly step: number; readonly from: number }[] = [];
+  const laidSteps: number[] = [];
+  const laidFroms: number[] = [];
+  const best: Float64Array = new Float64Array(4);
+  const ways: Uint8Array = new Uint8Array(4);
+  const queue: number[] = [];
 
   /**
    * Settle the four states of a cell from the two before it.
@@ -44,36 +48,62 @@ export function prepareContourWalk64(
    */
   function settle(cell: number): boolean {
     const i: number = Math.floor(cell / stride);
-    const j: number = cell % stride;
-    const best: number[] = [Infinity, Infinity, Infinity, Infinity];
-    const ways: number[] = [0, 0, 0, 0];
-    for (const direction of [1, 2] as const) {
-      if (direction === 1 ? i === 0 : j === 0) continue;
-      const before: number = cell - (direction === 1 ? stride : 1);
-      const step: number = before * 2 + direction - 1;
-      if (barred[step]) continue;
-      const added: number = area(step);
-      // A walk has to cross both rings away from the seam.
-      const flag: number = direction === 1
-        ? j > 0 && j < m ? 1 : 0
-        : i > 0 && i < n ? 2 : 0;
-      for (let flags: number = 0; flags < 4; ++flags) {
-        const total: number = cost[before * 4 + flags]! + added;
-        const next: number = flags | flag;
-        if (total < best[next]!) {
-          best[next] = total;
-          ways[next] = flags * 2 + direction;
+    const j: number = cell - i * stride;
+    best[0] = Infinity;
+    best[1] = Infinity;
+    best[2] = Infinity;
+    best[3] = Infinity;
+    ways[0] = 0;
+    ways[1] = 0;
+    ways[2] = 0;
+    ways[3] = 0;
+
+    if (i > 0) {
+      const before: number = cell - stride;
+      const step: number = before * 2;
+      if (barred[step] === 0) {
+        const added: number = area(step);
+        const flag: number = j > 0 && j < m ? 1 : 0;
+        const base: number = before * 4;
+        for (let flags: number = 0; flags < 4; ++flags) {
+          const total: number = cost[base + flags]! + added;
+          const next: number = flags | flag;
+          if (total < best[next]!) {
+            best[next] = total;
+            ways[next] = flags * 2 + 1;
+          }
         }
       }
     }
+    if (j > 0) {
+      const before: number = cell - 1;
+      const step: number = before * 2 + 1;
+      if (barred[step] === 0) {
+        const added: number = area(step);
+        const flag: number = i > 0 && i < n ? 2 : 0;
+        const base: number = before * 4;
+        for (let flags: number = 0; flags < 4; ++flags) {
+          const total: number = cost[base + flags]! + added;
+          const next: number = flags | flag;
+          if (total < best[next]!) {
+            best[next] = total;
+            ways[next] = flags * 2 + 2;
+          }
+        }
+      }
+    }
+
     let changed: boolean = false;
+    const baseAt: number = cell * 4;
     for (let flags: number = 0; flags < 4; ++flags) {
-      const at: number = cell * 4 + flags;
-      if (cost[at] === best[flags] && way[at] === ways[flags]) continue;
+      const at: number = baseAt + flags;
+      const bVal: number = best[flags]!;
+      const wVal: number = ways[flags]!;
+      if (cost[at] === bVal && way[at] === wVal) continue;
       log.push(at, cost[at]!, way[at]!);
-      changed ||= cost[at] !== best[flags];
-      cost[at] = best[flags]!;
-      way[at] = ways[flags]!;
+      if (cost[at] !== bVal) changed = true;
+      cost[at] = bVal;
+      way[at] = wVal;
     }
     return changed;
   }
@@ -81,29 +111,34 @@ export function prepareContourWalk64(
   for (let cell: number = 1; cell < cells; ++cell) settle(cell);
   log.length = 0;
 
-  /** The cells behind one, each with one edge more, so a queue settles them in their order. */
-  function behind(cell: number): number[] {
-    return [
-      ...(cell + stride < cells ? [cell + stride] : []),
-      ...(cell % stride < m ? [cell + 1] : []),
-    ];
-  }
   function forbid(step: number): void {
-    laid.push({ step, from: log.length });
+    laidSteps.push(step);
+    laidFroms.push(log.length);
     barred[step] = 1;
-    const queue: number[] = [(step >> 1) + (step % 2 === 0 ? stride : 1)];
-    for (const cell of queue) {
+    queue.length = 0;
+    queue.push((step >> 1) + ((step & 1) === 0 ? stride : 1));
+    for (let head: number = 0; head < queue.length; ++head) {
+      const cell: number = queue[head]!;
       waiting[cell] = 0;
-      if (settle(cell))
-        for (const next of behind(cell))
-          if (!waiting[next]) {
-            waiting[next] = 1;
-            queue.push(next);
+      if (settle(cell)) {
+        const down: number = cell + stride;
+        if (down < cells && waiting[down] === 0) {
+          waiting[down] = 1;
+          queue.push(down);
+        }
+        if (cell % stride < m) {
+          const right: number = cell + 1;
+          if (waiting[right] === 0) {
+            waiting[right] = 1;
+            queue.push(right);
           }
+        }
+      }
     }
   }
   function allow(): void {
-    const { step, from } = laid.pop()!;
+    const step: number = laidSteps.pop()!;
+    const from: number = laidFroms.pop()!;
     barred[step] = 0;
     for (let at: number = log.length - 3; at >= from; at -= 3) {
       cost[log[at]!] = log[at + 1]!;
@@ -114,10 +149,11 @@ export function prepareContourWalk64(
 
   return (forbidden) => {
     let shared: number = 0;
-    while (shared < laid.length && laid[shared]!.step === forbidden[shared])
+    while (shared < laidSteps.length && laidSteps[shared] === forbidden[shared])
       ++shared;
-    while (laid.length > shared) allow();
-    for (const step of forbidden.slice(shared)) forbid(step);
+    while (laidSteps.length > shared) allow();
+    for (let k: number = shared; k < forbidden.length; ++k)
+      forbid(forbidden[k]!);
 
     let cell: number = cells - 1;
     let flags: number = 3;
@@ -127,8 +163,9 @@ export function prepareContourWalk64(
     while (cell > 0) {
       const taken: number = way[cell * 4 + flags]!;
       flags = (taken - 1) >> 1;
-      cell -= taken % 2 === 1 ? stride : 1;
-      steps.push(cell * 2 + (taken % 2 === 1 ? 0 : 1));
+      const odd: boolean = (taken & 1) === 1;
+      cell -= odd ? stride : 1;
+      steps.push(cell * 2 + (odd ? 0 : 1));
     }
     return { steps, score };
   };

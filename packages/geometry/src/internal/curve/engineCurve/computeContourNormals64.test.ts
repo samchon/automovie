@@ -52,4 +52,29 @@ describe("computeContourNormals64", () => {
     );
     assert.deepEqual(normals, [0, 0, 0, 0, 0, 0, 0, 0, 0]);
   });
+
+  test("reads each triangle corner once without duplicate base-vertex fetches or tuple allocations (NM79)", () => {
+    const rawVertices: [number, number, number][] = Array.from(
+      { length: 24 },
+      (_: unknown, i: number) => [i, (i % 3) * 2, Math.floor(i / 3)],
+    );
+    const triangles: [number, number, number][] = Array.from(
+      { length: 60 },
+      (_: unknown, i: number) => [i % 20, (i + 1) % 20, (i + 2) % 20],
+    );
+    let vertexReads: number = 0;
+    const vertices = new Proxy(rawVertices, {
+      get(target, prop, receiver) {
+        if (typeof prop === "string" && /^\d+$/.test(prop)) vertexReads += 1;
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+    const normals = computeContourNormals64(vertices, triangles);
+    assert.equal(normals.length, rawVertices.length * 3);
+    // 3 corner reads per triangle = 180 (vs 4*60 + 24 = 264 before).
+    assert.ok(
+      vertexReads <= 3 * triangles.length,
+      `expected <= ${3 * triangles.length} vertex reads, got ${vertexReads}`,
+    );
+  });
 });
