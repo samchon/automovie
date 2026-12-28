@@ -77,6 +77,19 @@ export function createUnitLedger(folder: string, output?: string): Reporter {
         const member = path.basename(folder);
         if (!/^[a-z0-9_-]+$/iu.test(member)) throw new Error("Invalid unit ledger package name.");
         fs.appendFileSync(output, `unit_${member}=${reason} | ${recap} | ${unhandled.length} unhandled errors\n`);
+        if (unhandled.length) {
+          // The start of a multi-package log can be truncated. Keep a sample
+          // beside the final counts without putting raw newlines in step output.
+          const issues: string[] = [];
+          for (const line of lines) {
+            if (line.startsWith("not run: ") || line.startsWith("not finished: ")) issues.push(line);
+            if (issues.length === 2) break;
+          }
+          for (const error of unhandled.slice(0, 2))
+            issues.push(`${error.name ?? "Error"}: ${error.message}`);
+          const sample = issues.map((line) => line.length > 256 ? line.slice(0, 256) + "…" : line);
+          fs.appendFileSync(output, `issues_${member}=${JSON.stringify(sample)}\n`);
+        }
       }
       readFatalReports(folder, log);
     },

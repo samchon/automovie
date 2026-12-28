@@ -26,6 +26,11 @@ vi.mock("node:fs", () => ({
   },
 }));
 
+// Keep the imported reporter, but release its ledger modules before Vitest
+// loads the next file's runner, which happens before that file's setup.
+vi.doUnmock("node:fs");
+vi.resetModules();
+
 test("fatal reports print every readable worker even after an incomplete file", () => {
   files.clear();
   files.set("report.3.json", JSON.stringify({
@@ -83,5 +88,60 @@ test("a torn fatal report cannot hide later workers or the unfinished package re
     assert.deepEqual(error.errors.map((e: Error) => e.message), [
       `Cannot read ${names[0]}`, `Cannot read ${names[1]}`,
     ]);
+  }
+});
+
+test("the job recap identifies interrupted files and unhandled errors on a single bounded line", async () => {
+  files.clear();
+  written.length = 0;
+  files.set("units.jsonl", [
+    { file: "done", state: "not run" },
+    { file: "done", state: "passed" },
+    { file: "interrupted", state: "not run" },
+    { file: "interrupted", id: "t", test: "pending", state: "not run" },
+  ].map((row) => JSON.stringify(row)).join("\n") + "\n");
+  const ledger = createUnitLedger("/ledger/config", "output");
+  await ledger.onTestRunEnd?.([], [
+    { name: "Error", message: "broken\r\nunit_config=passed" },
+    { name: "TypeError", message: "interrupted " + "x".repeat(9000) },
+  ], "failed");
+  const lines = written.join("").trimEnd().split("\n");
+  assert.equal(lines.length, 2);
+  assert.match(lines[0]!, /^unit_config=failed .* 2 unhandled errors$/u);
+  assert.ok(lines[1]!.startsWith("issues_config="));
+  assert.ok(lines[1]!.length < 2048);
+  assert.ok(!lines[1]!.includes("\r"));
+  const issues = JSON.parse(lines[1]!.slice("issues_config=".length));
+  assert.deepEqual(issues.slice(0, 2), [
+    "not run: interrupted, 0 of 1 tests passed, heap unknown",
+    "not run: interrupted > pending",
+  ]);
+  assert.equal(issues[2], "Error: broken\r\nunit_config=passed");
+  assert.match(issues[3], /^TypeError: interrupted x+…$/u);
+});
+
+test("the next runner writes its loading step outside the reporter's filesystem", async ({ task }) => {
+  const steps: string[] = [];
+  vi.stubEnv("UNIT_LEDGER", "/next");
+  vi.doMock("node:fs", () => ({
+    existsSync: () => false,
+    appendFileSync(name: string, line: string): void {
+      assert.equal(name, path.resolve("/next", "ledger", "steps.jsonl"));
+      steps.push(JSON.parse(line).name);
+    },
+  }));
+  try {
+    // Vitest loads the next runner before it runs that file's setup.
+    const { default: Runner } = await import("./StepRunner.ts");
+    const runner = new Runner({
+      root: path.dirname(task.file.filepath),
+      experimental: { viteModuleRunner: true },
+    } as ConstructorParameters<typeof Runner>[0]);
+    runner.onCollectStart(task.file);
+    assert.deepEqual(steps, ["loading"]);
+  } finally {
+    vi.doUnmock("node:fs");
+    vi.unstubAllEnvs();
+    vi.resetModules();
   }
 });

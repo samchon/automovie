@@ -205,6 +205,8 @@ jobs:
             $recap = $recaps."unit_$member"
             if (!$recap) { $recap = 'incomplete (no final ledger summary)' }
             Write-Output "Unit $member | $recap"
+            $issues = $recaps."issues_$member"
+            if ($issues) { Write-Output "Unit $member issues | $issues" }
             if ($suite -in 'compiler', 'engine' -and (
               $member -notin $expected -or $member -notin $members -or $recap -cnotmatch $complete
             )) {

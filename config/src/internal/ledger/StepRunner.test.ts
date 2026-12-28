@@ -27,6 +27,11 @@ vi.mock("node:fs", () => ({
   },
 }));
 
+// The next runner is loaded before the next file's setup. Only the runner
+// imported above may write into this suite's in-memory step list.
+vi.doUnmock("node:fs");
+vi.resetModules();
+
 describe("step records", () => {
   beforeAll(() => {
     written.length = stops.length = 0;
