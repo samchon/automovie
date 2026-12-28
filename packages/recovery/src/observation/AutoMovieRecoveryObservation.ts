@@ -627,7 +627,7 @@ export namespace AutoMovieRecoveryObservation {
   export function observeAtlasCreases(
     context: IAutoMovieRecoveryAtlasObservationCreases.IContext,
   ): IAutoMovieRecoveryAtlasObservationCreases.IResult {
-    return observeRecoveryAtlasCreases(context);
+    return observeRecoveryAtlasCreases(context.observed)(context);
   }
 
   /**

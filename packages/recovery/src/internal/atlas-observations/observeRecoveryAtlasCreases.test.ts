@@ -5,6 +5,7 @@ import type {
   IAutoMovieRecoveryEventRegion,
 } from "../contracts";
 
+import { AutoMovieRecoveryObservation } from "../../observation/AutoMovieRecoveryObservation";
 import { createRecoveryEventRegion } from "../event-regions/createRecoveryEventRegion";
 import { observeRecoveryAtlasCreases } from "./observeRecoveryAtlasCreases";
 
@@ -39,11 +40,58 @@ describe("observeRecoveryAtlasCreases", (): void => {
       [occurrence.to, `word:${occurrence.to}`],
     ]),
   );
+  test("visits each halfedge once for all independent hinges in a slab", (): void => {
+    const counts: number[] = [];
+    for (const size of [8, 16]) {
+      const verticesMm: [number, number, number][] = [];
+      const triangles: [number, number, number][] = [];
+      const sourceNormals: number[][] = [];
+      for (let i: number = 0; i < size; ++i) {
+        const x: number = 10 * i;
+        const k: number = 4 * i;
+        verticesMm.push([x, 0, 0], [x, 4, 0], [x + 4, 0, 0], [x, 0, 4]);
+        triangles.push([k, k + 2, k + 1], [k, k + 1, k + 3]);
+        sourceNormals.push([0, 0, 16], [16, 0, 0]);
+      }
+      const slab = createRecoveryEventRegion({
+        verticesMm, triangles, incidence: "raw",
+        canon: Int32Array.from(verticesMm, (_, i) => i),
+        heights: verticesMm.map((point) => point[1]),
+      })({ beforeMm: 0, afterMm: 4, candidates: triangles.map((_, i) => i), ports: [] });
+      const names = new Map(slab.nodes.map((node) => [node.id, node.incidenceId]));
+      assert.equal(slab.components.length, size);
+      let reads: number = 0;
+      const measured = {
+        ...slab,
+        occurrences: slab.occurrences.map((item) => ({
+          ...item,
+          get component(): number {
+            ++reads;
+            return item.component;
+          },
+        })),
+      };
+      const read = observeRecoveryAtlasCreases(measured);
+      for (const component of slab.components.slice().reverse()) {
+        const result = read({
+          input: { ...input, verticesMm, triangles },
+          component, sourceNormals, byRaw: names, reason: null,
+          mark: (message: string): void => assert.fail(message),
+        });
+        assert.equal(result.featureEdges.length, 1);
+        assert.deepEqual(result.creaseFaces, component.faces);
+        assert.ok(Math.abs(result.featureEdges[0]!.angleDegrees - 90) <= 1e-12);
+      }
+      counts.push(reads);
+    }
+    assert.deepEqual(counts, [48, 96]);
+  });
+
   function creases(cornerDegrees: number, reason: string | null = null) {
     const marks: string[] = [];
-    const result = observeRecoveryAtlasCreases({
-      input: { ...input, cornerDegrees },
+    const result = AutoMovieRecoveryObservation.observeAtlasCreases({
       observed,
+      input: { ...input, cornerDegrees },
       component: observed.components[0],
       sourceNormals: [[0, 0, 16], [16, 0, 0]],
       byRaw,
@@ -74,9 +122,9 @@ describe("observeRecoveryAtlasCreases", (): void => {
 
   test("marks an overflowing normal-length product as unresolved instead of guessing an angle", (): void => {
     const marks: string[] = [];
-    const result = observeRecoveryAtlasCreases({
-      input,
+    const result = AutoMovieRecoveryObservation.observeAtlasCreases({
       observed,
+      input,
       component: observed.components[0],
       sourceNormals: [[0, 0, 1e300], [1e300, 0, 0]],
       byRaw,
