@@ -3,9 +3,12 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelLine,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import { declareClimbingRopePart } from "../../internal/gym-parts/declareClimbingRopePart";
 import { CLIMBING_ROPE_UNITS } from "../../internal/suspended-apparatus/CLIMBING_ROPE_UNITS";
 import { SUSPENDED_COLORS } from "../../internal/suspended-apparatus/SUSPENDED_COLORS";
 import { SUSPENDED_DRESSES } from "../../internal/suspended-apparatus/SUSPENDED_DRESSES";
@@ -108,4 +111,22 @@ export namespace AutoMovieArchetypeClimbingRope {
     mass: 3.6,
     diameter: 0.04,
   } as const;
+
+  /** A climbing rope as one part, metres and kilograms. */
+  export interface IPartParams {
+    readonly anchor?: PartMeasure;
+    readonly length?: PartMeasure;
+    readonly diameter?: PartMeasure;
+    readonly massKg?: PartMeasure;
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a climbing rope hanging from its overhead `anchor` along `+Y`.
+   *
+   * Exposes `anchor`, `line`, and `swing`/`sway` hinges when clear of the floor.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareClimbingRopePart(params);
+  }
 }

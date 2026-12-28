@@ -3,10 +3,13 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelLine,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../internal/animal-parts/PartMeasure";
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import { declareJumpRopePart } from "../../internal/gym-parts/declareJumpRopePart";
 import { JUMP_ROPE_CABLES } from "../../internal/training-apparatus/JUMP_ROPE_CABLES";
 import { JUMP_ROPE_HANDLES } from "../../internal/training-apparatus/JUMP_ROPE_HANDLES";
 import { JUMP_ROPE_UNITS } from "../../internal/training-apparatus/JUMP_ROPE_UNITS";
@@ -184,4 +187,29 @@ export namespace AutoMovieArchetypeJumpRope {
 
   /** Reference mass in kilograms. */
   export const REFERENCE = { mass: 0.15 } as const;
+
+  /** A jump rope as one part, metres and kilograms. */
+  export interface IPartParams {
+    readonly massKg?: PartMeasure;
+    readonly gripDiameter?: PartMeasure;
+    readonly cord?: PartMeasure;
+    readonly stock?: PartMeasure;
+    readonly handleLength?: PartMeasure;
+    readonly cable?: Cable | "specimen";
+    readonly handle?: Handle | "specimen";
+    readonly swing?: Readonly<{
+      readonly separation: PartMeasure;
+      readonly reach?: PartMeasure;
+    }>;
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a skipping rope as one part along `X`, straight or opened into a swinging loop.
+   *
+   * Exposes `leftGrip`, `rightGrip`, and with `swing` also `ropeTurn` and `cordTop`.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareJumpRopePart(params);
+  }
 }

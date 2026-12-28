@@ -5,9 +5,12 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
   IAutoMovieModelYieldSqueeze,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../internal/animal-parts/PartMeasure";
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
+import { declareBoxingGlovePart } from "../../internal/gym-parts/declareBoxingGlovePart";
 import { BOXING_GLOVE_BANDS } from "../../internal/training-apparatus/BOXING_GLOVE_BANDS";
 import { BOXING_GLOVE_UNITS } from "../../internal/training-apparatus/BOXING_GLOVE_UNITS";
 import { BOXING_GLOVE_WEIGHTS } from "../../internal/training-apparatus/BOXING_GLOVE_WEIGHTS";
@@ -145,4 +148,22 @@ export namespace AutoMovieArchetypeBoxingGlove {
 
   /** Reference glove width in metres. */
   export const REFERENCE = { width: 0.13 } as const;
+
+  /** A boxing glove as one part, metres and kilograms. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    readonly weight?: Weight | "specimen";
+    readonly hand?: "left" | "right";
+    readonly massKg?: PartMeasure;
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a padded boxing glove as one part lying on its palm with its fist toward `+Z`.
+   *
+   * Exposes `wear` and `face`.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareBoxingGlovePart(params);
+  }
 }

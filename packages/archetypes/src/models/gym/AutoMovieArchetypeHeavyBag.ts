@@ -3,9 +3,12 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSqueeze,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import { declareHeavyBagPart } from "../../internal/gym-parts/declareHeavyBagPart";
 import { HEAVY_BAG_UNITS } from "../../internal/training-apparatus/HEAVY_BAG_UNITS";
 import { TRAINING_COLORS } from "../../internal/training-apparatus/TRAINING_COLORS";
 import { TRAINING_DRESSES } from "../../internal/training-apparatus/TRAINING_DRESSES";
@@ -144,4 +147,29 @@ export namespace AutoMovieArchetypeHeavyBag {
     diameter: 0.35,
     mass: 45,
   } as const;
+
+  /** A hanging heavy bag as one part, metres, degrees and kilograms. */
+  export interface IPartParams {
+    readonly height?: PartMeasure;
+    readonly diameter?: PartMeasure;
+    readonly massKg?: PartMeasure;
+    readonly swingTravel?: PartMeasure;
+    readonly twistTravel?: PartMeasure;
+    readonly chain?: Readonly<{
+      readonly length: PartMeasure;
+      readonly diameter: PartMeasure;
+      readonly mass: PartMeasure;
+      readonly strands?: number;
+    }>;
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a hanging heavy bag as one part suspended from `hook` at the origin.
+   *
+   * Exposes `hook`, `target`, `swing`, `sway` and `twist`.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareHeavyBagPart(params);
+  }
 }

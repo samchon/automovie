@@ -2,9 +2,12 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import { declareResistanceBandPart } from "../../internal/gym-parts/declareResistanceBandPart";
 import { RESISTANCE_BAND_UNITS } from "../../internal/strength-equipment/RESISTANCE_BAND_UNITS";
 import { STRENGTH_COLORS } from "../../internal/strength-equipment/STRENGTH_COLORS";
 import { STRENGTH_DRESSES } from "../../internal/strength-equipment/STRENGTH_DRESSES";
@@ -176,4 +179,29 @@ export namespace AutoMovieArchetypeResistanceBand {
     mass: 0.4,
     pull: 289,
   } as const;
+
+  /** A resistance band as one part (flat loop or handled tube), metres and kilograms. */
+  export interface IPartParams {
+    readonly kind?: "loop" | "tube";
+    readonly length?: PartMeasure;
+    readonly stretch?: PartMeasure;
+    readonly massKg?: PartMeasure;
+    readonly width?: PartMeasure;
+    readonly thickness?: PartMeasure;
+    readonly opening?: PartMeasure;
+    readonly diameter?: PartMeasure;
+    readonly handleLength?: PartMeasure;
+    readonly handleDiameter?: PartMeasure;
+    readonly strap?: PartMeasure;
+    readonly strapDiameter?: PartMeasure;
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a resistance band as one part: a closed flat loop along `+Z` or a handled tube
+   * along `X`.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareResistanceBandPart(params);
+  }
 }
