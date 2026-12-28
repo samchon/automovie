@@ -267,7 +267,7 @@ export function fitCurve(props: {
         return;
       }
       if (kind === "attitude") {
-        const valueMiss: number = halfAngleBetween(
+        const valueMiss: number = attitudeCurveMiss(
           AutoMovieGeometryCubicPieceOperations.cubicValue(piece, 0, second),
           AutoMovieGeometryCubicPieceOperations.cubicValue(piece, 4, second),
           AutoMovieGeometryCubicPieceOperations.cubicValue(piece, 8, second),
@@ -465,6 +465,50 @@ const STALL_DEPTH: number = 8;
 
 /** Maximum halvings allowed for an input knot span that starts at or below `shortest`. */
 const SHORTEST_HALVINGS: number = 4;
+
+/**
+ * Combined attitude approximation miss for a fitted polynomial quaternion `q` against
+ * a target quaternion `p`: bounds both half of the shortest normalized rotation angle
+ * (`halfAngleBetween`) and the unnormalized quaternion distance `||q - sign*up||` to the
+ * target unit quaternion so polynomial cubics remain close to the unit sphere without
+ * distorting orientation or angular velocity across large spans.
+ */
+function attitudeCurveMiss(
+  q0: number,
+  q1: number,
+  q2: number,
+  q3: number,
+  p0: number,
+  p1: number,
+  p2: number,
+  p3: number,
+): number {
+  const qNorm: number = Math.sqrt(q0 * q0 + q1 * q1 + q2 * q2 + q3 * q3);
+  const pNorm: number = Math.sqrt(p0 * p0 + p1 * p1 + p2 * p2 + p3 * p3);
+  if (!(qNorm > 0 && pNorm > 0)) return qNorm === pNorm ? 0 : Infinity;
+  const uq0: number = q0 / qNorm;
+  const uq1: number = q1 / qNorm;
+  const uq2: number = q2 / qNorm;
+  const uq3: number = q3 / qNorm;
+  const up0: number = p0 / pNorm;
+  const up1: number = p1 / pNorm;
+  const up2: number = p2 / pNorm;
+  const up3: number = p3 / pNorm;
+  const sign: number = uq0 * up0 + uq1 * up1 + uq2 * up2 + uq3 * up3 < 0 ? -1 : 1;
+  const d0: number = uq0 - sign * up0;
+  const d1: number = uq1 - sign * up1;
+  const d2: number = uq2 - sign * up2;
+  const d3: number = uq3 - sign * up3;
+  const halfAngle: number = 2 * AutoMovieGeometryMath.asin(
+    Math.min(1, 0.5 * Math.sqrt(d0 * d0 + d1 * d1 + d2 * d2 + d3 * d3)),
+  );
+  const r0: number = q0 - sign * up0;
+  const r1: number = q1 - sign * up1;
+  const r2: number = q2 - sign * up2;
+  const r3: number = q3 - sign * up3;
+  const chord: number = Math.sqrt(r0 * r0 + r1 * r1 + r2 * r2 + r3 * r3);
+  return Math.max(halfAngle, chord);
+}
 
 /**
  * Half of the shortest rotation angle between two quaternions after normalization, in radians.

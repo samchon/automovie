@@ -334,7 +334,7 @@ describe("layFree", (): void => {
     assert.equal(lockReads, rawLocks.length);
   });
 
-  test("repairs acceleration-exceeding cubics under a declared base statement while keeping all base knots, tangents, and hard refusals intact", (): void => {
+  test("keeps bare base statements protected for span splitting while easing unshaped acceleration-only gaps", (): void => {
     // Reproduces Walk 12 hip1.swing [6.845729537, 6.85] (h = 4.270463 ms):
     // a0 = -14224.39 deg/s^2 > 10800 while required.fixed = 8539.43 < 10800.
     const h = 0.004270463;
@@ -374,37 +374,27 @@ describe("layFree", (): void => {
     const rawSum = addCurves(under.coordinates[0]!, corr.coordinates[0]!);
     assert.equal(countPassed(rawSum, walkCase.limits, 0.5), 1, "raw cubic must exceed acceleration only");
 
-    const repaired = layFree(baseTimed, [under], corr, [0, h]);
-    assert.notEqual(repaired, corr, "easeContactGap must run under a base statement");
-    const sum = addCurves(under.coordinates[0]!, repaired.coordinates[0]!);
-    assert.equal(countPassed(sum, walkCase.limits, 0.5), 0);
-    assert.equal(sum.times.length, 3);
-    for (const [i, at] of [0, h].entries()) {
-      near(evaluateStagedCurve(sum, at)[0]!, walkCase.places[i]!, 1e-12, `base end value ${at}`);
-      near(evaluateStagedCurve(sum, at, 1)[0]!, walkCase.rates[i]!, 1e-12, `base end rate ${at}`);
-    }
+    // A bare base statement stays untouched in layFree so correctSpans retains its declared split behavior.
+    assert.equal(layFree(baseTimed, [under], corr, [0, h]), corr, "bare base must stay protected");
 
-    // Negative controls under base:
-    // 1) A mid-gap goal still blocks repair.
-    const midGoal = goalOnValue({ id: "mid-pin", at: atMoment("mid"), body: "leg", of: "joint-1", axis: "turn", value: -22.87, spread: 0 });
-    assert.equal(layFree(time(walkCase, [baseStatement, midGoal]), [under], corr, [0, h]), corr);
-    // 2) An infeasible acceleration limit (below required.fixed = 8539.43) still refuses.
-    const infeasibleCase: ICase = { ...walkCase, limits: { ...walkCase.limits, acceleration: 8000 } };
-    assert.equal(layFree(time(infeasibleCase, [baseStatement]), [under], corr, [0, h]), corr);
-    // 3) Range excess (passed >= 2) under base still blocks layBetween so base shape is not replaced.
-    const tightRangeCase: ICase = { ...walkCase, limits: { ...walkCase.limits, least: -23, most: 0 } };
-    const outOfRangeUnder = partOf(piece(h, -22.8389, 0, -23.5, 0));
-    assert.equal(layFree(time(tightRangeCase, [baseStatement]), [outOfRangeUnder], corr, [0, h]), corr);
-
-    // Unshaped free gap fallback: when layBetween fails on a short gap with passed === 1,
-    // easeContactGap rescues it while preserving exact endpoints and tangents.
+    // Unshaped free gap: layFree repairs the short acceleration-only gap while preserving exact endpoints and tangents.
     const freeTimed = time(walkCase, []);
     const freeRepaired = layFree(freeTimed, [under], corr, [0, h]);
+    assert.notEqual(freeRepaired, corr, "layFree must repair unshaped acceleration-only gap");
     const freeSum = addCurves(under.coordinates[0]!, freeRepaired.coordinates[0]!);
     assert.equal(countPassed(freeSum, walkCase.limits, 0.5), 0);
+    assert.ok(freeSum.times.length >= 3);
     for (const [i, at] of [0, h].entries()) {
       near(evaluateStagedCurve(freeSum, at)[0]!, walkCase.places[i]!, 1e-12, `free end value ${at}`);
       near(evaluateStagedCurve(freeSum, at, 1)[0]!, walkCase.rates[i]!, 1e-12, `free end rate ${at}`);
     }
+
+    // Negative controls on the unshaped fallback:
+    // 1) A mid-gap goal still blocks repair.
+    const midGoal = goalOnValue({ id: "mid-pin", at: atMoment("mid"), body: "leg", of: "joint-1", axis: "turn", value: -22.87, spread: 0 });
+    assert.equal(layFree(time(walkCase, [midGoal]), [under], corr, [0, h]), corr);
+    // 2) An infeasible acceleration limit (below required.fixed = 8539.43) still refuses.
+    const infeasibleCase: ICase = { ...walkCase, limits: { ...walkCase.limits, acceleration: 8000 } };
+    assert.equal(layFree(time(infeasibleCase, []), [under], corr, [0, h]), corr);
   });
 });

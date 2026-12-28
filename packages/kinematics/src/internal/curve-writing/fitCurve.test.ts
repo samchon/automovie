@@ -755,5 +755,52 @@ describe("A curve of a movement that is known at every second", (): void => {
       failWarn.warnings?.map(({ reason }) => reason),
       ["right@0", "left@1", "right@0.5", "warn-fail@0.25"],
     );
+
+    // Attitude chord-sag control: a 22 deg eased rotation over [0.2, 2] at fineTolerance (1/16 deg)
+    // must keep the polynomial quaternion near the unit sphere (| ||q|| - 1 | <= fineHalfRad) and
+    // within the requested half-angle tolerance so chord sag never distorts downstream raised frames.
+    const deg22 = (22 * Math.PI) / 180;
+    const fineHalfRad = ((1 / 16) * Math.PI) / 360;
+    const easedAttitude = fitCurve({
+      kind: "attitude",
+      seconds: [0.2, 2],
+      tolerance: fineHalfRad,
+      shortest: 0.001,
+      name: "Eased 22 deg attitude",
+      tell: ({ reason }) => assert.fail(reason),
+      read: (t) => {
+        const u = t / 2;
+        const w = u * u * (3 - 2 * u);
+        const dw = 3 * u * (1 - u);
+        const half = 0.5 * deg22 * w;
+        const dhalf = 0.5 * deg22 * dw;
+        const s = AutoMovieGeometryMath.sin(half);
+        const c = AutoMovieGeometryMath.cos(half);
+        return {
+          success: true,
+          value: {
+            values: Float64Array.of(s, 0, 0, c),
+            rates: Float64Array.of(c * dhalf, 0, 0, -s * dhalf),
+          },
+        };
+      },
+    });
+    assert.equal(easedAttitude.success, true);
+    assert.ok(easedAttitude.value.times.length > 2, "must subdivide 22 deg span to bound quaternion chord sag");
+    const qAt1 = new Float64Array(4);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(easedAttitude.value, 1, "right", qAt1);
+    const qLen = Math.hypot(qAt1[0]!, qAt1[1]!, qAt1[2]!, qAt1[3]!);
+    const expectedX = AutoMovieGeometryMath.sin(0.25 * deg22);
+    const expectedW = AutoMovieGeometryMath.cos(0.25 * deg22);
+    const chordErr = Math.hypot(qAt1[0]! - expectedX, qAt1[1]!, qAt1[2]!, qAt1[3]! - expectedW);
+    assert.ok(
+      Math.abs(qLen - 1) <= fineHalfRad && chordErr <= fineHalfRad,
+      `expected unit-sphere chord error <= ${fineHalfRad}, got |qLen-1|=${Math.abs(qLen - 1)} chord=${chordErr}`,
+    );
+    const actualX = qAt1[0]! / qLen;
+    assert.ok(
+      Math.abs(actualX - expectedX) <= 1e-5,
+      `expected rotation.x within 1e-5, got |${actualX} - ${expectedX}| = ${Math.abs(actualX - expectedX)}`,
+    );
   });
 });

@@ -337,10 +337,6 @@ export function layFree(
         // Within a hold, only crossing either edge or meeting its blend
         // prevents an otherwise free contact repair.
         edges.push({ start, end: during.start }, { start: during.end, end });
-      } else if (statement.type === "base") {
-        // A base keeps its shape against layBetween and easeSpanRates, but
-        // easeContactGap preserves every base knot and one-sided tangent.
-        holds.push(during);
       } else fixed.push(during);
       const list = approaches.get(during.start);
       if (list) list.push(number);
