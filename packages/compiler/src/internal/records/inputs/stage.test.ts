@@ -897,3 +897,42 @@ test.each([32, 64])("incremental edit bounds visits across roots, collections an
     freshMixed.value.roots.get("5:scene:scene-a")!.positions,
   );
 });
+
+test("rejected edit with invalid symbol preserves prior revision while attaching admission findings until repaired", (): void => {
+  const accepted = stage(emptyForest(DECLARATION_KINDS, 1), [sequence], 2);
+  assert.ok(accepted.success);
+  const rev1: number = accepted.value.revision;
+  assert.equal(rev1, 1);
+  const seqKey: string = [...accepted.value.roots.keys()][0]!;
+
+  // Invalid symbol update retains prior root AND prior revision while attaching the admission finding.
+  const invalidSymbol = {
+    ...sequence,
+    name: "broken",
+    extra: Symbol("invalid"),
+  } as unknown as IAutoMovieSequence;
+  const badUpdate = stage(accepted.value, { update: [invalidSymbol] }, 3);
+  assert.equal(badUpdate.success, false);
+  assert.deepEqual(badUpdate.errors.map(({ kind }) => kind), ["unsupported"]);
+  assert.equal(badUpdate.value.revision, rev1);
+  assert.equal(badUpdate.value.changedAt, accepted.value.changedAt);
+  assert.equal(badUpdate.value.roots.get(seqKey), accepted.value.roots.get(seqKey));
+  assert.deepEqual(
+    badUpdate.value.admissions.get(seqKey)?.map(({ kind }) => kind),
+    ["unsupported"],
+  );
+
+  // Identical-byte clean repair clears the admission finding without advancing accepted revision or changedAt.
+  const repairedSame = stage(badUpdate.value, { update: [sequence] }, 4);
+  assert.ok(repairedSame.success);
+  assert.notEqual(repairedSame.value, badUpdate.value);
+  assert.equal(repairedSame.value.revision, rev1);
+  assert.equal(repairedSame.value.changedAt, accepted.value.changedAt);
+  assert.equal(repairedSame.value.admissions.size, 0);
+
+  // Subsequent accepted edit advances revision strictly above rev1.
+  const acceptedNext = stage(badUpdate.value, { update: [{ ...sequence, name: "next" }] }, 5);
+  assert.ok(acceptedNext.success);
+  assert.equal(acceptedNext.value.revision, rev1 + 1);
+  assert.equal(acceptedNext.value.admissions.size, 0);
+});

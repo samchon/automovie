@@ -18,6 +18,7 @@ import type {
   IAutoMovieModelPart,
   IAutoMovieModelProducts,
   IAutoMovieModelReader,
+  IAutoMoviePartModel,
   IAutoMovieProductionReader,
   IAutoMovieResult,
   IAutoMovieSequence,
@@ -738,5 +739,112 @@ test("modelProviders and scoped generators forward injected host.assemble cleanl
     } finally {
       session.database.close();
     }
+  }
+});
+
+test("invalid symbol part-model update preserves prior revision and usable retained model with admission error until repaired", (): void => {
+  const leafModel = (id: string, tipX: number): IAutoMoviePartModel => ({
+    type: "part-model",
+    id,
+    root: {
+      part: {
+        type: "leaf",
+        element: {
+          shape: { type: "box", width: 0.2, height: 0.2, depth: 0.2 },
+          weight: { type: "measured", kg: 1 },
+        },
+        ports: {
+          tip: { frame: { xyz: [tipX, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+        },
+      },
+    },
+  });
+  const model: IAutoMoviePartModel = leafModel("instrument", 0.05);
+  const custom: IAutoMoviePartModel = leafModel("instrument-custom", 0.08);
+  const broken: IAutoMoviePartModel = {
+    type: "part-model",
+    id: model.id,
+    root: {
+      part: {
+        type: "assembly",
+        base: "missingBase",
+        uses: {},
+        joins: {},
+      },
+    },
+  };
+  const request = { ports: ["tip"], controls: [] } as const;
+
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  try {
+    const parts = compiler.parts;
+    const replaced = parts.replace([model, custom]);
+    assert.ok(replaced.success);
+    const rev1: number = replaced.value;
+    assert.equal(rev1, 1);
+
+    // Invalid symbol update preserves prior revision while surfacing the admission error.
+    const badUpdate = parts.update({
+      ...broken,
+      root: Object.assign({}, broken.root, { extra: Symbol("invalid") }),
+    });
+    assert.equal(badUpdate.success, false);
+    assert.equal(badUpdate.value, rev1);
+    assert.ok(badUpdate.errors.some(({ kind }) => kind === "unsupported"));
+
+    // Reading the retained model returns its usable prior reader at rev1 WITH the admission error,
+    // while the unaffected custom sibling stays clean (`success: true`).
+    const preserved = parts.prepare(model.id, request);
+    assert.equal(preserved.success, false);
+    assert.ok(preserved.value !== null);
+    assert.equal(preserved.value.revision, rev1);
+    assert.ok(preserved.errors.some(({ kind }) => kind === "unsupported"));
+    try {
+      const pose = preserved.value.pose({});
+      assert.ok(pose.success);
+      assert.equal(pose.value.ports.tip?.xyz[0], 0.05);
+    } finally {
+      preserved.value.close();
+    }
+
+    const cleanCustom = parts.prepare(custom.id, request);
+    assert.ok(cleanCustom.success);
+    try {
+      const pose = cleanCustom.value.pose({});
+      assert.ok(pose.success);
+      assert.equal(pose.value.ports.tip?.xyz[0], 0.08);
+    } finally {
+      cleanCustom.value.close();
+    }
+
+    // Plain data update with missingBase advances revision and reports missingBase on prepare.
+    const brokenUpdate = parts.update(broken);
+    assert.ok(brokenUpdate.success);
+    const brokenRevision: number = brokenUpdate.value;
+    assert.equal(brokenRevision, rev1 + 1);
+    const missingBase = parts.prepare(model.id, request);
+    missingBase.value?.close();
+    assert.equal(missingBase.success, false);
+    assert.ok(missingBase.errors.some(({ value }) => value === "missingBase"));
+
+    // Clean repair advances revision above brokenRevision and updates model without altering custom sibling.
+    const repairedUpdate = parts.update(leafModel(model.id, 0.07));
+    assert.ok(repairedUpdate.success);
+    assert.ok(repairedUpdate.value > brokenRevision && brokenRevision > rev1);
+    const repairedReader = parts.prepare(model.id, request);
+    const customAfter = parts.prepare(custom.id, request);
+    assert.ok(repairedReader.success && customAfter.success);
+    try {
+      const rPose = repairedReader.value.pose({});
+      const cPose = customAfter.value.pose({});
+      assert.ok(rPose.success && cPose.success);
+      assert.equal(rPose.value.ports.tip?.xyz[0], 0.07);
+      assert.equal(cPose.value.ports.tip?.xyz[0], 0.08);
+    } finally {
+      repairedReader.value.close();
+      customAfter.value.close();
+    }
+  } finally {
+    compiler.close();
   }
 });

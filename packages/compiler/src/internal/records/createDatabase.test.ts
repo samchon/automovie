@@ -1309,6 +1309,8 @@ test("retained declaration rejection surfaces on live dependent reads, keep/rest
   let pin: ISourcePin | undefined;
   try {
     assert.ok(live.db.submit("", [baseTarget, sibling]).success);
+    const revBefore: number = live.db.snapshot("")!.revision;
+    assert.equal(revBefore, 1);
     const warmDep = live.askDependent();
     const warmSib = live.askUnrelated();
     assert.deepEqual(warmDep, { success: true, value: "accepted:accepted" });
@@ -1319,6 +1321,7 @@ test("retained declaration rejection surfaces on live dependent reads, keep/rest
     live.runs.length = 0;
     const rejected = live.db.submit("", [rejectedTarget, sibling]);
     assert.ok(!rejected.success);
+    assert.equal(live.db.snapshot("")!.revision, revBefore);
     assert.equal(rejected.errors.length, 1);
     assert.equal(rejected.errors[0]!.kind, "function");
     assert.deepEqual(rejected.errors[0]!.sources, [badLocation]);
@@ -1394,6 +1397,7 @@ test("retained declaration rejection surfaces on live dependent reads, keep/rest
     const repaired = live.db.submit("", [baseTarget, sibling]);
     assert.ok(repaired.success);
     assert.equal(repaired.value, true);
+    assert.equal(live.db.snapshot("")!.revision, revBefore);
     assert.deepEqual(live.askDependent(), { success: true, value: "accepted:accepted" });
     assert.deepEqual(live.runs, []);
 

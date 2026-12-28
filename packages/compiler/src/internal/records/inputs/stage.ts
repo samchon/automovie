@@ -182,7 +182,7 @@ export function stage(
           ...(prior.brands && { brands: prior.brands }),
           stamp,
           changedAt: prior.changedAt,
-          revision: prior.revision + 1,
+          revision: prior.revision,
           roots: prior.roots,
           collections: prior.collections,
           bytes: prior.bytes,
