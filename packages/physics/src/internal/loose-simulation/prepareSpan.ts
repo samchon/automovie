@@ -135,11 +135,17 @@ export function prepareSpan(
     let layout = symbolic.get(key);
     let next: ILooseSystem;
     if (layout !== undefined) {
+      symbolic.delete(key);
+      symbolic.set(key, layout);
       next = bindSystemWorkspace(layout, masses.length);
     } else {
       next = prepareSystem(joined, strung, couplings);
       const { values: _v, right: _r, forces: _f, scratch: _s, ...immutable } = next;
       layout = immutable;
+      if (symbolic.size >= MAX_SYMBOLIC) {
+        const oldest: string | undefined = symbolic.keys().next().value;
+        if (oldest !== undefined) symbolic.delete(oldest);
+      }
       symbolic.set(key, layout);
     }
     activeKey = key;
@@ -187,6 +193,9 @@ export function prepareSpan(
     searched: new Map(),
   };
 }
+
+/** Upper bound on retained symbolic elimination layouts per span to prevent O(N^2) sliding-contact retention. */
+const MAX_SYMBOLIC: number = 64;
 
 /** Canonical order- and duplicate-invariant key over couplings in O(C log C). */
 function canonicalCouplingKey(couplings: readonly ILooseCoupling[]): string {

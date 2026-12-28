@@ -44,8 +44,8 @@ describe("measureContinuity", (): void => {
         kind: "step",
         path: "scene.prop",
         boundary: "continuous",
-        before: { kind: "present", transform },
-        after: { kind: "present", transform: identityTransform() },
+        before: { seconds: 1, transform },
+        after: { seconds: 2, transform: identityTransform() },
         maxDistance: 1,
         maxAngle: 1,
       });
@@ -108,8 +108,8 @@ describe("measureContinuity", (): void => {
         kind: "step",
         path: "scene.prop",
         boundary,
-        before: { kind: "present", transform: spyTransform() },
-        after: { kind: "present", transform: spyTransform() },
+        before: { seconds: 1, transform: spyTransform() },
+        after: { seconds: 2, transform: spyTransform() },
         maxDistance: 0.01,
         maxAngle: 0.01,
       });
@@ -125,8 +125,8 @@ describe("measureContinuity", (): void => {
       kind: "step",
       path: "scene.prop",
       boundary: "continuous",
-      before: { kind: "present", transform: identityTransform(1e308, 0, 0) },
-      after: { kind: "present", transform: identityTransform(-1e308, 0, 0) },
+      before: { seconds: 1, transform: identityTransform(1e308, 0, 0) },
+      after: { seconds: 2, transform: identityTransform(-1e308, 0, 0) },
       maxDistance: 10,
       maxAngle: 1,
     });
@@ -140,8 +140,8 @@ describe("measureContinuity", (): void => {
       kind: "step",
       path: "scene.prop",
       boundary: "continuous",
-      before: { kind: "present", transform: identityTransform(0, 0, 0) },
-      after: { kind: "present", transform: identityTransform(0.5, 0, 0) },
+      before: { seconds: 1, transform: identityTransform(0, 0, 0) },
+      after: { seconds: 2, transform: identityTransform(0.5, 0, 0) },
       maxDistance: NaN,
       maxAngle: NaN,
     });
@@ -154,8 +154,8 @@ describe("measureContinuity", (): void => {
       kind: "step",
       path: "scene.prop",
       boundary: "continuous",
-      before: { kind: "present", transform: identityTransform(0, 0, 0) },
-      after: { kind: "present", transform: identityTransform(0.5, 0, 0) },
+      before: { seconds: 1, transform: identityTransform(0, 0, 0) },
+      after: { seconds: 2, transform: identityTransform(0.5, 0, 0) },
       maxDistance: 0.5,
       maxAngle: 0,
     });
@@ -167,9 +167,9 @@ describe("measureContinuity", (): void => {
       kind: "step",
       path: "scene.prop",
       boundary: "continuous",
-      before: { kind: "present", transform: identityTransform(0, 0, 0) },
+      before: { seconds: 1, transform: identityTransform(0, 0, 0) },
       after: {
-        kind: "present",
+        seconds: 2,
         transform: {
           translation: { x: 1.25, y: 0, z: 0 },
           rotation: { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 },

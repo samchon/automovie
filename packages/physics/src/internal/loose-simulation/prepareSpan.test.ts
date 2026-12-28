@@ -181,4 +181,49 @@ describe("prepareSpan active coupling binding regression guard E", (): void => {
     assert.equal(nReads, 16);
     assert.equal(twoNReads, 32);
   });
+
+  test("bounds symbolic layout retention to 64 LRU entries across sliding contacts while preserving cold parity and recent AB/C reuse", (): void => {
+    const { one, span } = makeCordCase(80);
+    const earliestCoupling: readonly ILooseCoupling[] = [{ points: [1, 2], rigids: [] }];
+    const first = span.arrange(earliestCoupling);
+    const firstElim = first.elimination;
+
+    // 64 additional distinct sliding pairs [1, i] (total 65 > 64) must evict the earliest [1, 2] layout.
+    for (let i: number = 3; i <= 66; ++i)
+      span.arrange([{ points: [1, i], rigids: [] }]);
+
+    // Revisiting evicted [1, 2] must rebuild a fresh symbolic elimination (fails if unbounded map retained it).
+    const revisited = span.arrange(earliestCoupling);
+    assert.notEqual(revisited.elimination, firstElim, "earliest layout must be evicted past 64 distinct keys");
+
+    // Verify off-diagonal coupled solve matches an independent cold prepareSystem build.
+    const cold = prepareSystem(one, [], earliestCoupling);
+    const solvePair = (sys: typeof revisited): Float64Array => {
+      sys.values.fill(0);
+      for (let node: number = 0; node < sys.elimination.sizes.length; ++node) {
+        const sz: number = sys.elimination.sizes[node]!;
+        const off: number = sys.elimination.diagOffsets![node]!;
+        for (let k: number = 0; k < sz; ++k) sys.values[off + (sz + 1) * k] = 5 + (node % 3);
+      }
+      const block: readonly number[] = [0.2, 0.04, 0, 0.04, 0.2, 0, 0, 0, 0.2];
+      addBlock(sys, sys.points[1]!, sys.points[2]!, block, 1);
+      addBlock(sys, sys.points[2]!, sys.points[1]!, block, 1);
+      const rhs: Float64Array = Float64Array.from({ length: sys.elimination.unknowns }, (_, i) => (i + 1) * 0.25);
+      assert.equal(eliminateBlocks(sys.elimination, sys.values, rhs, sys.scratch), true);
+      return rhs;
+    };
+    assert.deepEqual(solvePair(revisited), solvePair(cold));
+
+    // Recent AB / C alternation still reuses its 2 symbolic eliminations while binding fresh workspaces.
+    const cA: ILooseCoupling = { points: [1, 70], rigids: [] };
+    const cB: ILooseCoupling = { points: [2, 71], rigids: [] };
+    const cC: ILooseCoupling = { points: [1, 72], rigids: [] };
+    const ab1 = span.arrange([cA, cB]);
+    const c1 = span.arrange([cC]);
+    const ab2 = span.arrange([cB, cA]);
+    const c2 = span.arrange([cC]);
+    assert.equal(ab2.elimination, ab1.elimination);
+    assert.equal(c2.elimination, c1.elimination);
+    assert.notEqual(ab2.values, ab1.values);
+  });
 });
