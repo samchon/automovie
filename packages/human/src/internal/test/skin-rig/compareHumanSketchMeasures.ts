@@ -2,6 +2,7 @@ import type { IAutoMovieConstructionDiagnostic, IAutoMovieHumanBodyMeasures } fr
 
 import { HUMAN_SKETCH_MEASURES } from "./HUMAN_SKETCH_MEASURES";
 import type { failHumanSurveyCut } from "./failHumanSurveyCut";
+import { humanApproximation } from "./humanApproximation";
 import type { readHumanSkinMeasures } from "./readHumanSkinMeasures";
 
 /**
@@ -32,8 +33,7 @@ export function compareHumanSketchMeasures(
     const values = readings.flatMap((read) => read === null ? [] : [read[key]]);
     if (!HUMAN_SKETCH_MEASURES.has(key) &&
       values.every((value) => typeof value === "string" && value.trim().length > 0)) continue;
-    const budget = Math.max(2, 0.005 * asked);
-    if (values.every((value) => typeof value === "number" && Math.abs(value - asked) <= budget)) continue;
+    if (values.every((value) => typeof value === "number" && humanApproximation.size(value, asked))) continue;
     const deltas = readings.map((read) => {
       if (read === null) return "failed cut";
       const value = read[key];
