@@ -11,8 +11,10 @@ export function dropAbsentUses(
   absent: ReadonlySet<string>,
 ): IAutoMoviePartAssembly {
   const stands = (ref: IAutoMoviePartRef): boolean => !absent.has(ref.use);
-  const { ports, sites, boundaries, bands, seams, guides, controls, joins, lights, lines } = assembly;
+  const { ports, sites, boundaries, bands, seams, guides, controls, joins, lights, lines, outputs } =
+    assembly;
   const joined = keep(joins, ({ from, to }) => stands(from) && stands(to));
+  const keptLights = lights && keep(lights, (light) => stands(light.at));
   return {
     ...assembly,
     joins: joined,
@@ -22,7 +24,7 @@ export function dropAbsentUses(
     ...(bands && { bands: keep(bands, (band) => !("use" in band) || stands(band)) }),
     ...(seams && { seams: seams.filter(({ a, b }) => stands(a) && stands(b)) }),
     ...(guides && { guides: guides.filter(({ a, b }) => stands(a) && stands(b)) }),
-    ...(lights && { lights: keep(lights, (light) => stands(light.at)) }),
+    ...(keptLights && { lights: keptLights }),
     ...(lines && {
       lines: keep(
         lines,
@@ -32,6 +34,14 @@ export function dropAbsentUses(
           (line.through === undefined ||
             line.through.every((pass) => stands(pass.at.at))),
       ),
+    }),
+    ...(outputs && {
+      outputs: outputs.filter(({ to }) => {
+        if ("part" in to && typeof to.part === "string") return !absent.has(to.part);
+        if (to.type === "light" && lights !== undefined && keptLights !== undefined)
+          return Object.hasOwn(keptLights, to.light) || !Object.hasOwn(lights, to.light);
+        return true;
+      }),
     }),
     ...(controls && {
       controls: keep(controls, (control) =>

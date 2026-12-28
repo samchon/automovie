@@ -561,6 +561,38 @@ describe("bindPartTree, the draw of a part", () => {
     };
     const conflict = read({ bad: both, post: model }, []);
     assert.ok(conflict.refused.some((entry) => entry.startsWith("conflict.")), JSON.stringify(conflict.refused));
+
+    // When-gated absent uses also drop dependent lights, lines and look outputs cleanly.
+    const lampUse: IAutoMoviePartUse = post(
+      { fixed: { width: 0.2, height: 0.2 } },
+      { when: { axis: "kind", option: "lit" } },
+    );
+    const fixture = (value: "dark" | "lit"): IAutoMoviePartUse => ({
+      draw: { family: "fixture", units: {}, choices: { kind: { value, options: { dark: {}, lit: {} } } } },
+      part: {
+        type: "assembly",
+        base: "post",
+        uses: { post: post({ fixed: { width: 0.1, height: 1 } }), lamp: lampUse },
+        joins: { top: { type: "fixed", from: { use: "post", name: "end" }, to: { use: "lamp", name: "foot" } } },
+        ports: { end: { use: "post", name: "end" } },
+        rig: { channels: [{ id: "glow", unit: "share", range: { least: 0, most: 1 }, rest: 0 }] },
+        lights: {
+          bulb: {
+            type: "point",
+            color: { r: 1, g: 1, b: 1, a: null, hex: "#ffffff" },
+            intensity: 10,
+            range: 5,
+            at: { use: "lamp", name: "end" },
+          },
+        },
+        outputs: [
+          { channel: "glow", factor: 1, to: { type: "look", part: "lamp", property: "emission" } },
+          { channel: "glow", factor: 1, to: { type: "light", light: "bulb", property: "emission" } },
+        ],
+      },
+    });
+    assert.deepEqual(read({ fixture: fixture("dark") }, ["end"]).refused, []);
+    assert.deepEqual(read({ fixture: fixture("lit") }, ["end"]).refused, []);
   });
 
   test("warns of each size and choice that has no seed, once, and still refuses what is wrong", () => {
