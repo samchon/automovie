@@ -1,0 +1,48 @@
+import type {
+  IAutoMovieCompilerModel,
+  IAutoMovieModelPublication,
+} from "@automovie/interface";
+
+import type { IAutoMovieGeometryPartCompiled } from "../../model/IAutoMovieGeometryPartCompiled";
+import type { IModelRecord } from "../model-runtime/IModelRecord";
+import { PUBLISH_PART } from "../model-runtime/PUBLISH_PART";
+import { statedLaws } from "../model-runtime/statedLaws";
+import { finishPartMass } from "../part-model/finishPartMass";
+import type { IEnvironmentInput } from "./IEnvironmentInput";
+
+/**
+ * Publish a compiled part model into the environment's `IEnvironmentInput.IModel` record using
+ * the installed model service's internal `PUBLISH_PART` hook, finishing per-part mass once.
+ */
+export function publishPartModel(
+  modelService: IAutoMovieCompilerModel,
+  compiled: IAutoMovieGeometryPartCompiled,
+): IEnvironmentInput.IModel {
+  const service = modelService as IAutoMovieCompilerModel & {
+    [PUBLISH_PART]?: (record: IModelRecord) => IAutoMovieModelPublication;
+  };
+  if (!service[PUBLISH_PART])
+    throw new Error("Missing installed model service");
+  const { scene, fixedParts, joints, solids, model: physical, features, contacts, moments, unweighed, statedRig } =
+    finishPartMass(compiled, "model");
+  const laws = statedLaws(joints, statedRig);
+  const record: IModelRecord = {
+    model: physical,
+    scene,
+    features,
+    joints,
+    solids,
+    contacts,
+    moments,
+    unweighed,
+    laws,
+    ...(statedRig && { statedRig }),
+    links: Object.fromEntries(joints.flatMap(({ id, parts }) => parts.map((part) => [part, id]))),
+    sites: physical.affordances.map((affordance) => {
+      const site = compiled.sites[affordance.id]!;
+      return { id: affordance.id, link: site.link, affordance: { ...affordance, frame: site.frame } };
+    }),
+  };
+  const publication: IAutoMovieModelPublication = service[PUBLISH_PART](record);
+  return { publication, scene, fixed: fixedParts, joints, laws, solids };
+}

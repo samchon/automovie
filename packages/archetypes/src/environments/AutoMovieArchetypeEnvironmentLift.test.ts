@@ -70,12 +70,19 @@ describe("a lift of the stock elevator", (): void => {
     const [stop, ...others] = content.stops ?? [];
     const fill = stop?.doors?.fill;
     const call = stop?.fittings?.[0];
-    assert.ok(car?.model.type === "model" && fill?.type === "model" && fill.model.type === "model" && call?.model.type === "model");
+    assert.ok(
+      car !== undefined && !("part" in car.model) && car.model.type === "model" &&
+      fill?.type === "model" && !("part" in fill.model) && fill.model.type === "model" &&
+      call !== undefined && !("part" in call.model) && call.model.type === "model",
+    );
     assert.deepEqual(fill.model.draw, car.model.draw);
     assert.deepEqual(call.model.draw, car.model.draw);
     // A model is declared once and named from then on.
     for (const { doors } of others)
-      assert.ok(doors?.fill.type === "model" && doors.fill.model.type === "reference" && doors.fill.model.id === fill.model.id);
+      assert.ok(
+        doors?.fill.type === "model" && !("part" in doors.fill.model) &&
+        doors.fill.model.type === "reference" && doors.fill.model.id === fill.model.id,
+      );
     const dimensions = requireArchetypeFixture(environmentCompiler.model.product(car.model, { type: "dimensions" }));
     const place = compile(content);
     for (const { id, frame } of mechanism(place).stops) {
@@ -249,7 +256,7 @@ describe("a lift of the stock elevator", (): void => {
     const free = compile(content);
     assert.deepEqual(requireArchetypeFixture(environmentCompiler.environment.clearances(free)), []);
     const [car] = content.cars;
-    assert.ok(car?.model.type === "model");
+    assert.ok(car !== undefined && !("part" in car.model) && car.model.type === "model");
     const { door } = requireArchetypeFixture(environmentCompiler.model.product(car.model, { type: "dimensions" }));
     const { x, z } = environmentAnchor(free, "lift", "stops", "lobby").position;
     // The wall is lower than the next stop and stands 0.2 m beside the closed leaf.

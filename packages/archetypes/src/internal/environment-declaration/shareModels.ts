@@ -14,7 +14,7 @@ export function shareModels(): (
 ) => IAutoMovieEnvironmentModelSource {
   const declared: Map<string, IAutoMovieEnvironmentModelSource> = new Map();
   return (model) => {
-    if (model.type === "reference") return model;
+    if ("part" in model || model.type === "reference") return model;
     const first: IAutoMovieEnvironmentModelSource | undefined = declared.get(model.id);
     if (first === undefined) {
       declared.set(model.id, model);

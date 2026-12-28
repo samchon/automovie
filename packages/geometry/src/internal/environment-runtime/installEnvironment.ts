@@ -65,6 +65,7 @@ import { walkableRegions } from "./walkableRegions";
 export function installEnvironment(
   registry: IAutoMovieCompilerRegistry,
   resolveSpace?: readEnvironmentSpace.Resolve,
+  resolvePartUse?: environmentInput.ResolvePartUse,
 ): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerEnvironment {
   type Key = IAutoMovieCompilerEnvironment.IKey;
   type Told = IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">;
@@ -443,7 +444,7 @@ export function installEnvironment(
         : "target" in key
           ? key
           : { target: "environment", id: key.id };
-      const data = environmentInput(bound, selection, source, resolveSpace);
+      const data = environmentInput(bound, selection, source, resolveSpace, resolvePartUse);
       if (data.value === null)
         return {
           success: false,

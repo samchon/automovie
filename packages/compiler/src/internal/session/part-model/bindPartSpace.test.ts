@@ -1,5 +1,7 @@
 import { AutoMovieGeometryModel } from "@automovie/geometry";
 import type {
+  IAutoMovieEnvironmentDeclaration,
+  IAutoMovieEnvironmentModelSource,
   IAutoMoviePart,
   IAutoMoviePartModel,
   IAutoMoviePartScene,
@@ -624,5 +626,235 @@ describe("bindPartSpace AC26", () => {
     assert.equal(played.errors.length, 1, JSON.stringify(played.errors));
     assert.equal(played.errors[0]!.kind, "reference");
     assert.equal(played.errors[0]!.value, "unregistered-chair");
+  });
+
+  test("stands one part inline and by reference at every source position", () => {
+    const unitBlock = (width: number, height: number, depth: number, kg: number): IAutoMoviePart => ({
+      type: "leaf",
+      element: {
+        shape: { type: "box", width, height, depth },
+        weight: { type: "measured", kg },
+        color: "#778899",
+        roughness: 0.5,
+      },
+      ports: {
+        base: { frame: { xyz: [0, -height / 2, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+      },
+      sites: {
+        top: { frame: { xyz: [0, height / 2, 0], xyzw: [0, 0, 0, 1] }, surface: { type: "point" } },
+      },
+    });
+
+    const stoolPart: IAutoMoviePart = unitBlock(0.4, 0.5, 0.4, 3);
+    const altStoolPart: IAutoMoviePart = unitBlock(0.6, 0.5, 0.4, 5);
+    const doorPart: IAutoMoviePart = unitBlock(0.9, 2.0, 0.08, 18);
+    const finish = { color: "#999999", roughness: 0.5 } as const;
+    const carPart: IAutoMoviePart = {
+      type: "leaf",
+      element: {
+        shape: { type: "box", width: 1.4, height: 2.2, depth: 1.4 },
+        weight: { type: "measured", kg: 250 },
+        color: "#778899",
+        roughness: 0.5,
+      },
+      ports: {
+        base: { frame: { xyz: [0, -1.1, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+      },
+      sites: {
+        front: {
+          frame: { xyz: [0, -1.1, 0], xyzw: [0, 0, 0, 1] },
+          surface: {
+            type: "patch",
+            outline: [{ x: -0.7, z: -0.7 }, { x: 0.7, z: -0.7 }, { x: 0.7, z: 0.7 }, { x: -0.7, z: 0.7 }],
+          },
+          width: 1.4,
+          depth: 1.4,
+        },
+      },
+    };
+    const panelPart: IAutoMoviePart = unitBlock(0.15, 0.25, 0.04, 1.2);
+    const shrubPart: IAutoMoviePart = unitBlock(0.8, 1.2, 0.8, 12);
+
+    const registered: readonly IAutoMoviePartModel[] = [
+      { type: "part-model", id: "stool", root: { part: stoolPart } },
+      { type: "part-model", id: "door", root: { part: doorPart } },
+      { type: "part-model", id: "car", root: { part: carPart } },
+      { type: "part-model", id: "panel", root: { part: panelPart } },
+      { type: "part-model", id: "shrub", root: { part: shrubPart } },
+    ];
+
+    const src = (part: IAutoMoviePart, id: string, mode: "inline" | "ref"): IAutoMovieEnvironmentModelSource =>
+      mode === "inline"
+        ? { part }
+        : { part: { type: "reference", target: "part-model", id } };
+
+    const makeEnv = (mode: "inline" | "ref"): IAutoMovieEnvironmentDeclaration => ({
+      type: "environment",
+      id: "all-six-positions",
+      seed: 42,
+      entries: [
+        // 1. Object position
+        {
+          id: "solo",
+          type: "place",
+          content: { type: "object", model: src(stoolPart, "stool", mode) },
+        },
+        // 2. Building opening fill position
+        {
+          id: "hall",
+          type: "place",
+          place: { offset: { x: 10, y: 0, z: 0 } },
+          content: {
+            type: "building",
+            wallThickness: 0.2,
+            slabThickness: 0.2,
+            finish,
+            levels: [{
+              id: "ground",
+              elevation: 0,
+              height: 3,
+              rooms: [{
+                id: "room",
+                outline: { type: "rectangle", x: -3, z: -3, width: 6, depth: 6 },
+              }],
+              openings: [{
+                id: "entry",
+                kind: "door",
+                wall: { from: "room", to: null, edge: { from: { x: -3, z: 3 }, to: { x: 3, z: 3 } } },
+                sill: 0,
+                fill: { type: "model", model: src(doorPart, "door", mode) },
+              }],
+            }],
+          },
+        },
+        // 3. Furnishing piece position (+ second distinct inline part under same furnishing to verify zero collision)
+        {
+          id: "lounge",
+          type: "place",
+          content: {
+            type: "furnishing",
+            room: { type: "room", room: "hall/ground/room" },
+            pieces: [
+              { id: "seatA", model: src(stoolPart, "stool", mode), relation: { type: "at", at: { x: -1, z: 0 } } },
+              { id: "seatB", model: { part: altStoolPart }, relation: { type: "at", at: { x: 1, z: 0 } } },
+            ],
+          },
+        },
+        // 4 & 5. Carrier car + carrier stop fitting positions
+        {
+          id: "lift",
+          type: "place",
+          place: { offset: { x: -10, y: 0, z: 0 } },
+          content: {
+            type: "carrier",
+            way: { direction: { x: 0, y: 1, z: 0 } },
+            cars: [{ id: "cab", rest: 0, model: src(carPart, "car", mode) }],
+            stops: [{
+              id: "lobby",
+              at: 0,
+              site: "front",
+              landing: { depth: 2, thickness: 0.2, finish },
+              fittings: [{
+                id: "call",
+                model: src(panelPart, "panel", mode),
+                y: 1.1,
+              }],
+            }],
+          },
+        },
+        // 6. Terrain planted species position
+        {
+          id: "garden",
+          type: "place",
+          place: { offset: { x: 0, y: 0, z: 12 } },
+          content: {
+            type: "terrain",
+            width: 8,
+            depth: 8,
+            relief: { type: "plane" },
+            finish,
+            tolerance: 0.05,
+            plantings: [{
+              id: "bed",
+              area: { type: "rectangle", x: 1, z: 1, width: 6, depth: 6 },
+              spacing: 1.5,
+              species: [{ id: "boxwood", weight: 1, trunk: 0.2, model: src(shrubPart, "shrub", mode) }],
+            }],
+          },
+        },
+      ],
+    });
+
+    using compiler = new AutoMovieCompiler();
+    assert.ok(compiler.parts.replace(registered).success);
+
+    const inlineEnv = compiler.environment.compile(makeEnv("inline"));
+    const refEnv = compiler.environment.compile(makeEnv("ref"));
+    assert.ok(inlineEnv.success, JSON.stringify(inlineEnv.success ? null : inlineEnv.errors));
+    assert.ok(refEnv.success, JSON.stringify(refEnv.success ? null : refEnv.errors));
+
+    const massOf = (pub: typeof inlineEnv.value.placements[number]["model"]): number | null => {
+      if (pub === null) return null;
+      const props = compiler.model.product(pub, { type: "properties" });
+      assert.ok(props.success && props.value !== null);
+      return props.value.mass;
+    };
+
+    // Equal placement paths, bounds and model masses across all 6 source positions.
+    const summarize = (env: typeof inlineEnv.value) =>
+      env.placements.map((p) => ({
+        path: p.path,
+        bounds: p.bounds,
+        mass: massOf(p.model),
+        parts: p.model?.model.parts.length ?? 0,
+      }));
+    const inlineSummary = summarize(inlineEnv.value);
+    const refSummary = summarize(refEnv.value);
+    assert.deepEqual(inlineSummary, refSummary);
+
+    // Verify all 6 positions actually placed their parts with expected masses and distinct seatA vs seatB.
+    const byPath = new Map(inlineSummary.map((row) => [row.path.join("/"), row]));
+    assert.equal(byPath.get("solo")?.mass, 3);
+    assert.equal(byPath.get("lounge/seatA")?.mass, 3);
+    assert.equal(byPath.get("lounge/seatB")?.mass, 5);
+    assert.equal(byPath.get("hall/ground/entry")?.mass, 18);
+    assert.equal(byPath.get("lift/cab")?.mass, 250);
+    assert.equal(byPath.get("lift/stops/lobby/call")?.mass, 1.2);
+
+    // Verify terrain species instances match inline vs reference.
+    const inlineInst = compiler.environment.instances(inlineEnv.value);
+    const refInst = compiler.environment.instances(refEnv.value);
+    assert.ok(inlineInst.success && refInst.success);
+    assert.ok(inlineInst.value.length > 0 && inlineInst.value[0]!.transforms.length > 0);
+    assert.equal(inlineInst.value[0]!.transforms.length, refInst.value[0]!.transforms.length);
+    assert.equal(
+      massOf(inlineInst.value[0]!.prototypes[0]!.model),
+      massOf(refInst.value[0]!.prototypes[0]!.model),
+    );
+    assert.equal(massOf(inlineInst.value[0]!.prototypes[0]!.model), 12);
+
+    // Faulty part produces equal findings inline vs reference.
+    const badPart: IAutoMoviePart = {
+      type: "leaf",
+      element: { shape: { type: "box", width: -1, height: 0.5, depth: 0.5 }, weight: { type: "measured", kg: 2 } },
+      ports: {},
+    };
+    assert.ok(compiler.parts.update({ type: "part-model", id: "stool", root: { part: badPart } }).success);
+    const badInline = compiler.environment.compile({
+      type: "environment",
+      id: "bad-env",
+      entries: [{ id: "bad", type: "place", content: { type: "object", model: { part: badPart } } }],
+    });
+    const badRef = compiler.environment.compile({
+      type: "environment",
+      id: "bad-env",
+      entries: [{ id: "bad", type: "place", content: { type: "object", model: { part: { type: "reference", target: "part-model", id: "stool" } } } }],
+    });
+    assert.equal(badInline.success, false);
+    assert.equal(badRef.success, false);
+    assert.deepEqual(
+      badInline.errors.map((e) => [e.kind, e.reason]),
+      badRef.errors.map((e) => [e.kind, e.reason]),
+    );
   });
 });

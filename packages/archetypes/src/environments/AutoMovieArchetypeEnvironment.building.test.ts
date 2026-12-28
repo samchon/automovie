@@ -571,7 +571,7 @@ describe("AutoMovieArchetypeEnvironment.building faults", (): void => {
     const fill = door.fill;
     assert.equal(fill.type, "model");
     const model = fill.model;
-    if (model.type === "reference") assert.fail("Expected an inline door");
+    if ("part" in model || model.type === "reference") assert.fail("Expected an inline door");
     const ref = { type: "reference" as const, target: model.type, id: model.id, location: model.location };
     const repeated = compose([{
       id: "house", type: "place", location: model.location,

@@ -22,6 +22,8 @@ A primitive declares one part, shape, connection or contact that unrelated thing
 ## Accept a supplied part
 
 - Accept an inline part, a use and a reference to a registered part for every part that the caller may supply.
-- Mount it by a port, and connect its controls and sites by the names the caller gives. Never guess a name from a similar one.
+- State what the slot demands: its mount, each port, site and control that it uses, with the kind and unit, and a size bound in meters where the thing has one. The caller maps the names of the filling to these names. Never guess a name from a similar one.
+- Require a filling for a slot that the thing cannot do without. Leave an optional slot empty when the caller gives nothing, and the compiler leaves out what refers to it.
+- Leave a filling that misses a demand as it is. Without the mount it stands at its own origin, and beyond the bound it keeps its size. The compiler reports either at the slot.
 - Take its size, count, mass and rolling radius from the part itself. Never assume a default for a measure of a supplied part or repeat a measure that the part already states. When the parent cannot read a measure it needs, require it from the caller and report the [missing capability](principle.md#missing-capabilities).
 - When a supplied part replaces one of the family's own, drop the dimensions, mass and sites of the replaced part together.

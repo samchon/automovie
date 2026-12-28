@@ -4,16 +4,21 @@ import type {
   IAutoMovieCompilerModel,
   IAutoMovieCompilerOwner,
   IAutoMovieCompilerQueryContext,
+  IAutoMovieCompilerRegistry,
   IAutoMovieCompilerRequest,
   IAutoMovieCompilerSelection,
   IAutoMovieEnvironmentModelSource,
+  IAutoMovieModelReader,
+  IAutoMoviePartUse,
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import type { IAutoMovieGeometryPartCompiled } from "../../model/IAutoMovieGeometryPartCompiled";
 import { deriveSeed } from "../counter-random/deriveSeed";
 import { familyFinding } from "../family/familyFinding";
 import { ENVIRONMENT_MODEL } from "../model-runtime/ENVIRONMENT_MODEL";
 import { LENT_PRODUCT } from "../model-runtime/LENT_PRODUCT";
+import { detachModelData } from "../model-runtime/detachModelData";
 import { statedLaws } from "../model-runtime/statedLaws";
 import type { IPathTree } from "../path-tree/IPathTree";
 import { ownerPath } from "../path-tree/ownerPath";
@@ -25,6 +30,7 @@ import { environmentFinding } from "./environmentFinding";
 import { environmentPose } from "./environmentPose";
 import { placedModelPath } from "./placedModelPath";
 import { prepareModelAddress } from "./prepareModelAddress";
+import { publishPartModel } from "./publishPartModel";
 import { readEnvironmentSource } from "./readEnvironmentSource";
 import { readEnvironmentSpace } from "./readEnvironmentSpace";
 
@@ -37,6 +43,7 @@ export function environmentInput(
   selection: IAutoMovieCompilerSelection<"environment">,
   read: typeof readEnvironmentSource = readEnvironmentSource,
   resolveSpace?: readEnvironmentSpace.Resolve,
+  resolvePartUse?: environmentInput.ResolvePartUse,
 ): IAutoMovieResult<IEnvironmentInput, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, IEnvironmentInput | null> {
   type Reference = IAutoMovieCompilerQueryContext.IData<IAutoMovieEnvironmentModelSource>;
   type Binding = IAutoMovieCompilerModel & {
@@ -113,57 +120,9 @@ export function environmentInput(
       { type: entry.type, id: entry.id },
     ];
     for (const ref of refs) {
-      const target = ref.type === "reference" ? ref.target : ref.type;
       const node: Use = use(ref);
       if (requested.has(node)) continue;
       requested.add(node);
-      const address = request.run<readonly IAutoMovieCompilerOwner[], "reference">(
-        { selection },
-        (context) => {
-          const chain = ref.type === "reference" && ref.scope
-            ? ref.scope
-            : owners;
-          const path = resolve(
-            target,
-            ref.id,
-            chain,
-            ref.type !== "reference" || !!ref.scope,
-            (scope) => Boolean(context.member(target, ref.id, scope)),
-          );
-          if (path) return { success: true, value: path };
-          return {
-            success: false,
-            value: null,
-            errors: [
-              familyFinding(
-                "environment.model",
-                "reference",
-                ["entries", entry.id, "content"],
-                ref.id,
-                "Missing placed model.",
-                "Select a model in lexical scope.",
-              ),
-            ],
-          };
-        },
-      );
-      if (!address.success) {
-        for (const e of address.errors)
-          if (!hasFinding(errors, e)) errors.push(e);
-      }
-      if (address.value === null) {
-        missing = true;
-        continue;
-      }
-      const seed: number | undefined = source.seed === undefined
-        ? undefined
-        : Number.parseInt(
-            deriveSeed(String(source.seed), source.id, entry.id, ref.id).slice(
-              0,
-              13,
-            ),
-            16,
-          );
       const model = request.model;
       if (!bound(model)) throw new Error("Missing installed model service");
       function dependency(
@@ -259,60 +218,198 @@ export function environmentInput(
           for (const w of found) dependency(w, fallbackPath, true);
         }
       }
-      // What stands still reads no joints, so it keeps its own copy.
-      const common = shared && pathNode(shared,
-        [entry.still ? "still" : "jointed", target, ref.id, ...ownerPath(address.value)]);
-      let base: IEnvironmentInput.IModel | undefined = common?.value?.model;
-      if (common?.value) collectBaseWarnings(common.value.warnings);
-      if (!base) {
-        const publication = model[ENVIRONMENT_MODEL](
-          { target, id: ref.id, scope: address.value },
-          seed,
+
+      let base: IEnvironmentInput.IModel | undefined;
+      if ("part" in ref) {
+        const partUse = detachModelData<IAutoMoviePartUse>(ref);
+        let partScope: readonly IAutoMovieCompilerOwner[] = owners;
+        if (partUse.part.type === "reference") {
+          const refPart = partUse.part;
+          const address = request.run<readonly IAutoMovieCompilerOwner[], "reference">(
+            { selection },
+            (context) => {
+              const chain = refPart.scope ?? owners;
+              const path = resolve(
+                "part-model",
+                refPart.id,
+                chain,
+                !!refPart.scope,
+                (s) => Boolean(context.member("part-model", refPart.id, s)),
+              );
+              if (path) return { success: true, value: path };
+              return {
+                success: false,
+                value: null,
+                errors: [
+                  familyFinding(
+                    "environment.model",
+                    "reference",
+                    ["entries", entry.id, "content"],
+                    refPart.id,
+                    "Missing placed model.",
+                    "Select a part-model in lexical scope.",
+                  ),
+                ],
+              };
+            },
+          );
+          if (!address.success) {
+            for (const e of address.errors)
+              if (!hasFinding(errors, e)) errors.push(e);
+          }
+          if (address.value === null) {
+            missing = true;
+            continue;
+          }
+          partScope = address.value;
+        }
+        if (!resolvePartUse) {
+          const unsupported = request.run<never, "unsupported">({ selection }, () => ({
+            success: false,
+            value: null,
+            errors: [
+              familyFinding(
+                "environment.model",
+                "unsupported",
+                ["entries", entry.id, "content"],
+                entry.id,
+                "No part-model use resolver is installed.",
+                "Install part-model queries in this session.",
+              ),
+            ],
+          }));
+          if (!unsupported.success)
+            for (const e of unsupported.errors)
+              if (!hasFinding(errors, e)) errors.push(e);
+          missing = true;
+          continue;
+        }
+        const seed: number | undefined = source.seed === undefined
+          ? undefined
+          : Number.parseInt(
+              deriveSeed(String(source.seed), source.id, entry.id, entry.id).slice(0, 13),
+              16,
+            );
+        const compiled = request.run({ selection }, (context) =>
+          resolvePartUse(context, {
+            id: entry.id,
+            use: partUse,
+            scope: partScope,
+            ...(seed !== undefined && { seed }),
+          }),
         );
-        if (!publication.success) hand(publication.errors);
-        collectBaseWarnings(publication.warnings);
-        if (publication.value === null) {
-          emitWarningsFor(collectedWarnings, drawn.get(node));
+        if (!compiled.success) hand(compiled.errors);
+        collectBaseWarnings(compiled.warnings);
+        emitWarningsFor(collectedWarnings, drawn.get(node));
+        if (compiled.value === null) {
           missing = true;
           continue;
         }
-        // The layout only reads them, and what it answers is copied where it is kept.
-        const scene = model[LENT_PRODUCT](publication.value, { type: "scene" });
-        const fixed = model[LENT_PRODUCT](publication.value, {
-          type: "fixedParts",
-        });
-        const joints = entry.still
-          ? { success: true as const, value: [] }
-          : model[LENT_PRODUCT](publication.value, { type: "joints" });
-        const rig = entry.still
-          ? { success: true as const, value: null }
-          : model[LENT_PRODUCT](publication.value, { type: "statedRig" });
-        const solids = model[LENT_PRODUCT](publication.value, {
-          type: "solids",
-        });
-        for (const result of [scene, fixed, joints, rig, solids]) {
-          if (!result.success) hand(result.errors);
-          if ("warnings" in result) collectBaseWarnings(result.warnings);
+        base = publishPartModel(model, compiled.value);
+      } else {
+        const target = ref.type === "reference" ? ref.target : ref.type;
+        const address = request.run<readonly IAutoMovieCompilerOwner[], "reference">(
+          { selection },
+          (context) => {
+            const chain = ref.type === "reference" && ref.scope
+              ? ref.scope
+              : owners;
+            const path = resolve(
+              target,
+              ref.id,
+              chain,
+              ref.type !== "reference" || !!ref.scope,
+              (scope) => Boolean(context.member(target, ref.id, scope)),
+            );
+            if (path) return { success: true, value: path };
+            return {
+              success: false,
+              value: null,
+              errors: [
+                familyFinding(
+                  "environment.model",
+                  "reference",
+                  ["entries", entry.id, "content"],
+                  ref.id,
+                  "Missing placed model.",
+                  "Select a model in lexical scope.",
+                ),
+              ],
+            };
+          },
+        );
+        if (!address.success) {
+          for (const e of address.errors)
+            if (!hasFinding(errors, e)) errors.push(e);
         }
-        if (
-          scene.value === null ||
-          fixed.value === null ||
-          joints.value === null ||
-          solids.value === null
-        ) {
-          emitWarningsFor(collectedWarnings, drawn.get(node));
+        if (address.value === null) {
           missing = true;
           continue;
         }
-        base = { publication: publication.value, scene: scene.value, fixed: fixed.value,
-          joints: joints.value, laws: statedLaws(joints.value, rig.value), solids: solids.value };
-        // Snapshot immutable base warnings before pose preparation so driven
-        // uses never leak preparation warnings into later shared entries.
-        if (common && !told.length)
-          common.value = { model: base, warnings: Object.freeze([...collectedWarnings]) };
+        const seed: number | undefined = source.seed === undefined
+          ? undefined
+          : Number.parseInt(
+              deriveSeed(String(source.seed), source.id, entry.id, ref.id).slice(
+                0,
+                13,
+              ),
+              16,
+            );
+        // What stands still reads no joints, so it keeps its own copy.
+        const common = shared && pathNode(shared,
+          [entry.still ? "still" : "jointed", target, ref.id, ...ownerPath(address.value)]);
+        base = common?.value?.model;
+        if (common?.value) collectBaseWarnings(common.value.warnings);
+        if (!base) {
+          const publication = model[ENVIRONMENT_MODEL](
+            { target, id: ref.id, scope: address.value },
+            seed,
+          );
+          if (!publication.success) hand(publication.errors);
+          collectBaseWarnings(publication.warnings);
+          if (publication.value === null) {
+            emitWarningsFor(collectedWarnings, drawn.get(node));
+            missing = true;
+            continue;
+          }
+          // The layout only reads them, and what it answers is copied where it is kept.
+          const scene = model[LENT_PRODUCT](publication.value, { type: "scene" });
+          const fixed = model[LENT_PRODUCT](publication.value, {
+            type: "fixedParts",
+          });
+          const joints = entry.still
+            ? { success: true as const, value: [] }
+            : model[LENT_PRODUCT](publication.value, { type: "joints" });
+          const rig = entry.still
+            ? { success: true as const, value: null }
+            : model[LENT_PRODUCT](publication.value, { type: "statedRig" });
+          const solids = model[LENT_PRODUCT](publication.value, {
+            type: "solids",
+          });
+          for (const result of [scene, fixed, joints, rig, solids]) {
+            if (!result.success) hand(result.errors);
+            if ("warnings" in result) collectBaseWarnings(result.warnings);
+          }
+          if (
+            scene.value === null ||
+            fixed.value === null ||
+            joints.value === null ||
+            solids.value === null
+          ) {
+            emitWarningsFor(collectedWarnings, drawn.get(node));
+            missing = true;
+            continue;
+          }
+          base = { publication: publication.value, scene: scene.value, fixed: fixed.value,
+            joints: joints.value, laws: statedLaws(joints.value, rig.value), solids: solids.value };
+          // Snapshot immutable base warnings before pose preparation so driven
+          // uses never leak preparation warnings into later shared entries.
+          if (common && !told.length)
+            common.value = { model: base, warnings: Object.freeze([...collectedWarnings]) };
+        }
+        // Emit all collected base warnings grouped per occurrence row so cold and warm runs match identically.
+        emitWarningsFor(collectedWarnings, drawn.get(node));
       }
-      // Emit all collected base warnings grouped per occurrence row so cold and warm runs match identically.
-      emitWarningsFor(collectedWarnings, drawn.get(node));
       if (!base) {
         missing = true;
         continue;
@@ -405,7 +502,7 @@ export function environmentInput(
   }
   const space = root.value.space && readEnvironmentSpace(
     request, selection, root.value.space, resolveSpace,
-    (layout) => environmentInput(request.with(layout), { target: "environment", id: layout.id }, read),
+    (layout) => environmentInput(request.with(layout), { target: "environment", id: layout.id }, read, resolveSpace, resolvePartUse),
     errors, warnings,
   );
   const value = { key, source, scope, models, ...space, ...(errors.length && { unavailable }) };
@@ -417,6 +514,22 @@ export function environmentInput(
   function bound(model: IAutoMovieCompilerModel): model is Binding {
     return ENVIRONMENT_MODEL in model;
   }
+}
+
+export namespace environmentInput {
+  export type ResolvePartUse = (
+    context: IAutoMovieCompilerQueryContext,
+    key: {
+      readonly id: string;
+      readonly use: IAutoMoviePartUse;
+      readonly scope?: readonly IAutoMovieCompilerOwner[];
+      readonly seed?: number;
+    },
+  ) => IAutoMovieResult<
+    IAutoMovieGeometryPartCompiled,
+    IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
+    IAutoMovieGeometryPartCompiled | null
+  >;
 }
 
 /** Structural typed equality on all compiler-finding fields without JSON loss of `-0` or `Infinity`. */

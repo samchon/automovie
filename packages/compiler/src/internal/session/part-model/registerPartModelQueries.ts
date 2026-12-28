@@ -6,6 +6,7 @@ import {
 } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding,
+  IAutoMovieCompilerOwner,
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
   IAutoMovieGeometry,
@@ -33,7 +34,7 @@ import type { IPartOutline } from "./IPartOutline";
 import type { IPartSpaceKey } from "./IPartSpaceKey";
 import { bindPartSpace } from "./bindPartSpace";
 import { bindPartTree } from "./bindPartTree";
-import { applySpaceSlots, createSlotExtentCache } from "./checkPartSlot";
+import { applySpaceSlots, checkPartSlot, createSlotExtentCache } from "./checkPartSlot";
 import { openingBlockers } from "./openingBlockers";
 import { outlinePartModel } from "./outlinePartModel";
 import { readPartFacts } from "./readPartFacts";
@@ -808,6 +809,87 @@ export function registerPartModelQueries(
     },
   });
 
+  interface IPartUseKey {
+    readonly id: string;
+    readonly use: IAutoMoviePartUse;
+    readonly scope?: readonly IAutoMovieCompilerOwner[];
+    readonly seed?: number;
+  }
+
+  const partUseQuery = registry.register<
+    IPartUseKey,
+    IAutoMovieGeometryPartCompiled,
+    Finding,
+    IAutoMovieGeometryPartCompiled | null
+  >({
+    name: "partModel.partUse",
+    frozen: true,
+    settled: true,
+    execute(context, { input: { id, use, scope, seed } }) {
+      const hasNoOverrides: boolean =
+        use.when === undefined &&
+        use.detail === undefined &&
+        use.seed === undefined &&
+        use.values === undefined &&
+        use.draw === undefined &&
+        use.bindings === undefined &&
+        use.copies === undefined &&
+        use.course === undefined &&
+        use.mirror === undefined &&
+        use.slot === undefined;
+      if (use.part.type === "reference" && hasNoOverrides && seed === undefined) {
+        const refScope = use.part.scope ?? scope;
+        const compiled = compileQuery(context, {
+          input: {
+            id: use.part.id,
+            ...(refScope !== undefined && { scope: refScope }),
+          },
+        });
+        const scoped = AutoMovieGeometryModel.scopePartResult(compiled, id);
+        if (scoped !== undefined) {
+          return scoped.success
+            ? {
+                success: true,
+                value: scoped.value,
+                ...(scoped.warnings ? { warnings: scoped.warnings.map(toRelativePartFinding) } : {}),
+              }
+            : {
+                success: false,
+                value: scoped.value,
+                errors: scoped.errors.map(toRelativePartFinding),
+                ...(scoped.warnings ? { warnings: scoped.warnings.map(toRelativePartFinding) } : {}),
+              };
+        }
+      }
+      const given = seed !== undefined ? { values: {}, units: {}, seed } : undefined;
+      const occurrences: IPartOccurrences = {
+        copyAt: (path) => bound.copyAt(path),
+        referenceAt: (path) => bound.referenceAt(path),
+      };
+      const { models, readers, told } = openModels(context, scope, null, occurrences);
+      const bound: IBoundPartTree = bindPartTree(id, use, models, given);
+      const assembled = AutoMovieGeometryModel.assemblePart({
+        id,
+        mass: "omit",
+        root: bound.root,
+        ...readers,
+      });
+      if (assembled.value === null || bound.root.slot === undefined)
+        return joined(assembled, [bound, told]);
+      const outcome = checkPartSlot(
+        assembled.value,
+        bound.root.slot,
+        { x: 0, y: 0, z: 0, w: 1 },
+        ["root"],
+        createSlotExtentCache(),
+      );
+      const next = outcome.compiled === assembled.value
+        ? assembled
+        : { ...assembled, value: outcome.compiled };
+      return joined(next, [bound, told, { errors: outcome.errors, warnings: [] }]);
+    },
+  });
+
   return {
     compile: (context, key, mass) => {
       switch (mass) {
@@ -826,6 +908,7 @@ export function registerPartModelQueries(
     sites: (context, key) => sitesQuery(context, { input: key }),
     freedoms: (context, key) => freedomsQuery(context, { input: key }),
     space: (context, key) => spaceQuery(context, { input: key }),
+    partUse: (context, key) => partUseQuery(context, { input: key }),
     openingBlockers: (context, key) => openingBlockersQuery(context, { input: key }),
     preparePassage: prepared.prepare,
   };

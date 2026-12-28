@@ -3,11 +3,13 @@ import type {
   IAutoMovieGeometryPartSpaceCompiled,
 } from "@automovie/geometry";
 import type {
+  IAutoMovieCompilerOwner,
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
   IAutoMovieModel,
   IAutoMovieModelProducts,
   IAutoMovieModelReader,
+  IAutoMoviePartUse,
   IAutoMoviePhysicalShape,
   IAutoMovieResult,
   IAutoMovieSite,
@@ -89,6 +91,21 @@ export interface IPartModelQueries {
     IAutoMovieGeometryPartSpaceCompiled,
     IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
     IAutoMovieGeometryPartSpaceCompiled | null
+  >;
+
+  /** Compile a single inline or referenced part use placed in an environment entry. */
+  readonly partUse: (
+    context: IAutoMovieCompilerQueryContext,
+    key: {
+      readonly id: string;
+      readonly use: IAutoMoviePartUse;
+      readonly scope?: readonly IAutoMovieCompilerOwner[];
+      readonly seed?: number;
+    },
+  ) => IAutoMovieResult<
+    IAutoMovieGeometryPartCompiled,
+    IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
+    IAutoMovieGeometryPartCompiled | null
   >;
 
   /** Placed space solids whose XY bounds can overlap one named opening's passage. */

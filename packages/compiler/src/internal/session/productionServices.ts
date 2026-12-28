@@ -59,8 +59,10 @@ export const productionServices: IServices = Object.freeze({
     registry: IAutoMovieCompilerRegistry,
     { openPartModelQueries }: IServiceHost,
   ) =>
-    AutoMovieGeometryEnvironment.install(registry, (context, key) =>
-      openPartModelQueries(registry).space(context, key),
+    AutoMovieGeometryEnvironment.install(
+      registry,
+      (context, key) => openPartModelQueries(registry).space(context, key),
+      (context, key) => openPartModelQueries(registry).partUse(context, key),
     ),
   motion: installMotion,
   staging: installStaging,

@@ -339,8 +339,13 @@ export function environmentLayout(
     ref: IAutoMovieCompilerQueryContext.IData<IAutoMovieEnvironmentModelSource>,
   ): IEnvironmentInput.IModel {
     const model = pathValue(models, placedModelPath(id, ref));
-    if (!model) throw new EnvironmentFault([], `Missing placed model ${ref.id}`,
-      undefined, undefined, undefined, undefined, unavailable?.includes(id));
+    if (!model) {
+      const label: string = "part" in ref
+        ? (ref.part.type === "reference" ? ref.part.id : ref.part.type)
+        : ref.id;
+      throw new EnvironmentFault([], `Missing placed model ${label}`,
+        undefined, undefined, undefined, undefined, unavailable?.includes(id));
+    }
     return model;
   }
 

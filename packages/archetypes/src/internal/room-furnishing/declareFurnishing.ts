@@ -42,7 +42,7 @@ function propose(
 ): IAutoMovieEnvironmentPiece {
   const id: string = scope === undefined ? piece.id : `${scope}/${piece.id}`;
   const model =
-    typeof piece.model === "object" && piece.model.type === "model"
+    typeof piece.model === "object" && !("part" in piece.model) && piece.model.type === "model"
       ? { ...piece.model, id }
       : piece.model;
   return { ...piece, model, prop: piece.prop ?? {} };

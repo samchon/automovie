@@ -1,13 +1,11 @@
 import type {
   AutoMovieEnvironmentFindingKind,
   IAutoMovieCompilerFinding,
-  IAutoMovieCompilerModel,
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
   IAutoMovieCompilerRequest,
   IAutoMovieCompilerSelection,
   IAutoMovieEnvironmentDeclaration,
-  IAutoMovieModelPublication,
   IAutoMovieModelReader,
   IAutoMoviePartSpace,
   IAutoMovieResult,
@@ -17,11 +15,8 @@ import type {
 import type { IAutoMovieGeometryPartCompiled } from "../../model/IAutoMovieGeometryPartCompiled";
 import type { IAutoMovieGeometryPartSpaceCompiled } from "../../model/IAutoMovieGeometryPartSpaceCompiled";
 import { familyFinding } from "../family/familyFinding";
-import type { IModelRecord } from "../model-runtime/IModelRecord";
-import { PUBLISH_PART } from "../model-runtime/PUBLISH_PART";
-import { statedLaws } from "../model-runtime/statedLaws";
-import { finishPartMass } from "../part-model/finishPartMass";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
+import { publishPartModel } from "./publishPartModel";
 
 /** Ask the owning session for the space once, without implying a staging replacement. */
 export function readEnvironmentSpace(
@@ -85,28 +80,7 @@ export function readEnvironmentSpace(
   ): void {
     let model = published.get(compiled);
     if (!model) {
-      const service: IAutoMovieCompilerModel & {
-        [PUBLISH_PART]?: (record: IModelRecord) => IAutoMovieModelPublication;
-      } = request.model;
-      if (!service[PUBLISH_PART])
-        throw new Error("Missing installed model service");
-      // Publication exposes scene.body and physical products, not per-link
-      // tensors. A passage or static clearance query on the same space needs neither.
-      const { scene, fixedParts, joints, solids, model: physical, features, contacts, moments, unweighed, statedRig } =
-        finishPartMass(compiled, "model");
-      const laws = statedLaws(joints, statedRig);
-      // The model reader names only moving links. The rest belong to the fixed root.
-      const record: IModelRecord = {
-        model: physical, scene, features, joints, solids, contacts, moments, unweighed, laws,
-        ...(statedRig && { statedRig }),
-        links: Object.fromEntries(joints.flatMap(({ id, parts }) => parts.map((part) => [part, id]))),
-        sites: physical.affordances.map((affordance) => {
-          const site = compiled.sites[affordance.id]!;
-          return { id: affordance.id, link: site.link, affordance: { ...affordance, frame: site.frame } };
-        }),
-      };
-      const publication: IAutoMovieModelPublication = service[PUBLISH_PART](record);
-      model = { publication, scene, fixed: fixedParts, joints, laws, solids };
+      model = publishPartModel(request.model, compiled);
       published.set(compiled, model);
     }
     parts.push({ path: [path[0]!, ...path.slice(1)], model, opening,

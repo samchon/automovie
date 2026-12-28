@@ -53,7 +53,11 @@ function landingsFollow(): IStagedCase {
         stops, rest: { stop: "lobby", doors: "closed" }, gap, landingDepth: 1.5, car: { mass: 750, wall, leaf: 0.03 },
       }, 1);
       const [cab, fill] = [cars[0]?.model, landings?.[0]?.doors?.fill];
-      assure(cab?.type === "model" && fill?.type === "model" && fill.model.type === "model", "The lift declares its car and the doors of its first landing.");
+      assure(
+        cab !== undefined && !("part" in cab) && cab.type === "model" &&
+        fill?.type === "model" && !("part" in fill.model) && fill.model.type === "model",
+        "The lift declares its car and the doors of its first landing.",
+      );
       const leaves: IAutoMovieModelDeclaration = fill.model;
       const car: IPlacedModel = placed(cab);
       const doors = Object.entries(stops).map(([id, height]) => {
