@@ -1,4 +1,4 @@
-import type { AutoMovieBodySide, IAutoMovieNumberSum, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieNumberSum, IAutoMovieStagingGroup, IAutoMovieStagingNumber } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -6,18 +6,23 @@ import { onPart } from "../../../internal/statement/onPart";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { borneAt } from "../../../internal/test/staging/borneAt";
+import { drawActs } from "../../../internal/test/staging/drawActs";
 import { findStatement } from "../../../internal/test/staging/findStatement";
+import { placeAthlete } from "../../../internal/test/staging/placeAthlete";
 import { readSupports } from "../../../internal/test/staging/readSupports";
 import { secondsOf } from "../../../internal/test/staging/secondsOf";
+import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { AutoMovieMotionExercise } from "./AutoMovieMotionExercise";
+
+useStageCompiler();
 
 const START = { id: "set", from: STAGE_START, body: "a", side: "right", still: 0.3 } as const;
 const FEET = ["leftHeel", "leftToePads", "rightHeel", "rightToePads"];
 
 /** What a declared sum without any scale comes to. */
-function totalOf(sum: IAutoMovieNumberSum): number {
+function totalOf(sum: IAutoMovieNumberSum<IAutoMovieStagingNumber>): number {
   return sum.terms.reduce((total, { value }) => {
     assert.ok(typeof value === "number");
     return total + value;
@@ -69,38 +74,53 @@ describe("Exercises by their names", (): void => {
     assert.deepEqual(supportsOf({ ...START, kind: "plank", still }).delay("still"), still);
   });
 
+  test.each([8, 16, 32])("the clock of %i expanded curls carries no repeated position prefixes", (count): void => {
+    const act = AutoMovieMotionExercise.exercise({ ...START, kind: "curl", count, expanded: true, seconds: { effort1: 1.5 } });
+    const cycle = findStatement(act, "way/reps/way/pass", "cycle");
+    let repeated = 0;
+    // Count every time field that the reader visits, even when two fields share the same object.
+    JSON.stringify(cycle.members, (_, value) => {
+      if (value?.type === "instant" || value?.type === "edge") repeated += value.offset?.terms?.length ?? 0;
+      if (value?.type !== "between") return value;
+      repeated += (value.share?.terms?.length ?? 0) + (value.of?.terms?.length ?? 0);
+      return undefined;
+    });
+    assert.equal(repeated, 0);
+    assert.equal(cycle.period.least, cycle.period.most);
+    const read = secondsOf(act);
+    assertNear(read(`rest${count}`) - read("ready"), count * 2.7 + 0.5, "last pass end", 1e-9);
+  });
+
   test.each([3, 32, 64])("the clock of %i curls states each duration once, including a numbered exception", (count): void => {
     for (const changed of [false, true]) {
       const act = AutoMovieMotionExercise.exercise({
         ...START, kind: "curl", count, ...(changed ? { expanded: true, seconds: { effort1: 1.5 } } : {}),
       });
       const cycle = findStatement(act, "way/reps/way/pass", "cycle");
-      const prefixes = new Map<number, IAutoMovieNumberSum>();
-      const terms = new Set<IAutoMovieNumberSum.ITerm>();
-      const periods = new Set<IAutoMovieNumberSum>();
-      // Traverse each shared statement just once, without serializing all its repeated time fields.
-      const seen = new Set<object>();
-      JSON.stringify(cycle, (_, part) => {
-        if (part?.type === "between" && part.of !== undefined) {
-          const { share, of }: { share: IAutoMovieNumberSum; of: IAutoMovieNumberSum } = part;
-          periods.add(of);
-          const key = share.terms.length;
-          if (prefixes.has(key)) assert.equal(prefixes.get(key), share);
-          prefixes.set(key, share);
-          for (const term of share.terms) terms.add(term);
-          return undefined;
-        }
-        if (part !== null && typeof part === "object") {
-          if (seen.has(part)) return undefined;
-          seen.add(part);
-        }
-        return part;
-      });
       const length: number = changed ? 4 * count : 4;
       assert.deepEqual(cycle.until, { type: "passes", count: changed ? 1 : count });
-      assert.deepEqual([terms.size, prefixes.size, periods.size], [length, length, 1]);
-      const period = [...periods][0]!;
-      assert.equal(prefixes.get(length), period);
+      const period = cycle.period.least;
+      assert.equal(period, cycle.period.most);
+      assert.ok(typeof period === "object" && period.type === "sum");
+      assert.equal(new Set(period.terms).size, length);
+      // Every position has one arrival. Its goals share that name, and the last one uses the pass edge.
+      const names = ["effort", "held", "back", "rest"];
+      const positions = cycle.members[0]!.statements.filter((statement) =>
+        statement.type === "instant" && /^(effort|held|back|rest)\d+x$/.test(statement.id));
+      assert.equal(positions.length, length);
+      for (const [index, position] of positions.entries()) {
+        assert.equal(position.type, "instant");
+        assert.equal(position.id, names[index % 4]! + (Math.floor(index / 4) + 1) + "x");
+        const arrival = position.bounds?.[0]?.after;
+        if (index === length - 1) {
+          assert.ok(arrival?.type === "edge" && arrival.side === "end");
+          assert.equal(arrival.statement, "@Passage/pass");
+        } else {
+          if (index === 0) assert.ok(arrival?.type === "edge" && arrival.side === "begin");
+          else assert.ok(arrival?.type === "instant" && arrival.id === "@Passage/" + positions[index - 1]!.id);
+          assert.equal(arrival.offset, period.terms[index]!.value);
+        }
+      }
       assert.deepEqual(period.terms.map(({ value }) => value), Array.from({ length: length / 4 }, (_, i) =>
         [changed && i === 0 ? 1.5 : 1, 0.2, 1.2, 0.3]).flat());
       assert.equal(act.statements.filter(({ id }) => /^effort\d+$/.test(id)).length, count);
@@ -138,11 +158,10 @@ describe("Exercises by their names", (): void => {
     const cycle = findStatement(curl, "way/reps/way/pass", "cycle");
     assert.deepEqual(cycle.until, { type: "passes", count: 3 });
     // A curl rises for 1 s, stays for 0.2 s, goes back in 1.2 s and rests for 0.3 s. Its positions lie at those seconds out of 2.7 s, and the last one at the end.
-    const places = new Set<number>();
-    JSON.stringify(cycle, (_, part) => {
-      if (part?.type === "between" && part.of !== undefined) places.add(totalOf(part.share) / totalOf(part.of));
-      return part;
-    });
+    const read = secondsOf(curl);
+    const period = cycle.period.most;
+    assert.ok(typeof period === "object" && period.type === "sum");
+    const places = new Set(["effort1", "held1", "back1", "rest1"].map((id) => (read(id) - read("ready")) / totalOf(period)));
     const expected = [1 / 2.7, 1.2 / 2.7, 2.4 / 2.7, 1];
     assert.equal(places.size, expected.length);
     [...places].sort((a, b) => a - b).forEach((place, index) => assertNear(place, expected[index]!, `place ${index} of the pass`, 1e-12));
@@ -159,10 +178,23 @@ describe("Exercises by their names", (): void => {
   });
 
   test("the heels come up in the effort of a calf raise and are down between two of them and after the last", (): void => {
-    const sites = sitesOf({ ...START, kind: "calfRaise", count: 2 });
+    const act = AutoMovieMotionExercise.exercise({ ...START, kind: "calfRaise", count: 2 });
+    const sites = sitesOf(act);
     const toes = ["leftToePads", "rightToePads"];
     // The first effort runs from `ready` to `effort1`, so the heels leave at its begin.
     assert.deepEqual(["still", "ready", "effort1", "back1", "effort2", "back2", "end"].map(sites), [FEET, toes, toes, FEET, toes, FEET, FEET]);
+    // Resting parts declare one relation each with `except` exclusions rather than splitting into cycle contacts.
+    const cycleRelations = findStatement(act, "way/reps/way/pass", "cycle").members.flatMap(({ statements }) => statements.filter((s) => s.type === "relation"));
+    assert.equal(cycleRelations.length, 0);
+    const goesRelations = findStatement(act, "way/goes/way", "group").statements.filter((s) => s.type === "relation");
+    assert.equal(goesRelations.length, 4);
+    const heelRelations = goesRelations.filter((s) => s.type === "relation" && s.except !== undefined && s.except.length === 2);
+    assert.equal(heelRelations.length, 2);
+    // Changing one beat time shifts the exclusion moments and keeps contacts on both sides of each pass.
+    const varied = AutoMovieMotionExercise.exercise({ ...START, kind: "calfRaise", count: 2, expanded: true, seconds: { effort1: 1.5 } });
+    const atVaried = secondsOf(varied);
+    assertNear(atVaried("effort1") - atVaried("ready"), 1.5, "changed first effort", 1e-9);
+    assert.deepEqual(["still", "ready", "effort1", "back1", "effort2", "back2", "end"].map(sitesOf(varied)), [FEET, toes, toes, FEET, toes, FEET, FEET]);
   });
 
   test("the digits close on a load, whose weight counts for the balance", (): void => {
@@ -187,5 +219,58 @@ describe("Exercises by their names", (): void => {
     const { beats, sites } = supportsOf({ ...START, kind: "wallSit", on: { site: onPart("wall", "face") } });
     assert.deepEqual(beats.filter((beat) => sites(beat).includes("lowerBack")), ["seated"]);
     assert.ok(beats.indexOf("seated") < beats.indexOf("release") && beats.indexOf("release") < beats.indexOf("stood"));
+  });
+
+  const relationIntervals = (
+    props: AutoMovieMotionExercise.IOnGround,
+    part: string,
+  ) => {
+    const { played, errors } = drawActs({
+      bodies: [placeAthlete("a", "f-average", "floor")],
+      statements: [AutoMovieMotionExercise.exercise(props)],
+    });
+    const intervals = played.motion.relations
+      .filter(({ b }) =>
+        b.type === "fixed" && b.body >= 0 && b.site >= 0 &&
+        played.motion.bodies[b.body]?.rig.sites[b.site]?.id === part,
+      )
+      .map(({ interval: { start, end } }) => [start, end] as const);
+    return { played, intervals, errors };
+  };
+
+  test("compiled calf raises preserve entry and exit holds and a changed beat", (): void => {
+    // Calf raise with changed first effort: heel contact stays before ready, between back1 and rest1, and after back2.
+    const calf = relationIntervals({ ...START, kind: "calfRaise", count: 2, expanded: true, seconds: { effort1: 1.5 } }, "rightHeel");
+    assertNear(calf.played.second("set/effort1") - calf.played.second("set/ready"), 1.5, "changed effort1", 1e-6);
+    assert.equal(calf.intervals.length, 3);
+    assertNear(calf.intervals[0]![0], 0, "calf entry start", 1e-6);
+    assertNear(calf.intervals[0]![1], calf.played.second("set/ready"), "calf entry end", 1e-6);
+    assertNear(calf.intervals[1]![0], calf.played.second("set/back1"), "calf mid start", 1e-6);
+    assertNear(calf.intervals[1]![1], calf.played.second("set/rest1"), "calf mid end", 1e-6);
+    assertNear(calf.intervals[2]![0], calf.played.second("set/back2"), "calf exit start", 1e-6);
+    assert.ok(calf.intervals[2]![1] >= calf.played.second("set/end") - 1e-6);
+    assert.deepEqual(calf.errors, []);
+  });
+
+  test("compiled jumping jacks preserve both lifts in each pass", (): void => {
+    const jack = relationIntervals({ ...START, kind: "jumpingJack", count: 2 }, "rightToePads");
+    assert.equal(jack.intervals.length, 5);
+    assertNear(jack.intervals[0]![1], jack.played.second("set/takeoffOut1"), "jack first takeoff", 1e-6);
+    assertNear(jack.intervals[1]![0], jack.played.second("set/landOut1"), "jack first landOut", 1e-6);
+    assertNear(jack.intervals[1]![1], jack.played.second("set/takeoffIn1"), "jack first takeoffIn", 1e-6);
+    assertNear(jack.intervals[2]![0], jack.played.second("set/landIn1"), "jack between passes start", 1e-6);
+    assertNear(jack.intervals[2]![1], jack.played.second("set/takeoffOut2"), "jack between passes end", 1e-6);
+    assertNear(jack.intervals[3]![0], jack.played.second("set/landOut2"), "second pass lands out", 1e-6);
+    assertNear(jack.intervals[3]![1], jack.played.second("set/takeoffIn2"), "second pass jumps in", 1e-6);
+    assertNear(jack.intervals[4]![0], jack.played.second("set/landIn2"), "second pass lands in", 1e-6);
+    assert.deepEqual(jack.errors, []);
+  });
+
+  test("a compiled skip brings back the supporting heel after landing", (): void => {
+    const skip = relationIntervals({ ...START, kind: "skip", order: ["right"] }, "leftHeel");
+    assert.equal(skip.intervals.length, 2);
+    assertNear(skip.intervals[0]![1], skip.played.second("set/loaded1"), "skip heel leaves at loaded1", 1e-6);
+    assertNear(skip.intervals[1]![0], skip.played.second("set/absorbed1"), "skip heel returns at absorbed1", 1e-6);
+    assert.deepEqual(skip.errors, []);
   });
 });

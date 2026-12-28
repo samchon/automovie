@@ -21,7 +21,8 @@ export function borneAt(act: IAutoMovieStagingGroup, body: string, acts: readonl
       const [first, period, count] = [read(one.from), numberOf(one.period.most), one.until.count];
       return Array.from({ length: count }, (_, pass) => one.members.flatMap(({ statements }) => statements.flatMap((inner) => spanOf(inner, body, (reference) =>
         // A contact that lasts into a pass after the last one ends with it.
-        first + Math.min(pass + shareOf(reference), count) * period)))).flat();
+        reference.type === "instant" ? read({ ...reference, pass })
+          : first + Math.min(pass + shareOf(reference), count) * period)))).flat();
     });
   });
   const second = secondsOf(act);
@@ -39,9 +40,22 @@ interface ISpan {
 
 function spanOf(statement: IAutoMovieStagingStatement, body: string, read: (reference: IAutoMovieInstantReference) => number): readonly ISpan[] {
   if (statement.type !== "relation") return [];
-  const { b, during } = statement;
+  const { b, during, except } = statement;
   if (!(b.type === "offset" && b.from.type === "body" && b.from.body === body && b.from.frame)) return [];
-  return [{ part: b.from.frame, from: read(during.from), to: during.to === null ? Infinity : read(during.to) }];
+  const part: string = b.from.frame;
+  const start: number = read(during.from);
+  const end: number = during.to === null ? Infinity : read(during.to);
+  if (except === undefined || except.length === 0) return [{ part, from: start, to: end }];
+  const spans: ISpan[] = [];
+  let cursor: number = start;
+  for (const cut of except) {
+    const cutStart: number = read(cut.from);
+    const cutEnd: number = cut.to === null ? Infinity : read(cut.to);
+    if (cutStart > cursor) spans.push({ part, from: cursor, to: Math.min(cutStart, end) });
+    if (cutEnd > cursor) cursor = cutEnd;
+  }
+  if (end > cursor) spans.push({ part, from: cursor, to: end });
+  return spans;
 }
 
 /** Passes from the begin of its own one to a moment that a pass states. */

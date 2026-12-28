@@ -227,12 +227,12 @@ export namespace AutoMovieMotionReach {
     /** One contact in the pass. Both sites face each other. */
     export interface ITouch extends IAutoMovieMotionJoin, ILeaves {
       /**
-       * Share of the pass at which it begins.
+       * Share of the pass at which it begins, or an instant of that pass.
        *
        * @minimum 0
        * @maximum 1
        */
-      readonly from: number | IAutoMovieNumberSum;
+      readonly from: number | IAutoMovieNumberSum | IAutoMovieInstantReference;
 
       /**
        * Share at which it ends. Beyond the total that `of` states it lasts into the next pass, and
@@ -240,7 +240,7 @@ export namespace AutoMovieMotionReach {
        *
        * @minimum 0
        */
-      readonly to: number | IAutoMovieNumberSum;
+      readonly to: number | IAutoMovieNumberSum | IAutoMovieInstantReference;
 
       /**
        * Total of which all shares but `sets` are parts, such as the seconds of the pass where they
@@ -257,7 +257,7 @@ export namespace AutoMovieMotionReach {
        *
        * @minimum 0
        */
-      readonly comes?: number | IAutoMovieNumberSum;
+      readonly comes?: number | IAutoMovieNumberSum | IAutoMovieInstantReference;
     }
   }
 

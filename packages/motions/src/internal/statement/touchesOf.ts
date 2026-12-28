@@ -26,9 +26,10 @@ export function touchesOf(
 ): readonly StatementDraft[] {
   // One that lies in the next pass ends with the cycle.
   const share = (
-    value: number | IAutoMovieNumberSum,
+    value: number | IAutoMovieNumberSum | IAutoMovieInstantReference,
     of?: number | IAutoMovieNumberSum,
-  ): IAutoMovieInstantReference => shareOf("pass", value, true, of, own);
+  ): IAutoMovieInstantReference => typeof value === "number" || value.type === "sum"
+    ? shareOf("pass", value, true, of, own) : value;
   return touches.flatMap((
     { from, to, of, sets, comes, a, b, ...join }: AutoMovieMotionReach.IRepeat.ITouch,
     index: number,

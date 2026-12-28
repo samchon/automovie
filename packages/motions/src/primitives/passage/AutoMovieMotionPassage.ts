@@ -358,13 +358,13 @@ export namespace AutoMovieMotionPassage {
       readonly name: string;
 
       /**
-       * Share of the pass at which the body has it. The border of two passes is 1, because the
-       * body needs time to come there from the begin of the act.
+       * Share of the pass at which the body has it, or the instant at which it arrives.
+       * A share of 1 is the border of two passes.
        *
        * @exclusiveMinimum 0
        * @maximum 1
        */
-      readonly share: number | IAutoMovieNumberSum;
+      readonly share: number | IAutoMovieNumberSum | IAutoMovieInstantReference;
 
       /**
        * Share until which it stays so. Absent, it only passes.
@@ -766,25 +766,27 @@ export namespace AutoMovieMotionPassage {
   ): readonly StatementDraft[] {
     const left = (index: number): string => `${id}Left${index}`;
     const shareIn = (
-      value: number | IAutoMovieNumberSum,
+      value: number | IAutoMovieNumberSum | IAutoMovieInstantReference,
       of?: number | IAutoMovieNumberSum,
-    ): IAutoMovieInstantReference => shareOf("pass", value, true, of);
+    ): IAutoMovieInstantReference => typeof value === "number" || value.type === "sum"
+      ? shareOf("pass", value, true, of) : value;
     return [
       ...positions.flatMap((
         { name, share: arrives, until, of, root, named, ends = [], bends }: IRepeat.IPosition,
         index: number,
       ): readonly StatementDraft[] => {
-        const share = (
-          value: number | IAutoMovieNumberSum,
-        ): IAutoMovieInstantReference => shareIn(value, of);
-        const when = until === undefined ? share(arrives) : during(share(arrives), share(until));
+        const arrival = shareIn(arrives, of);
+        const byName = typeof arrives !== "number" && arrives.type !== "sum";
+        const reached = byName ? at(name) : arrival;
+        const leaves = until === undefined ? reached : shareIn(until, of);
+        const when = until === undefined ? reached : during(reached, leaves);
         // The first one sets out from the last one of the pass before, which in the first pass is the begin
         // of the act. A joint that the position before leads too passes on from there without a stop.
         const approach: IAutoMovieStagingApproach = index === 0
           ? { from: { ...at(left(positions.length - 1)), later: -1 } }
           : { from: at(left(index - 1)), overlap: OVERLAP };
         return [
-          after(name, share(arrives), 0), after(left(index), share(until ?? arrives), 0),
+          after(name, arrival, 0), after(left(index), leaves, 0),
           ...(root === null ? [] : [{ ...settled(`root${name}`, when, root), approach }]),
           ...named.map((
             placing: IAutoMovieMotionPlacing,
