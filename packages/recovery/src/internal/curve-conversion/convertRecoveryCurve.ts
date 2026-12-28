@@ -10,6 +10,9 @@ import type {
   IAutoMovieRecoveryHermiteSpan,
 } from "../contracts";
 
+import { readRecoveryBezierSpan } from "./readRecoveryBezierSpan";
+import { requireRecoveryCurvePhases } from "./requireRecoveryCurvePhases";
+
 /** Returns a fresh Bernstein cubic with the saved physical and phase units. */
 export function convertRecoveryCurve(
   curve: IAutoMovieRecoveryCurveBundle.ICurve,
@@ -32,17 +35,11 @@ export function convertRecoveryCurve(
   curve: IAutoMovieRecoveryCurveBundle.ICurve,
   format: AutoMovieRecoveryCurveFormat,
 ): IAutoMovieRecoveryCurveBundle.ICurve {
-  if (
-    curve.spans.length === 0 ||
-    curve.phaseIntervals.length !== curve.spans.length ||
-    !curve.phaseIntervals.every((width: number): boolean => width > 0)
-  )
-    throw new Error(
-      "Cubic spans and their original positive phase widths are required",
-    );
+  requireRecoveryCurvePhases(curve);
+  const phaseIntervals: number[] = [...curve.phaseIntervals];
   return format === "hermite"
-    ? { ...curve, type: "cubicHermite", spans: hermiteSpans(curve) }
-    : { ...curve, type: "cubicBezier", spans: bezierSpans(curve) };
+    ? { ...curve, type: "cubicHermite", phaseIntervals, spans: hermiteSpans(curve) }
+    : { ...curve, type: "cubicBezier", phaseIntervals, spans: bezierSpans(curve) };
 }
 
 /**
@@ -78,18 +75,21 @@ function bezierSpans(
   curve: IAutoMovieRecoveryCurveBundle.ICurve,
 ): AutoMovieCubicBezierControls3[] {
   return curve.type === "cubicBezier"
-    ? [...curve.spans]
+    ? curve.spans.map(
+        (span: AutoMovieCubicBezierControls3): AutoMovieCubicBezierControls3 => [
+          [...span[0]], [...span[1]], [...span[2]], [...span[3]],
+        ],
+      )
     : curve.spans.map(
         (
           span: IAutoMovieRecoveryHermiteSpan,
           index: number,
-        ): AutoMovieCubicBezierControls3 =>
-          AutoMovieGeometryCurveMath64.hermite(
-            AutoMovieGeometryCurveMath64.clone(span.start),
-            AutoMovieGeometryCurveMath64.clone(span.end),
-            AutoMovieGeometryCurveMath64.clone(span.startDerivative),
-            AutoMovieGeometryCurveMath64.clone(span.endDerivative),
-            curve.phaseIntervals[index]!,
-          ),
+        ): AutoMovieCubicBezierControls3 => {
+          const controls: AutoMovieCubicBezierControls3 | null =
+            readRecoveryBezierSpan(span, curve.phaseIntervals[index]!);
+          if (controls === null)
+            throw new RangeError(`Unrepresentable cubic handle in span ${index}`);
+          return controls;
+        },
       );
 }

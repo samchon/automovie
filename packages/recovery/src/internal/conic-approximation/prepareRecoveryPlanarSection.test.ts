@@ -193,6 +193,22 @@ describe("AutoMovieRecoveryConicApproximation.fromSection", (): void => {
     }
   });
 
+  test("reports a Hermite handle overflow before projecting the section", (): void => {
+    const result = AutoMovieRecoveryConicApproximation.fromSection(
+      {
+        ...profile, type: "cubicHermite", phaseIntervals: [6],
+        spans: [{
+          start: controls[0]!, end: controls[3]!,
+          startDerivative: [0, Number.MAX_VALUE, 0], endDerivative: [0, 0, 1],
+        }],
+      },
+      frame, 5, 0,
+    );
+    assert.ok(!result.success);
+    assert.equal(result.errors[0]!.path, "$input.curve.spans[0]");
+    assert.match(result.errors[0]!.reason, /handle/u);
+  });
+
   test("rejects escaping handles, an open seam and an unrepresentable phase derivative", (): void => {
     const escaped: IAutoMovieCubicBezierCurve64 = {
       ...profile, spans: [[controls[0]!, [105.125, -39, 54], controls[2]!, controls[3]!], profile.spans[1]!],

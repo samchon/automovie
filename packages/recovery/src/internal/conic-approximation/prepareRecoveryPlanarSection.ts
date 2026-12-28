@@ -4,9 +4,9 @@ import {
   AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
 import type {
+  AutoMovieCubicBezierControls3,
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
-  IAutoMovieCubicBezierCurve64,
   IAutoMovieCubicCriticalParameters,
   IAutoMoviePiecewisePlanarCurveSource,
   IAutoMovieResult,
@@ -17,7 +17,7 @@ import type {
   IAutoMovieRecoverySections,
 } from "../contracts";
 
-import { convertRecoveryCurve } from "../curve-conversion/convertRecoveryCurve";
+import { readRecoveryBezierSpan } from "../curve-conversion/readRecoveryBezierSpan";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 import type { IRecoveryPlanarSpan } from "./IRecoveryPlanarSpan";
 import { findRecoveryCubicCriticalParameters } from "./findRecoveryCubicCriticalParameters";
@@ -82,16 +82,11 @@ export function prepareRecoveryPlanarSection(
     seams.push(end);
     const next: number = end + width;
     // Detects arithmetic overflow in phase accumulation.
-    if (next <= end || next === Infinity)
-      reject(`$input.curve.phaseIntervals[${i}]`, width, "A positive width advancing the phase.", "Unresolved phase interval.");
-    else end = next;
+    if (next > end && next !== Infinity) end = next;
+    else reject(`$input.curve.phaseIntervals[${i}]`, width, "A positive width advancing the phase.", "Unresolved phase interval.");
   }
   if (errors.length || n === null || u === null || v === null)
     return { success: false, value: null, errors };
-  const source: IAutoMovieCubicBezierCurve64 =
-    curve.type === "cubicBezier"
-      ? curve
-      : convertRecoveryCurve(curve, "bezier");
   const origin: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(
     originMm,
     AutoMovieGeometrySolidVector.scale(n, coordinateMm),
@@ -99,11 +94,22 @@ export function prepareRecoveryPlanarSection(
   const spans: IRecoveryPlanarSpan[] = [];
   const breaks: Set<number> = new Set(seams.slice(1));
   const knots: Set<number> = new Set(breaks);
-  for (const [i, controls] of source.spans.entries()) {
+  for (const [i, width] of curve.phaseIntervals.entries()) {
     const path: string = `$input.curve.spans[${i}]`;
-    const previous: number = i === 0 ? source.spans.length - 1 : i - 1;
-    if ((i > 0 || source.closed) &&
-        controls[0].some((x: number, k: number): boolean => x !== source.spans[previous]![3][k]))
+    const controls: AutoMovieCubicBezierControls3 | null =
+      curve.type === "cubicBezier"
+        ? curve.spans[i]!
+        : readRecoveryBezierSpan(curve.spans[i]!, width);
+    if (controls === null) {
+      reject(path, curve.spans[i], "Representable Bernstein controls.", "Unrepresentable cubic handle.");
+      continue;
+    }
+    const previous: number = i === 0 ? curve.spans.length - 1 : i - 1;
+    const last: Readonly<AutoMovieVector3Tuple> = curve.type === "cubicBezier"
+      ? curve.spans[previous]![3]
+      : curve.spans[previous]!.end;
+    if ((i > 0 || curve.closed) &&
+        controls[0].some((x: number, k: number): boolean => x !== last[k]))
       reject(path, i, "Matching incident endpoints.", "A contour seam is disconnected.");
     const points: AutoMovieVector2Tuple[] = [];
     for (const [j, control] of controls.entries()) {
@@ -127,7 +133,6 @@ export function prepareRecoveryPlanarSection(
     }
     if (points.length !== 4) continue;
     const start: number = seams[i]!;
-    const width: number = source.phaseIntervals[i]!;
     const span: IRecoveryPlanarSpan = {
       start,
       width,
@@ -224,7 +229,7 @@ export function prepareRecoveryPlanarSection(
     value: prepareRecoveryPlanarSource(
       spans,
       end,
-      source.closed,
+      curve.closed,
       [...breaks].sort(sorted),
       [...knots].sort(sorted),
     ),

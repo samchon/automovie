@@ -1,17 +1,15 @@
-import { AutoMovieGeometryCurveMath64 } from "@automovie/geometry";
 import type {
   AutoMovieCubicBezierControls3,
   AutoMovieVector3Tuple,
   IAutoMovieBicubicAtlasGeometry,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type {
-  IAutoMovieRecoveryCurveBundle,
-  IAutoMovieRecoveryHermiteSpan,
-} from "../contracts";
+import type { IAutoMovieRecoveryCurveBundle } from "../contracts";
 
 import { METRES_PER_MILLIMETRE } from "../units/METRES_PER_MILLIMETRE";
+import { convertRecoveryCurve } from "./convertRecoveryCurve";
 import { matchesRecoveryPoint } from "./matchesRecoveryPoint";
+import { requireRecoveryCurvePhases } from "./requireRecoveryCurvePhases";
 
 /**
  * Rewrites bound surface controls in a converted publication from its saved
@@ -206,30 +204,11 @@ function named(
   for (const curve of curves) {
     if (map.has(curve.name))
       throw new Error("A bound publication needs one unique named curve owner");
-    map.set(curve.name, bernstein(curve));
+    if (curve.type === "cubicBezier") {
+      // Reuse the saved controls only after checking their span addresses.
+      requireRecoveryCurvePhases(curve);
+      map.set(curve.name, curve.spans);
+    } else map.set(curve.name, convertRecoveryCurve(curve, "bezier").spans);
   }
   return map;
-}
-
-/**
- * A cubic's Bernstein spans, converting saved Hermite jets.
- */
-function bernstein(
-  curve: IAutoMovieRecoveryCurveBundle.ICurve,
-): readonly AutoMovieCubicBezierControls3[] {
-  return curve.type === "cubicBezier"
-    ? curve.spans
-    : curve.spans.map(
-        (
-          span: IAutoMovieRecoveryHermiteSpan,
-          index: number,
-        ): AutoMovieCubicBezierControls3 =>
-          AutoMovieGeometryCurveMath64.hermite(
-            AutoMovieGeometryCurveMath64.clone(span.start),
-            AutoMovieGeometryCurveMath64.clone(span.end),
-            AutoMovieGeometryCurveMath64.clone(span.startDerivative),
-            AutoMovieGeometryCurveMath64.clone(span.endDerivative),
-            curve.phaseIntervals[index]!,
-          ),
-      );
 }

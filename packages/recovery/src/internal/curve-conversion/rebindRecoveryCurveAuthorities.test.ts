@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 import type { IAutoMovieRecoveryCurveBundle } from "../contracts";
 
+import { AutoMovieRecoveryCurveConversion } from "../../index";
 import { rebindRecoveryCurveAuthorities } from "./rebindRecoveryCurveAuthorities";
 
 describe("rebindRecoveryCurveAuthorities", (): void => {
@@ -92,6 +93,29 @@ describe("rebindRecoveryCurveAuthorities", (): void => {
       { x: 9, y: 9, z: 9 },
     ]);
     assert.deepEqual(originalFamily.geometry.controls, geometry(edge).controls);
+  });
+
+  test("rebinds shifted axes and rejects a broken chart before writing any control", (): void => {
+    const vertical: AutoMovieCubicBezierControls3 = [
+      [5, 4, 3], [5, 4, 2], [5, 4, 1], [5, 4, 0],
+    ];
+    for (const span of [vertical, moved]) {
+      const converted = record(span);
+      AutoMovieRecoveryCurveConversion.rebindRecoveryCurveAuthorities(record(edge), converted);
+      assert.deepEqual(converted.tensorFamilies![0]!.geometry, geometry(span));
+    }
+    for (const originalBroken of [true, false]) {
+      const original = record(edge);
+      const converted = record(moved);
+      const broken = originalBroken ? original : converted;
+      broken.loft!.sections[0]!.loops[0]!.curve.phaseIntervals = [0];
+      const before = structuredClone(converted);
+      assert.throws(
+        () => AutoMovieRecoveryCurveConversion.rebindRecoveryCurveAuthorities(original, converted),
+        /phase/u,
+      );
+      assert.deepEqual(converted, before);
+    }
   });
 
   test("refuses a surface that does not share its curve's controls", (): void => {
