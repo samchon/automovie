@@ -253,10 +253,19 @@ export function preparePhaseContacts(
     const openRotation: boolean = (["turnX", "turnY", "turnZ"] as const).some(
       (name) => hold[name]?.type === "open",
     );
-    const isFrameJoint: boolean =
-      holdsAllTranslations &&
+    // Without either site there is no footprint. A rigid joint between
+    // two links still transmits moments about all three axes. A hinge,
+    // guide or a prescribed load retains its own force constraints.
+    const rigid = holdsAllTranslations && !a.slides && !b.slides &&
+      a.link >= 0 && b.link >= 0 && !siteA && !siteB && !statement.load &&
+      (["x", "y", "z", "turnX", "turnY", "turnZ"] as const).every((name) => {
+        const direction = hold[name];
+        return !direction || direction.type === "kept" || (direction.type === "held" &&
+          (direction.value === undefined || typeof direction.value === "number"));
+      });
+    const isFrameJoint: boolean = rigid || (holdsAllTranslations &&
       (isOffSiteSurface(a, siteA, distanceTolerance) ||
-        isOffSiteSurface(b, siteB, distanceTolerance));
+        isOffSiteSurface(b, siteB, distanceTolerance)));
 
     relationSides.push(sides);
     entries.push({
@@ -421,7 +430,12 @@ export function preparePhaseContacts(
             : Rigid.prepareCompose(other.at)(
                 Rigid.prepareRelative(jointSide.place)(jointSide.at),
               ).position;
-        if (!openRotation) {
+        if (!entry.sites[0] && !entry.sites[1]) {
+          // Three noncollinear bilateral reactions span a force and
+          // an independent couple. Unit arms condition this basis even
+          // at coincident link origins, independently of the tolerance.
+          area = { corners: expandPointCorners(jointPoint, 1), habit: null, normal: null };
+        } else if (!openRotation) {
           const flat: ISitePlace | undefined = [bearer, other].find(
             ({ site }) => site?.surface.type === "patch",
           );

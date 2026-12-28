@@ -1343,6 +1343,47 @@ test("unstated site materials contribute no friction and require no search", ():
   }
 });
 
+test.each([0, 0.025, -0.2])("a rigid link attachment transmits a couple at offset %d while a hinge does not", (z) => {
+  const link = (body: number): IAutoMovieResolvedFrame => ({
+    type: "fixed", body, link: 0, site: -1, transform: { ...ORIGIN, position: { x: 0, y: 0, z } },
+  });
+  const { staging, schedule } = relateBodies({
+    bodies: ["carrier", "load"].map((id) => ({ rig: slab(id, { type: "point" }) })),
+    relations: [{ id: "mount", a: link(0), b: link(1), lead: 1 }],
+    end: 1,
+  });
+  const pieces = [0, 1].map((body) =>
+    makeSegmentedCurves(body, [0, 1], (t) => [14 + 2 * t, 1, 2], () => [2, 0, 0]));
+  const zero = ORIGIN.position;
+  for (const joint of ["point", "hinge", "rigid"]) {
+    const statements = staging.statements.map((one) => {
+      if (one.statement.type !== "relation") return one;
+      if (joint === "point") return { ...one, frames: [SITE(0, 0), SITE(1, 0)] };
+      return joint === "hinge"
+        ? { ...one, statement: { ...one.statement, hold: { turnX: { type: "open" as const } } } }
+        : one;
+    });
+    const reader = preparePhaseContacts({
+      staging: { ...staging, statements }, schedule, pieces, phase: 0, bodies: Int32Array.of(1),
+    });
+    for (const t of [0, 0.5, 1]) {
+      const read = reader.readInstant(t);
+      assert.ok(read.success);
+      assert.equal(read.value.length, 1);
+      for (const arm of [0, 0.025]) {
+        const question = AutoMovieKinematicsMassSupport.measure({
+          contacts: read.value, mass: 2, gravity: { x: 0, y: -9.81, z: 0 },
+          centre: { x: 14 + 2 * t, y: 1, z: 2 + (joint === "point" ? 0 : z) + arm },
+          acceleration: zero, turning: zero, force: zero, moment: zero, tolerance: 1e-5, loads: true,
+        });
+        assert.ok(question.success);
+        if (joint !== "rigid" && arm > 0) assert.ok(question.value.reserve < -0.024, String(question.value.reserve));
+        else assert.ok(question.value.reserve >= 0 && question.value.loads !== null, JSON.stringify(question.value));
+      }
+    }
+  }
+});
+
 test("a frame held in all translations off its site surface bears as a bilateral joint while an in-plane offset stays one-sided", (): void => {
   const halfTurnZ = { x: 0, y: 0, z: Math.SQRT1_2, w: -Math.SQRT1_2 };
   const palmRig: IAutoMovieRig = slab("palm", square(0.05), { id: "skin", friction: 0.6 });
