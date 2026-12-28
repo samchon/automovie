@@ -3,7 +3,6 @@ import type {
   IAutoMovieCaptureObservationError,
   IAutoMovieCaptureRecord,
   IAutoMovieCaptureRecordDrawnCell,
-  IAutoMovieInspectionDiagnostics,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -64,31 +63,88 @@ export function selectCaptureCells(
   if (drawn.length !== rows.length)
     return settle("failed", "A selected capture cell failed to draw.");
 
-  const coverage: readonly IAutoMovieInspectionDiagnostics.ICoverageRange[] =
-    capture.coverage.filter(
-      (range: IAutoMovieInspectionDiagnostics.ICoverageRange): boolean =>
-        range.scope === check.occurrence &&
-        range.coverage.check === check.diagnostic.check &&
-        range.coverage.key === check.diagnostic.key,
-    );
+  const passSpansRaw: IFrameSpan[] = [];
+  const failSpansRaw: IFrameSpan[] = [];
+  const framelessBySecond: Map<number, boolean> = new Map();
+  const allBySecond: Map<number, boolean> = new Map();
+  for (const range of capture.coverage) {
+    if (
+      range.scope !== check.occurrence ||
+      range.coverage.check !== check.diagnostic.check ||
+      range.coverage.key !== check.diagnostic.key
+    )
+      continue;
+    const { first, last, samples } = range;
+    const { success } = range.coverage;
+    const hasFrames: boolean =
+      first.outputFrame !== undefined && last.outputFrame !== undefined;
+    if (hasFrames) {
+      const lo: number = first.outputFrame!;
+      const hi: number = last.outputFrame!;
+      if (lo <= hi && samples === hi - lo + 1)
+        (success ? passSpansRaw : failSpansRaw).push({ lo, hi });
+    }
+    if (first.filmTime === last.filmTime) {
+      recordSecond(allBySecond, first.filmTime, success);
+      if (!hasFrames) recordSecond(framelessBySecond, first.filmTime, success);
+    }
+  }
+  const passSpans: readonly IFrameSpan[] = mergeSpans(passSpansRaw);
+  const failSpans: readonly IFrameSpan[] = mergeSpans(failSpansRaw);
   return {
     type: "cells",
     capture,
-    cells: drawn.filter((cell: IAutoMovieCaptureRecordDrawnCell): boolean => {
-      const matching: readonly IAutoMovieInspectionDiagnostics.ICoverageRange[] =
-        coverage.filter(
-          (range: IAutoMovieInspectionDiagnostics.ICoverageRange): boolean =>
-            covers(range, cell.time),
-        );
-      return (
-        matching.length !== 0 &&
-        matching.every(
-          (range: IAutoMovieInspectionDiagnostics.ICoverageRange): boolean =>
-            range.coverage.success,
-        )
-      );
+    cells: drawn.filter(({ time: { frame, seconds } }: IAutoMovieCaptureRecordDrawnCell): boolean => {
+      if (frame === null) return allBySecond.get(seconds) === true;
+      const frameless: boolean | undefined = framelessBySecond.get(seconds);
+      if (frameless === false || inSpans(failSpans, frame)) return false;
+      return frameless === true || inSpans(passSpans, frame);
     }),
   };
+}
+
+interface IFrameSpan {
+  readonly lo: number;
+  readonly hi: number;
+}
+
+/** Record singleton film-time coverage, letting any covering failure dominate. */
+function recordSecond(
+  map: Map<number, boolean>,
+  second: number,
+  success: boolean,
+): void {
+  if (!success) map.set(second, false);
+  else if (!map.has(second)) map.set(second, true);
+}
+
+/** Sort and coalesce overlapping closed frame intervals for O(log S) lookup. */
+function mergeSpans(spans: IFrameSpan[]): readonly IFrameSpan[] {
+  if (spans.length <= 1) return spans;
+  spans.sort((a, b) => a.lo - b.lo || a.hi - b.hi);
+  const merged: IFrameSpan[] = [spans[0]!];
+  for (let i: number = 1; i < spans.length; ++i) {
+    const next: IFrameSpan = spans[i]!;
+    const last: IFrameSpan = merged[merged.length - 1]!;
+    if (next.lo <= last.hi) {
+      if (next.hi > last.hi) merged[merged.length - 1] = { lo: last.lo, hi: next.hi };
+    } else merged.push(next);
+  }
+  return merged;
+}
+
+/** Binary search whether `frame` falls inside any sorted disjoint closed span. */
+function inSpans(spans: readonly IFrameSpan[], frame: number): boolean {
+  let lo: number = 0;
+  let hi: number = spans.length - 1;
+  while (lo <= hi) {
+    const mid: number = (lo + hi) >>> 1;
+    const span: IFrameSpan = spans[mid]!;
+    if (frame < span.lo) hi = mid - 1;
+    else if (frame > span.hi) lo = mid + 1;
+    else return true;
+  }
+  return false;
 }
 
 function describeObservationError(
@@ -104,23 +160,6 @@ function describeObservationError(
     default:
       return reason;
   }
-}
-
-/**
- * Whether a range was sampled at a cell. A range over frames counts only when it sampled each of
- * them, and any other range only at its single second.
- */
-function covers(
-  { first, last, samples }: IAutoMovieInspectionDiagnostics.ICoverageRange,
-  { frame, seconds }: IAutoMovieCaptureRecordDrawnCell["time"],
-): boolean {
-  return frame !== null &&
-    first.outputFrame !== undefined &&
-    last.outputFrame !== undefined
-    ? first.outputFrame <= frame &&
-        frame <= last.outputFrame &&
-        samples === last.outputFrame - first.outputFrame + 1
-    : first.filmTime === seconds && last.filmTime === seconds;
 }
 
 const OTHER_SUBJECT: string =

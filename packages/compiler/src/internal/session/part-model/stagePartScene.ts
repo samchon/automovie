@@ -274,8 +274,8 @@ export function stagePartScene(
       targetCompiled: compiledByBody.get(target)!,
       request: input.request,
       attachmentMetadata: kept.attached.metadataById,
-      checkClearance: (asked) =>
-        (clearance ??= measurePartClearance(motion, playedOpenings(placed, bodies, walls.fixed)))(asked),
+      checkClearance: (asked, bodyIndexById) =>
+        (clearance ??= measurePartClearance(motion, playedOpenings(placed, bodies, walls.fixed), bodyIndexById))(asked),
     }),
     ...(warnings.length > 0 ? { warnings } : {}),
   };

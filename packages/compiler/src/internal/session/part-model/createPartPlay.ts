@@ -393,7 +393,7 @@ export function createPartPlay(
           ],
         };
       }
-      return active.checkClearance(input);
+      return active.checkClearance(input, bodyIndexById);
     },
 
     close(): void {

@@ -19,6 +19,7 @@ import {
 
 import { finding } from "../../diagnostics/finding";
 import type { IPlayedOpening } from "./IPlayedOpening";
+import type { IPlayedOpenings } from "./playedOpenings";
 import { provePairs } from "./provePairs";
 import { tellOpenings } from "./tellOpenings";
 
@@ -32,11 +33,11 @@ import { tellOpenings } from "./tellOpenings";
  */
 export function measurePartClearance(
   motion: IAutoMovieStagedMotion,
-  openings: ReadonlyMap<string, IPlayedOpening>,
+  openings: ReadonlyMap<string, IPlayedOpening> | IPlayedOpenings,
+  bodyIndexById?: ReadonlyMap<string, number>,
 ): IAutoMoviePartPlay["clearance"] {
-  const numbers: ReadonlyMap<string, number> = new Map(
-    motion.bodies.map(({ id }, i) => [id, i]),
-  );
+  const numbers: ReadonlyMap<string, number> =
+    bodyIndexById ?? new Map(motion.bodies.map(({ id }, i) => [id, i]));
   const prepareSolids = AutoMoviePhysicsClearancePreparing.prepareSelections();
   const prepareProof = AutoMoviePhysicsClearanceProof.prepare();
   return (input) => measure(motion, openings, numbers, prepareSolids, prepareProof, input);
@@ -45,7 +46,7 @@ export function measurePartClearance(
 /** Motion bounds and witnesses belong to one question. Solids stay with the playback. */
 function measure(
   motion: IAutoMovieStagedMotion,
-  openings: ReadonlyMap<string, IPlayedOpening>,
+  openings: ReadonlyMap<string, IPlayedOpening> | IPlayedOpenings,
   numbers: ReadonlyMap<string, number>,
   prepareSolids: ReturnType<typeof AutoMoviePhysicsClearancePreparing.prepareSelections>,
   prepareProof: ReturnType<typeof AutoMoviePhysicsClearanceProof.prepare>,
@@ -110,7 +111,12 @@ function measure(
   function admit(): readonly IAutoMovieError[] {
     const told: IAutoMovieError[] = [];
     if (opening === undefined)
-      told.push(tellOpenings(path, [...openings.values()].map((one) => one.path)));
+      told.push(
+        tellOpenings(
+          path,
+          "paths" in openings ? openings.paths : [...openings.values()].map((one) => one.path),
+        ),
+      );
     else if (opening.rests.length === 0 && (opening.body === null || isBare(opening.body)))
       told.push(
         finding("missing", ["path"], [], path.join("/"), "An opening with solids", `Neither the wall nor the model of "${path.join("/")}" has a solid that could touch anything.`, "Give the wall a thickness or the model a solid shape."),

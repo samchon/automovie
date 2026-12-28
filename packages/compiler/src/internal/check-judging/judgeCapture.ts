@@ -44,24 +44,25 @@ export function judgeCapture(
       `Only ${observed.size}/${expected} requested samples have checked coverage and matching stills. Recapture the requested samples.`,
     );
 
-  const episodes: readonly IAutoMovieInspectionDiagnostics.IEpisode[] =
-    capture.episodes.filter(
-      (episode: IAutoMovieInspectionDiagnostics.IEpisode): boolean =>
-        episode.scope === check.occurrence &&
-        episode.worst.finding.check === check.diagnostic.check &&
-        episode.worst.finding.key === check.diagnostic.key &&
-        overlaps(episode, from, to),
-    );
-  const failure: IAutoMovieInspectionDiagnostics.IEpisode | undefined =
-    episodes.find(
-      ({ worst }: IAutoMovieInspectionDiagnostics.IEpisode): boolean =>
-        worst.finding.category === "error" &&
-        worst.finding.confidence === "confirmed" &&
-        isChosenTime(at, worst.time),
-    );
-  if (failure !== undefined)
-    return tell("failed", failure.worst.finding.message);
-  if (episodes.length !== 0)
+  let hasOverlap: boolean = false;
+  for (const episode of capture.episodes) {
+    if (
+      episode.scope !== check.occurrence ||
+      episode.worst.finding.check !== check.diagnostic.check ||
+      episode.worst.finding.key !== check.diagnostic.key ||
+      !overlaps(episode, from, to)
+    )
+      continue;
+    hasOverlap = true;
+    const { worst } = episode;
+    if (
+      worst.finding.category === "error" &&
+      worst.finding.confidence === "confirmed" &&
+      isChosenTime(at, worst.time)
+    )
+      return tell("failed", worst.finding.message);
+  }
+  if (hasOverlap)
     return tell(
       "unobserved",
       "Retake the finding's interval to separate possible or neighboring defects.",
@@ -91,12 +92,10 @@ function overlaps(
   from: number,
   to: number,
 ): boolean {
-  const seconds: readonly number[] = [
-    first.time.filmTime,
-    last.filmTime,
-    worst.time.filmTime,
-  ];
-  return Math.min(...seconds) <= to && from <= Math.max(...seconds);
+  const a: number = first.time.filmTime;
+  const b: number = last.filmTime;
+  const c: number = worst.time.filmTime;
+  return Math.min(a, b, c) <= to && from <= Math.max(a, b, c);
 }
 
 /** Whether an uncovered interval meets the seconds. One of unknown extent may. */

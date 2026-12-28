@@ -1,5 +1,6 @@
 import type { IAutoMovieGeometryPartSpaceCompiled } from "@automovie/geometry";
 import type {
+  IAutoMovieEnvironmentCollisionShape,
   IAutoMoviePartSpace,
   IAutoMoviePhysicalShape,
   IAutoMovieTransform,
@@ -8,7 +9,10 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieCompiler } from "../../../AutoMovieCompiler";
+import { SLIDING_COMPILATION } from "../../test/SLIDING_COMPILATION";
 import { SALOON, cubeModel, saloonModel, saloonRooms } from "../../test/saloonRooms";
+import { createBlockRig } from "../../test/trial/createBlockRig";
+import { measurePartClearance } from "./measurePartClearance";
 import { playedOpenings } from "./playedOpenings";
 
 const UNIT_SCALE = { x: 1, y: 1, z: 1 } as const;
@@ -168,4 +172,152 @@ describe("playedOpenings and lazy clearance setup (C-G)", (): void => {
       compiler.close();
     }
   });
+
+  test.each([8, 16])(
+    "lazily binds %i openings so missing path reads zero walls/solids and A/B/A touches only queried spaces",
+    (openingCount): void => {
+      const wallFrame = (x: number): IAutoMovieTransform => ({
+        translation: { x, y: 0, z: 2 },
+        rotation: { x: 0, y: 0.7071067811865475, z: 0, w: 0.7071067811865476 },
+        scale: UNIT_SCALE,
+      });
+      const openings: IAutoMovieGeometryPartSpaceCompiled.IOpening[] = [];
+      const fixed = new Map<string, readonly IAutoMovieEnvironmentCollisionShape[]>();
+      const wallReadsBySpace: number[] = Array.from({ length: openingCount }, () => 0);
+
+      for (let i: number = 0; i < openingCount; ++i) {
+        const id: string = `r${i}`;
+        const x: number = 4 + i * 12;
+        openings.push({
+          path: [id, ...SALOON],
+          localPath: SALOON,
+          spacePath: [id],
+          worldFrame: wallFrame(x),
+          mountWorldFrame: wallFrame(x),
+          mount: "mount",
+          wallThickness: 0.2,
+          endpoints: [[id, "wing", "ground", "west"], [id, "wing", "ground", "east"]],
+          cut: [[-0.45, 0], [0.45, 0], [0.45, 2], [-0.45, 2]],
+          basePassage: [[-0.45, 0.4], [0.45, 0.4], [0.45, 1.6], [-0.45, 1.6]],
+          passageSite: "way",
+          mountFrameInModel: IDENTITY_TRANSFORM,
+          modelWorldFrame: wallFrame(x),
+          controls: [],
+          replaced: false,
+          compiled: {
+            solids: {},
+            joints: { root: "root", links: [{ id: "root", parent: null }], joints: [] },
+          } as unknown as IAutoMovieGeometryPartSpaceCompiled.IOpening["compiled"],
+        });
+        const wallGeometry = { kind: "box" as const, halfExtents: { x: 0.08, y: 1, z: 0.6 } };
+        const wallShape: IAutoMovieEnvironmentCollisionShape = {
+          id: `wall-${i}`,
+          entryId: id,
+          partId: "wall",
+          frame: { position: { x, y: 1, z: 2 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+          bounds: { min: { x: x - 0.08, y: 0, z: 1.4 }, max: { x: x + 0.08, y: 2, z: 2.6 } },
+          anchored: true,
+          material: null,
+          geometry: wallGeometry,
+        };
+        const spaceIdx: number = i;
+        Object.defineProperty(wallShape, "geometry", {
+          enumerable: true,
+          get() {
+            ++wallReadsBySpace[spaceIdx]!;
+            return wallGeometry;
+          },
+        });
+        fixed.set(JSON.stringify([id]), [wallShape]);
+      }
+
+      let restingReads: number = 0;
+      const occurrences: IAutoMovieGeometryPartSpaceCompiled.IOccurrence[] = Array.from(
+        { length: openingCount },
+        (_, i) => {
+          const box = { x: 0.1, y: 0.1, z: 0.1 };
+          const solid: IAutoMoviePhysicalShape = {
+            kind: "box",
+            id: `rest-${i}`,
+            material: "wood",
+            halfExtents: box,
+            transform: { position: { x: 4 + i * 12, y: 1, z: 2 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+          };
+          Object.defineProperty(solid, "halfExtents", {
+            enumerable: true,
+            get() {
+              ++restingReads;
+              return box;
+            },
+          });
+          return {
+            path: [`s${i}`],
+            spacePath: [],
+            activeStatic: true,
+            replaced: false,
+            worldFrame: IDENTITY_TRANSFORM,
+            partFrame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] },
+            compiled: {
+              solids: { root: [solid] },
+            } as unknown as IAutoMovieGeometryPartSpaceCompiled.IOccurrence["compiled"],
+          };
+        },
+      );
+
+      // 1. Construction binds path metadata only: zero wall or resting solid reads.
+      const lookup = playedOpenings({ occurrences, openings }, [], fixed);
+      assert.equal(lookup.paths.length, openingCount);
+      assert.equal(restingReads, 0);
+      assert.equal(wallReadsBySpace.reduce((a, b) => a + b, 0), 0);
+
+      // 2. Missing path via measurePartClearance does zero wall/resting preparation and reports alternatives.
+      const rig = createBlockRig({
+        id: "block", mass: 1, half: { x: 0.1, y: 0.1, z: 0.1 }, sites: [],
+      });
+      const source = SLIDING_COMPILATION.motion;
+      const body = source.bodies[0]!;
+      const block = { ...rig, links: [{ ...rig.links[0]!, id: body.rig.links[0]!.id }] };
+      const motion = { ...source, bodies: [{ ...body, rig: { ...body.rig, rig: block } }] };
+      const sharedIndex = new Map<string, number>([["block", 0]]);
+      const ask = measurePartClearance(motion, lookup, sharedIndex);
+      const missing = ask({ path: ["missing", "door"], bodies: ["block"], from: 0, to: 1, gap: 0.05 });
+      assert.equal(missing.success, false);
+      assert.equal(missing.errors[0]?.kind, "reference");
+      assert.equal(restingReads, 0);
+      assert.equal(wallReadsBySpace.reduce((a, b) => a + b, 0), 0);
+
+      // 3. Query opening A (r0): touches space r0 wall ONLY; all other (N-1) spaces stay untouched.
+      const keyA = JSON.stringify(["r0", ...SALOON]);
+      const resolvedA = lookup.get(keyA);
+      assert.ok(resolvedA !== undefined && resolvedA.rests.length >= 1);
+      const readsAfterA = restingReads;
+      assert.ok(readsAfterA > 0);
+      assert.ok(wallReadsBySpace[0]! > 0);
+      for (let i: number = 1; i < openingCount; ++i)
+        assert.equal(wallReadsBySpace[i], 0, `unrelated space r${i} wall touched`);
+
+      // 4. Query opening B (r3): touches space r3 wall ONLY, reuses prepared resting bounds (0 new resting reads).
+      const keyB = JSON.stringify(["r3", ...SALOON]);
+      const resolvedB = lookup.get(keyB);
+      assert.ok(resolvedB !== undefined && resolvedB.rests.length >= 1);
+      assert.equal(restingReads, readsAfterA);
+      assert.ok(wallReadsBySpace[3]! > 0);
+      for (let i: number = 0; i < openingCount; ++i)
+        if (i !== 0 && i !== 3)
+          assert.equal(wallReadsBySpace[i], 0, `unrelated space r${i} wall touched after B`);
+
+      // 5. Repeat opening A: cached entry, zero additional wall or resting reads.
+      const wallA = wallReadsBySpace[0]!;
+      assert.equal(lookup.get(keyA), resolvedA);
+      assert.equal(wallReadsBySpace[0], wallA);
+      assert.equal(restingReads, readsAfterA);
+
+      // 6. Positive control: valid bare opening (no wall solids, no resting solids) preserves "missing" admission error.
+      const bareLookup = playedOpenings({ occurrences: [], openings: [openings[0]!] }, [], new Map());
+      const bareAsk = measurePartClearance(motion, bareLookup, sharedIndex);
+      const bareResult = bareAsk({ path: ["r0", ...SALOON], bodies: ["block"], from: 0, to: 1, gap: 0.05 });
+      assert.equal(bareResult.success, false);
+      assert.equal(bareResult.errors[0]?.kind, "missing");
+    },
+  );
 });

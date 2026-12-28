@@ -22,9 +22,10 @@ export interface ICreatePartPlayProps {
     { readonly support: string; readonly base: string }
   >;
 
-  /** Prove how near bodies of the motion come to an opening. */
+  /** Prove how near bodies of the motion come to an opening, reusing the play's body index map. */
   readonly checkClearance: (
     input: IAutoMoviePartPlay.IClearanceInput,
+    bodyIndexById: ReadonlyMap<string, number>,
   ) => IAutoMovieResult<
     IAutoMoviePartClearance,
     IAutoMovieError,
