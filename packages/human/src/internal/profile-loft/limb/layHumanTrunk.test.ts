@@ -30,6 +30,29 @@ const CALLIPER: number = 0.1;
 const BUDGET: number = 2;
 const TURNS: readonly number[] = [-90, -45, 0, 45, 90];
 
+test("the rear diagonals of a broad neck narrow from cervicale to the atlas before the head is seated", () => {
+  const { params } = HUMAN_TEST_PEOPLE.heavyMan;
+  const body = humanBodyAnatomyResolve(params);
+  const joints = humanCanonicalJointsOf(params);
+  const floor = floorHumanChin(joints.leftEye!, body, humanHeadAnatomyResolve(params, body));
+  const { form, tube } = layHumanTrunk(joints, body, [], undefined, floor);
+  const start = form.stations.find(({ level }) => level === "cervicale")!.place;
+  const root = joints.neck!;
+  const axis = V.sub(joints.atlas!, root);
+  // A tilted section has a different height on each bearing. Measure
+  // from the joint line at the height of the skin, across the fitted
+  // section as well as above it. A caliper cannot resolve a smaller roll.
+  for (const turn of [-45, -30]) {
+    let least = Infinity;
+    for (let i = 0; i <= 32; ++i) {
+      const [x, y, z] = tube.at(start + (tube.reach.to - start) * i / 32, turn);
+      const radius = AutoMovieGeometryMath.hypot(x, z - root[2] - axis[2] * (y - root[1]) / axis[1]);
+      assert.ok(radius <= least + CALLIPER, JSON.stringify({ turn, y, radius, least }));
+      least = Math.min(least, radius);
+    }
+  }
+});
+
 test.each(["averageWoman", "averageMan", "luiza", "karim"] as const)(
   "the exposed shaft of %s stays round before head sampling and seating",
   (name) => {
