@@ -33,10 +33,7 @@ interface ISwimmer extends Omit<thingMoves.IMove, "thing"> {
 
 function swims(name: string, { kind, high, marks, ...move }: ISwimmer): IStagedCase {
   return beastCase(name, {
-    beasts: () => {
-      const { size } = placeBeast(kind);
-      return { swimmer: placeBeast(kind, { at: { x: 0, y: high * size, z: 0 } }) };
-    },
+    beasts: () => ({ swimmer: placeBeast(kind, { at: (size) => ({ x: 0, y: high * size, z: 0 }) }) }),
     does: ({ swimmer: { animal, size } }) => ({
       seconds: (move.lasts ?? marks.at(-1)!.at) + 0.2,
       statements: thingMoves({ thing: animal, ...move, marks: marks.map(({ x = 0, y = 0, z = 0, ...mark }) => ({ ...mark, x: x * size, y: y * size, z: z * size })) }),

@@ -92,11 +92,7 @@ function wakes(): IStagedCase {
   });
   return {
     name: shown.name,
-    stage: (person) => {
-      const { bodies, ...stage } = shown.stage(person);
-      const { body } = liesOnBack.placed({ id: "a", person, at: { x: middle, y: HEIGHT, z } });
-      return { ...stage, bodies: bodies.map((one) => (one.id === "a" ? body : one)) };
-    },
+    stage: (person) => shown.stage(person, liesOnBack.placed({ id: "a", person, at: { x: middle, y: HEIGHT, z } })),
   };
 }
 

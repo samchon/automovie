@@ -31,7 +31,12 @@ import { partModel } from "./partModel";
  */
 export function placeBeast(kind: placeBeast.Kind, { id = kind, at = ORIGIN, facing = 0 }: placeBeast.IPlace = {}): placeBeast.IBeast {
   const { declaration, size } = KINDS[kind](id);
-  const animal: IPlacedModel = placeModel({ declaration, at, facing, ...(size === undefined ? { heightAt: "aimShoulder" } : {}) });
+  let position = at;
+  if (typeof position === "function") {
+    if (size === undefined) throw new Error(`${kind} has no declared length`);
+    position = position(size);
+  }
+  const animal: IPlacedModel = placeModel({ declaration, at: position, facing, ...(size === undefined ? { heightAt: "aimShoulder" } : {}) });
   return { animal, size: size ?? animal.height };
 }
 export namespace placeBeast {
@@ -41,8 +46,8 @@ export namespace placeBeast {
     /** Its id. That of its kind when absent. */
     readonly id?: string;
 
-    /** The point of the ground below the origin of its model. */
-    readonly at?: IAutoMovieVector3;
+    /** Where its origin is, optionally given as a function of its declared length. */
+    readonly at?: IAutoMovieVector3 | ((length: number) => IAutoMovieVector3);
 
     /** Degrees to the left. */
     readonly facing?: number;

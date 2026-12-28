@@ -3,6 +3,8 @@ import {
   AutoMovieArchetypeCar,
   AutoMovieArchetypeClimbingRope,
   AutoMovieArchetypeDoubleScull,
+  AutoMovieArchetypeFish,
+  AutoMovieArchetypeSnake,
   AutoMovieArchetypeHorse,
   AutoMovieArchetypePlyoBox,
 } from "@automovie/archetypes";
@@ -18,6 +20,16 @@ import { apparatusCases } from "./apparatusCases";
 import { besideVehicleCases } from "./besideVehicleCases";
 import { ridingCases } from "./ridingCases";
 import { vehicleCases } from "./vehicleCases";
+import { waterCases } from "./waterCases";
+import { machineSetCases } from "./machineSetCases";
+import { everydayCases } from "./everydayCases";
+import { bedCases } from "./bedCases";
+import { floorStationCases } from "./floorStationCases";
+import { placeModel } from "../../../internal/test/staging/placeModel";
+import { placePerson } from "../../../internal/test/staging/placePerson";
+import { seatOf } from "./seatOf";
+import { placeSitter } from "./placeSitter";
+import { liesOnBack } from "./liesOnBack";
 
 test.each(["one", "both", "sitBack"] as const)("a continuation prepares only its own kneel, %s", (way) => {
   const reference = kneelCases().find((one) => one.name === "kneel-" + way);
@@ -41,8 +53,51 @@ test.each(["one", "both", "sitBack"] as const)("a continuation prepares only its
   }
 });
 
-/** Count actual entity requests, including requests served by the compiler cache. */
+test.each([
+  ["everyday-seated-hold", everydayCases],
+  ["everyday-type-seated", everydayCases],
+  ["machine-set-leg-curl-seated", machineSetCases],
+  ["bed-wake-and-rise", bedCases],
+  ["floor-burpee-f-small", floorStationCases],
+] as const)("%s reads the chosen rig once and places it in its starting pose", (name, cases) => {
+  const compiler = new PlacementCompiler();
+  try {
+    const row = cases().find((candidate) => candidate.name === name);
+    assert.ok(row);
+    const stage = withStageCompiler(compiler, () => row.stage("f-average"));
+    const person = stage.bodies.filter(({ id }) => id === "a");
+    const rig = compiler.rigs.filter(({ id }) => id === "a");
+    assert.equal(person.length, 1);
+    assert.equal(rig.length, 1);
+    assert.equal(rig[0], stage.declarations?.find(({ id }) => id === "a"));
+    const base = { id: "a", person: "f-average", compiler } as const;
+    if (name === "machine-set-leg-curl-seated") {
+      const start = person[0]!.start!;
+      assert.deepEqual(start.place, placeSitter({ ...base, on: { x: 0, y: 0.5, z: 0 } }).body.start!.place);
+      for (const side of ["left", "right"]) {
+        for (const [joint, value] of [["UpperLeg", 84], ["LowerLeg", 5], ["Foot", 0]] as const)
+          assert.equal(start.values?.find(({ of, axis }) => of === side + joint && axis === "flexion")?.value, value);
+      }
+    } else if (name === "bed-wake-and-rise") {
+      const lying = withStageCompiler(compiler, () => liesOnBack.placed({ id: "a", person: "f-average", at: { x: 0.8, y: 0.39, z: 0.1 } }));
+      assert.deepEqual(person[0], lying.body);
+    } else if (name === "floor-burpee-f-small") {
+      const smaller = placePerson({ ...base, person: "f-small", at: { x: 0, y: 0, z: 0 } });
+      assert.deepEqual(person[0], smaller.body);
+      assert.deepEqual(rig[0], smaller.declaration);
+    } else {
+      assert.deepEqual(person[0], placeSitter({ ...base, on: { x: 0, y: seatOf.HEIGHT, z: 0 } }).body);
+      assert.ok(stage.bodies.some(({ id }) => id === seatOf.ID));
+      assert.ok(stage.statements.some(({ id }) => id === "a sits"));
+    }
+  } finally {
+    compiler.close();
+  }
+});
+
+/** Count actual entity and rig requests, including requests served by the compiler cache. */
 class PlacementCompiler extends AutoMovieCompiler {
+  public readonly rigs: { readonly id: unknown }[] = [];
   public readonly placed: { readonly id: unknown }[] = [];
 
   public override get model() {
@@ -50,6 +105,9 @@ class PlacementCompiler extends AutoMovieCompiler {
     const product = new Proxy(model.product, {
       apply: (read, receiver, args: unknown[]) => {
         const [declaration, request] = args;
+        if (request && typeof request === "object" && "type" in request && request.type === "rig" &&
+          declaration && typeof declaration === "object" && "id" in declaration)
+          this.rigs.push(declaration);
         if (request && typeof request === "object" && "type" in request && request.type === "entity" &&
           declaration && typeof declaration === "object" && "id" in declaration)
           this.placed.push(declaration);
@@ -63,6 +121,8 @@ class PlacementCompiler extends AutoMovieCompiler {
 }
 
 test.each([
+  ["water-fish-cruise", waterCases, ["fish"], AutoMovieArchetypeFish],
+  ["water-snake-swims", waterCases, ["snake"], AutoMovieArchetypeSnake],
   ["rope-swing-and-land", apparatusCases, ["rope"], AutoMovieArchetypeClimbingRope],
   ["rope-swing-and-land", apparatusCases, ["platform"], AutoMovieArchetypePlyoBox],
   ["rowing-double-scull", apparatusCases, ["boat"], AutoMovieArchetypeDoubleScull],
@@ -89,6 +149,11 @@ test.each([
       const matching = stage.bodies.filter((body) => body.id === id);
       assert.equal(matching.length, 1);
       assert.deepEqual(matching[0]!.rig, { type: "reference", target: "part-model", id });
+      if (id === "fish" || id === "snake") {
+        const height = id === "fish" ? 2 * 0.3175 : 0.3 * 0.99;
+        const expected = placeModel({ declaration: model, at: { x: 0, y: height, z: 0 }, compiler });
+        assert.deepEqual(matching[0], expected.body);
+      }
     }
     assert.equal(parts.size, ids.length);
     assert.ok(stage.statements.length > 0);

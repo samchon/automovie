@@ -1,3 +1,4 @@
+import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import type { compileActs } from "../../../internal/test/staging/compileActs";
 import type { placePerson } from "../../../internal/test/staging/placePerson";
 
@@ -28,8 +29,10 @@ export interface IStagedCase {
    * The bodies and what they do. It is called when the case is played, because a rig costs a compilation.
    *
    * @param person Who each person is that the case does not name.
+   * @param lead Initial placement of `a` for a standing or company case when
+   *   another case chooses their size or posture.
    */
-  stage(person: IStagedCase.PersonName): IStagedCase.IStage;
+  stage(person: IStagedCase.PersonName, lead?: IPlacedModel): IStagedCase.IStage;
 }
 export namespace IStagedCase {
   /** Name of one of the known people. */

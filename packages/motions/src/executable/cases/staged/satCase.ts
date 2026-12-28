@@ -11,15 +11,16 @@ export function satCase(name: string, { legs, ...sitter }: satCase.ISitter, set:
   return {
     name,
     stage: (person) => {
-      const { bodies, ...stage } = shown.stage(person);
-      const { body } = placeSitter({ ...sitter, id: "a", person });
+      const placed = placeSitter({ ...sitter, id: "a", person });
+      if (legs === undefined) return shown.stage(person, placed);
+      const { body } = placed;
       const { start } = body;
       const values = (start?.values ?? []).map((value) => {
         const joint = value.axis === "flexion" ? (["UpperLeg", "LowerLeg", "Foot"] as const).find((part) => value.of === `left${part}` || value.of === `right${part}`) : undefined;
-        return joint === undefined || legs === undefined ? value : { ...value, value: legs[joint] };
+        return joint === undefined ? value : { ...value, value: legs[joint] };
       });
       const sits = start === undefined ? body : { ...body, start: { ...start, values } };
-      return { ...stage, bodies: bodies.map((other) => (other.id === "a" ? sits : other)) };
+      return shown.stage(person, { ...placed, body: sits });
     },
   };
 }
