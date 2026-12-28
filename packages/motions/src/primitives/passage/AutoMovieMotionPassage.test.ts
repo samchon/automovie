@@ -316,6 +316,67 @@ describe("A body that goes from place to place", (): void => {
     for (const second of [1.5, 2, 2.29, 3.5, 3.99]) assertNear(distanceOf(played.frame("arm", "tip", second).position, place), 0, `down at ${second}`);
   });
 
+  test("contacts before, after and beside the passes cover different intervals while a hanging tip waits for its pass", () => {
+    const place = { x: 0, y: 0.6, z: 0.65 };
+    const feet = ["early", "late", "still"].map((id, i) => placeBox({
+      id, half: { x: 0.05, y: 0.05, z: 0.05 }, mass: 1, at: { x: i + 2, y: 0.05, z: 0 },
+    }));
+    const sole = (id: string, x: number) => ({ a: worldAt({ x, y: 0, z: 0 }), b: onPart(id, "bottom") });
+    const early = sole("early", 2);
+    const late = sole("late", 3);
+    const played = playActs({
+      seconds: 1.5, bodies: [
+        ...feet, placeReacher({ id: "arm", length: 0.5, at: ORIGIN }),
+        placeBox({ id: "table", half: { x: 0.4, y: 0.3, z: 0.2 }, mass: null, at: { ...place, y: 0.3 } }),
+      ],
+      statements: [AutoMovieMotionPassage.steps({
+        id: "march", from: STAGE_START, period: { least: 1, most: 1 }, count: 1, balanced: [], shift: null, carrier: null,
+        beside: [{ ...sole("still", 4), from: STAGE_START, to: null }],
+        ends: [
+          { id: "early", phase: 0, limb: null, hangs: false, contacts: [{ ...early, from: 0, to: 1 }], after: [early] },
+          { id: "late", phase: 0.5, limb: null, hangs: false, contacts: [{ ...late, from: 0, to: 1 }], before: [late] },
+          { id: "tip", phase: 0.5, limb: null, hangs: "pass", contacts: [{
+            a: onPart("table", "top"), b: onPart("arm", "tip"), from: 0.5, to: 0.7,
+            begin: { over: 0, clear: 0.03 }, end: { over: 0, clear: 0.03 },
+            hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
+          }] },
+        ],
+      })],
+    });
+    for (const [name, start, end] of [["earlyAfter0", 1, 1.5], ["lateBefore0", 0, 0.5], ["beside0", 0, 1.5]] as const) {
+      const intervals = played.motion.relations.filter(({ statement }) => statement.path.at(-1) === name).map(({ interval }) => interval);
+      assert.deepEqual(intervals, [{ start, end }], name);
+    }
+    const tip = (second: number) => played.frame("arm", "tip", second).position;
+    assertNear(distanceOf(tip(0.5), tip(0)), 0, "still at pass start");
+    assert.ok(distanceOf(tip(0.75), tip(0)) > 0.02);
+    for (const second of [1, 1.15]) assertNear(distanceOf(tip(second), place), 0, "contact after waiting");
+  });
+
+  test("a repeated balance bears weight only over the middle half of each pass", () => {
+    const played = playActs({
+      seconds: 2, bodies: [placeBox({ id: "box", half: { x: 0.05, y: 0.05, z: 0.05 }, mass: 1, at: { x: 0, y: 0.05, z: 0 } })],
+      statements: [AutoMovieMotionPassage.repeat({
+        id: "bears", from: STAGE_START, period: { least: 1, most: 1 }, count: 2,
+        parts: [{
+          id: "sole", phase: 0, joints: [], positions: [],
+          contacts: [{ a: worldAt(ORIGIN), b: onPart("box", "bottom"), from: 0, to: 1, sets: null }],
+          balanced: [{ bodies: ["box"], from: 1, to: 3, of: 4 }],
+        }],
+      })],
+    });
+    const answers = played.report.statements.filter(({ statement }) => statement.path.at(-1) === "soleBalance0").flatMap(({ answers }) => answers);
+    for (const start of [0.25, 1.25]) {
+      let through = start;
+      for (const { interval, outcome } of answers.filter(({ interval }) => Math.floor(interval.start) === Math.floor(start))) {
+        assert.equal(outcome.type, "met");
+        assert.equal(interval.start, through);
+        through = interval.end;
+      }
+      assert.equal(through, start + 0.5);
+    }
+  });
+
   test("an end that hangs sets out with the act, and later where it let go", (): void => {
     const place: IAutoMovieVector3 = { x: 0, y: 0.6, z: 0.65 };
     const table: IAutoMovieStagingBody = placeBox({ id: "table", half: { x: 0.4, y: 0.3, z: 0.2 }, mass: null, at: { ...place, y: 0.3 } });

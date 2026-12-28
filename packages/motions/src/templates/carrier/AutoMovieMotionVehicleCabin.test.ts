@@ -1,4 +1,5 @@
 import type { IAutoMovieRig, IAutoMovieStagingBody, IAutoMovieVector3 } from "@automovie/interface";
+import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { LEVEL } from "../../internal/statement/LEVEL";
@@ -7,6 +8,7 @@ import { UNSTATED } from "../../internal/statement/UNSTATED";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../internal/test/staging/assertNear";
 import { distanceOf } from "../../internal/test/staging/distanceOf";
+import { gazeMiss } from "../../internal/test/staging/gazeMiss";
 import { onPart } from "../../internal/statement/onPart";
 import { placeReacher } from "../../internal/test/staging/placeReacher";
 import { playActs } from "../../internal/test/staging/playActs";
@@ -95,6 +97,9 @@ describe("Work at controls", (): void => {
       })],
     });
     assertNear(played.second("works/worked"), 1.4, "worked");
+    const miss = (second: number) => gazeMiss(played, "watcher", "tip", played.frame("desk", "knob", second).position, second);
+    assert.ok(miss(0) > 2.5, "the watcher starts away from the knob");
+    for (const second of [0.8, 1.1, 1.4]) assert.ok(miss(second) <= 2.5, `the watcher looks at the knob at ${second}`);
     assertNear(played.value("desk", "barSlide", 1.4), 0.2, "bar driven with bearings and aims");
     assertNear(distanceOf(played.frame("left", "tip", 1.4, "left").position, played.frame("desk", "leftGrip", 1.4, "left").position), 0, "grip held");
   });

@@ -42,15 +42,18 @@ const offers = {
 };
 
 describe("What passes between partners", (): void => {
-  test("a thing that is taken goes with the partner, and the giver comes back", (): void => {
+  test.each([false, true])("a thing that is taken goes with the partner, and the giver comes back, balanced %s", (balanced): void => {
+    const base = balanced ? armBase("gives", "giver") : null;
     const played = playActs({
       // The third arm stands for a member of the giver that opens.
-      seconds: 3, bodies: [...both, cube, placeReacher({ id: "member", length: 0.3, at: { x: 3, y: 0, z: 0 } })],
+      seconds: 3, bodies: [...(base ? [base.mount(both[0]!), both[1]!, base.floor] : both), cube, placeReacher({ id: "member", length: 0.3, at: { x: 3, y: 0, z: 0 } })],
       statements: [AutoMovieMotionExchange.handOver({
-        ...offers, answer: { type: "takes", grip: { a: takerTip, b: onPart("cube", "bottom"), hold: OPEN }, closes: null, holds: null, opens: { bends: [{ coordinate: { body: "member", of: "bend" }, value: -30 }], arrives: 0.25 } },
+        ...offers, bearings: base ? [base.bearing] : [], balanced: base?.balanced ?? [],
+        answer: { type: "takes", grip: { a: takerTip, b: onPart("cube", "bottom"), hold: OPEN }, closes: null, holds: null, opens: { bends: [{ coordinate: { body: "member", of: "bend" }, value: -30 }], arrives: 0.25 } },
         returns: [{ end: giverTip, target: worldAt(BACK), arrives: 0.7, stance: UNSTATED }],
       })],
     });
+    base?.check(played);
     for (const [name, second] of [["gives/offered", 1], ["gives/leaves", 1.3], ["gives/end", 2]] as const) assertNear(played.second(name), second, name);
     for (const second of [1, 1.15, 1.3]) assertNear(distanceOf(played.frame("cube", "middle", second, "left").position, MEETS), 0, `offered at ${second}`);
     for (const second of [0, 0.5, 1, 1.3]) assertNear(distanceOf(played.frame("giver", "tip", second, "left").position, played.frame("cube", "top", second, "left").position), 0, `giver at ${second}`);

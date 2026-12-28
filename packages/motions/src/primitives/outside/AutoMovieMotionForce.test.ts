@@ -128,15 +128,19 @@ describe("What acts on a body from outside", (): void => {
   });
 
   test("pull observes finite stretch, damping, over pulley, breaks, and finite lasts", (): void => {
-    const elastic = playActs({
+    const stretch = (damping: number) => playActs({
       seconds: 1.2,
       bodies: [box(1)],
       statements: [AutoMovieMotionForce.pull({
         id: "bungee", from: STAGE_START, a: worldAt({ x: 0, y: 5.5, z: 0 }), b: onPart("box", "middle"),
-        length: 0.5, stretch: 40, damping: 5, lasts: 0.9,
+        length: 0.5, stretch: 40, damping, lasts: 0.9,
       })],
     });
+    const elastic = stretch(5);
     assertNear(elastic.second("bungee/end"), 0.9, "finite lasts");
+    // Just before the first undamped turning point (pi / sqrt(40) seconds),
+    // dissipation must have arrested more of the downward motion.
+    assert.ok(elastic.frame("box", null, 0.45).position.y > stretch(0).frame("box", null, 0.45).position.y + 0.002);
     // Elastic rope stretches beyond 0.5 m under gravity yet holds the box far above free-fall depth.
     const yAtEnd = elastic.frame("box", null, 0.9).position.y;
     assert.ok(yAtEnd < 5 && yAtEnd > 5 - (9.81 * (0.9 * 0.9)) / 2 + 1, `elastic tie stretched and arrested fall: ${yAtEnd}`);
@@ -150,6 +154,11 @@ describe("What acts on a body from outside", (): void => {
       })],
     });
     assert.ok(pulley.frame("box", null, 1.1).position.x < 1.9, "pulley tie pulled back along redirected path");
+    // The direct line would still be slack at x = 1.5. The pulley has used
+    // a metre of rope and pulls horizontally from the very first step.
+    const early = pulley.frame("box", null, 0.5).position;
+    assert.ok(early.x < 1.5 - 0.001, "the redirected line is already taut");
+    assertNear(early.y, 5, "the last segment pulls horizontally");
 
     const snapping = playActs({
       seconds: 1,
@@ -161,6 +170,31 @@ describe("What acts on a body from outside", (): void => {
     });
     // Weight (19.62 N) exceeds breaking load (5 N), so the box continues falling past 4 m.
     assert.ok(snapping.frame("box", null, 1).position.y < 3, "broken tie released the falling mass");
+  });
+
+  test("wind shear, viscosity and a seeded gust each change the leaf's displacement", () => {
+    const leaf = placeBox({ id: "leaf", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 0.5, at: { x: 0, y: 2, z: 0 } });
+    const position = (option: "plain" | "shear" | "gust" | "viscous") => playActs({
+      seconds: 1, gravity: 0, bodies: [leaf],
+      statements: [AutoMovieMotionForce.immerse({
+        id: "wind", from: STAGE_START, lasts: 0.8,
+        fluid: {
+          on: { bodies: ["leaf"] }, surface: worldAt(ORIGIN), bounded: false,
+          density: 1.2, viscosity: option === "viscous" ? 0.05 : 0.00002, flow: { x: 0, y: 0, z: 12 },
+          ...(option === "shear" ? { shear: { reference: 1, exponent: 0.2 } } : {}),
+          ...(option === "gust" ? { gusts: { intensity: 0.25, length: 2, seed: "gust-1" } } : {}),
+        },
+      })],
+    }).frame("leaf", null, 0.8).position;
+    const plain = position("plain");
+    assert.ok(plain.z > 0);
+    // This body lies above the reference height. Both faster wind and
+    // stronger viscous drag carry it farther than uniform thin air does.
+    assert.ok(position("shear").z > plain.z + 0.002);
+    assert.ok(position("viscous").z > plain.z + 0.002);
+    const gust = position("gust");
+    assert.ok(distanceOf(gust, plain) > 0.002);
+    assert.deepEqual(position("gust"), gust);
   });
 
   test("immerse observes waves, shear, gusts, size, viscosity, finite lasts, and loose cord drag", (): void => {

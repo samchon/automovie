@@ -7,6 +7,7 @@ import { describe, test } from "vitest";
 import { ORIGIN } from "../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../internal/statement/UNSTATED";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
+import { armBase } from "../../internal/test/staging/armBase";
 import { assertNear } from "../../internal/test/staging/assertNear";
 import { distanceOf } from "../../internal/test/staging/distanceOf";
 import { drawActs } from "../../internal/test/staging/drawActs";
@@ -257,20 +258,48 @@ describe("Something that is met with speed", (): void => {
     assertNear(played.value("arm", "bend", 0.7), -130, "turn of the bend", 0.5);
   });
 
-  test("a thrown thing reaches its place by weight alone", (): void => {
+  test("a weighted arm swings a ball forward at the speed reflected from the negative axis", () => {
+    const base = armBase("swings", "arm", "solid");
+    const target = { x: 0, y: 0.7, z: 0.7 };
+    const played = playActs({
+      seconds: 1.5,
+      bodies: [
+        base.floor, base.mount(placeReacher({ id: "arm", length: 0.5, at: ORIGIN })), away("pad"),
+        placeBox({ id: "ball", half: small, mass: 0.2, at: reacherTip(0.5, { turn: 0, lift: 40, bend: -80 }) }),
+      ],
+      statements: [AutoMovieMotionStrike.swing({
+        id: "swings", from: STAGE_START, end: onPart("ball", "middle"), target: worldAt(target),
+        windup: { type: "place", turn: { x: 0, y: 0.05, z: -0.25 } },
+        speed: { along: { x: 0, y: 0, z: -1 }, reflect: "z", value: 1, tolerance: 0.05 },
+        between: { a: { bodies: ["ball"] }, b: { bodies: ["pad"] } }, law: { type: "pass" },
+        preparation: 0.6, delivery: 0.4, finish: 0.5, ...alone, bearings: [base.bearing], balanced: base.balanced, holds: null,
+        grips: [{ a: tip, b: onPart("ball", "middle"), hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } } }],
+      })],
+    });
+    base.check(played);
+    const centre = (second: number) => played.frame("ball", "middle", second).position;
+    assertNear(distanceOf(centre(1), target), 0, "the ball reaches its target");
+    assertNear((centre(1.0005).z - centre(0.9995).z) / 0.001, 1, "speed along positive Z", 0.06);
+  });
+
+  test.each([false, true])("a thrown thing reaches its place by weight alone, balanced %s", (balanced): void => {
     const target: IAutoMovieVector3 = { x: 0.2, y: 0.5, z: 2.2 };
+    const base = balanced ? armBase("throws", "arm", "solid") : null;
+    const arm = placeReacher({ id: "arm", length: 0.5, at: ORIGIN });
     const played = playActs({
       seconds: 2,
       bodies: [
-        placeReacher({ id: "arm", length: 0.5, at: ORIGIN }),
+        ...(base ? [base.mount(arm), base.floor] : [arm]),
         placeBox({ id: "ball", half: small, mass: 0.2, at: reacherTip(0.5, { turn: 0, lift: 40, bend: -80 }) }),
       ],
       statements: [AutoMovieMotionStrike.launch({
         id: "throws", from: STAGE_START, thrown: onPart("ball", "middle"), windup: { type: "joints", joints: JOINTS },
         grips: [{ a: tip, b: onPart("ball", "middle"), hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } } }],
         leaves: { type: "place", target: worldAt(target), arrives: 0.6 }, preparation: 0.5, delivery: 0.4, finish: 0.4, ...alone,
+        bearings: base ? [base.bearing] : [], balanced: base?.balanced ?? [],
       })],
     });
+    base?.check(played);
     assertNear(played.second("throws/release"), 0.9, "release");
     assertNear(played.second("throws/arrival"), 1.5, "arrival");
     const from: IAutoMovieVector3 = played.frame("ball", "middle", 0.9).position;

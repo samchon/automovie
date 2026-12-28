@@ -25,9 +25,16 @@ import { AutoMovieMotionHandling } from "../handling/AutoMovieMotionHandling";
 import { AutoMovieMotionCarrying } from "./AutoMovieMotionCarrying";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 
-useStageCompiler();
+const { compiler } = useStageCompiler();
 
 const OPEN: IAutoMovieDirections = { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } };
+const member = () => placeReacher({ id: "member", length: 0.3, at: { x: 3, y: 0, z: 0 } });
+const bent = {
+  ...UNSTATED, joints: [{
+    body: "member", ramp: 0.7, pace: { type: "keyed" as const },
+    keys: [{ before: 0, values: [{ of: "bend", value: -60 }] }] as const,
+  }],
+};
 const LEVEL: IAutoMovieDirections = { turnX: { type: "held", value: 0 }, turnY: { type: "held", value: 0 }, turnZ: { type: "held", value: 0 } };
 const HEIGHT: number = 0.52;
 const table = placeBox({ id: "table", half: { x: 0.4, y: 0.3, z: 0.2 }, mass: null, at: { x: 0, y: 0.3, z: 0.65 } });
@@ -206,16 +213,33 @@ describe("Loads that several holders move", (): void => {
     }
   });
 
-  test("slideOnSurface covers load, friction, stated stance, and empty grips", (): void => {
+  test.each([[0, "weight"], [0.4, "weight"], [0, "unloaded"]] as const)("slideOnSurface covers load, friction %d, %s, stated stance, and empty grips", (friction, support): void => {
     const played = playActs({
       seconds: 0.8, bodies: [table, cube("load", { x: 0, y: 0.64, z: 0.65 })],
+      onStaging: (staging) => {
+        const loads = compiler().staging.loads({ staging, second: 0.4, side: "right" });
+        assert.ok(loads.success);
+        const motion = compiler().staging.motion({ staging });
+        assert.ok(motion.success);
+        const path = "slides/way/slides/way/touches";
+        const surface = loads.value[motion.value.relations.findIndex(({ statement }) => statement.path.join("/") === path)];
+        // At mid-slide acceleration is zero. With no hand pushing, there can
+        // be neither a friction force nor a deficit in the vertical support.
+        if (friction || support === "unloaded") {
+          assert.deepEqual(surface, { type: "unknown", missing: "contacts that can bear what relation " + path + " holds" });
+        } else {
+          assert.ok(surface?.type === "loaded", JSON.stringify(loads.value));
+          assertNear(surface.force.y, 2.943, "the surface carries the whole weight");
+          assertNear(surface.force.x, 0, "no friction");
+        }
+      },
       statements: [AutoMovieMotionCarrying.slideOnSurface({
         id: "slides", from: STAGE_START, grips: [], lasts: 0.8,
         stance: { ...UNSTATED, bearings: [{ type: "stays", end: onPart("table"), on: worldAt({ x: 0, y: 0.3, z: 0.65 }) }] },
         surface: {
           a: onPart("table", "top"), b: onPart("load", "bottom"),
           hold: { x: { type: "open" }, z: { type: "open" } },
-          load: { type: "share", share: 1 }, friction: 0.4,
+          load: support === "weight" ? { type: "share", share: 1 } : { type: "force", normal: 0 }, friction,
         },
         way: { points: [{ place: { x: 0.12, y: 0, z: 0 } }], attitude: { type: "free" }, pace: { type: "eased" } },
       })],
@@ -225,20 +249,26 @@ describe("Loads that several holders move", (): void => {
   });
 
   test("turn covers in-between motion, empty grips, and a second holder", (): void => {
-    const emptyGrips = playActs({
+    const turn = (delay: number) => playActs({
       seconds: 1, bodies: [ground, placeWalker({ id: "walker", legs: 4, height: HEIGHT, speed: 0 })],
       statements: [AutoMovieMotionCarrying.turn({
         id: "turns", from: STAGE_START, arrives: 1, balanced: ["walker"], grips: [],
+        ...(delay === 0 ? {} : { approach: { from: { ...STAGE_START, offset: delay } } }),
         pivots: walkerHips(4).map(({ x, z }, leg) => ({ a: beside("ground", "top", { x, y: 0, z }), b: onPart("walker", `foot${leg}`) })),
         faces: { frame: onPart("walker"), in: { type: "world" }, facing: 12, spread: { distance: 0.01, angle: 0.5 } },
       })],
     });
+    const emptyGrips = turn(0);
     const yawAt = (played: typeof emptyGrips, second: number): number => {
       const { y, w } = played.frame("walker", null, second, "left").rotation;
       return (2 * AutoMovieGeometryMath.atan2(y, w) * 180) / Math.PI;
     };
     assert.ok(yawAt(emptyGrips, 0.5) > 2 && yawAt(emptyGrips, 0.5) < 10, "walker turns smoothly in between");
     assertNear(yawAt(emptyGrips, 1), 12, "walker reaches target facing", 0.51);
+    const delayed = turn(0.5);
+    assertNear(yawAt(delayed, 0.5), 0, "the approach starts half a second later", 0.5);
+    assert.ok(yawAt(delayed, 0.75) > 2 && yawAt(delayed, 0.75) < 10);
+    assertNear(yawAt(delayed, 1), 12, "the delayed approach has the same deadline", 0.51);
 
     const helperStart: IAutoMovieVector3 = reacherTip(0.5, { turn: 0, lift: 40, bend: -80 });
     const twoHolders = playActs({
@@ -275,7 +305,7 @@ describe("Loads that several holders move", (): void => {
       bodies: [
         ground, placeWalker({ id: "walker", legs: 4, height: HEIGHT, speed }),
         placeBox({ id: "load", half: { x: 0.04, y: 0.04, z: 0.04 }, mass: 0.3, at: start, velocity: { x: 0, y: 0, z: speed } }),
-        placeReacher({ id: "helper", length: 0.5, at: { x: helperStart.z, y: start.y - 0.04 - helperStart.y, z: 0.2 }, facing: -90 }),
+        placeReacher({ id: "helper", length: 0.5, at: { x: helperStart.z, y: start.y - 0.04 - helperStart.y, z: 0.2 }, facing: -90 }), member(),
       ],
       statements: [AutoMovieMotionCarrying.carry({
         id: "carries", from: STAGE_START, steps, keeps: null,
@@ -283,10 +313,11 @@ describe("Loads that several holders move", (): void => {
           { a: beside("walker", undefined, { x: 0, y: 0.25, z: 0.2 }), b: onPart("load", "top"), hold: OPEN, lead: 1 },
           { a: onPart("helper", "tip"), b: onPart("load", "bottom"), hold: OPEN, lead: 0 },
         ],
-        arrival: { end: onPart("load", "middle"), target: worldAt(endMiddle), stance: UNSTATED },
+        arrival: { end: onPart("load", "middle"), target: worldAt(endMiddle), stance: bent },
       })],
     });
     assertNear(played.second("carries/end"), seconds, "end matches steps end");
+    assertNear(played.value("member", "bend", seconds), -60, "arrival stance", 0.5);
     assertNear(distanceOf(played.frame("load", "middle", seconds, "left").position, endMiddle), 0, "arrival goal met at steps end");
   });
 
@@ -295,17 +326,18 @@ describe("Loads that several holders move", (): void => {
     const place: IAutoMovieVector3 = { x: -0.15, y: 0.85, z: 0.6 };
     const played = playActs({
       seconds: 1.5,
-      bodies: [ground, placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), cube("kept", { ...tip, y: tip.y - 0.04 }), cube("foot", { x: 0.5, y: 0.04, z: 0 })],
+      bodies: [ground, member(), placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), cube("kept", { ...tip, y: tip.y - 0.04 }), cube("foot", { x: 0.5, y: 0.04, z: 0 })],
       statements: [
         AutoMovieMotionContact.hold({ id: "external", from: STAGE_START, a: onPart("arm", "tip"), b: onPart("kept", "top"), hold: OPEN, lasts: null, stance: UNSTATED }),
         AutoMovieMotionCarrying.carryHang({
           id: "holds", from: STAGE_START,
           moves: { type: "stands", bears: { ends: [{ a: beside("ground", "top", { x: 0.5, y: 0, z: 0 }), b: onPart("foot", "bottom") }], lasts: 1.5, balanced: [], pose: UNSTATED } },
-          loads: [{ grip: null, place: { end: onPart("kept", "middle"), target: worldAt(place), arrives: 0.7, stance: UNSTATED }, limb: null }],
+          loads: [{ grip: null, place: { end: onPart("kept", "middle"), target: worldAt(place), arrives: 0.7, stance: bent }, limb: null }],
         }),
       ],
     });
     assertNear(distanceOf(played.frame("kept", "middle", 1.2, "left").position, place), 0, "externally held load kept at place");
+    assertNear(played.value("member", "bend", 0.7), -60, "placement stance", 0.5);
     assertNear(distanceOf(played.frame("arm", "tip", 1.2).position, played.frame("kept", "top", 1.2).position), 0, "external grip kept");
   });
 });

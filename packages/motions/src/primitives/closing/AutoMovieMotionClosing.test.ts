@@ -176,10 +176,10 @@ describe("Members that close and members that stand between others", (): void =>
     }
   });
 
-  test.each([0, 0.2])("jaws begin to open before the hold is over and stand open at its end with %d seconds of contact behind it", (solid): void => {
+  test.each([[0, 0.06], [0.2, 0.06], [0, 0.03], [0.2, 0.03]] as const)("jaws begin to open before the hold is over with %d seconds of contact behind it and the left jaw at %d", (solid, left): void => {
     const half: number = 0.03;
     const played = playActs({
-      seconds: 2.5,
+      seconds: 2.5, report: ["near"],
       bodies: [
         { id: "vice", rig: VICE, fixed: true, start: { in: { type: "world" }, place: { position: ORIGIN, rotation: STILL } } },
         placeBox({ id: "block", half: { x: half, y: 0.05, z: 0.05 }, mass: null, at: ORIGIN }),
@@ -190,17 +190,21 @@ describe("Members that close and members that stand between others", (): void =>
         members: [member("left", 0), member("right", 0.2)],
         parts: {
           begins: 0.4, solid,
-          bends: [{ coordinate: { body: "vice", of: "left" }, value: 0.06, spread: 0.001 }, { coordinate: { body: "vice", of: "right" }, value: 0.09, spread: 0.001 }],
+          bends: [{ coordinate: { body: "vice", of: "left" }, value: left, spread: 0.001 }, { coordinate: { body: "vice", of: "right" }, value: 0.09, spread: 0.001 }],
         },
       })],
     });
     assertNear(played.second("grips/end"), 2, "end");
+    const after = played.report.pairs.filter(({ meeting }) => meeting?.path.join("/") === "grips/way/apart");
+    // A solid pair is listed while the left jaw stays against the block.
+    assert.deepEqual(after.map(({ answer }) => answer.interval), solid > 0 && left === half ? [{ start: 2, end: 2.2 }] : [], JSON.stringify(played.report.pairs));
     for (const { id } of SIDES) {
       for (const second of [0, 0.1, 0.2]) assertNear(played.value("vice", id, second), 0.08, `${id} rests before the act at ${second}`);
       for (const second of [1.3, 1.6]) assertNear(played.value("vice", id, second), half, `${id} is closed at ${second}`, 0.0021);
-      assert.ok(played.value("vice", id, 1.8) > half + 0.003, `${id} is on its way`);
+      if (id === "right" || left === 0.06) assert.ok(played.value("vice", id, 1.8) > half + 0.003, `${id} is on its way`);
+      else assertNear(played.value("vice", id, 1.8), half, "the left jaw stays against the block");
     }
-    assertNear(played.value("vice", "left", 2), 0.06, "left open again");
+    assertNear(played.value("vice", "left", 2), left, "left at its stated place");
     assertNear(played.value("vice", "right", 2), 0.09, "right open again");
   });
 
@@ -222,7 +226,7 @@ describe("Members that close and members that stand between others", (): void =>
     }
   });
 
-  test("a member too short to reach names itself in a finding while stopping at its nearest limit", (): void => {
+  test.each([0.001, 0.035])("a member too short to reach stops at its nearest limit with a spread of %d", (spread): void => {
     const shortVice: IAutoMovieRig = {
       ...VICE,
       id: "shortVice",
@@ -240,10 +244,15 @@ describe("Members that close and members that stand between others", (): void =>
       statements: [AutoMovieMotionClosing.close({
         id: "grips", from: STAGE_START, on: { bodies: ["block"] }, arrives: 0.3, closes: 0.5, depth: 0.001, lasts: null,
         opens: [{ coordinate: { body: "vice", of: "left" }, value: 0.09, spread: 0.001 }, { coordinate: { body: "vice", of: "right" }, value: 0.09, spread: 0.001 }],
-        members: [member("left", 0), member("right", 0)], parts: null,
+        members: [{ ...member("left", 0), spread }, member("right", 0)], parts: null,
       })],
     });
-    assert.ok(listMissed(played).includes("grips/way/closes0"));
+    // The 40 mm jaw stop leaves a 30 mm gap on either side of the block.
+    const answer = played.report.statements.find(({ statement }) => statement.path.join("/") === "grips/way/closes0");
+    assert.ok(answer && answer.answers.length > 0);
+    if (spread === 0.001) assert.ok(listMissed(played).includes("grips/way/closes0"));
+    else assert.ok(answer.answers.every(({ outcome }) => outcome.type === "met"));
+    assert.ok(listMissed(played).includes("grips/way/closes1"));
     assertNear(played.value("vice", "left", 1.2), 0.04, "left stops at nearest limit", 0.002);
   });
 

@@ -6,9 +6,11 @@ import { describe, test } from "vitest";
 import { ORIGIN } from "../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../internal/statement/UNSTATED";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
+import { assertMissed } from "../../internal/test/staging/assertMissed";
 import { assertNear } from "../../internal/test/staging/assertNear";
 import { distanceOf } from "../../internal/test/staging/distanceOf";
 import { drawActs } from "../../internal/test/staging/drawActs";
+import { gazeMiss } from "../../internal/test/staging/gazeMiss";
 import { listMissed } from "../../internal/test/staging/listMissed";
 import { onPart } from "../../internal/statement/onPart";
 import { placeBox } from "../../internal/test/staging/placeBox";
@@ -180,6 +182,58 @@ describe("An end that comes to targets", (): void => {
       for (const share of [0.4, 0.5, 0.6]) assertNear(distanceOf(played.frame("arm", "tip", pass + share, "left").position, down), 0, `touch at ${pass + share}`);
       for (const share of [0.9, 0.95, 1]) assertNear(distanceOf(played.frame("arm", "tip", pass + share, "left").position, side), 0, `place at ${pass + share}`);
     }
+  });
+
+  test("the next lift sets out from the previous release while a touch starts from this pass", () => {
+    const down = { x: 0, y: 0.6, z: 0.65 };
+    const up = { ...down, y: 0.7 };
+    const played = playActs({
+      seconds: 4,
+      bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), placeBox({ id: "table", half: { x: 0.4, y: 0.3, z: 0.2 }, mass: null, at: { ...down, y: 0.3 } })],
+      statements: [AutoMovieMotionReach.repeat({
+        id: "dips", from: STAGE_START, period: { least: 2, most: 2 }, count: 2,
+        places: [{ end: tip, target: worldAt(up), share: 0.5, sets: 0.9 }],
+        touches: [{
+          a: onPart("table", "top"), b: tip, from: 1.5, to: 1.8, of: 2, comes: 1, sets: null,
+          hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
+        }],
+      })],
+    });
+    const at = (second: number) => played.frame("arm", "tip", second, "left").position;
+    for (const second of [1, 3]) assertNear(distanceOf(at(second), up), 0, "before its own touch");
+    for (const second of [1.5, 1.8, 3.5, 3.8]) assertNear(distanceOf(at(second), down), 0, "on the table");
+    assert.ok(at(2).y > down.y + 0.001, "the next lift already began before the pass boundary");
+  });
+
+  test("a planar look reports an unreachable sideways direction", () => {
+    const target = { x: 2, y: 0.6, z: 0 };
+    const result = drawActs({
+      seconds: 1.5, bodies: [placeReacher({ id: "arm", length: 0.4, at: ORIGIN })],
+      statements: [AutoMovieMotionReach.look({
+        id: "sideways", from: STAGE_START, frame: tip, axis: { x: 0, y: 1, z: 0 }, toward: worldAt(target),
+        within: 2, arrives: 0.6, lasts: 0.4, by: [{ body: "arm", of: "lift" }, { body: "arm", of: "bend" }],
+      })],
+    });
+    assertMissed(result, "deg", "sideways/way/points");
+    assertNear(result.played.value("arm", "turn", 0.8), 0, "turn excluded", 0.05);
+    assert.ok(gazeMiss(result.played, "arm", "tip", target, 0.8, "y") > 60);
+  });
+
+  test("an impossible initial margin names its own clearance when neither side is preferred", () => {
+    const boxes = ["a", "b"].map((id, i) => placeBox({
+      id, half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, at: { ...ORIGIN, x: i * 0.3 }, velocity: { ...ORIGIN, z: 0.1 },
+    }));
+    const { played } = drawActs({
+      seconds: 1, gravity: 0, bodies: boxes, report: ["near"],
+      statements: [AutoMovieMotionReach.apart({ id: "room", from: STAGE_START, a: { bodies: ["a"] }, b: { bodies: ["b"] }, margin: 0.2, lasts: null })],
+    });
+    const pair = played.report.pairs.find(({ meeting }) => meeting?.path.join("/") === "room/way/clear");
+    assert.ok(pair && pair.least?.unit === "m", JSON.stringify(played.report.pairs));
+    assertNear(pair.least.value, 0.1, "initial surface gap");
+    const { outcome } = pair.answer;
+    assert.ok(outcome.type === "nearest" || outcome.type === "impossible", JSON.stringify(pair));
+    assert.equal(outcome.remains.unit, "m");
+    assertNear(outcome.remains.value, 0.1, "short of the stated margin");
   });
 
   test("an axis points at what moves", (): void => {

@@ -142,13 +142,16 @@ function checkLanding(
     });
     return { leg, at, target, sides };
   });
-  const excessive: IExcess[] = [];
+  const strict: IExcess[] = [];
   const limit = kneeLimit(played.motion.interval.end - played.motion.interval.start, 0.001);
   for (const leg of order) {
     const knee = knees[leg]!;
     const curve = played.motion.curves[walker.coordinates[knee]!]!;
-    checkKnee(curve, leg, limit, excessive);
+    checkKnee(curve, leg, kneeLimit(0, 0), strict);
   }
+  // The final curves include the base motion. Compare both extrema again
+  // against the walk's single time allowance without rereading the curves.
+  const excessive = strict.filter(({ left, right }) => !(Math.abs(left) <= limit && Math.abs(right) <= limit));
   const incoming = () => {
     const knee = knees[0]!;
     const { times, coefficients } = played.motion.curves[walker.coordinates[knee]!]!;
@@ -165,7 +168,7 @@ function checkLanding(
     }).reverse();
   };
   const evidence = () => JSON.stringify({
-    incoming: incoming(), landings, excessive, trace: errors.length ? traceActFailure(played) : undefined,
+    incoming: incoming(), landings, strict, limit, excessive, trace: errors.length ? traceActFailure(played) : undefined,
     first: traceContact(played, [...excessive].sort((a, b) => a.start - b.start).slice(0, 1)
       .flatMap(({ start, end }) => [start, end]), { walker: order.map((leg) => "foot" + leg) }),
     rounds: played.report.rounds,
