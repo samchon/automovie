@@ -7,6 +7,7 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelProducts,
   IAutoMovieResult,
+  IAutoMovieShot,
   IAutoMovieStaging,
   IAutoMovieWorldBounds,
 } from "@automovie/interface";
@@ -25,6 +26,7 @@ import type { ISession, IView } from "./internal/session";
 import { box } from "./internal/test/box";
 import { countInstalls } from "./internal/test/countInstalls";
 import { createBarrierStaging } from "./internal/test/createBarrierStaging";
+import { cubeModel } from "./internal/test/saloonRooms";
 import { stillBall } from "./internal/test/stillBall";
 import { stillFilm } from "./internal/test/stillFilm";
 
@@ -125,6 +127,78 @@ test("an edit reuses a stable placement, expires a refusal and leaves the pin un
     }
   } finally {
     compiler.close();
+  }
+});
+
+test("a part space reaches environment and film with literal paths across model edits", async () => {
+  const { AutoMovieCompiler } = await import("./index");
+  const runs: string[] = [];
+  using compiler = new AutoMovieCompiler({
+    observe({ type, name }) { if (type === "execute") runs.push(name); },
+  });
+  const frame = (x: number) => ({ xyz: [x, 0, 0], xyzw: [0, 0, 0, 1] }) as const;
+  const use = { part: { type: "reference", target: "part-model", id: "kit" } } as const;
+  const yard: IAutoMovieEnvironmentDeclaration = {
+    ...stage(),
+    frame: { position: { x: 8, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    space: {
+      type: "space", id: "yard",
+      places: [{ name: "rack/box", frame: frame(-4), use }],
+      children: [{
+        name: "rack", frame: frame(1),
+        space: { type: "space", id: "module", places: [{ name: "box", frame: frame(1), use }] },
+      }],
+    },
+  };
+  const [play] = stillFilm(100, 0).entries;
+  assert.ok(play?.type === "play" && play.shot.type === "shot" && play.shot.scene.type === "scene");
+  const shot: IAutoMovieShot = {
+    ...play.shot,
+    scene: { ...play.shot.scene, environment: { type: "reference", target: "environment", id: "stage" } },
+  };
+  const check = (owner: AutoMovieCompiler | IAutoMovieCompilerPin, size: number): void => {
+    const built = owner.environment.compile("stage");
+    assert.ok(built.success, JSON.stringify(built.success ? [] : built.errors));
+    const placed = built.value.placements;
+    assert.deepEqual(placed.map(({ path, frame, bounds }) => {
+      assert.ok(bounds);
+      return [path, frame.position.x, bounds.max.x - bounds.min.x];
+    }), [[["rack/box"], 4, size], [["rack", "box"], 10, size], [["crate"], 13, 1]]);
+    assert.deepEqual(placed.map(({ id }) => id), ["stage/rack%2Fbox", "stage/rack/box", "stage/crate"]);
+    for (const { model } of placed.slice(0, 2)) {
+      assert.ok(model);
+      const extent = owner.model.product(model, { type: "restExtent" });
+      assert.ok(extent.success);
+      assert.equal(extent.value.max.x - extent.value.min.x, size);
+    }
+    const view = owner.film.view(shot, 0);
+    assert.ok(view.success, JSON.stringify(view.success ? [] : view.errors));
+    assert.deepEqual(view.value.environment, built.value);
+    assert.deepEqual(view.value.draws.map(({ placement }) => placement), placed.map(({ id }) => id));
+  };
+  assert.ok(compiler.replace([box(), yard, cubeModel("kit", 0.25)]).success);
+  const pin = compiler.pin();
+  try {
+    check(compiler, 0.25);
+    assert.equal(runs.splice(0).filter((name) => name === "partModel.space").length, 1);
+    assert.ok(compiler.add(other("unused")).success);
+    check(compiler, 0.25);
+    assert.deepEqual(runs.splice(0), []);
+    assert.ok(compiler.update(cubeModel("kit", 0.5)).success);
+    check(compiler, 0.5);
+    assert.equal(runs.splice(0).filter((name) => name === "partModel.space").length, 1);
+    check(pin, 0.25);
+    using cold = new AutoMovieCompiler({ capacity: 0 });
+    assert.ok(cold.replace([box(), yard, cubeModel("kit", 0.5), other("unused")]).success);
+    assert.deepEqual(compiler.environment.compile("stage"), cold.environment.compile("stage"));
+    assert.ok(compiler.remove("part-model", "kit").success);
+    assert.ok(cold.remove("part-model", "kit").success);
+    const missing = compiler.environment.compile("stage");
+    assert.ok(!missing.success);
+    assert.deepEqual(missing, cold.environment.compile("stage"));
+    check(pin, 0.25);
+  } finally {
+    pin.release();
   }
 });
 
