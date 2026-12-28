@@ -17,6 +17,30 @@ import { withTimed } from "../test/trial/withTimed";
 import { keepHolders } from "./keepHolders";
 import { layBase } from "./layBase";
 
+test("a root keeps its later offset from a frame held at an earlier moment", () => {
+  const rig = createBlockRig({ id: "box", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] });
+  const where = (x: number) => ({ ...TRIAL_ORIGIN, position: { x, y: 0, z: 0 } });
+  const kept = { type: "kept" as const, at: atMoment("join") };
+  withTimed({
+    ...TRIAL_SETTING, id: "rest", end: atMoment("end"),
+    bodies: [placeBody("pad", rig, { place: where(1) }), placeBody("tool", rig, { place: where(4) })],
+    statements: [
+      momentAt("begin", 0), momentAt("move", 0.5), momentAt("join", 1), momentAt("end", 2),
+      { type: "relation", id: "movePad", meet: "frames", during: spanOf(atMoment("move")),
+        a: { type: "world" }, b: onBody("pad"), lead: 1, hold: { x: { type: "held", value: 3 } } },
+      { type: "relation", id: "rest", meet: "frames", during: spanOf(atMoment("join")),
+        a: offsetFrom({ type: "held", frame: onBody("pad"), at: atMoment("begin") }, { x: 0.5, y: 0, z: 0 }),
+        b: onBody("tool"), lead: 1, hold: { x: kept, y: kept, z: kept, turnX: kept, turnY: kept, turnZ: kept } },
+    ],
+  }, (timed) => {
+    const base = layBase(timed);
+    assert.ok(base.success, base.success ? "" : JSON.stringify(base.errors));
+    const found = frameMotion(timed, base.value.pieces, [linkFrame(0, 0), linkFrame(1, 0)], 1.5, "left");
+    assert.ok(found.success);
+    assert.deepEqual(found.value.map(({ at }) => at.position.x), [3, 4]);
+  });
+});
+
 test.each([true, false])("a partial grip at birth respects a stated start while a complete carrying relation places the body, tool first %s", (first) => {
   const half = { x: 0.02, y: 0.02, z: 0.02 };
   const tool = createBlockRig({ id: "tool", half, mass: 1, sites: [] });

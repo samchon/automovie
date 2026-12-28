@@ -29,6 +29,7 @@ import type { IMoving } from "../frame-moving/IMoving";
 import { WORLD_FRAME } from "../frame-moving/WORLD_FRAME";
 import { carryMotion } from "../frame-moving/carryMotion";
 import { frameFromDirections } from "../frame-moving/frameFromDirections";
+import { frameMotion } from "../frame-moving/frameMotion";
 import { invertMotion } from "../frame-moving/invertMotion";
 import { isStanding } from "../frame-moving/isStanding";
 import { keptDirections } from "../frame-moving/keptDirections";
@@ -435,7 +436,10 @@ function layRoot(
     const number = typeof by === "number" ? by : holder;
     const relation = staging.statements[number]!;
     const kept: AutoMovieKinematicsPoseSolve.IKept[] = [];
-    for (const { moment } of timed.reads.statements[number]!.values) {
+    const measured = new Set<number>();
+    for (const { moment, of } of timed.reads.statements[number]!.values) {
+      if (of.type !== "direction" || measured.has(moment)) continue;
+      measured.add(moment);
       const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> = before(
         timed.schedule.seconds[moment]!,
         relation.frames.flatMap(bodiesOfFrame),
@@ -449,6 +453,8 @@ function layRoot(
       reads: timed.reads,
       relation: number,
       kept,
+      place: ({ moment, pose }, frames) =>
+        frameMotion(timed, done, frames, timed.schedule.seconds[moment]!, "left", undefined, pose),
     });
     if (!had.success) return had;
     const hold: ReturnType<typeof readHold> = initial === null ? readHold(
