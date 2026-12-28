@@ -2,12 +2,15 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { SPORT_DRAWINGS } from "../../../internal/sport-implements/SPORT_DRAWINGS";
 import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
+import { declareBaseballBatPart } from "../../../internal/sport-parts/declareBaseballBatPart";
 import { BASEBALL_BAT_COLORS } from "../../../internal/stage-prop-geometry/BASEBALL_BAT_COLORS";
 import{ CLUB_BUILD_MODELS } from "../../../internal/stage-prop-geometry/CLUB_BUILD_MODELS";
 import { CLUB_BUILD_UNITS } from "../../../internal/stage-prop-geometry/CLUB_BUILD_UNITS";
@@ -174,4 +177,28 @@ export namespace AutoMovieArchetypeBaseballBat {
   export const CHOICES = {
     model: kindsOf<Model>(CLUB_BUILD_MODELS.bat),
   } as const;
+
+  /** A bat that is one part, each size as {@link Dimension} describes it. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** The measured bat whose length and weight stand where none is stated; `s154` when absent. */
+    readonly model?: Model;
+
+    /** The bat, kilograms; that of its `model` when absent. */
+    readonly massKg?: PartMeasure;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a wooden bat as one part that stands along `+Y` on its knob, at `base`.
+   *
+   * Its sites are those of {@link Affordance}.
+   *
+   * @param params The sizes; those of {@link REFERENCE} when absent.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareBaseballBatPart(params);
+  }
 }

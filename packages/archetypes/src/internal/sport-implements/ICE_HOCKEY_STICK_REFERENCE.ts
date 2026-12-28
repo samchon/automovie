@@ -15,9 +15,7 @@ import type { AutoMovieArchetypeIceHockeyStick } from "../../models/sport/equipm
  * @reference [Wikipedia, Ice hockey stick](https://en.wikipedia.org/wiki/Ice_hockey_stick):
  *   the lie
  */
-export const ICE_HOCKEY_STICK_REFERENCE: Readonly<
-  Partial<Record<AutoMovieArchetypeIceHockeyStick.Dimension, number>>
-> = {
+export const ICE_HOCKEY_STICK_REFERENCE = {
   length: 1.63,
   reach: 0.32,
   width: 0.03,
@@ -25,4 +23,6 @@ export const ICE_HOCKEY_STICK_REFERENCE: Readonly<
   curve: 0.03,
   lie: 135,
   neck: 0.08,
-};
+} as const satisfies Readonly<
+  Partial<Record<AutoMovieArchetypeIceHockeyStick.Dimension, number>>
+>;

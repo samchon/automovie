@@ -3,8 +3,10 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { GOLF_CLUB_BANDS } from "../../../internal/sport-implements/GOLF_CLUB_BANDS";
 import { GOLF_CLUB_REFERENCE } from "../../../internal/sport-implements/GOLF_CLUB_REFERENCE";
@@ -12,6 +14,7 @@ import { GOLF_CLUB_UNITS } from "../../../internal/sport-implements/GOLF_CLUB_UN
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 import { createGolfClubArchetype } from "../../../internal/sport-implements/createGolfClubArchetype";
 import { detailGolfClub } from "../../../internal/sport-implements/detailGolfClub";
+import { declareGolfClubPart } from "../../../internal/sport-parts/declareGolfClubPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** A golf club: a driver, an iron or a putter. */
@@ -226,4 +229,46 @@ export namespace AutoMovieArchetypeGolfClub {
       putter: true,
     }),
   } as const;
+
+  /** A club that is one part, each size as {@link Dimension} describes it. */
+  export interface IPartParams
+    extends
+      Readonly<
+        Partial<Record<Exclude<Dimension, Derived | "mass">, PartMeasure>>
+      > {
+    /** The club whose sizes stand where none is stated; `driver` when absent. */
+    readonly kind?: Kind;
+
+    /** The head's back, as in {@link IParams}; that of its `kind` when absent. */
+    readonly back?: "upright" | "leaning";
+
+    /** Whose club, by the hand that is lower on the grip; `right` when absent. */
+    readonly hand?: "right" | "left";
+
+    /** The whole club, kilograms; that of {@link REFERENCE} when absent. */
+    readonly massKg?: PartMeasure;
+
+    /**
+     * The head alone, kilograms; 0.2 for a driver, 0.27 for an iron and 0.35 for a putter when
+     * absent, estimated.
+     */
+    readonly headKg?: PartMeasure;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a golf club as one part that stands on its head over `base`, its shaft along `+Y`
+   * and its face toward `+Z`, as {@link create} describes it.
+   *
+   * A club whose lie leans its sole stands on the toe, with the heel over it. Its sites are
+   * those of {@link Affordance}.
+   *
+   * @param params The kind and any size in place of {@link REFERENCE} or of the middle of
+   *   {@link BANDS}.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareGolfClubPart(params);
+  }
 }

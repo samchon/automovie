@@ -3,8 +3,10 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBend,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import{ POLO_MALLET_REFERENCE } from "../../../internal/sport-implements/POLO_MALLET_REFERENCE";
 import { POLO_MALLET_UNITS } from "../../../internal/sport-implements/POLO_MALLET_UNITS";
@@ -12,6 +14,7 @@ import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 import { SPORT_DRAWINGS } from "../../../internal/sport-implements/SPORT_DRAWINGS";
 import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
 import { createPoloMalletArchetype } from "../../../internal/sport-implements/createPoloMalletArchetype";
+import { declarePoloMalletPart } from "../../../internal/sport-parts/declarePoloMalletPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** The mallet a polo player strikes the ball with from the saddle. */
@@ -151,4 +154,48 @@ export namespace AutoMovieArchetypePoloMallet {
     gripDiameter: 0.025,
     mass: 0.45,
   } as const;
+
+  /** A mallet that is one part, each size as {@link Dimension} describes it. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** The mallet, kilograms; 0.45 when absent. */
+    readonly massKg?: PartMeasure;
+
+    /** Its head alone, kilograms; 0.2 when absent, estimated. */
+    readonly headKg?: PartMeasure;
+
+    /** How the cane whips; stiff when absent. */
+    readonly whip?: {
+      /** How much of the cane bends, from the axis of the head up, metres. */
+      readonly length: PartMeasure;
+
+      /** How far its direction may turn over that length, degrees either way. */
+      readonly turn: PartMeasure;
+
+      /**
+       * The straight links that it bends in, on one hinge `whip<k>` fewer; 8 when absent.
+       *
+       * @type uint32
+       * @minimum 1
+       */
+      readonly links?: number;
+    };
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a polo mallet as one part that stands on its head over `base`, as {@link create}
+   * describes it.
+   *
+   * A cane that whips has the controls `whip1`, nearest the head, up to the grip, in degrees
+   * about `+X`. The grip stays where it is and the head swings with the lowest link. The sites
+   * are those of {@link Affordance}.
+   *
+   * @param params The sizes; those of {@link REFERENCE} when absent.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declarePoloMalletPart(params);
+  }
 }

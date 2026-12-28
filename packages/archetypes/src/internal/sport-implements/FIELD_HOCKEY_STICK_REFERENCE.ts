@@ -13,13 +13,13 @@ import type { AutoMovieArchetypeFieldHockeyStick } from "../../models/sport/equi
  * @reference [Wikipedia, Field hockey stick](https://en.wikipedia.org/wiki/Field_hockey_stick):
  *   the head's breadth and the handle's thickness
  */
-export const FIELD_HOCKEY_STICK_REFERENCE: Readonly<
-  Partial<Record<AutoMovieArchetypeFieldHockeyStick.Dimension, number>>
-> = {
+export const FIELD_HOCKEY_STICK_REFERENCE = {
   length: 1.05,
   head: 0.1,
   width: 0.046,
   depth: 0.023,
   handleDiameter: 0.03,
   gripLength: 0.3,
-};
+} as const satisfies Readonly<
+  Partial<Record<AutoMovieArchetypeFieldHockeyStick.Dimension, number>>
+>;

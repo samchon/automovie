@@ -3,8 +3,10 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import{ ICE_HOCKEY_STICK_BANDS } from "../../../internal/sport-implements/ICE_HOCKEY_STICK_BANDS";
 import { ICE_HOCKEY_STICK_REFERENCE } from "../../../internal/sport-implements/ICE_HOCKEY_STICK_REFERENCE";
@@ -12,6 +14,7 @@ import { ICE_HOCKEY_STICK_UNITS } from "../../../internal/sport-implements/ICE_H
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
 import { createIceHockeyStickArchetype } from "../../../internal/sport-implements/createIceHockeyStickArchetype";
+import { declareIceHockeyStickPart } from "../../../internal/sport-parts/declareIceHockeyStickPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares an ice hockey stick. */
@@ -137,4 +140,31 @@ export namespace AutoMovieArchetypeIceHockeyStick {
   /** The size that a rule gives as a range. */
   export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
     ICE_HOCKEY_STICK_BANDS;
+
+  /** A stick that is one part, each size as {@link Dimension} describes it. */
+  export interface IPartParams
+    extends
+      Readonly<Partial<Record<Exclude<Dimension, "mass" | "lean">, PartMeasure>>> {
+    /** The side of the player that the blade lies on; `left` when absent. */
+    readonly hand?: "left" | "right";
+
+    /** The stick, kilograms; 0.4 when absent. */
+    readonly massKg?: PartMeasure;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare an ice hockey stick as one part whose blade lies flat on the ice from its heel at
+   * `base`, along `+X` or, for a player who shoots right, along `-X`.
+   *
+   * Its sites are those of {@link Affordance}.
+   *
+   * @param params The sizes; those of {@link REFERENCE} and the middle of {@link BANDS} when
+   *   absent.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareIceHockeyStickPart(params);
+  }
 }

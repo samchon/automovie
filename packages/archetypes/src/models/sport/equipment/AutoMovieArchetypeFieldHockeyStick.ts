@@ -2,14 +2,17 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import{ FIELD_HOCKEY_STICK_REFERENCE } from "../../../internal/sport-implements/FIELD_HOCKEY_STICK_REFERENCE";
 import { FIELD_HOCKEY_STICK_UNITS } from "../../../internal/sport-implements/FIELD_HOCKEY_STICK_UNITS";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
 import { createFieldHockeyStickArchetype } from "../../../internal/sport-implements/createFieldHockeyStickArchetype";
+import { declareFieldHockeyStickPart } from "../../../internal/sport-parts/declareFieldHockeyStickPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a field hockey stick. */
@@ -128,4 +131,30 @@ export namespace AutoMovieArchetypeFieldHockeyStick {
     mass: 0.5,
     toeLength: 0.1,
   };
+
+  /** A stick that is one part, each size as {@link Dimension} describes it. */
+  export interface IPartParams
+    extends
+      Readonly<
+        Partial<Record<Exclude<Dimension, "mass" | "across" | "gauge">, PartMeasure>>
+      > {
+    /** The stick, kilograms; 0.5 when absent. */
+    readonly massKg?: PartMeasure;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a field hockey stick as one part whose bend stands on the ground at `base`, its face
+   * toward `+Z` and its toe toward `-X`.
+   *
+   * Its sites are those of {@link Affordance}.
+   *
+   * @param params The sizes; those of {@link REFERENCE} and the shares of {@link IParams} when
+   *   absent.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareFieldHockeyStickPart(params);
+  }
 }
