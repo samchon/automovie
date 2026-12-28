@@ -159,6 +159,47 @@ describe("How far links move against each other", (): void => {
     assert.ok(bound >= 1 && bound <= 1.500001, String(bound));
   });
 
+  test("large movement before the query cannot certify clearance across a hidden crossing", () => {
+    const rotation = { x: 0, y: 0, z: 0, w: 1 };
+    const rig: IAutoMovieRig = {
+      type: "rig", id: "block", sites: [],
+      materials: [{ id: "steel", friction: 0.4, restitution: 0, compliance: 0, damping: 0 }],
+      links: [{
+        id: "body", mass: null,
+        solids: [{
+          kind: "box", id: "block", material: "steel", halfExtents: { x: 0.1, y: 0.1, z: 0.1 },
+          transform: { position: { x: 0, y: 0, z: 0 }, rotation },
+        }],
+      }],
+    };
+    const related = relateBodies({ end: 5, bodies: [{ rig, id: "moving" }, { rig, id: "standing" }], relations: [] });
+    const place: IAutoMovieStagedCurve = {
+      kind: "place", width: 3, times: Float64Array.of(0, 1, 2, 3, 4, 5),
+      coefficients: Float64Array.of(
+        -(2 ** 56), 2 ** 56, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 3, -2, 0, 0, 0, 0,
+        0, 0, 0, 0, 1, 0, -3, 2, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+      ),
+    };
+    const pieces = standBodies(related, [0, 1].map((y) => ({ position: { x: 0, y, z: 0 }, rotation })))
+      .map((one) => one.body === 0 ? { ...one, place } : one);
+    const one = travel({
+      movement: { type: "pieces", staging: related.staging, pieces },
+      interval: { start: 0, end: 5 }, bodies: Int32Array.of(0, 1),
+    });
+    const [answer] = acceptStaged(AutoMoviePhysicsClearanceProof.prove({
+      bodies: acceptStaged(AutoMoviePhysicsClearancePreparing.prepare({ links: one.links })),
+      pairs: [{ type: "apart", a: one.first[0]!, b: one.first[1]!, gap: 0.1 }],
+      domain: [{ from: 1.5, to: 4.5 }], slack: 0.001, resolution: Float64Array.of(0.001),
+      until: "whole", most: 100, vary: one.vary, place: one.place,
+    }));
+    assert.equal(answer?.type, "below");
+    assert.equal(vary(one, 1, 2)[0], 0);
+    assert.ok(vary(one, 0, 1)[0]! >= 2 ** 56);
+  });
+
   test("no link covers more than its bound, and a joint of one axis covers all of it", (): void => {
     for (const seed of [1, 2, 3, 4]) {
       const one = written(carryMotion(seed, RIGS), { start: 1, end: 2 });
