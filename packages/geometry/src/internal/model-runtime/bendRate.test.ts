@@ -1,10 +1,18 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { findIllinoisRoot } from "../numeric-search/findIllinoisRoot";
 import { bendRate } from "./bendRate";
 
 const links = [-1, 0, 1].map((x) => ({ x, y: 0, z: 0 }));
 const axis = { x: 0, y: 0, z: 1 };
+
+/** Policy check: position/size error <= 0.5% inclusive and rotation error <= 0.5 deg inclusive. */
+const passesBendPolicy = (
+  sizeErr: number,
+  sizeRef: number,
+  rotErrDeg: number,
+): boolean => sizeErr <= 0.005 * sizeRef && rotErrDeg <= 0.5;
 
 test("one metre of chord travel turns a unit link by sixty degrees on either side", (): void => {
   for (const held of [0, 1] as const)
@@ -13,12 +21,15 @@ test("one metre of chord travel turns a unit link by sixty degrees on either sid
   assert.ok(Math.abs(bendRate(links, [0, 1], axis, { hinge: 1 }, 1) - 120) < 1e-9);
   assert.ok(Math.abs(bendRate(links, [0, -2], axis, { hinge: 1 }, 1) - 60) < 1e-9);
   // Both ends held measures only the height of the middle point.
-  assert.ok(Math.abs(bendRate(links, [0, 1], axis, "both", 0.5) - 60) < 1e-9);
+  const bothRate: number = bendRate(links, [0, 1], axis, "both", 0.5);
+  assert.ok(Math.abs(bothRate - 60) <= 0.5, `held=both rate ${bothRate} vs 60`);
+  assert.ok(Math.abs(Math.sin((bothRate * Math.PI) / 360) - 0.5) <= 0.005 * 0.5);
 });
 
 test("a far bend is reached in long steps, and none passes the first place that is far enough", (): void => {
   /** Sixteen links whose hinges turn alike, each read once for a bend that is tried. */
   const count: number = 16;
+  const totalWeight: number = count - 1;
   const chain = Array.from({ length: count + 1 }, (_, i) => ({ x: i / count, y: 0, z: 0 }));
   const bend = (way: number): readonly [rate: number, tries: number] => {
     let readings: number = 0;
@@ -40,14 +51,77 @@ test("a far bend is reached in long steps, and none passes the first place that 
     }
     return Math.hypot(x, y);
   };
+  /** Independent high-precision bisection oracle (1e-13) for exact first root. */
+  const exactRateOf = (way: number): number => {
+    let lo: number = 0;
+    let hi: number = 0.5;
+    while (end(hi) < way) hi += 0.5;
+    for (let iter: number = 0; iter < 60; ++iter) {
+      const mid: number = 0.5 * (lo + hi);
+      if (end(mid) < way) lo = mid;
+      else hi = mid;
+    }
+    return 0.5 * (lo + hi);
+  };
+  // Verify at / below / above policy boundary behavior (inclusive 0.5% and 0.5 deg).
+  assert.equal(passesBendPolicy(0.0049, 1, 0.49), true);
+  assert.equal(passesBendPolicy(0.005, 1, 0.5), true);
+  assert.equal(passesBendPolicy(0.0051, 1, 0.5), false);
+  assert.equal(passesBendPolicy(0.005, 1, 0.51), false);
+
+  let anyNonZeroApprox: boolean = false;
+  let totalFastTries: number = 0;
+  let totalStrictTries: number = 0;
   for (const way of [0.1, 0.5, 0.9]) {
     const [rate, readings] = bend(way);
-    assert.ok(Math.abs(end(rate) - way) < 1e-10);
+    const exactRate: number = exactRateOf(way);
+    const sizeErr: number = Math.abs(end(rate) - way);
+    const rotErrDeg: number = Math.abs(rate - exactRate) * totalWeight;
+    assert.ok(
+      passesBendPolicy(sizeErr, way, rotErrDeg),
+      `way=${way}: sizeErr=${sizeErr} (${(100 * sizeErr / way).toFixed(4)}%), rotErr=${rotErrDeg.toFixed(4)} deg`,
+    );
+    if (sizeErr > 1e-10 * way) anyNonZeroApprox = true;
     for (let share: number = 0.05; share < 0.99; share += 0.05)
       assert.ok(end(share * rate) < way);
-    // Steps of five degrees alone needed one try for each before the search began.
-    assert.ok(readings <= 16, `${readings} tries for ${way} m, ${rate * (count - 1)} degrees`);
+    // Discriminating control: count evaluations of the prior 1e-12 Illinois loop on the exact same chain.
+    let strictCalls: number = 1; // initial scan
+    const last: number = 360 / totalWeight;
+    const step: number = last / 72;
+    const speed: number = (totalWeight * Math.PI) / 180;
+    let low: number = 0;
+    let short: number = -way;
+    while (low < last) {
+      const high: number = Math.min(last, low + Math.max(step, -short / speed));
+      ++strictCalls;
+      const past: number = end(high) - way;
+      if (past >= 0) {
+        findIllinoisRoot(
+          (r) => {
+            if (r === low) return short;
+            if (r === high) return past;
+            ++strictCalls;
+            return end(r) - way;
+          },
+          low,
+          high,
+          way * 1e-12,
+          60,
+        );
+        break;
+      }
+      low = high;
+      short = past;
+    }
+    totalFastTries += readings;
+    totalStrictTries += strictCalls;
+    assert.ok(readings <= 10, `${readings} tries for ${way} m, ${rate * totalWeight} degrees`);
   }
+  assert.ok(anyNonZeroApprox, "expected nonzero approximation within 0.5%/0.5 deg instead of 1e-12 refinement");
+  assert.ok(
+    totalFastTries < totalStrictTries,
+    `expected reduced work vs 1e-12 control (${totalFastTries} vs ${totalStrictTries})`,
+  );
 });
 
 test("refuses coincident ends, a rigid chain and an unreachable travel", (): void => {
@@ -145,8 +219,10 @@ test("solves single-hinge link-held and bisector-held bends in closed form witho
     // 1 initial scan + 1 exact peak reachability check = 2 reads (0 Illinois fallback iterations).
     assert.equal(nearReads, 2, `way=${nearWay}: expected 2 weight reads (1 scan + 1 peak check), got ${nearReads}`);
   }
-  // Positive control: held === "both" keeps chord-height semantics.
-  assert.ok(Math.abs(bendRate(links, [0, 1], axis, "both", 0.5) - 60) < 1e-9);
+  // Positive control: held === "both" keeps chord-height semantics within 0.5 deg and 0.5% sag.
+  const bothCtrl: number = bendRate(links, [0, 1], axis, "both", 0.5);
+  assert.ok(Math.abs(bothCtrl - 60) <= 0.5, `held=both ${bothCtrl} vs 60`);
+  assert.ok(Math.abs(Math.sin((bothCtrl * Math.PI) / 360) - 0.5) <= 0.005 * 0.5);
 });
 
 test("single-hinge closed form reads only pivot and moving-side points at N=8 and N=16", (): void => {

@@ -129,8 +129,8 @@ interface ISettled {
   readonly slope: number;
 }
 
-/** Steps from rest to one end at least. */
-const STEPS: number = 32;
+/** Minimum power-of-two station spans from rest to one end (retains exact dyadic knots like end/2). */
+const STEPS: number = 8;
 
 /** Readings after which a search does not close in. */
 const ROUNDS: number = 32;

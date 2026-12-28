@@ -112,9 +112,15 @@ test("the chords of a span follow its curve within a millimetre, and a straight 
       V.scale(V.add(course.linear, V.scale(V.add(quadratic, V.scale(cubic, t)), t)), t);
     const knots: readonly number[] = Path.arcParameters(course)!;
     // Endpoint second derivatives bound these cubics by 60, 120 and
-    // 60 metres respectively. Uniform n chords miss by at most M/(8 n²).
-    const bend = cubic.y === 20 ? 120 : 60;
-    assert.ok(knots.length - 1 <= Math.ceil(Math.sqrt(bend / 0.008)));
+    // 60 metres respectively. Uniform n chords need ceil(sqrt(bend / 0.008)).
+    const bend: number = cubic.y === 20 ? 120 : 60;
+    const uniformCount: number = Math.ceil(Math.sqrt(bend / 0.008));
+    assert.ok(knots.length - 1 <= uniformCount);
+    // Varying-curvature cubics march adaptively and use strictly fewer chords than uniform.
+    if (cubic.y === 20)
+      assert.ok(knots.length - 1 <= 90, `expected <= 90 adaptive chords (vs ${uniformCount} uniform), got ${knots.length - 1}`);
+    if (cubic.z === -20)
+      assert.ok(knots.length - 1 <= 68, `expected <= 68 adaptive chords (vs ${uniformCount} uniform), got ${knots.length - 1}`);
     assert.deepEqual([knots[0], knots.at(-1)], [0, 1]);
     for (let i: number = 1; i < knots.length; ++i) {
       const low: number = knots[i - 1]!;
@@ -124,4 +130,31 @@ test("the chords of a span follow its curve within a millimetre, and a straight 
       assert.ok(V.distance(at((low + high) / 2), chord) <= 1e-3 * (1 + 1e-9));
     }
   }
+
+  // Policy unit experiment: explicit 0.5% local-extent chord tolerance cuts chord count sharply
+  // while bounding position error <= 0.5% inclusive with nonzero approximation.
+  const cubicSpan = span(zero, { x: 0, y: 20, z: 0 });
+  const spanExtent: number = V.distance(cubicSpan.a, cubicSpan.b);
+  const policyDev: number = 0.005 * spanExtent;
+  const atCubic = (t: number): IAutoMovieVector3 =>
+    V.scale(V.add(cubicSpan.linear, V.scale(V.scale({ x: 0, y: 20, z: 0 }, t), t)), t);
+  const policyKnots: readonly number[] = Path.arcParameters(cubicSpan, policyDev)!;
+  const fineKnots: readonly number[] = Path.arcParameters(cubicSpan, 1e-3)!;
+  let worstErr: number = 0;
+  for (let i: number = 1; i < policyKnots.length; ++i) {
+    const low: number = policyKnots[i - 1]!;
+    const high: number = policyKnots[i]!;
+    const chord: IAutoMovieVector3 = V.scale(V.add(atCubic(low), atCubic(high)), 0.5);
+    const err: number = V.distance(atCubic(0.5 * (low + high)), chord);
+    if (err > worstErr) worstErr = err;
+  }
+  const passesCurvePolicy = (err: number): boolean => err <= 0.005 * spanExtent;
+  assert.equal(passesCurvePolicy(0.005 * spanExtent), true);
+  assert.equal(passesCurvePolicy(0.0051 * spanExtent), false);
+  assert.ok(passesCurvePolicy(worstErr), `worst chord err ${worstErr} exceeded 0.5% extent ${policyDev}`);
+  assert.ok(worstErr > 1e-3, `expected nonzero approximation > 1 mm, got ${worstErr}`);
+  assert.ok(
+    policyKnots.length < fineKnots.length / 4,
+    `expected >4x fewer chords at 0.5% extent (${policyKnots.length - 1} vs ${fineKnots.length - 1})`,
+  );
 });

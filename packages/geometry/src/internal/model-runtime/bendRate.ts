@@ -2,6 +2,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { asinBinary64 } from "../binary64/binary64Operations/asinBinary64";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { bracketedRootSearch } from "../numeric-search/bracketedSearch/bracketedRootSearch";
 import { findIllinoisRoot } from "../numeric-search/findIllinoisRoot";
 import { RAD2DEG } from "../rotation/quaternion/RAD2DEG";
 import { prepareAxisAngle } from "../rotation/quaternion/prepareAxisAngle";
@@ -193,6 +194,71 @@ export function bendRate(
     return widest;
   };
 
+  const wayTol: number = way * WAY_SHARE;
+  const rateTol: number = Math.max(ANGLE_LIMIT / total, Number.MIN_VALUE);
+
+  const closeBendRoot = (
+    before: number,
+    start: number,
+    high: number,
+    past: number,
+  ): number => {
+    if (past <= wayTol && (high - before) * total <= ANGLE_LIMIT) return high;
+    let lo: number = before;
+    let hi: number = high;
+    let loMiss: number = start;
+    let hiMiss: number = past;
+    let lastRate: number = high;
+    let lastMiss: number = past;
+    const primary = bracketedRootSearch(
+      (rate: number): number => {
+        if (rate === before) return start;
+        if (rate === high) return past;
+        const miss: number = farthest(rate) - way;
+        lastRate = rate;
+        lastMiss = miss;
+        if (miss < 0) {
+          lo = rate;
+          loMiss = miss;
+        } else {
+          hi = rate;
+          hiMiss = miss;
+        }
+        return Math.abs(miss) <= wayTol && (hi - lo) * total <= ANGLE_LIMIT
+          ? 0
+          : miss;
+      },
+      before,
+      high,
+      rateTol,
+      SEARCHES,
+    );
+    const primaryRate: number = primary.success
+      ? primary.value
+      : primary.value.at;
+    const primaryMiss: number =
+      primaryRate === before
+        ? start
+        : primaryRate === high
+          ? past
+          : primaryRate === lastRate
+            ? lastMiss
+            : farthest(primaryRate) - way;
+    if (Math.abs(primaryMiss) <= wayTol || hi <= lo) return primaryRate;
+    // Steep slope: the total chain rotation is already enclosed within ANGLE_LIMIT,
+    // so finish narrowing the remaining bracket until displacement meets wayTol.
+    return (
+      findIllinoisRoot(
+        (rate: number): number =>
+          rate === lo ? loMiss : rate === hi ? hiMiss : farthest(rate) - way,
+        lo,
+        hi,
+        wayTol,
+        SEARCHES,
+      ) ?? primaryRate
+    );
+  };
+
   // For a single active hinge near the 180-degree diameter boundary, test the exact unique peak
   // directly so speed-based stepping cannot stride past the maximum. Once reachability is certified,
   // solve the first root in closed form without iterative full-chain rotations.
@@ -216,13 +282,7 @@ export function bendRate(
         );
       return ratePeak;
     }
-    return findIllinoisRoot(
-      (rate) => (rate === 0 ? -way : rate === ratePeak ? peakMiss : farthest(rate) - way),
-      0,
-      ratePeak,
-      way * MISS,
-      SEARCHES,
-    ) ?? ratePeak;
+    return closeBendRoot(0, -way, ratePeak, peakMiss);
   }
 
   const step: number = last / STEPS;
@@ -235,29 +295,26 @@ export function bendRate(
   while (low < last) {
     const high: number = Math.min(last, low + Math.max(step, -short / speed));
     const past: number = farthest(high) - way;
-    if (past >= 0) {
-      const [before, start] = [low, short];
-      return findIllinoisRoot(
-        (rate) => rate === before ? start : rate === high ? past : farthest(rate) - way,
-        before,
-        high,
-        way * MISS,
-        SEARCHES,
-      ) ?? high;
-    }
+    if (past >= 0) return closeBendRoot(low, short, high, past);
     [low, short] = [high, past];
   }
   throw new RangeError("The part is too short to go that far aside");
 }
 
-/** Share of the way by which the bend may miss it. It is far below what is drawn, and above the rounding of the links. */
-const MISS: number = 1e-12;
+/**
+ * Relative displacement tolerance against the requested sag `way` (0.4% <= 0.5% policy limit,
+ * leaving margin while cutting iterative multi-hinge and both-ends refinement).
+ */
+const WAY_SHARE: number = 0.004;
+
+/** Maximum composed total hinge rotation uncertainty across the chain, degrees (<= 0.5 deg policy limit). */
+const ANGLE_LIMIT: number = 0.5;
 
 /** Steps after which the bracket has no number left in it, however the way grows. */
 const SEARCHES: number = 60;
 
-/** Least steps of the bend are 5 degrees, 72 to a whole circle: the way grows evenly within one of them. */
-const STEPS: number = 72;
+/** Least steps of the bend are 10 degrees, 36 to a whole circle: the way grows evenly within one of them. */
+const STEPS: number = 36;
 
 /** Relative margin around `2 * R_max` and `last` where closed-form boundary decisions fall back to exact verification. */
 const BOUNDARY_TOL: number = 8 * Number.EPSILON;

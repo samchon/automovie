@@ -50,7 +50,10 @@ describe("The rows of a closed loop", () => {
     assert.deepEqual(stops, []);
     assert.equal(rows.at(-1)![1], 45);
     assert.ok(rows.every(([driver, followed]) => followed === driver / 2));
+    // With STEPS = 8 (down from 32), a linear linkage emits 9 rows and <= 28 probes (vs 33 rows / 100 probes).
+    assert.ok(rows.length <= 9, `expected <= 9 linear rows, got ${rows.length}`);
     assert.ok(calls <= 4 + 3 * (rows.length - 1), `${calls} probes for ${rows.length} rows`);
+    assert.ok(calls <= 32, `expected <= 32 probes on linear linkage, got ${calls}`);
   });
 
   test("a loop without a dead centre is followed to its end with a few readings for each row", () => {

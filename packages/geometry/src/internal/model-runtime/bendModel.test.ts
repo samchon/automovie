@@ -112,8 +112,11 @@ describe("bendModel", (): void => {
     });
     // Two links of 1 m make an even triangle, so each stands at the angle whose sine is the sag.
     const degrees: number = Math.asin(0.1) * (180 / Math.PI);
-    assert.ok(Math.abs(hinges[0]!.rows.at(-1)!.follower - degrees) < 1e-6);
-    assert.ok(Math.abs(hinges[1]!.rows.at(-1)!.follower + 2 * degrees) < 1e-6);
+    const firstDeg: number = hinges[0]!.rows.at(-1)!.follower;
+    const midDeg: number = hinges[1]!.rows.at(-1)!.follower;
+    assert.ok(Math.abs(firstDeg - degrees) <= 0.5, `first ${firstDeg} vs ${degrees}`);
+    assert.ok(Math.abs(midDeg + 2 * degrees) <= 0.5, `mid ${midDeg} vs ${-2 * degrees}`);
+    assert.ok(Math.abs(Math.sin((firstDeg * Math.PI) / 180) - 0.1) <= 0.005 * 0.1);
   });
 
   test("what lies before the bending length goes with its first link", (): void => {

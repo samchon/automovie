@@ -325,11 +325,12 @@ test("default linkage tolerance honors the 1e-5 m contract while explicit within
     assert.ok(nclose(follower, exact, 1e-12), `row at ${leader} deg off by ${follower - exact}`);
   }
   assert.ok(maxMidpointMiss(defaultRows) <= 1e-5, `default midpoint miss ${maxMidpointMiss(defaultRows)}`);
-  // Default 1e-5 m accepts all 32 base intervals without retrying into 3 subpieces (33 rows vs ~96 at 1e-6).
-  assert.equal(defaultRows.length, 33, `expected 33 default rows (32 base intervals), got ${defaultRows.length}`);
+  // Default 1e-5 m avoids over-subdividing into 1e-6 rows (<= 33 rows vs > 60 at explicit 1e-6).
+  assert.ok(defaultRows.length <= 33, `expected <= 33 default rows, got ${defaultRows.length}`);
 
   // Positive control: explicit within: 1e-6 still subdivides to honor the tighter caller bound.
   const tightRows = rowsOf(buildProjected(1e-6), "slide");
   assert.ok(tightRows.length > 60, `expected > 60 rows for explicit 1e-6, got ${tightRows.length}`);
+  assert.ok(defaultRows.length * 2 < tightRows.length);
   assert.ok(maxMidpointMiss(tightRows) <= 1e-6, `explicit 1e-6 midpoint miss ${maxMidpointMiss(tightRows)}`);
 });
