@@ -2,9 +2,12 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declarePadelCourtPart } from "../../../internal/sport-parts/declarePadelCourtPart";
 import{ PADEL_COURT_REFERENCE } from "../../../internal/sport-implements/PADEL_COURT_REFERENCE";
 import { PADEL_COURT_UNITS } from "../../../internal/sport-implements/PADEL_COURT_UNITS";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
@@ -141,5 +144,20 @@ export namespace AutoMovieArchetypePadelCourt {
 
     /** The model's id, unique in a scene; `padelCourt` when absent. */
     id?: string;
+  }
+
+  /** A padel court enclosure as one part, metres and kilograms. */
+  export interface IPartParams extends Readonly<Partial<Record<Shape, PartMeasure>>> {
+    readonly massKg?: PartMeasure;
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a padel court enclosure as one part centred under its net.
+   *
+   * Exposes `net`, `end` and `far`.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declarePadelCourtPart(params);
   }
 }

@@ -4,10 +4,13 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
 import{ kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareVolleyballNetPart } from "../../../internal/sport-parts/declareVolleyballNetPart";
 import { COURT_DRESSES } from "../../../internal/field-and-court/COURT_DRESSES";
 import { VOLLEYBALL_NET_BANDS } from "../../../internal/field-and-court/VOLLEYBALL_NET_BANDS";
 import { VOLLEYBALL_NET_BUILD } from "../../../internal/field-and-court/VOLLEYBALL_NET_BUILD";
@@ -163,4 +166,26 @@ export namespace AutoMovieArchetypeVolleyballNet {
     meshDepth: 0.005,
     antennaRadius: 0.005,
   } as const;
+
+  /** A volleyball net as one part, metres and kilograms. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    readonly net?: Net;
+    readonly massKg?: PartMeasure;
+    readonly postDiameter?: PartMeasure;
+    readonly meshDepth?: PartMeasure;
+    readonly antennaRadius?: PartMeasure;
+    readonly build?: Partial<IBuild>;
+    readonly hemEdges?: boolean;
+    readonly colors?: Readonly<Partial<Record<"post" | "net" | "band" | "antenna", string>>>;
+  }
+
+  /**
+   * Declare a regulation volleyball net as one part spanning `X` at its class height.
+   *
+   * Exposes `top`, `leftPost`, `rightPost` and optional hem sites.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareVolleyballNetPart(params);
+  }
 }

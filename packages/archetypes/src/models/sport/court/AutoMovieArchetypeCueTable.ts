@@ -3,9 +3,12 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareCueTablePart } from "../../../internal/sport-parts/declareCueTablePart";
 import{ CUE_TABLE_BANDS } from "../../../internal/sport-implements/CUE_TABLE_BANDS";
 import { CUE_TABLE_REFERENCE } from "../../../internal/sport-implements/CUE_TABLE_REFERENCE";
 import { CUE_TABLE_UNITS } from "../../../internal/sport-implements/CUE_TABLE_UNITS";
@@ -162,4 +165,20 @@ export namespace AutoMovieArchetypeCueTable {
   /** The band of each free dimension. */
   export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
     CUE_TABLE_BANDS;
+
+  /** A 9 ft pool table as one part, metres and kilograms. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "cut" | "mass">, PartMeasure>>> {
+    readonly massKg?: PartMeasure;
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a six-pocket pool table as one part standing on the floor along `Z`.
+   *
+   * Exposes `top`, four cushion rails and six pocket mouth targets.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareCueTablePart(params);
+  }
 }

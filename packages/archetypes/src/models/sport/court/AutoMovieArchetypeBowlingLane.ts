@@ -2,9 +2,12 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareBowlingLanePart } from "../../../internal/sport-parts/declareBowlingLanePart";
 import{ BOWLING_LANE_PINS } from "../../../internal/sport-implements/BOWLING_LANE_PINS";
 import { BOWLING_LANE_REFERENCE } from "../../../internal/sport-implements/BOWLING_LANE_REFERENCE";
 import { BOWLING_LANE_UNITS } from "../../../internal/sport-implements/BOWLING_LANE_UNITS";
@@ -160,5 +163,21 @@ export namespace AutoMovieArchetypeBowlingLane {
     mass: number;
     /** Optional lane id; `bowlingLane` when absent. */
     id?: string;
+  }
+
+  /** A bowling lane as one part, metres and kilograms. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    readonly massKg?: PartMeasure;
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a ten-pin bowling lane as one part with the foul line at `z = 0` and ten pin spots.
+   *
+   * Exposes `approach`, `lane`, `leftGutter`, `rightGutter`, `foulLine` and `pin1`..`pin10`.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareBowlingLanePart(params);
   }
 }

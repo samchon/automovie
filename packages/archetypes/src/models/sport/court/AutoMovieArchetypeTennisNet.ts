@@ -3,9 +3,12 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareTennisNetPart } from "../../../internal/sport-parts/declareTennisNetPart";
 import { COURT_DRESSES } from "../../../internal/field-and-court/COURT_DRESSES";
 import { TENNIS_NET_BANDS } from "../../../internal/field-and-court/TENNIS_NET_BANDS";
 import{ TENNIS_NET_BUILD } from "../../../internal/field-and-court/TENNIS_NET_BUILD";
@@ -143,4 +146,22 @@ export namespace AutoMovieArchetypeTennisNet {
 
   /** Reference net density and mass in kg/m2 and kilograms. */
   export const REFERENCE = { netDensity: 0.05, mass: 30 } as const;
+
+  /** A tennis net as one part, metres and kilograms. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    readonly massKg?: PartMeasure;
+    readonly build?: Partial<IBuild>;
+    readonly hemEdges?: boolean;
+    readonly colors?: Readonly<Partial<Record<"post" | "tape" | "net", string>>>;
+  }
+
+  /**
+   * Declare a regulation tennis net as one part spanning the XY plane.
+   *
+   * Exposes `top`, `leftPost`, `rightPost` and optional hem edge sites.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareTennisNetPart(params);
+  }
 }
