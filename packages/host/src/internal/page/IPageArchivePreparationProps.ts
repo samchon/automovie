@@ -25,6 +25,12 @@ export interface IPageArchivePreparationProps extends IPageArchiveRequest {
   script?: string;
 
   /**
+   * A pre-written bundle file kept by the caller across runs, bypassing
+   * per-run temp writes and removals.
+   */
+  scriptFile?: string;
+
+  /**
    * Each stderr chunk of the child, forwarded live. Defaults to the CLI
    * host's own stderr, where capture callers already watch.
    */

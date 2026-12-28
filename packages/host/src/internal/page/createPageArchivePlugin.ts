@@ -12,6 +12,7 @@ import {
   realpath,
   rm,
   stat,
+  writeFile,
   type FileHandle,
 } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
@@ -37,6 +38,7 @@ import type { IPageArchiveTrimmer } from "./IPageArchiveTrimmer";
 import { PAGE_ARCHIVE_BYTES } from "./PAGE_ARCHIVE_BYTES";
 import { RESOLVED_ARCHIVE_ENTRY } from "./RESOLVED_ARCHIVE_ENTRY";
 import { acceptablePageArchiveSize } from "./acceptablePageArchiveSize";
+import { abortedPageArchivePreparation } from "./abortedPageArchivePreparation";
 import { createBundleStore } from "./createBundleStore";
 import { createCompilerStorage } from "./createCompilerStorage";
 import { createPageArchiveHolds } from "./createPageArchiveHolds";
@@ -98,6 +100,9 @@ export function createPageArchivePlugin(
   const entries: Map<string, string> = new Map();
   const layout: IProductionLayout = readProductionLayout(resolvedRoot);
   const store: string = layout.cache("archive");
+  const programsFolder: string = layout.cache("archive-programs");
+  const scriptFiles: Map<string, Promise<string>> = new Map();
+  const writtenScripts: Set<string> = new Set();
   const stagesFolder: string = layout.cache("archive-stages");
   const stageTrimmer: IPageArchiveTrimmer = createPageArchiveTrimmer(
     resolvedRoot,
@@ -116,12 +121,38 @@ export function createPageArchivePlugin(
   const onPrepare: ((request: IPageArchiveRequest) => void) | undefined =
     options?.onPrepare;
   const timeoutMs: number = options?.prepareTimeoutMs ?? PREPARE_TIMEOUT_MS;
+
+  /** Write a bundled child script once per program digest for the life of this server. */
+  function prepareScriptFile(identity: string, script: string): Promise<string> {
+    const existing: Promise<string> | undefined = scriptFiles.get(identity);
+    if (existing !== undefined) return existing;
+    const file: string = path.join(
+      programsFolder,
+      `prepare-${process.pid}-${randomUUID()}.cjs`,
+    );
+    const pending: Promise<string> = mkdir(programsFolder, { recursive: true })
+      .then(async (): Promise<string> => {
+        await writeFile(file, script);
+        writtenScripts.add(file);
+        return file;
+      })
+      .catch(async (error: unknown): Promise<never> => {
+        scriptFiles.delete(identity);
+        await rm(file, { force: true }).catch((): void => {});
+        throw error;
+      });
+    scriptFiles.set(identity, pending);
+    return pending;
+  }
+
   const prepareRunner = async (
     request: IPageArchiveRequest,
-    { bundle }: IPageArchiveProgram,
+    { identity, bundle }: IPageArchiveProgram,
   ): Promise<IPageArchiveOutcome> => {
     if (options?.prepare !== undefined) return options.prepare(request);
     if (!bundle.success) return bundle;
+    if (signal.aborted) return abortedPageArchivePreparation();
+    const scriptFile: string = await prepareScriptFile(identity, bundle.script);
     return runPageArchivePreparation({
       root: bundle.root,
       entry: request.entry,
@@ -131,6 +162,7 @@ export function createPageArchivePlugin(
       stages,
       esbuild: bundle.esbuild,
       script: bundle.script,
+      scriptFile,
       timeoutMs,
       signal,
       ...(stderr === undefined ? {} : { stderr }),
@@ -221,7 +253,15 @@ export function createPageArchivePlugin(
     compiler?.close();
     for (const req of active.keys()) if (!req.complete) req.destroy();
     await Promise.all(active.values());
-    await Promise.all([trimmer.close(), stageTrimmer.close()]);
+    await Promise.all([
+      trimmer.close(),
+      stageTrimmer.close(),
+      ...[...writtenScripts].map(
+        (file: string): Promise<void> => rm(file, { force: true }),
+      ),
+    ]);
+    writtenScripts.clear();
+    scriptFiles.clear();
     try {
       await holds.release();
     } finally {
@@ -407,9 +447,12 @@ export function createPageArchivePlugin(
           storage,
           verify: (bytes: Uint8Array): Promise<string | null> =>
             refusalOf(producer, bytes, input),
-          run: (cancellation: AbortSignal) =>
+          run: async (cancellation: AbortSignal) =>
             runResolvedArchive(bundle, producer, record.preparation, {
               output: layout.cache(randomUUID()),
+              ...(bundle.success
+                ? { scriptFile: await prepareScriptFile(program, bundle.script) }
+                : {}),
               signal: cancellation,
               stages,
               timeoutMs,

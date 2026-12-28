@@ -2,6 +2,7 @@ import type * as Esbuild from "esbuild";
 import assert from "node:assert/strict";
 import childProcess from "node:child_process";
 import * as fs from "node:fs";
+import fsPromises from "node:fs/promises";
 import { syncBuiltinESMExports } from "node:module";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -271,5 +272,39 @@ describe("runPageArchivePreparation", (): void => {
     });
     assert.deepEqual(stages, ["sew"]);
     assert.deepEqual(started[0]!.stdio, ["pipe", "pipe", "pipe", "ipc"]);
+  });
+
+  test("runs a pre-written script file directly without writing or removing it", async (): Promise<void> => {
+    play = ending(0, [report({ identity: IDENTITY, bytes: 0 })]);
+    const scriptFile: string = path.join(root, "kept-prepare.cjs");
+    fs.writeFileSync(scriptFile, "sharedChild();");
+    const write = vi.spyOn(fsPromises, "writeFile");
+    syncBuiltinESMExports();
+    try {
+      for (let i: number = 0; i < 2; ++i)
+        assert.deepEqual(
+          await prepare({ script: "unused();", scriptFile }),
+          { success: true, identity: IDENTITY, bytes: 0 },
+        );
+      assert.equal(write.mock.calls.length, 0);
+      assert.equal(fs.existsSync(scriptFile), true);
+      assert.deepEqual(
+        started.map((run) => [run.args.at(-1), run.script]),
+        [
+          [scriptFile, "sharedChild();"],
+          [scriptFile, "sharedChild();"],
+        ],
+      );
+      // Control: without scriptFile, a temporary bundle is still written and removed.
+      assert.deepEqual(
+        await prepare({ script: "oneShot();" }),
+        { success: true, identity: IDENTITY, bytes: 0 },
+      );
+      assert.equal(write.mock.calls.length, 1);
+      assert.deepEqual(fs.readdirSync(path.dirname(output)), []);
+    } finally {
+      write.mockRestore();
+      syncBuiltinESMExports();
+    }
   });
 });

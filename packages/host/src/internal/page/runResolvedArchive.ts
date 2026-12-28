@@ -19,7 +19,7 @@ export async function runResolvedArchive(
   preparation: unknown,
   options: Pick<
     IPageArchivePreparationProps,
-    "output" | "signal" | "stages" | "stderr" | "timeoutMs"
+    "output" | "scriptFile" | "signal" | "stages" | "stderr" | "timeoutMs"
   >,
 ): ReturnType<IAutoMovieCompilerJobRequest["run"]> {
   if (!bundle.success) return { stage: "build", message: bundle.message };

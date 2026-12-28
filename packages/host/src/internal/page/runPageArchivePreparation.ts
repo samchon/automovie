@@ -28,11 +28,12 @@ export async function runPageArchivePreparation(
 ): Promise<IPageArchiveOutcome> {
   if (props.signal?.aborted) return abortedPageArchivePreparation();
   await mkdir(path.dirname(props.output), { recursive: true });
+  if (props.signal?.aborted) return abortedPageArchivePreparation();
+  if (props.scriptFile !== undefined) return await run(props, props.scriptFile);
   const bundle: string = path.join(
     path.dirname(props.output),
     `prepare-${process.pid}-${randomUUID()}.cjs`,
   );
-  if (props.signal?.aborted) return abortedPageArchivePreparation();
   let text: string;
   const resolvedRoot: string = path.resolve(props.root);
   const entryFile: string = path.resolve(resolvedRoot, props.entry);

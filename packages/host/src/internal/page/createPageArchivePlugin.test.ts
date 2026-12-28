@@ -1506,6 +1506,54 @@ describe("createPageArchivePlugin", () => {
       });
     });
 
+    test("writes one child script file per program across preparations and removes it on close", async () => {
+      await withRoot(async (root: string): Promise<void> => {
+        const scripts: string[] = playChildren();
+        const specA = { subject: "hero", resolution: 3 };
+        const specB = { subject: "hero", resolution: 4 };
+        const sourceA: string = "export const prepareArchive = () => 1;\n";
+        const { identity: idA } = await childStore(root, sourceA, specA);
+        const idB: string = digestSpec(specB);
+        const entry: string = path.join(root, "src", "prepare.ts");
+        const programsDir: string = readProductionLayout(root).cache("archive-programs");
+        const server: IServer = await startServer(root);
+        const write = vi.spyOn(fsPromises, "writeFile");
+        syncBuiltinESMExports();
+        try {
+          for (const [identity, spec] of [[idA, specA], [idB, specB]] as const) {
+            const reply: IReply = await server.request("POST", PREPARE, {
+              headers: writeHeaders(server.port),
+              body: prepareBody({ identity, spec }),
+            });
+            assert.equal(reply.status, 200, reply.body.toString("utf8"));
+          }
+          const cjsWrites = (): string[] =>
+            write.mock.calls
+              .map(([target]): string => String(target))
+              .filter((target: string): boolean => target.endsWith(".cjs"));
+          assert.equal(cjsWrites().length, 1);
+          assert.equal(scripts.length, 2);
+          // Control: replacing with an edited script writes a second .cjs once.
+          fs.writeFileSync(entry, "export const prepareArchive = () => 2;\n");
+          const replaced: IReply = await server.request("POST", PREPARE, {
+            headers: writeHeaders(server.port),
+            body: prepareBody({ identity: idA, spec: specA, replace: true }),
+          });
+          assert.equal(replaced.status, 200, replaced.body.toString("utf8"));
+          assert.equal(cjsWrites().length, 2);
+        } finally {
+          write.mockRestore();
+          syncBuiltinESMExports();
+          await server.stop();
+          await server.close();
+        }
+        const remainingCjs: string[] = fs.existsSync(programsDir)
+          ? fs.readdirSync(programsDir).filter((name: string): boolean => name.endsWith(".cjs"))
+          : [];
+        assert.deepEqual(remainingCjs, []);
+      });
+    });
+
     test("an entry without a prepare export answers 501 and starts no child", async () => {
       await withRoot(async (root: string): Promise<void> => {
         const scripts: string[] = playChildren();
