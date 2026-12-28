@@ -11,6 +11,7 @@ import type { IHumanCaptureSkinHost } from "./capture/IHumanCaptureSkinHost";
 import type { IHumanCaptureSurveyRequest } from "./capture/IHumanCaptureSurveyRequest";
 import { bareHumanParameters } from "./capture/bareHumanParameters";
 import { loadHumanCaptureSkin } from "./capture/loadHumanCaptureSkin";
+import { reportHumanInspection } from "./capture/reportHumanInspection";
 import { tellHumanSkinStage } from "./capture/tellHumanSkinStage";
 
 /**
@@ -25,7 +26,7 @@ import { tellHumanSkinStage } from "./capture/tellHumanSkinStage";
 export function createHumanCommissionedSubject(
   name: string,
   pose: HumanCaptureMatrixName,
-  { shape, parameters }: IHumanCapturePerson,
+  { shape, parameters, findings }: IHumanCapturePerson,
   survey?: readonly IHumanCaptureSurveyRequest[],
   inspect?: (prepared: IAutoMovieHumanPreparedSkin) => void,
   host?: IHumanCaptureSkinHost,
@@ -38,7 +39,7 @@ export function createHumanCommissionedSubject(
         contact: pose !== "contact-matrix-before",
       }, { entry: "src/executable/prepareHumanSkinArchive.ts" }, host);
       inspect?.(prepared);
-      return buildAuthoredPoseMatrix(
+      const scene = await buildAuthoredPoseMatrix(
         name,
         pose,
         prepared,
@@ -46,6 +47,7 @@ export function createHumanCommissionedSubject(
         parameters,
         survey,
       );
+      return findings?.length ? reportHumanInspection(scene, `${name}@${pose}`, findings) : scene;
     },
   };
 }

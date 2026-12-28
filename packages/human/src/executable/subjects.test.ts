@@ -2,10 +2,12 @@ import type { IAutoMovieHumanParameters } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { AutoMovieHumanParameters } from "../generation/anatomy/AutoMovieHumanParameters";
 import { AutoMovieHumanPreparedSkin } from "../skeleton/skin/AutoMovieHumanPreparedSkin";
 import { HUMAN_CAPTURE_PEOPLE } from "./capture/HUMAN_CAPTURE_PEOPLE";
 import { HUMAN_CAPTURE_POSES } from "./capture/HUMAN_CAPTURE_POSES";
 import { bareHumanParameters } from "./capture/bareHumanParameters";
+import { readHumanCommission } from "./capture/readHumanCommission";
 import { subjects } from "./subjects";
 
 /** One of the drawn people as a commission, who states an age. */
@@ -51,6 +53,27 @@ test("every person names a shape without appearance that prepares the same skin"
   assert.notEqual(identity("f-average", finished), identity("f-average", bareHumanParameters(finished)));
   // Leaving the appearance out never edits the person.
   assert.ok(finished.appearance !== undefined && finished.pigmentation !== undefined);
+});
+
+test("a readable commission keeps its schema finding on both subjects and an impossible one keeps its cause", () => {
+  const { human } = commission("f-average", 30);
+  const saved = AutoMovieHumanParameters.admit(human);
+  assert.ok(saved.success);
+  const input = { ...JSON.parse(saved.value.identity), schema: -1 };
+  const people = readHumanCommission(input);
+  const offered = subjects({ human: input });
+  assert.equal(Object.keys(offered).length, 2 * HUMAN_CAPTURE_POSES.length);
+  for (const name of ["human", "human.shape"] as const) {
+    for (const pose of HUMAN_CAPTURE_POSES) assert.ok(Object.hasOwn(offered, `${name}@${pose}`));
+    assert.deepEqual(people[name].findings?.map(({ path, severity }) => [path, severity]), [["$.schema", "error"]]);
+    assert.equal(people[name].parameters.body.ageYears, 30);
+  }
+  const failed = AutoMovieHumanParameters.decode("null", "auto");
+  assert.equal(failed.value, null);
+  assert.throws(() => subjects({ human: null }), (error: Error) => {
+    assert.deepEqual(error.cause, failed);
+    return true;
+  });
 });
 
 test("an explicit person is offered finished and bare in every pose", (): void => {

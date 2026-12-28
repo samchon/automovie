@@ -3,11 +3,13 @@ import { AutoMovieRenderSemanticMask } from "@automovie/render";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { AutoMovieHumanParameters } from "../generation/anatomy/AutoMovieHumanParameters";
 import { HUMAN_MOUTH_CLOSED } from "../internal/head/mouth/HUMAN_MOUTH_CLOSED";
 import { F1_PARAMETERS } from "./F1_PARAMETERS";
 import { buildExplicitModelScene } from "./buildExplicitModelScene";
 import { HUMAN_SHAPE_REGIONS } from "./capture/HUMAN_SHAPE_REGIONS";
 import { ownHumanShapeFace } from "./capture/ownHumanShapeFace";
+import { reportHumanInspection } from "./capture/reportHumanInspection";
 import { subjects } from "./shapeSubjects";
 
 test("sealed inspection regions keep the lower lip chord below the opposing vertex", (): void => {
@@ -40,7 +42,7 @@ test("capture without props offers the same named adult shapes as direct inspect
   assert.deepEqual(Object.keys(subjects(F1_PARAMETERS)), Object.keys(HUMAN_SHAPE_REGIONS));
 });
 
-test("explicit shape scenes bind every part to a distinct semantic mask colour", (): void => {
+function exampleScene() {
   const model: IAutoMovieModel = {
     id: "head",
     name: null,
@@ -94,7 +96,48 @@ test("explicit shape scenes bind every part to a distinct semantic mask colour",
       },
     ],
   };
-  const drawn = buildExplicitModelScene(model);
+  return buildExplicitModelScene(model);
+}
+
+test("shape inspection keeps input, construction and settled pose findings on every sample", () => {
+  const drawn = exampleScene();
+  try {
+    const failed = AutoMovieHumanParameters.decode(JSON.stringify({ schema: -1, parameters: F1_PARAMETERS }), "auto");
+    assert.ok(!failed.success && failed.value);
+    const first = failed.errors[0]!;
+    const input = [first, { ...first, severity: "warning" as const, path: "$.body", reason: "Read the fitted measure." }];
+    drawn.inspectPlaced = ({ time }) => ({
+      time, scope: "face", coverage: [],
+      findings: [{
+        check: "pose", key: "0", code: "joint", category: "error",
+        paths: ["jaw"], confidence: "confirmed", message: "Joint limit.", witness: {},
+      }],
+    });
+    const inspected = reportHumanInspection(drawn, "shape", input, [
+      { node: "head", contract: "outline order", detail: "Rebuilt the outline." },
+    ]);
+    for (const filmTime of [0, 1, 0]) {
+      const { scene, camera, width, height } = drawn;
+      const report = inspected.inspectPlaced!({ scene, camera, width, height, mode: "capture", time: { filmTime } });
+      assert.deepEqual(report.time, { filmTime });
+      assert.equal(report.scope, "face");
+      assert.deepEqual(report.findings.map(({ category, paths, message }) => [category, ...paths, message]), [
+        ["error", "$.schema", first.reason],
+        ["warning", "$.body", "Read the fitted measure."],
+        ["error", "head", "Rebuilt the outline."],
+        ["error", "jaw", "Joint limit."],
+      ]);
+      assert.deepEqual(report.coverage.map(({ key, check }) => [key, check]), [
+        ["0", "human.parameters"], ["1", "human.parameters"], ["0", "human.construction"],
+      ]);
+    }
+  } finally {
+    drawn.dispose?.();
+  }
+});
+
+test("explicit shape scenes bind every part to a distinct semantic mask colour", (): void => {
+  const drawn = exampleScene();
   try {
     const binding = AutoMovieRenderSemanticMask.of(drawn.scene);
     assert.ok(binding);

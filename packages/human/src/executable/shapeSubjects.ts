@@ -27,12 +27,15 @@ import { describeHumanShape } from "./capture/describeHumanShape";
 import { markHumanShape } from "./capture/markHumanShape";
 import { meshHumanShape } from "./capture/meshHumanShape";
 import { HUMAN_CAST } from "./capture/people/HUMAN_CAST";
+import { reportHumanInspection } from "./capture/reportHumanInspection";
 import { selectHumanShape } from "./capture/selectHumanShape";
 import { tellHumanSkinStage } from "./capture/tellHumanSkinStage";
 
 type ISketches = Readonly<Record<string, IHumanSkinSketch>>;
 
 interface IDrawing {
+  readonly input: readonly IAutoMovieHumanError[];
+  readonly notes: readonly IAutoMovieConstructionDiagnostic[];
   readonly sketches: ISketches;
   readonly mouth: IHumanMouth;
 }
@@ -86,14 +89,13 @@ function sketchPerson(
   selection: typeof HUMAN_SHAPE_REGIONS[string],
   factories?: IAutoMovieHumanPartFactories,
 ): IDrawing {
-  let person: IAutoMovieHumanParameters = source;
-  if (source.design) {
-    const admission: ReturnType<typeof AutoMovieHumanParameters.admit> = AutoMovieHumanParameters.admit(source, factories);
-    const findings: IAutoMovieHumanError[] = admission.success ? [] : [...admission.errors];
-    if (!admission.value) throw new RangeError("The subject has no body measurements.");
-    person = resolveHumanDesign(admission.value.parameters, findings, false, factories).parameters;
-    for (const { path, reason } of findings) console.error(path, reason);
-  }
+  const admission = AutoMovieHumanParameters.admit(source, factories);
+  if (!admission.value) throw new RangeError("The subject has no body measurements.", { cause: admission });
+  const input = admission.success ? [] : [...admission.errors];
+  let person = admission.value.parameters;
+  if (person.design) person = resolveHumanDesign(person, input, false, factories).parameters;
+  for (const { path, reason } of input) console.error(path, reason);
+  if (admission.warnings) input.push(...admission.warnings);
   const findings: IAutoMovieConstructionDiagnostic[] = [];
   const { measures: body } = humanBodyAnatomyPrepare(person, findings);
   const joints: ReturnType<typeof humanCanonicalJointsOf> = humanCanonicalJointsOf(person);
@@ -110,18 +112,17 @@ function sketchPerson(
     parts = { ...sketches, "mouth.sac": sketchHumanOralLining(mouth, HUMAN_SKIN_ACCURACY) };
   }
   for (const { node, contract, detail } of findings) console.error(node, contract, detail);
-  return { sketches: parts, mouth: face.mouth };
+  return { sketches: parts, mouth: face.mouth, input, notes: findings };
 }
 
-function drawShape(id: string, selection: typeof HUMAN_SHAPE_REGIONS[string], { sketches, mouth }: IDrawing): IAutoMovieRenderDrawScene {
+function drawShape(id: string, selection: typeof HUMAN_SHAPE_REGIONS[string], { sketches, mouth, input, notes }: IDrawing): IAutoMovieRenderDrawScene {
   const kept: ReadonlySet<string> = new Set(selection.parts);
   const assembly = selection === HUMAN_SHAPE_REGIONS.shape
     ? HUMAN_SKIN_ASSEMBLY
     : selectHumanShape(HUMAN_SKIN_ASSEMBLY, selection.parts);
   const surface = meshHumanShape(assembly, sketches, mouth, selection.finish);
-  for (const { node, contract, detail } of surface.notes)
-    if (!Object.hasOwn(sketches, node) || kept.has(node.replace(/\.right$/u, "")))
-      console.error(node, contract, detail);
+  const visible = surface.notes.filter(({ node }) => !Object.hasOwn(sketches, node) || kept.has(node.replace(/\.right$/u, "")));
+  for (const { node, contract, detail } of visible) console.error(node, contract, detail);
   const prepareMarks: NonNullable<IAutoMovieRenderDrawScene["prepareMarks"]> = (asks) => {
     const { marks } = markHumanShape(surface.parts, sketches, asks);
     return (): readonly IAutoMovieMark[] => marks;
@@ -129,13 +130,13 @@ function drawShape(id: string, selection: typeof HUMAN_SHAPE_REGIONS[string], { 
   const { count } = markHumanShape(surface.parts, sketches, () => false);
   const label: string = `${count} sketch points, ${describeHumanShape(surface)}`;
   tellHumanSkinStage(id, label);
-  return {
+  return reportHumanInspection({
     ...buildExplicitModelScene(buildHumanShapeModel(id, surface)),
     markKinds: ["sketch", "sketch/point"],
     prepareMarks,
     marks: (seconds) => prepareMarks(() => true)(seconds),
     instants: [{ seconds: 0, label }],
-  };
+  }, id, input, [...notes, ...visible]);
 }
 
 

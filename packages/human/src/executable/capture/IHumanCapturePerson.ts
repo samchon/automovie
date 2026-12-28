@@ -1,4 +1,4 @@
-import type { IAutoMovieHumanParameters } from "@automovie/interface";
+import type { IAutoMovieHumanError, IAutoMovieHumanParameters } from "@automovie/interface";
 
 /** One person whom the capture subjects draw. */
 export interface IHumanCapturePerson {
@@ -10,4 +10,7 @@ export interface IHumanCapturePerson {
   readonly shape: string;
 
   readonly parameters: Readonly<IAutoMovieHumanParameters>;
+
+  /** Admission findings belong to the commission, even when two requests share a skin. */
+  readonly findings?: readonly IAutoMovieHumanError[];
 }

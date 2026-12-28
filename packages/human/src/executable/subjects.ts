@@ -1,11 +1,10 @@
 import type { IAutoMovieRenderDrawSubject } from "@automovie/render";
 
-import { AutoMovieHumanParameters } from "../generation/anatomy/AutoMovieHumanParameters";
 import { HUMAN_CAPTURE_PEOPLE } from "./capture/HUMAN_CAPTURE_PEOPLE";
 import { type HumanCaptureMatrixName, HUMAN_CAPTURE_POSES } from "./capture/HUMAN_CAPTURE_POSES";
 import type { IHumanCapturePerson } from "./capture/IHumanCapturePerson";
 import type { IHumanCaptureSurveyRequest } from "./capture/IHumanCaptureSurveyRequest";
-import { bareHumanParameters } from "./capture/bareHumanParameters";
+import { readHumanCommission } from "./capture/readHumanCommission";
 import { createHumanCommissionedSubject } from "./createHumanCommissionedSubject";
 
 /*
@@ -67,17 +66,7 @@ export function subjects(props?: unknown): Readonly<
     Object.hasOwn(props, "human")
   ) {
     const { human } = props as { human: unknown };
-    const admission = AutoMovieHumanParameters.decode(
-      JSON.stringify(human),
-      "auto",
-    );
-    if (!admission.success)
-      throw new Error("Invalid capture parameters.", { cause: admission.errors });
-    const { parameters } = admission.value;
-    return commission({
-      human: { shape: "human.shape", parameters },
-      "human.shape": { shape: "human.shape", parameters: bareHumanParameters(parameters) },
-    }, survey);
+    return commission(readHumanCommission(human), survey);
   }
   const people: Record<string, IAutoMovieRenderDrawSubject> =
     commission(HUMAN_CAPTURE_PEOPLE, survey);
