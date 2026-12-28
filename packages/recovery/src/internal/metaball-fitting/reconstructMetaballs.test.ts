@@ -221,7 +221,17 @@ describe("reconstructMetaballs", () => {
   test("distinguishes exhausted work, cancellation and an unreadable document", () => {
     const json = saved;
     const limited = Reconstruction.reconstructMetaballs(json, { spacing: 0.01, maxCells: 1 });
-    assert.ok(limited.success && limited.type === "partial");
+    assert.ok(!limited.success && limited.type === "partial");
+    assert.ok(limited.value !== null);
+    assert.ok(limited.errors.length === limited.value.parts.length);
+    assert.ok(
+      limited.errors.every(
+        (error, i) =>
+          error.severity === "error" &&
+          error.path.endsWith(`.${limited.value!.parts[i]!.id}`) &&
+          error.reason.includes("budget"),
+      ),
+    );
     assert.ok(limited.value.parts.every(p => p.mesh === null && p.extraction[0]!.includes("budget")));
     const missing = Reconstruction.compareMetaballs(pair(), limited.value, 1);
     assert.ok(missing.success && missing.value.every(row => row.sourceToMesh!.uncoveredMm2 > 0));
@@ -231,6 +241,16 @@ describe("reconstructMetaballs", () => {
     });
     assert.equal(stop.type, "cancelled");
     assert.ok(stop.value?.parts[0]!.mesh && !stop.value.parts[1]!.mesh);
+    // Cancellation after an earlier part with an extraction error retains both the error and cancellation.
+    let limitedPolls: number = 0;
+    const limitedStop = Reconstruction.reconstructMetaballs(json, {
+      spacing: 0.01,
+      maxCells: 1,
+      cancelled: () => ++limitedPolls === 2,
+    });
+    assert.ok(!limitedStop.success && limitedStop.type === "cancelled");
+    assert.ok(limitedStop.errors.some((error) => error.reason.includes("budget")));
+    assert.ok(limitedStop.errors.some((error) => error.kind === "cancelled"));
     const artifact: Artifact = JSON.parse(json);
     const matrix: number[] = artifact.registration.sourceToRegistered;
     for (const bad of [

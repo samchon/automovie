@@ -4,6 +4,7 @@ import type {
   AutoMovieVector3Tuple as Point,
 } from "@automovie/interface";
 import type {
+  IAutoMovieRecoveryError,
   IAutoMovieRecoveryMetaball as Artifact,
   IAutoMovieRecoveryOptions,
   IAutoMovieRecoveryResult,
@@ -14,6 +15,7 @@ import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellati
 import { recoveryCancellation } from "../cancellation/recoveryCancellation";
 import { completeRecovery } from "../operation-results/completeRecovery";
 import { interruptedRecovery } from "../operation-results/interruptedRecovery";
+import { recoveryFinding } from "../operation-results/recoveryFinding";
 import { terminateRecovery } from "../operation-results/terminateRecovery";
 import { parseMetaballArtifact } from "./parseMetaballArtifact";
 
@@ -30,6 +32,7 @@ export function reconstructMetaballs(
   };
   try {
     const diagnostics: string[] = [];
+    const findings: IAutoMovieRecoveryError[] = [];
     const artifact: Artifact = parseMetaballArtifact(json, diagnostics);
     const result: Artifact.IReplay = { artifact, parts: [] };
     let cancelled: boolean = false;
@@ -59,13 +62,20 @@ export function reconstructMetaballs(
         options,
       );
       if (!extracted.success)
-        for (const e of extracted.errors)
-          row.extraction.push(e.type + ": " + e.message);
-      for (const e of extracted.warnings ??
-        [])
-        row.extraction.push(e.type + ": " + e.message);
-      for (const warning of row.extraction)
-        diagnostics.push(row.id + ": " + warning);
+        for (const e of extracted.errors) {
+          const text: string = e.type + ": " + e.message;
+          row.extraction.push(text);
+          findings.push(
+            recoveryFinding(`${operator}.${row.id}`, "failed", text),
+          );
+        }
+      for (const e of extracted.warnings ?? []) {
+        const text: string = e.type + ": " + e.message;
+        row.extraction.push(text);
+        findings.push(
+          recoveryFinding(`${operator}.${row.id}`, "coverage", text),
+        );
+      }
       const mesh: IAutoMovieMesh | null = extracted.value;
       row.mesh = mesh;
       if (mesh?.indices?.length) {
@@ -87,15 +97,32 @@ export function reconstructMetaballs(
         row.extractionResidual = maximum;
       }
     }
-    if (cancelled || stop.requested)
+    if (cancelled || stop.requested) {
+      const priorWarnings: IAutoMovieRecoveryError[] = [
+        ...artifact.registration.uncertainty,
+        ...diagnostics,
+      ].map(
+        (reason: string): IAutoMovieRecoveryError =>
+          recoveryFinding(operator, "coverage", reason),
+      );
+      const priorErrors: IAutoMovieRecoveryError[] = [];
+      for (const finding of findings)
+        if (finding.severity === "warning") priorWarnings.push(finding);
+        else priorErrors.push(finding);
+      const cancel = recoveryCancellation(operator);
       return interruptedRecovery<Artifact.IReplay>(operator, {
-        ...recoveryCancellation(operator), value: result,
+        success: false,
+        value: result,
+        errors: [...priorErrors, ...cancel.errors],
+        ...(priorWarnings.length === 0 ? {} : { warnings: priorWarnings }),
       });
+    }
     return completeRecovery(
       operator,
-      diagnostics.length ? "partial" : "complete",
+      diagnostics.length || findings.length ? "partial" : "complete",
       result,
       [...artifact.registration.uncertainty, ...diagnostics],
+      findings,
     );
   } catch (error) {
     return terminateRecovery(operator, stop.callback ? "failed" : "refused", [
