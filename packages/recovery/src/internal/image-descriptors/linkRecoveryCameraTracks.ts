@@ -1,4 +1,3 @@
-import { AutoMovieGeometryDisjointSetOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -6,14 +5,12 @@ import type {
   IAutoMovieRecoveryCameraMapBudget,
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryImageFeaturesExtraction,
-  IAutoMovieRecoveryMapObservation,
   IAutoMovieRecoveryTrackLinkage,
   IAutoMovieRecoveryTrackPair,
 } from "../contracts";
 
 import { refuseRecoveryCameraBudget } from "../operation-results/refuseRecoveryCameraBudget";
-
-const labelDisjointSet = AutoMovieGeometryDisjointSetOperations.labelDisjointSet;
+import { groupRecoveryCameraTracks } from "./groupRecoveryCameraTracks";
 
 /**
  * Link reciprocal appearance matches into tracks in source view order.
@@ -51,54 +48,5 @@ export function linkRecoveryCameraTracks(
           );
       }
   }
-  const tracked: readonly number[] = labelDisjointSet(
-    offsets[offsets.length - 1]!,
-    links,
-  );
-  const grouped: Map<number, IAutoMovieRecoveryMapObservation[]> = new Map();
-  for (const node of [...linked].sort(
-    (a: number, b: number): number => a - b,
-  )) {
-    const root: number = tracked[node]!;
-    let view: number = 0;
-    while (node >= offsets[view + 1]!) view++;
-    const featureIndex: number = node - offsets[view]!;
-    const observations: IAutoMovieRecoveryMapObservation[] =
-      grouped.get(root) ?? [];
-    observations.push({
-      viewIndex: view,
-      featureIndex,
-      pixel: [...features[view]!.points[featureIndex]!.point],
-    });
-    grouped.set(root, observations);
-    if (grouped.size > budget.maxTracks)
-      return refuseRecoveryCameraBudget(
-        "$input.budget.maxTracks", grouped.size, budget.maxTracks,
-        "camera-map: linked track budget exhausted",
-      );
-  }
-  const tracks: IAutoMovieRecoveryTrackLinkage["tracks"] = [];
-  let conflictingComponents: number = 0;
-  for (const [id, observations] of grouped) {
-    if (
-      new Set(
-        observations.map(
-          (observation: IAutoMovieRecoveryMapObservation): number =>
-            observation.viewIndex,
-        ),
-      ).size !== observations.length
-    )
-      conflictingComponents++;
-    else tracks.push({ id, observations });
-  }
-  return {
-    success: true,
-    value: {
-      tracks,
-      linkedObservations: linked.size,
-      components: grouped.size,
-      conflictingComponents,
-      intersectionMatches: links.length,
-    },
-  };
+  return groupRecoveryCameraTracks(features, offsets, linked, links, budget);
 }
