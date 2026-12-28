@@ -97,6 +97,12 @@ export interface IAutoMovieStagedMotion {
    * The picture depends on this chain, while the movement digest excludes it.
    */
   readonly history?: IAutoMovieStagedMotion.IHistory;
+
+  /**
+   * Timed discrete environment axis states in rising second order when the staging
+   * sets or continues environment axes. Absent when no environment axes change.
+   */
+  readonly environmentStates?: readonly IAutoMovieStagedMotion.IEnvironmentState[];
 }
 export namespace IAutoMovieStagedMotion {
   /** What a partial play left out of one body between two cuts. */
@@ -124,5 +130,17 @@ export namespace IAutoMovieStagedMotion {
 
     /** The current movement's `carried` correspondence into this preceding movement. */
     readonly bodies: readonly number[];
+  }
+
+  /** Discrete environment axis state snapshot active from {@link from} onward. */
+  export interface IEnvironmentState {
+    /** Second on the staging clock from which this state holds (inclusive on the right). */
+    readonly from: number;
+
+    /**
+     * Active axis choices keyed by canonical occurrence path (`JSON.stringify(occurrence)`)
+     * to `{ [axis]: state }`.
+     */
+    readonly choices: Readonly<Record<string, Readonly<Record<string, string>>>>;
   }
 }
