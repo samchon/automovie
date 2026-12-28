@@ -78,7 +78,7 @@ function meshModel(
       {
         id: "mat",
         name: "mat",
-        baseColor: { r, g, b, a: 1 },
+        baseColor: { r, g, b, a: 1, hex: null },
         metallic: 0,
         roughness: 0.5,
         emissive: null,
