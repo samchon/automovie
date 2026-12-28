@@ -317,7 +317,9 @@ export function layHumanNeckBase(
   // still bounds the depth, and both tapes still set the two radii.
   const flare = body.neckBaseCircumference / body.neckCircumference - 1;
   const shortfall = floor ? 1 - U.smoothstepBetween(0, WIDER, flare) : 0;
-  const proportion = stem.ratio * (1 + (1 - FLATTEST) * shortfall);
+  const drop = body.cervicaleHeight - body.sideNeckPointHeight;
+  const lowChin = layHumanNeckBase.chinDrop(body, floor);
+  const proportion = stem.ratio * (1 + (1 - FLATTEST) * Math.max(shortfall, lowChin));
   // The neck's own section has its tape, so it stands before its base does.
   // Carry the settled radii across chin and neck-tape trials instead of fitting cold each time.
   let standRest: IHumanLimbRest | undefined;
@@ -440,11 +442,34 @@ export function layHumanNeckBase(
      * Where a section is broadest. At the shoulders that is between the person's shoulder points, and at the neck half way
      * between the throat and the nape. A depth of the form behind the notch would take the shoulders back with it.
      */
-    const middleOf = (place: number): number => {
+    const centre = (place: number): number => {
       const part: number = Math.min(1, Math.max(0, down(place)));
       return part * cross([0, body.suprasternaleHeight, humanAcromionForward(body)], [0, 1, 0], place)
         + (1 - part) * (ahead(place) + behind(place)) / 2;
     };
+
+    // A low jaw can extend through the anterior collar. Intersect
+    // the line from cervicale to the throat with the side neck level.
+    // The widest support of a sloping section lies ahead of its centre.
+    // ESTIMATE: carry the centre back twice the excess at that level,
+    // never farther back than cervicale. Start the turn one quarter of
+    // the way from the notch to the last station below the ridge.
+    const retreat = (): number => {
+      if (!floor || !lowChin) return 0;
+      const axis = frame(sideNeck);
+      const forward = axis.origin[2] + axis.front[2] * centre(sideNeck);
+      const depth = forward - nape[2];
+      if (depth <= 0) return 0;
+      const corner = placeHumanNeckTape(floor, [notch, fore], [nape, [0, body.sideNeckPointHeight, forward]]);
+      const height = nape[1] - corner[1];
+      if (height <= 0) return 0;
+      const excess = depth - drop * (corner[2] - nape[2]) / height;
+      return lowChin * Math.min(depth, 2 * Math.max(0, excess));
+    };
+    const offset = retreat();
+    const turnFrom = suprasternale + (beside - suprasternale) / 4;
+    const middleOf = (place: number): number => offset === 0 ? centre(place) :
+      centre(place) - offset * U.smoothstepBetween(turnFrom, sideNeck, place) * U.smoothstepBetween(stem.place, sideNeck, place);
 
     /** Height of the side of a section. */
     const heightOf = (place: number): number => {
@@ -674,6 +699,16 @@ export function layHumanNeckBase(
 }
 
 export namespace layHumanNeckBase {
+  /**
+   * How far the shortest chin floor descends below the side neck points.
+   * ESTIMATE: the neck uses its full depth and posterior reach after a
+   * drop equal to the fall of the collar from cervicale to the side.
+   */
+  export function chinDrop(body: Pick<IPoints, "cervicaleHeight" | "sideNeckPointHeight">, floor?: IFloor): number {
+    const fall = body.cervicaleHeight - body.sideNeckPointHeight;
+    return floor && fall > 0 ? U.smoothstepBetween(0, fall, body.sideNeckPointHeight - floor.end[1]) : 0;
+  }
+
   export interface IEffort {
     stands: number;
     skins: number;

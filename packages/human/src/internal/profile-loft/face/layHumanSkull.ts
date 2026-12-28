@@ -446,7 +446,13 @@ function runBack(
 } {
   const { up, high }: IOval = oval;
   const hindmost: number = oval.ahead - oval.deep;
-  const { hollow, lean, foot, faded }: typeof NAPE = NAPE;
+  const { lean, foot, faded }: typeof NAPE = NAPE;
+  // The tape below a low chin rises behind the neck. Leave the
+  // measured nape alone. ESTIMATE: otherwise move its hollow up to
+  // halfway from the usual place to the atlas, leaving the rest of
+  // the rise for the occiput to turn without a ledge.
+  const drop = apex.up === undefined && apex.ahead === undefined ? neck.chinDrop ?? 0 : 0;
+  const hollow = NAPE.hollow + (2 - NAPE.hollow) * drop / 2;
   const [under, middle, over] = [hollow - lean, hollow, hollow + lean].map(
     (place) => neck.at(place, -90),
   ) as

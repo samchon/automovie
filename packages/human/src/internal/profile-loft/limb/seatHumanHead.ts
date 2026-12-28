@@ -87,8 +87,12 @@ export function seatHumanHead(
   // the outlines are already diverging. Return continuously to
   // the cubic release over the full rise there. A pair of
   // parabolas turns too abruptly on an already curving surface.
-  const gapAtAtlas = Math.abs(napeGap(head, trunk, atlas, below));
-  const nape = Math.min(rise, Math.max(room, 2 * gapAtAtlas, Math.sqrt(4 * ROUND * gapAtAtlas)));
+  const { gap: gapAtAtlas, lean } = napeGap(head, trunk, atlas, below);
+  // A cubic release has peak second derivative 6g/h², against
+  // 4g/h² for the two parabolas. Reserve its full height when
+  // the rear meridian travels a gap or more across the rise.
+  const slant = gapAtAtlas > 0 ? U.smoothstepBetween(0, gapAtAtlas, rise * lean) : 0;
+  const nape = Math.min(rise, Math.max(room, 2 * gapAtAtlas, Math.sqrt((4 + 2 * slant) * ROUND * gapAtAtlas)));
   const parallel = U.smoothstepBetween(rise, rise / 2, nape);
   // The join runs from the first ring to the trunk tip on each
   // meridian. Its quadratic departure already has zero slope there.
@@ -168,18 +172,18 @@ export function seatHumanHead(
 /** Minimum radius of the fold under the jaw in millimetres. */
 const ROUND: number = 10;
 
-/** Separation along the posterior radius in the last section of the neck, in mm. */
+/** Posterior separation in millimetres and absolute meridian slope across the last neck section. */
 function napeGap(
   { rows }: ISketch,
   trunk: ITrunk,
   atlas: ReturnType<ITrunk["frame"]>,
   below: (point: AutoMovieVector3Tuple) => number,
-): number {
+): { readonly gap: number; readonly lean: number } {
   let low = 0;
   let high = rows.length - 1;
   let from = below(rows[low]![0]!);
   let to = below(rows[high]![0]!);
-  if (from <= 0 || to > 0) return 0;
+  if (from <= 0 || to > 0) return { gap: 0, lean: 0 };
   // The first meridian crosses the plane once on the way to the
   // vertex. The intersection is exact on the straight sketch edge.
   while (high - low > 1) {
@@ -195,7 +199,11 @@ function napeGap(
   }
   const t = from / (from - to);
   const skin = V.combine([[1 - t, rows[low]![0]!], [t, rows[high]![0]!]]);
-  return V.dot(atlas.front, V.sub(trunk.at(trunk.reach.to, -90), skin));
+  const chord = V.sub(rows[high]![0]!, rows[low]![0]!);
+  return {
+    gap: Math.abs(V.dot(atlas.front, V.sub(trunk.at(trunk.reach.to, -90), skin))),
+    lean: Math.abs(V.dot(atlas.front, chord)) / (from - to),
+  };
 }
 
 /** Keep the order and spacing of the meridians around the cap. */

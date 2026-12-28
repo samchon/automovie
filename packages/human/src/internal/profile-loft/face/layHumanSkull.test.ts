@@ -113,6 +113,21 @@ test.each([-72, -60,-100 + 75.6 * (1 - Math.sqrt(1 - 85 * 85 / (102 * 102)))])(
   }
 });
 
+test("a low chin raises an unmeasured nape without moving a measured hollow", () => {
+  const draw = (chinDrop: number, apex: { up?: number; ahead?: number } = {}) => layHumanSkull(
+    HUMAN_HEAD_FORM, [[0, 0, 0], [0, 100, 0], [0, 200, 0], [0, 300, 0]],
+    [0, 210, 100], 310, { length: 200, cephalicIndex: 80, circumference: 560 },
+    { chinDrop, at: (place, turn) => [50 * M.cos(M.radians(turn)), 100 * place, 50 * M.sin(M.radians(turn))] },
+    "female", apex, [65, 190, 0], [55, 215, 73], undefined, [],
+  ).back.hollow;
+  const usual = draw(0);
+  const low = draw(1);
+  assert.equal(low.up, (usual.up + 200) / 2);
+  assert.equal(draw(0.5).up, (usual.up + low.up) / 2);
+  for (const measured of [{ up: 130 }, { ahead: -60 }, { up: 145, ahead: -62 }])
+    assert.deepEqual(draw(1, measured), draw(0, measured));
+});
+
 test("layHumanSkull bounds nape reads during station placement with derived tolerances", () => {
   let neckReads = 0;
   const neck = {

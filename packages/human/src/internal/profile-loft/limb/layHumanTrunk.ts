@@ -126,7 +126,10 @@ export function layHumanTrunk(
       form: withShoulderDepths(laid, tube, body),
       way,
       shoulderJoints: joints,
-      neck: { at: (place, direction) => tube.at(joint + place, direction) },
+      neck: {
+        chinDrop: layHumanNeckBase.chinDrop(body, floor),
+        at: (place, direction) => tube.at(joint + place, direction),
+      },
       tube,
       effort,
       ...(bust && { bust: { turn: bust.turn, side: { place: bust.side.place, turn: bust.side.turn } } }),
