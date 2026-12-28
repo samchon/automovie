@@ -67,6 +67,40 @@ test("the sampled lid margins wind once around the pupil through both corners", 
   }
 });
 
+test("both measured lids approach the plain section through decreasing positive depths", () => {
+  const eye: AutoMovieVector3Tuple = [31, 1600, 80];
+  const head = { front: () => 92, steep: () => 1 };
+  for (const height of [11, undefined]) {
+    const section = (depth: number, side: "left" | "right") => {
+      const own = {
+        palpebralFissureLength: 30, palpebralFissureHeight: 11,
+        creaseDepth: depth, ...(height === undefined ? {} : { creaseHeight: height }),
+      };
+      const face = { intercanthalWidth: 32, eyePair: { left: own, right: own } };
+      const lid = openHumanLids(eye, "female", { face }, side);
+      return { width: lid.breadth(0, 1), rows: drawHumanLids(head, lid).rows };
+    };
+    const plain = section(0, "left");
+    let prior = Infinity;
+    for (const depth of [1.5, 0.015, 0.001, 1e-4, 1e-5, 1e-6, 0]) {
+      const drawn = section(depth, "right");
+      // The right eye uses the reflected frame of the left eye.
+      assert.deepEqual(drawn, section(depth, "left"));
+      let peak = Math.abs(drawn.width - plain.width);
+      for (const [i, row] of drawn.rows.entries())
+        for (const [j, [x, y, z]] of row.entries()) {
+          const [a, b, c] = plain.rows[i]![j]!;
+          peak = Math.max(peak, Math.hypot(x - a, y - b, z - c));
+        }
+      if (depth === 1.5) assert.ok(peak > 0);
+      if (depth <= 0.001) assert.ok(peak <= prior, JSON.stringify({ height, depth, prior, peak }));
+      if (depth === 1e-6) assert.ok(peak < 1e-3);
+      if (depth === 0) assert.equal(peak, 0);
+      prior = peak;
+    }
+  }
+});
+
 function adultFace(name: "averageWoman" | "averageMan") {
   const { params } = HUMAN_TEST_PEOPLE[name];
   const measures = humanBodyAnatomyResolve(params);
