@@ -227,7 +227,8 @@ describe("Exercises by their names", (): void => {
     part: string,
   ) => {
     const { played, errors } = drawActs({
-      bodies: [placeAthlete("a", "f-average", "floor")],
+      // Skips bend the fingers and jumping jacks open them. The floor rig omits every digit.
+      bodies: [placeAthlete("a", "f-average", props.kind === "calfRaise" ? "floor" : "grip")],
       statements: [AutoMovieMotionExercise.exercise(props)],
     });
     const intervals = played.motion.relations
