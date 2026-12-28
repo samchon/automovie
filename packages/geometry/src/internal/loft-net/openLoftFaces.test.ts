@@ -246,3 +246,47 @@ test("a carried vertex leaves the inward notch where its neighbours average to t
   for (let f = 0; f < indices.length; f += 3)
     assert.ok(rateLoftFace(indices, positions, normals, f) > 0);
 });
+
+test("openLoftFaces prepares static vertex sides once and captures inverted faces in one pass", () => {
+  // Multi-round inverted ring (same geometry as the fold test above, taking multiple rounds to open).
+  const fixed: number[] = [0, 0, 0, -3, 0, 1, 3, 0, 1, 3, 3, 0, -3, 3, 0];
+  const positions: Float64Array = Float64Array.from(fixed);
+  const normals: Float64Array = Float64Array.from([0, 0, 1, 0, -1, 0, 0, -1, 0, 0, 0, 1, 0, 0, 1]);
+  const plain: Uint32Array = Uint32Array.from([0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 1]);
+  let rounds: number = 0;
+  let indexReads: number = 0;
+  const indices: Uint32Array = new Proxy(plain, {
+    get: (target, key) => {
+      if (typeof key === "string" && key !== "length") ++indexReads;
+      return Reflect.get(target, key, target) as unknown;
+    },
+  });
+  const graph = prepareLoftGraph(plain, new Int32Array(5), 5);
+  openLoftFaces({
+    graph,
+    indices,
+    positions,
+    normals,
+    count: 5,
+    thin: NONE,
+    observe: (round, id, trial) => {
+      if (id === 0 && trial === 0) rounds = Math.max(rounds, round + 1);
+    },
+    land: (id, [x, y]) => {
+      if (id === 0) return { landed: true, point: [x, y, 0], normal: [0, 0, 1] };
+      const k = 3 * id;
+      return {
+        landed: true,
+        point: [fixed[k]!, fixed[k + 1]!, fixed[k + 2]!],
+        normal: [normals[k]!, normals[k + 1]!, normals[k + 2]!],
+      };
+    },
+  });
+  assert.ok(positions[1]! > 2 && positions[1]! < 3);
+  for (let face = 0; face < plain.length; face += 3)
+    assert.ok(rateLoftFace(plain, positions, normals, face) > 0);
+  // Old code rebuilt sides on every widen call across all 5 vertices x rounds (343 index reads);
+  // caching static sides per vertex reduces this to 299 reads with identical final positions.
+  assert.ok(rounds >= 2, `expected >= 2 rounds, got ${rounds}`);
+  assert.ok(indexReads <= 310, `expected cached sides to keep indexReads <= 310, got ${indexReads}`);
+});

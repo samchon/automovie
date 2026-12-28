@@ -11,7 +11,7 @@ import { projectLoftTriangleExact } from "../loft-solid/projectLoftTriangleExact
 import type { ILoftAddedJoin } from "./ILoftAddedJoin";
 import type { ILoftSkinNet } from "./ILoftSkinNet";
 import { loftNeighbourReach } from "./loftNeighbourReach";
-import { measureLoftJoins } from "./measureLoftJoins";
+import { prepareLoftTreeIndex } from "./prepareLoftTreeIndex";
 import { reachLoftFace } from "./reachLoftFace";
 
 /**
@@ -32,12 +32,8 @@ export function findAddedLoftJoins(
   const outsideWitnesses: ILoftAddedJoin[] = [];
   const result = { added, addedWitnesses, outsideWitnesses };
   if (net.parts.length < 2) return result;
-  const stands: ILoftComposition.IPart[] = [];
-  const visit = (node: ILoftComposition): void => {
-    if (node.type === "part") stands.push(node);
-    else node.children.forEach(visit);
-  };
-  visit(tree);
+  const treeIndex = prepareLoftTreeIndex(tree);
+  const stands: readonly ILoftComposition.IPart[] = treeIndex.parts;
   // Repeated leaves still participate in the ordered field. Only discount
   // a self-pair if it represented one surface in both compositions.
   const current: Int32Array = Int32Array.from(
@@ -53,7 +49,6 @@ export function findAddedLoftJoins(
   const unchanged: boolean = current.every((first, i) => first === net.placements[i])
     && sameSource(net.source, source);
   const { count, indices, owners, near, starts, parts } = net;
-  const widths = measureLoftJoins(tree);
   const spans = new Float64Array(count);
   const limits = new Float64Array(stands.length);
   const groups = stands.map((): number[] => []);
@@ -113,7 +108,7 @@ export function findAddedLoftJoins(
       if (found.has(pair)) return;
       const cell = Math.max(detail, stands[one]!.solid.detail);
       const gap = 2 * LOFT_ROOM * cell;
-      const width = widths[one]![other]!;
+      const width = treeIndex.joinWidth(one, other);
       const allowance = width + gap;
       const room = limits[one]! + allowance + rise;
       const box = boxes[one]!;

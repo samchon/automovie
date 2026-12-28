@@ -666,3 +666,28 @@ test("a patch can leave its saved neighbourhood on an unchanged pair that alread
   assert.ok(hit.original.triangle >= 0 && hit.original.triangle < tool.solid.triangles.length / 3);
   assert.ok(hit.triangle >= 0 && hit.triangle < tool.solid.triangles.length / 3);
 });
+
+test("prepareLoftSkinNet and carryLoftSkinNet traverse the composition tree once instead of rebuilding dense tables", () => {
+  const children: readonly ILoftComposition[] = [
+    part("body", ball(5, [0, 0, 0])),
+    part("arm", ball(3, [6, 0, 0])),
+    part("far", ball(3, [50, 0, 0])),
+  ];
+  let treeReads: number = 0;
+  const tree: ILoftComposition = {
+    type: "union",
+    radius: 0.5,
+    get children(): readonly ILoftComposition[] {
+      ++treeReads;
+      return children;
+    },
+  };
+  const mesh = contourLoftComposition(tree);
+  treeReads = 0;
+  const net = prepareLoftSkinNet(mesh, tree);
+  assert.equal(treeReads, 1, `expected prepareLoftSkinNet to traverse tree once, got ${treeReads}`);
+  treeReads = 0;
+  const carried = carryLoftSkinNet(net, tree);
+  assert.equal(carried.lost.length, 0);
+  assert.equal(treeReads, 1, `expected carryLoftSkinNet to traverse tree once, got ${treeReads}`);
+});

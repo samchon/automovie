@@ -60,6 +60,41 @@ export function unfoldLoftFaces(contour: {
     normals,
     face,
   );
+  // Faces, rings, and crease membership are invariant across rounds; prepare each vertex's ring once.
+  const prepared: (
+    | {
+        readonly sides: readonly [number, number][];
+        readonly sharp: ReadonlySet<number>;
+        readonly patch: readonly (readonly number[])[];
+      }
+    | undefined
+  )[] = new Array<undefined>(count);
+  const infoOf = (id: number) => {
+    let info = prepared[id];
+    if (!info) {
+      const ring: number[] = rings[id]!;
+      const sides: [number, number][] = [];
+      const sharp: Set<number> = new Set();
+      for (const f of ring) {
+        const face = faces[f]!;
+        for (const corner of face)
+          if (creased[corner % count]) sharp.add(corner % count);
+        const at: number = face.indexOf(id);
+        if (at < 0 || creased[id]) continue;
+        for (let i = 1; i + 1 < face.length; ++i)
+          sides.push([face[(at + i) % face.length]!, face[(at + i + 1) % face.length]!]);
+      }
+      const affected: Set<number> = new Set(ring);
+      for (const corner of sharp)
+        for (const f of rings[corner]!) affected.add(f);
+      const patch: (readonly number[])[] = [...affected]
+        .sort((a, b) => a - b)
+        .map((f) => faces[f]!);
+      info = { sides, sharp, patch };
+      prepared[id] = info;
+    }
+    return info;
+  };
   for (let round = 0; round < ROUNDS && turned.length; ++round) {
     const loose: Set<number> = new Set(
       turned.flatMap((face) => face.map((id) => id % count)),
@@ -68,28 +103,11 @@ export function unfoldLoftFaces(contour: {
       for (const other of neighbors[id]!) loose.add(other % count);
     let moved: boolean = false;
     for (const id of loose) {
-      const ring: number[] = rings[id]!;
-      const sides: [number, number][] = [];
-      const sharp: Set<number> = new Set();
-      for (const f of ring) {
-        const face = faces[f]!;
-        for (const corner of face)
-          if (creased[corner %
-          count])
-          sharp.add(corner % count);
-        const at: number = face.indexOf(id);
-        if (at < 0 || creased[id]) continue;
-        for (let i = 1; i + 1 < face.length; ++i)
-          sides.push([face[(at + i) % face.length]!, face[(at + i + 1) % face.length]!]);
-      }
+      const { sides, sharp, patch } = infoOf(id);
       const step: AutoMovieVector3Tuple | null = creased[id]
         ? slide(id)
         : findWidestLoftStep({ positions, normals, vertex: id, sides });
       if (!step) continue;
-      const affected: Set<number> = new Set(ring);
-      for (const corner of sharp)
-        for (const f of rings[corner]!) affected.add(f);
-      const patch = [...affected].sort((a, b) => a - b).map((f) => faces[f]!);
       const before: number[] = patch.map(margin);
       const least: number = Math.min(...before);
       const here: number[] = positions.slice(3 * id, 3 * id + 3);

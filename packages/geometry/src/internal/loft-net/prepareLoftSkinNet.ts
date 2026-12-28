@@ -1,6 +1,7 @@
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { ILoftComposition } from "../loft-solid/ILoftComposition";
 import type { ILoftMesh } from "../loft-solid/ILoftMesh";
+import { leaveLoftFrame } from "../loft-solid/leaveLoftFrame";
 import { prepareLoftOwners } from "../loft-solid/prepareLoftOwners";
 import type { ILoftPlace } from "./ILoftPlace";
 import type { ILoftSkinNet } from "./ILoftSkinNet";
@@ -10,22 +11,21 @@ import { chainLoftRims } from "./chainLoftRims";
 import { compileLoftWalks } from "./compileLoftWalks";
 import { faceLoftRim } from "./faceLoftRim";
 import { leaveLoftStand } from "./leaveLoftStand";
-import { listLoftStands } from "./listLoftStands";
+import { listLoftStandsFromParts } from "./listLoftStands";
 import { loftHoldAt } from "./loftHoldAt";
 import { loftNeighbourReach } from "./loftNeighbourReach";
-import { measureLoftJoins } from "./measureLoftJoins";
 import { measureLoftRim } from "./measureLoftRim";
 import { meetLoftStands } from "./meetLoftStands";
 import { orderLoftRim } from "./orderLoftRim";
 import { placeOnStand } from "./placeOnStand";
 import { prepareLoftGraph } from "./prepareLoftGraph";
 import { prepareLoftSlide } from "./prepareLoftSlide";
+import { prepareLoftTreeIndex } from "./prepareLoftTreeIndex";
 import { prepareStandSearch } from "./prepareStandSearch";
 import { rateLoftFace } from "./rateLoftFace";
 import { rescaleLoftStation } from "./rescaleLoftStation";
 import { slopeLoftRim } from "./slopeLoftRim";
 import { tellLoftLift } from "./tellLoftLift";
-import { tellLoftSides } from "./tellLoftSides";
 import { walkOnStand } from "./walkOnStand";
 import { windLoftOwners } from "./windLoftOwners";
 
@@ -44,12 +44,12 @@ export function prepareLoftSkinNet(
 ): ILoftSkinNet {
   const { positions, normals, indices, owners, charts, parts } = mesh;
   const count: number = owners.length / (symmetric ? 2 : 1);
-  const stands: readonly ILoftStand[] = listLoftStands(tree);
+  const treeIndex = prepareLoftTreeIndex(tree);
+  const stands: readonly ILoftStand[] = listLoftStandsFromParts(treeIndex.parts);
   const unit: number = stands.reduce(
     (least, { part }) => Math.min(least, part.solid.detail),
     Infinity,
   );
-  const widths: readonly (readonly number[])[] = measureLoftJoins(tree);
   /** A station on the scale that the part has at all of its sizes. */
   const along = (part: number, station: number): number => rescaleLoftStation(
     stands[part]!.part.solid,
@@ -57,16 +57,48 @@ export function prepareLoftSkinNet(
     false,
   );
   const searches = stands.map(prepareStandSearch);
-  const sizes: readonly number[] = stands.map(
-    ({ part: { solid: { bounds } } }) =>
-      hypotBinary64(
-        bounds[3]! - bounds[0]!,
-        bounds[4]! - bounds[1]!,
-        bounds[5]! - bounds[2]!,
-      ),
-  );
+  const standBoxes: Float64Array = new Float64Array(6 * stands.length);
+  const standRises: Float64Array = new Float64Array(stands.length);
+  const sizes: number[] = new Array<number>(stands.length);
+  for (let i: number = 0; i < stands.length; ++i) {
+    const { part } = stands[i]!;
+    const { bounds, rise } = part.solid;
+    sizes[i] = hypotBinary64(
+      bounds[3]! - bounds[0]!,
+      bounds[4]! - bounds[1]!,
+      bounds[5]! - bounds[2]!,
+    );
+    standRises[i] = rise;
+    let lx: number = Infinity;
+    let ly: number = Infinity;
+    let lz: number = Infinity;
+    let hx: number = -Infinity;
+    let hy: number = -Infinity;
+    let hz: number = -Infinity;
+    for (let k: number = 0; k < 8; ++k) {
+      const [wx, wy, wz] = leaveLoftFrame(
+        part.frame,
+        bounds[k & 1 ? 3 : 0]!,
+        bounds[k & 2 ? 4 : 1]!,
+        bounds[k & 4 ? 5 : 2]!,
+      );
+      if (wx < lx) lx = wx;
+      if (wy < ly) ly = wy;
+      if (wz < lz) lz = wz;
+      if (wx > hx) hx = wx;
+      if (wy > hy) hy = wy;
+      if (wz > hz) hz = wz;
+    }
+    const base: number = 6 * i;
+    standBoxes[base] = lx;
+    standBoxes[base + 1] = ly;
+    standBoxes[base + 2] = lz;
+    standBoxes[base + 3] = hx;
+    standBoxes[base + 4] = hy;
+    standBoxes[base + 5] = hz;
+  }
   const reachOf = (one: number, other: number): number => loftNeighbourReach(
-    widths[one]![other]!,
+    treeIndex.joinWidth(one, other),
     Math.max(stands[one]!.part.solid.detail, stands[other]!.part.solid.detail),
   );
 
@@ -106,12 +138,19 @@ export function prepareLoftSkinNet(
     const own: ILoftPlace = walkOnStand(stands[owner]!, start, x, y, z);
     heights[id] = own.distance;
     add(owner, own);
-    searches.forEach((search, other) => {
-      const beside: ILoftPlace | null = other === owner
-        ? null
-        : search(x, y, z, reachOf(owner, other));
+    for (let other: number = 0; other < searches.length; ++other) {
+      if (other === owner) continue;
+      const reach: number = reachOf(owner, other);
+      const pad: number = reach + standRises[other]!;
+      const box: number = 6 * other;
+      if (
+        x < standBoxes[box]! - pad || x > standBoxes[box + 3]! + pad ||
+        y < standBoxes[box + 1]! - pad || y > standBoxes[box + 4]! + pad ||
+        z < standBoxes[box + 2]! - pad || z > standBoxes[box + 5]! + pad
+      ) continue;
+      const beside: ILoftPlace | null = searches[other]!(x, y, z, reach);
       if (beside) add(other, beside);
-    });
+    }
     starts[id + 1] = near.length;
   }
 
@@ -120,7 +159,6 @@ export function prepareLoftSkinNet(
   const stood: (readonly [number, number, number])[] = [];
   const feet: (readonly ILoftPlace[])[] = [];
   const winds: Int32Array = windLoftOwners(indices, owners, charts);
-  const sides: readonly (readonly (1 | -1)[])[] = tellLoftSides(tree);
   const slides = stands.map(prepareLoftSlide);
   const cross = (vertices: readonly number[]): void => {
     const from = [0, 1, 2].map((a) =>
@@ -149,7 +187,7 @@ export function prepareLoftSkinNet(
       if (comes || Math.abs(wind) !== 1) continue;
       const coming: ILoftSkinNet.IComing = {
         which,
-        side: sides[part]![other]!,
+        side: treeIndex.side(part, other),
         ahead: wind * slides[part]!.hand as 1 | -1,
       };
       const { station, turn } = closest[which]!;
@@ -165,8 +203,8 @@ export function prepareLoftSkinNet(
       if (isNear(out))
         [comes, met] = [coming, { at: out!.at, places: which === 0 ? out!.places : [out!.places[1], out!.places[0]] }];
     }
-    const joined = (one: number, other: number): boolean => sides[on[one]!]![on[other]!] === 1 &&
-      sides[on[other]!]![on[one]!] === 1;
+    const joined = (one: number, other: number): boolean => treeIndex.side(on[one]!, on[other]!) === 1 &&
+      treeIndex.side(on[other]!, on[one]!) === 1;
     met ??=
       meetLoftStands({ stands: on.map((part) => stands[part]!), joined, cells: closest.map((
       { cell },
@@ -263,7 +301,7 @@ export function prepareLoftSkinNet(
   return {
     placements: Int32Array.from(placed, prepareLoftOwners(placed)),
     graph: prepareLoftGraph(indices, owners, count),
-    walks: compileLoftWalks(tree, starts, neighbors),
+    walks: compileLoftWalks(tree, starts, neighbors, treeIndex),
     opposite,
     indices,
     parts,

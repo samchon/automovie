@@ -118,37 +118,52 @@ export function openLoftFaces({ indices, positions, normals, count, thin, land, 
     }
     return least;
   };
+  const sidesCache: ([number, number][] | undefined)[] = new Array<undefined>(count);
+  const sidesOf = (id: number): readonly [number, number][] => {
+    let cached: [number, number][] | undefined = sidesCache[id];
+    if (!cached) {
+      cached = [];
+      for (const face of around(id)) {
+        const corner: number = indices[face] === id
+          ? 0
+          : indices[face + 1] === id
+            ? 1
+            : 2;
+        cached.push([
+          indices[face + (corner + 1) % 3]!,
+          indices[face + (corner + 2) % 3]!,
+        ]);
+      }
+      sidesCache[id] = cached;
+    }
+    return cached;
+  };
   /** Move one vertex where its faces are the most open, and tell whether that opens them further. */
   const widen = (id: number, round: number): boolean => {
-    let worst: number = worstOf(id);
-    if (worst >= 1) return false;
-    const sides: [number, number][] = [];
-    for (const face of around(id)) {
-      const corner = indices[face] === id
-        ? 0
-        : indices[face + 1] === id
-          ? 1
-          : 2;
-      sides.push([
-        indices[face + (corner + 1) % 3]!,
-        indices[face + (corner + 2) % 3]!,
-      ]);
+    let worst: number = 1;
+    let turned: Set<number> | undefined;
+    for (let v: number = id; v < total; v += count) {
+      for (const face of around(v)) {
+        const form: number = formOf(face);
+        if (form <= 0) {
+          turned ??= new Set<number>();
+          turned.add(face);
+        }
+        if (form < worst) worst = form;
+      }
     }
+    if (worst >= 1) return false;
     const way = findWidestLoftStep({
       positions,
       normals,
       vertex: id,
-      sides,
+      sides: sidesOf(id),
       form: worst,
     });
     if (!way) {
       observe?.(round, id, -1, null, 0, worst, worst);
       return false;
     }
-    const turned = worst <= 0 ? new Set<number>() : undefined;
-    if (turned)
-      for (let v = id; v < total; v += count) for (const face of around(v))
-        if (formOf(face) <= 0) turned.add(face);
     const [point, normal]: [Vector, Vector] = [
       read(positions, id),
       read(normals, id),
