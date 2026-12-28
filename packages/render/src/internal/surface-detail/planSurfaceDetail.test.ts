@@ -106,4 +106,29 @@ describe("planSurfaceDetail", () => {
     // A sphere holds what lies down as it holds what stands, up to the side of the view.
     assert.deepEqual([5, 5.6].map((x) => run([[beside(x)]])[0]!.items[0]!.visible), [true, false]);
   });
+
+  it("checks demotion in constant time against the next coarser level instead of rescanning all levels", () => {
+    let driftReads: number = 0;
+    const manyLevels: readonly Detail.ILevel[] = Array.from({ length: 16 }, (_, i) => ({
+      id: `lod-${i}`,
+      get drift(): number {
+        ++driftReads;
+        return i * 0.005;
+      },
+    }));
+    const item = (depth: number): Detail.IItem => at("flag", depth, { levels: manyLevels });
+    const first = planSurfaceDetail(settings, {
+      camera, items: [item(1)], previous: null, elapsed: 0,
+    });
+    assert.equal(first.items[0]!.level, 0);
+
+    // Stay near level 0 so no promotion occurs and demotion must be tested.
+    driftReads = 0;
+    const second = planSurfaceDetail(settings, {
+      camera, items: [item(1.1)], previous: first.state, elapsed: 0.1,
+    });
+    assert.equal(second.items[0]!.level, 0);
+    // Unrepaired code runs coarsest() twice (~31 drift reads); O(1) demotion check reads at most 17.
+    assert.ok(driftReads <= 18, `expected <= 18 drift reads, got ${driftReads}`);
+  });
 });

@@ -148,4 +148,30 @@ describe("drawLandmarks", (): void => {
       /disposed/u,
     );
   });
+
+  test("queues only the written landmark range for GPU upload and skips empty uploads", (): void => {
+    const scratch: ILandmarkScratch = createLandmarkScratch();
+    const renderer = fakeRenderer();
+    drawLandmarks(scratch, frame(renderer), (): ILandmarkFigure[] => [
+      { set: BAR, points: new Map([["a", { x: 100, y: 100 }], ["b", { x: 200, y: 100 }]]) },
+    ]);
+    const count: number = scratch.geometry!.drawRange.count;
+    assert.equal(count, 6 + 24 * 3);
+    assert.deepEqual(scratch.xy!.updateRanges, [{ start: 0, count: count * 2 }]);
+    assert.deepEqual(scratch.rgb!.updateRanges, [{ start: 0, count: count * 3 }]);
+    scratch.xy!.onUploadCallback();
+    scratch.rgb!.onUploadCallback();
+    assert.deepEqual(scratch.xy!.updateRanges, []);
+    assert.deepEqual(scratch.rgb!.updateRanges, []);
+
+    const xyVersion: number = scratch.xy!.version;
+    const rgbVersion: number = scratch.rgb!.version;
+    drawLandmarks(scratch, frame(renderer), (): ILandmarkFigure[] => []);
+    assert.equal(scratch.geometry!.drawRange.count, 0);
+    assert.equal(scratch.xy!.version, xyVersion);
+    assert.equal(scratch.rgb!.version, rgbVersion);
+    assert.deepEqual(scratch.xy!.updateRanges, []);
+    assert.deepEqual(scratch.rgb!.updateRanges, []);
+    disposeLandmarkScratch(scratch);
+  });
 });

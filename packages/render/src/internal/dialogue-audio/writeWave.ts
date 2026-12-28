@@ -2,6 +2,9 @@ import type { IAutoMovieMixFilmSound } from "@automovie/interface";
 
 import type { IWaveChannel } from "./IWaveChannel";
 
+const LITTLE_ENDIAN: boolean =
+  new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
+
 /**
  * Write a WAVE file of 16-bit whole numbers or 32-bit floating point, with the
  * plain header for one or two channels and the extensible one for more. The extensible header names no place for
@@ -78,6 +81,39 @@ export function writeWave(
   }
   tag(header - 8, "data");
   view.setUint32(header - 4, frames * block, true);
+  if (LITTLE_ENDIAN) {
+    if (float) {
+      // Plain float32 headers are 58 bytes (not 4-byte aligned); stage and bulk-copy.
+      const aligned: boolean = (header & 3) === 0;
+      const out: Float32Array = aligned
+        ? new Float32Array(bytes.buffer, header, frames * count)
+        : new Float32Array(frames * count);
+      for (let k: number = 0; k < frames; ++k) {
+        const base: number = k * count;
+        for (let c: number = 0; c < count; ++c) {
+          const { samples: signal, first, step }: IWaveChannel = channels[c]!;
+          const sample: number = signal[first + step * k]!;
+          if (Math.abs(sample) > 1)
+            throw new Error(`PCM amplitude ${sample} at frame ${k}, channel ${c}`);
+          out[base + c] = sample;
+        }
+      }
+      if (!aligned) bytes.set(new Uint8Array(out.buffer), header);
+    } else {
+      const out: Int16Array = new Int16Array(bytes.buffer, header, frames * count);
+      for (let k: number = 0; k < frames; ++k) {
+        const base: number = k * count;
+        for (let c: number = 0; c < count; ++c) {
+          const { samples: signal, first, step }: IWaveChannel = channels[c]!;
+          const sample: number = signal[first + step * k]!;
+          if (Math.abs(sample) > 1)
+            throw new Error(`PCM amplitude ${sample} at frame ${k}, channel ${c}`);
+          out[base + c] = Math.round(sample * (sample < 0 ? 32768 : 32767));
+        }
+      }
+    }
+    return bytes;
+  }
   for (let k: number = 0; k < frames; ++k)
     for (let c: number = 0; c < count; ++c) {
       const { samples: signal, first, step }: IWaveChannel = channels[c]!;

@@ -1,6 +1,6 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 import type { IAutoMovieSoftBodySurface, IAutoMovieSoftBounds } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -166,5 +166,34 @@ describe("softPropCordSurface", (): void => {
       assert.match(findSoftPropCordFault(surface, radius)!, why);
     }
     assert.equal(findSoftPropCordFault(line, 0.1), null);
+  });
+
+  test("reuses one ring sine/cosine table across all rings and avoids dome center clones", (): void => {
+    const particles: number[] = Array.from({ length: 24 }, (_, i): readonly number[] => [i * 0.25, 0, 0]).flat();
+    const cosSpy = vi.spyOn(AutoMovieGeometryMath, "cos");
+    const cloneSpy = vi.spyOn(THREE.Vector3.prototype, "clone");
+    try {
+      const flat: ISoftPropCordSurface | null = softPropCordSurface(
+        cord(particles),
+        { radius: 0.1, ends: "flat" },
+        undefined,
+      );
+      assert.ok(flat !== null);
+      const flatClones: number = cloneSpy.mock.calls.length;
+      cosSpy.mockClear();
+      cloneSpy.mockClear();
+
+      const rounded: ISoftPropCordSurface | null = softPropCordSurface(
+        cord(particles),
+        { radius: 0.1, ends: "round" },
+        undefined,
+      );
+      assert.ok(rounded !== null);
+      assert.ok(cosSpy.mock.calls.length <= 80, `expected <= 80 cos calls, got ${cosSpy.mock.calls.length}`);
+      assert.equal(cloneSpy.mock.calls.length, flatClones);
+    } finally {
+      cosSpy.mockRestore();
+      cloneSpy.mockRestore();
+    }
   });
 });

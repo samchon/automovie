@@ -46,9 +46,9 @@ export function looseCord(
             (_, step): number => (Math.PI / 2) * (1 - (4 * step) / AROUND),
           );
       return [
-        ...dome.map((angle): IRow => ({ i: 0, angle: -angle })),
-        ...chain.map((_, i): IRow => ({ i, angle: 0 })),
-        ...dome.map((angle): IRow => ({ i: chain.length - 1, angle })).reverse(),
+        ...dome.map((angle): IRow => makeRow(0, -angle)),
+        ...chain.map((_, i): IRow => makeRow(i, 0)),
+        ...dome.map((angle): IRow => makeRow(chain.length - 1, angle)).reverse(),
       ];
     },
   );
@@ -132,83 +132,132 @@ export function looseCord(
         const first: THREE.Vector3 = sides[0]!;
         const last: THREE.Vector3 = sides.at(-1)!;
         const turn: number = closed
-          ? AutoMovieGeometryMath.atan2(tangents[0]!.dot(last.clone().cross(first)), last.dot(first))
+          ? AutoMovieGeometryMath.atan2(
+              tangents[0]!.x * (last.y * first.z - last.z * first.y) +
+                tangents[0]!.y * (last.z * first.x - last.x * first.z) +
+                tangents[0]!.z * (last.x * first.y - last.y * first.x),
+              last.dot(first),
+            )
           : 0;
         let vertex: number = starts[number]!;
-        function write(
-          i: number,
-          offset: THREE.Vector3,
-          normal: THREE.Vector3,
-        ): void {
-          at[i]!.clone().add(offset).toArray(positions, 3 * vertex);
-          normal.toArray(normals, 3 * vertex);
-          ++vertex;
+        const bnX: Float64Array = new Float64Array(sides.length);
+        const bnY: Float64Array = new Float64Array(sides.length);
+        const bnZ: Float64Array = new Float64Array(sides.length);
+        for (let k: number = 0; k < sides.length; ++k) {
+          const t: THREE.Vector3 = tangents[k]!;
+          const s: THREE.Vector3 = sides[k]!;
+          bnX[k] = t.y * s.z - t.z * s.y;
+          bnY[k] = t.z * s.x - t.x * s.z;
+          bnZ[k] = t.x * s.y - t.y * s.x;
         }
-        const binormals: readonly THREE.Vector3[] = sides.map((
-          side,
-          i,
-        ): THREE.Vector3 => tangents[i]!.clone().cross(side));
-        for (const { i, angle } of rows[number]!) {
+        const ringCos: Float64Array = RING.cosines;
+        const ringSin: Float64Array = RING.sines;
+        for (const { i, angle, cosA, sinA } of rows[number]!) {
           // The last ring of a closed cord is the first one, without the rounding of the turn.
           const from: number = closed && i === at.length - 1 ? 0 : i;
           // An open cord spreads no turn, so all of its rings stand alike.
-          const ring: IRing = closed ? turnRing((turn * from) / (at.length - 1)) : RING;
-          const cosA: number = AutoMovieGeometryMath.cos(angle);
-          const sinA: number = AutoMovieGeometryMath.sin(angle);
+          const ringTurn: number = closed ? (turn * from) / (at.length - 1) : 0;
+          const cosTurn: number = ringTurn === 0 ? 1 : AutoMovieGeometryMath.cos(ringTurn);
+          const sinTurn: number = ringTurn === 0 ? 0 : AutoMovieGeometryMath.sin(ringTurn);
+          const a: number = flat !== undefined ? flat.halfThickness : radii[from]!;
+          const b: number = flat !== undefined ? flat.halfWidth : radii[from]!;
+          const c: number = Math.min(a, b);
+          const p: THREE.Vector3 = at[from]!;
+          const px: number = p.x;
+          const py: number = p.y;
+          const pz: number = p.z;
+          const s: THREE.Vector3 = sides[from]!;
+          const sx: number = s.x;
+          const sy: number = s.y;
+          const sz: number = s.z;
+          const bx: number = bnX[from]!;
+          const by: number = bnY[from]!;
+          const bz: number = bnZ[from]!;
+          const t: THREE.Vector3 = tangents[from]!;
+          const tx: number = t.x;
+          const ty: number = t.y;
+          const tz: number = t.z;
+          const slope: number = slopes[from]!;
           for (let side: number = 0; side <= AROUND; ++side) {
-            const cosT: number = ring.cosines[side]!;
-            const sinT: number = ring.sines[side]!;
-            const a: number = flat !== undefined ? flat.halfThickness : radii[from]!;
-            const b: number = flat !== undefined ? flat.halfWidth : radii[from]!;
-            const c: number = Math.min(a, b);
-            const s: THREE.Vector3 = sides[from]!;
-            const bn: THREE.Vector3 = binormals[from]!;
-            const t: THREE.Vector3 = tangents[from]!;
+            const baseCos: number = ringCos[side]!;
+            const baseSin: number = ringSin[side]!;
+            const cosT: number = baseCos * cosTurn - baseSin * sinTurn;
+            const sinT: number = baseSin * cosTurn + baseCos * sinTurn;
+            const out: number = 3 * vertex++;
             if (angle !== 0) {
-              const offset: THREE.Vector3 = s
-                .clone()
-                .multiplyScalar(a * cosA * cosT)
-                .addScaledVector(bn, b * cosA * sinT)
-                .addScaledVector(t, c * sinA);
-              const normal: THREE.Vector3 = s
-                .clone()
-                .multiplyScalar((cosA * cosT) / a)
-                .addScaledVector(bn, (cosA * sinT) / b)
-                .addScaledVector(t, sinA / c)
-                .normalize();
-              write(from, offset, normal);
+              const ka: number = a * cosA * cosT;
+              const kb: number = b * cosA * sinT;
+              const kc: number = c * sinA;
+              positions[out] = px + sx * ka + bx * kb + tx * kc;
+              positions[out + 1] = py + sy * ka + by * kb + ty * kc;
+              positions[out + 2] = pz + sz * ka + bz * kb + tz * kc;
+              const na: number = (cosA * cosT) / a;
+              const nb: number = (cosA * sinT) / b;
+              const nc: number = sinA / c;
+              const nx: number = sx * na + bx * nb + tx * nc;
+              const ny: number = sy * na + by * nb + ty * nc;
+              const nz: number = sz * na + bz * nb + tz * nc;
+              const inv: number = 1 / (Math.hypot(nx, ny, nz) || 1);
+              normals[out] = nx * inv;
+              normals[out + 1] = ny * inv;
+              normals[out + 2] = nz * inv;
             } else {
-              const offset: THREE.Vector3 = s
-                .clone()
-                .multiplyScalar(a * cosT)
-                .addScaledVector(bn, b * sinT);
-              const normal: THREE.Vector3 = flat !== undefined
-                ? s
-                  .clone()
-                  .multiplyScalar(cosT / a)
-                  .addScaledVector(bn, sinT / b)
-                  .normalize()
-                : s
-                  .clone()
-                  .multiplyScalar(cosT)
-                  .addScaledVector(bn, sinT)
-                  .addScaledVector(t, -slopes[from]!)
-                  .normalize();
-              write(from, offset, normal);
+              const ka: number = a * cosT;
+              const kb: number = b * sinT;
+              positions[out] = px + sx * ka + bx * kb;
+              positions[out + 1] = py + sy * ka + by * kb;
+              positions[out + 2] = pz + sz * ka + bz * kb;
+              let nx: number;
+              let ny: number;
+              let nz: number;
+              if (flat !== undefined) {
+                const na: number = cosT / a;
+                const nb: number = sinT / b;
+                nx = sx * na + bx * nb;
+                ny = sy * na + by * nb;
+                nz = sz * na + bz * nb;
+              } else {
+                nx = sx * cosT + bx * sinT - tx * slope;
+                ny = sy * cosT + by * sinT - ty * slope;
+                nz = sz * cosT + bz * sinT - tz * slope;
+              }
+              const inv: number = 1 / (Math.hypot(nx, ny, nz) || 1);
+              normals[out] = nx * inv;
+              normals[out + 1] = ny * inv;
+              normals[out + 2] = nz * inv;
             }
           }
         }
         if (closed || ends === "round") continue;
         for (const end of [0, at.length - 1]) {
-          const normal: THREE.Vector3 = tangents[end]!.clone().multiplyScalar(end ? 1 : -1);
+          const sign: number = end ? 1 : -1;
+          const t: THREE.Vector3 = tangents[end]!;
+          const nx: number = t.x * sign;
+          const ny: number = t.y * sign;
+          const nz: number = t.z * sign;
           const a: number = flat !== undefined ? flat.halfThickness : radii[end]!;
           const b: number = flat !== undefined ? flat.halfWidth : radii[end]!;
+          const p: THREE.Vector3 = at[end]!;
+          const px: number = p.x;
+          const py: number = p.y;
+          const pz: number = p.z;
+          const s: THREE.Vector3 = sides[end]!;
+          const sx: number = s.x;
+          const sy: number = s.y;
+          const sz: number = s.z;
+          const bx: number = bnX[end]!;
+          const by: number = bnY[end]!;
+          const bz: number = bnZ[end]!;
           for (let side: number = 0; side < AROUND; ++side) {
-            const offset: THREE.Vector3 = sides[end]!
-              .clone()
-              .multiplyScalar(a * RING.cosines[side]!)
-              .addScaledVector(binormals[end]!, b * RING.sines[side]!);
-            write(end, offset, normal);
+            const ka: number = a * ringCos[side]!;
+            const kb: number = b * ringSin[side]!;
+            const out: number = 3 * vertex++;
+            positions[out] = px + sx * ka + bx * kb;
+            positions[out + 1] = py + sy * ka + by * kb;
+            positions[out + 2] = pz + sz * ka + bz * kb;
+            normals[out] = nx;
+            normals[out + 1] = ny;
+            normals[out + 2] = nz;
           }
         }
       }
@@ -226,6 +275,17 @@ interface IRow {
    * the last point and down to minus one at the first. 0 on the tube itself.
    */
   readonly angle: number;
+  readonly cosA: number;
+  readonly sinA: number;
+}
+
+function makeRow(i: number, angle: number): IRow {
+  return {
+    i,
+    angle,
+    cosA: angle === 0 ? 1 : AutoMovieGeometryMath.cos(angle),
+    sinA: angle === 0 ? 0 : AutoMovieGeometryMath.sin(angle),
+  };
 }
 
 /** Rest orientation and piece-to-piece twist of a flat cord chain. */

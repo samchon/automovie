@@ -1,7 +1,9 @@
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 
+import type { IProjectedIntervalIndex } from "./IProjectedIntervalIndex";
 import type { IProjectedMotionInterval } from "./IProjectedMotionInterval";
 import { appendProjectedIntervals } from "./appendProjectedIntervals";
+import { buildProjectedIntervalIndex } from "./buildProjectedIntervalIndex";
 
 /**
  * Prepare findings that hold over an interval of the film, and return what lists
@@ -21,23 +23,29 @@ export function prepareIntervalReader(
   exact?: boolean,
 ) => IAutoMovieInspectionDiagnostics.IFinding[] {
   const intervals: readonly IProjectedMotionInterval[] = findings.map(
-    (finding): IProjectedMotionInterval => {
+    (finding, order): IProjectedMotionInterval => {
       const { point: _point, ...witness }: IAutoMovieInspectionDiagnostics.IWitness = finding.witness;
       const { start, end }: IAutoMovieInspectionDiagnostics.IInterval = witness.interval!;
+      const witnessSecond: number | undefined = witness.time?.filmTime;
       return {
+        order,
         finding,
         summary: { ...finding, witness },
+        start,
+        end,
         firstFrame: frameAt(start),
         endFrame: frameAt(end),
-        witnessFrame: witness.time && frameAt(witness.time.filmTime),
+        witnessSecond,
+        witnessFrame: witnessSecond === undefined ? undefined : frameAt(witnessSecond),
       };
     },
   );
+  const index: IProjectedIntervalIndex = buildProjectedIntervalIndex(intervals);
   return (filmTime, window, exact = false) => {
     const shown: IAutoMovieInspectionDiagnostics.IFinding[] = [];
     appendProjectedIntervals(
       shown,
-      intervals,
+      index,
       filmTime,
       frameAt(filmTime),
       window,

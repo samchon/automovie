@@ -1,13 +1,9 @@
-import {
-  AutoMovieGeometryMath,
-  AutoMovieGeometryQuaternion,
-} from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieEffectParticle,
   IAutoMovieEffectRecipe,
   IAutoMovieQuaternion,
   IAutoMovieResolvedCamera,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 /**
@@ -31,14 +27,53 @@ export function prepareParticlePlacement(
   target: { [index: number]: number },
   offset?: number,
 ) => void {
-  const facing: IAxes = axes(camera.rotation);
+  const {
+    xx: fx,
+    xy: fxy,
+    xz: fxz,
+    yx: fyx,
+    yy: fyy,
+    yz: fyz,
+    zx: fzx,
+    zy: fzy,
+    zz: fzz,
+  }: IBasis = basisOf(camera.rotation);
   const stretch: number | null = turn?.type === "flight" ? turn.stretch : null;
   return (particle, target, offset = 0) => {
     const { position, velocity, size, rotation } = particle;
-    let { x, y, z }: IAxes = facing;
+    let xx: number = fx;
+    let xy: number = fxy;
+    let xz: number = fxz;
+    let yx: number = fyx;
+    let yy: number = fyy;
+    let yz: number = fyz;
+    let zx: number = fzx;
+    let zy: number = fzy;
+    let zz: number = fzz;
     let length: number = size;
-    if (rotation !== undefined) ({ x, y, z } = axes(rotation));
-    else if (stretch !== null) {
+    if (rotation !== undefined) {
+      const { x: qx, y: qy, z: qz, w: qw }: IAutoMovieQuaternion = rotation;
+      const qxx: number = qx * qx;
+      const qyy: number = qy * qy;
+      const qzz: number = qz * qz;
+      const qww: number = qw * qw;
+      const qxy: number = 2 * qx * qy;
+      const qxz: number = 2 * qx * qz;
+      const qyz: number = 2 * qy * qz;
+      const qwx: number = 2 * qw * qx;
+      const qwy: number = 2 * qw * qy;
+      const qwz: number = 2 * qw * qz;
+      // Symmetric quadratic diagonal cancels equal quarter-turn components exactly.
+      xx = (qww - qyy) + (qxx - qzz);
+      xy = qxy + qwz;
+      xz = qxz - qwy;
+      yx = qxy - qwz;
+      yy = (qww - qxx) + (qyy - qzz);
+      yz = qyz + qwx;
+      zx = qxz + qwy;
+      zy = qyz - qwx;
+      zz = (qww - qxx) + (qzz - qyy);
+    } else if (stretch !== null) {
       const speed: number = AutoMovieGeometryMath.hypot(
         velocity.x,
         velocity.y,
@@ -52,28 +87,29 @@ export function prepareParticlePlacement(
       const sideZ: number = velocity.x * eyeY - velocity.y * eyeX;
       const side: number = AutoMovieGeometryMath.hypot(sideX, sideY, sideZ);
       if (side > 0) {
-        x = { x: sideX / side, y: sideY / side, z: sideZ / side };
-        y =
-          { x: velocity.x / speed, y: velocity.y / speed, z: velocity.z / speed };
-        z = {
-          x: x.y * y.z - x.z * y.y,
-          y: x.z * y.x - x.x * y.z,
-          z: x.x * y.y - x.y * y.x,
-        };
+        xx = sideX / side;
+        xy = sideY / side;
+        xz = sideZ / side;
+        yx = velocity.x / speed;
+        yy = velocity.y / speed;
+        yz = velocity.z / speed;
+        zx = xy * yz - xz * yy;
+        zy = xz * yx - xx * yz;
+        zz = xx * yy - xy * yx;
         length = size + stretch * speed;
       }
     }
-    target[offset] = x.x * size;
-    target[offset + 1] = x.y * size;
-    target[offset + 2] = x.z * size;
+    target[offset] = xx * size;
+    target[offset + 1] = xy * size;
+    target[offset + 2] = xz * size;
     target[offset + 3] = 0;
-    target[offset + 4] = y.x * length;
-    target[offset + 5] = y.y * length;
-    target[offset + 6] = y.z * length;
+    target[offset + 4] = yx * length;
+    target[offset + 5] = yy * length;
+    target[offset + 6] = yz * length;
     target[offset + 7] = 0;
-    target[offset + 8] = z.x * size;
-    target[offset + 9] = z.y * size;
-    target[offset + 10] = z.z * size;
+    target[offset + 8] = zx * size;
+    target[offset + 9] = zy * size;
+    target[offset + 10] = zz * size;
     target[offset + 11] = 0;
     target[offset + 12] = position.x;
     target[offset + 13] = position.y;
@@ -82,22 +118,38 @@ export function prepareParticlePlacement(
   };
 }
 
-interface IAxes {
-  readonly x: IAutoMovieVector3;
-  readonly y: IAutoMovieVector3;
-  readonly z: IAutoMovieVector3;
+interface IBasis {
+  readonly xx: number;
+  readonly xy: number;
+  readonly xz: number;
+  readonly yx: number;
+  readonly yy: number;
+  readonly yz: number;
+  readonly zx: number;
+  readonly zy: number;
+  readonly zz: number;
 }
 
-function axes(rotation: IAutoMovieQuaternion): IAxes {
-  // The disc is edge-on when the normal is perpendicular to the sight line.
-  // In q Z q*, equal quaternion components cancel exactly at a quarter turn.
-  const normal: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
-    AutoMovieGeometryQuaternion.multiply(rotation, { x: 0, y: 0, z: 1, w: 0 }),
-    { x: -rotation.x, y: -rotation.y, z: -rotation.z, w: rotation.w },
-  );
+function basisOf({ x: qx, y: qy, z: qz, w: qw }: IAutoMovieQuaternion): IBasis {
+  const qxx: number = qx * qx;
+  const qyy: number = qy * qy;
+  const qzz: number = qz * qz;
+  const qww: number = qw * qw;
+  const qxy: number = 2 * qx * qy;
+  const qxz: number = 2 * qx * qz;
+  const qyz: number = 2 * qy * qz;
+  const qwx: number = 2 * qw * qx;
+  const qwy: number = 2 * qw * qy;
+  const qwz: number = 2 * qw * qz;
   return {
-    x: AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 1, y: 0, z: 0 }),
-    y: AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 0, y: 1, z: 0 }),
-    z: normal,
+    xx: (qww - qyy) + (qxx - qzz),
+    xy: qxy + qwz,
+    xz: qxz - qwy,
+    yx: qxy - qwz,
+    yy: (qww - qxx) + (qyy - qzz),
+    yz: qyz + qwx,
+    zx: qxz + qwy,
+    zy: qyz - qwx,
+    zz: (qww - qxx) + (qzz - qyy),
   };
 }

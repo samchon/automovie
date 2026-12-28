@@ -1,7 +1,7 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import type { ILooseSurface } from "./ILooseSurface";
 import { cordChains } from "./cordChains";
@@ -177,5 +177,26 @@ describe("surfaces of loose matter", (): void => {
       },
     );
     assert.ok(volumeOf(twisted, rest) > 0);
+  });
+
+  test("places open and closed cords without per-vertex Vector3 clones or per-ring trig tables", (): void => {
+    const ring: readonly number[] = Array.from({ length: 16 }, (_, i): readonly number[] => [
+      AutoMovieGeometryMath.cos((Math.PI * i) / 8),
+      AutoMovieGeometryMath.sin((Math.PI * i) / 8),
+      0.3 * AutoMovieGeometryMath.sin((Math.PI * i) / 4),
+    ]).flat();
+    const cells: readonly number[] = Array.from({ length: 16 }, (_, i): readonly number[] => [i, (i + 1) % 16]).flat();
+    const closedCord: ILooseSurface = looseCord(cells, (): number => 0.05, ring);
+    const positions: Float32Array = new Float32Array(3 * closedCord.points.length);
+    const normals: Float32Array = new Float32Array(3 * closedCord.points.length);
+
+    const cloneSpy = vi.spyOn(THREE.Vector3.prototype, "clone");
+    try {
+      closedCord.place(Float32Array.from(ring), positions, normals);
+      assert.ok(cloneSpy.mock.calls.length <= 64, `expected <= 64 Vector3 clones, got ${cloneSpy.mock.calls.length}`);
+    } finally {
+      cloneSpy.mockRestore();
+    }
+    assert.ok(volumeOf(closedCord, ring) > 0);
   });
 });

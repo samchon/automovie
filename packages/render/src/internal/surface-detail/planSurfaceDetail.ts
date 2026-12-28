@@ -96,7 +96,12 @@ export function planSurfaceDetail(
     if (!row.held) row.level = level;
     else if (level < row.level)
       rising.push({ row, level, error: row.given.levels[row.level]!.drift * row.scale });
-    else if (coarsest(row, pixels * demotion.share) > row.level) {
+    else if (
+      row.level + 1 < row.given.levels.length &&
+      (!row.visible ||
+        row.given.levels[row.level + 1]!.drift * row.scale <=
+          pixels * demotion.share)
+    ) {
       row.eased = row.held.eased + elapsed;
       if (row.eased >= demotion.seconds) {
         ++row.level;
