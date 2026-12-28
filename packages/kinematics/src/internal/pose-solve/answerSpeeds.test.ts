@@ -45,3 +45,57 @@ test("each velocity component reads its slope once for both sides of its miss", 
   assert.deepEqual(missed[0]?.outcome, { type: "nearest", remains: { value: 0.02, unit: "m/s" }, against: [limit] });
   assert.deepEqual(problem.findings, []);
 });
+
+test("memoizes stronger row evaluations once across multiple missed speeds", (): void => {
+  const stated = stateBodies({
+    bodies: [{ rig: drawChain("link", [{ length: 1 }]), fixed: true }],
+    statements: [
+      wishFrame({
+        id: "follow-a", of: { type: "body", body: "link", frame: "tip" }, hold: {},
+        speed: { velocity: { linear: { x: 0, y: 0, z: 1 } }, speedTolerance: 0.01 },
+      }),
+      wishFrame({
+        id: "follow-b", of: { type: "body", body: "link", frame: "tip" }, hold: {},
+        speed: { velocity: { linear: { x: 0, y: 0, z: 2 } }, speedTolerance: 0.01 },
+      }),
+    ],
+  });
+  const problem = stateProblem(askPose(stated));
+  const wishedSpeeds = problem.speeds.filter((one) => one.wished);
+  assert.equal(wishedSpeeds.length, 2);
+  const weights = Float64Array.of(1);
+  const rates = Float64Array.of(1);
+  const limit = { type: "limit", body: "link", part: "hinge", field: "speed", limit: { value: 1, unit: "deg/s" } } as const;
+  let strongerReads: number = 0;
+  const strongerRows: readonly IRateRow[] = Array.from({ length: 10 }, () => {
+    const raw: Float64Array = Float64Array.of(1);
+    return {
+      get change(): Float64Array {
+        ++strongerReads;
+        return raw;
+      },
+      least: -Infinity,
+      most: 1,
+      weight: 1,
+      sharpness: 0,
+      statement: -1,
+      speed: null,
+      behind: [null, limit],
+    };
+  });
+  const missedA: readonly IRateRow[] = [{
+    change: Float64Array.of(1), least: 3, most: 3, weight: 1, sharpness: 0,
+    statement: wishedSpeeds[0]!.statement, speed: wishedSpeeds[0]!, behind: [null, null],
+  }];
+  const missedB: readonly IRateRow[] = [{
+    change: Float64Array.of(1), least: 4, most: 4, weight: 1, sharpness: 0,
+    statement: wishedSpeeds[1]!.statement, speed: wishedSpeeds[1]!, behind: [null, null],
+  }];
+  const answers = answerSpeeds(problem, [strongerRows, missedA, missedB], weights, rates);
+  assert.equal(answers.length, 2);
+  assert.equal(answers[0]!.outcome.type, "nearest");
+  assert.equal(answers[1]!.outcome.type, "nearest");
+  // Positive control: old code re-evaluated valueOf + spread-copied every stronger row for each missed speed
+  // (>= 2 * 2 * 10 = 40 reads). Memoized keep reads each stronger row's change exactly once (10 reads).
+  assert.equal(strongerReads, 10);
+});

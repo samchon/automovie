@@ -24,32 +24,52 @@ export function partLeaders(
   carried: IAutoMovieResolvedOrder["carried"],
   statements: readonly number[],
 ): readonly (readonly number[])[] {
+  if (statements.length === 0) return parts.map(() => []);
+  const wanted: ReadonlySet<number> = new Set(statements);
   const byBody: Map<number, ReadonlySet<number>> = new Map();
-  /** What moves the bodies that a statement reads, as far as they are placed whole. */
-  const readBy = (statement: number): readonly number[] =>
-    byBody.size === 0
-      ? []
-      : bodiesOfStatement(staging.statements, staging.statements[statement]!).flatMap(
-          (body) => [...byBody.get(body) ?? []],
-        );
-  for (const { body, statement } of carried) {
-    const own: ReadonlySet<number> = new Set([
-      ...(statements.includes(statement) ? [statement] : []),
-      ...readBy(statement),
-    ]);
+
+  const collectReadBy = (statement: number, target: Set<number>): void => {
+    if (byBody.size === 0) return;
+    const bodies = bodiesOfStatement(staging.statements, staging.statements[statement]!);
+    for (let i: number = 0; i < bodies.length; ++i) {
+      const movers: ReadonlySet<number> | undefined = byBody.get(bodies[i]!);
+      if (movers === undefined) continue;
+      for (const mover of movers) target.add(mover);
+    }
+  };
+
+  for (let i: number = 0; i < carried.length; ++i) {
+    const { body, statement } = carried[i]!;
+    const own: Set<number> = new Set();
+    if (wanted.has(statement)) own.add(statement);
+    collectReadBy(statement, own);
     if (own.size > 0) byBody.set(body, own);
   }
-  const found: (readonly number[])[] = [];
-  for (const part of parts) {
-    const own: readonly number[] = Array.from(part.statements).filter((one) =>
-      statements.includes(one),
-    );
-    found.push(own.length > 0
-      ? own
-      : [...new Set([
-        ...Array.from(part.after).flatMap((one) => found[one]!),
-        ...Array.from(part.statements).flatMap(readBy),
-      ])].sort((a, b) => a - b));
+
+  const found: (readonly number[])[] = new Array(parts.length);
+  for (let p: number = 0; p < parts.length; ++p) {
+    const part: IAutoMovieResolvedPart = parts[p]!;
+    const partStatements: Int32Array = part.statements;
+    const own: number[] = [];
+    for (let i: number = 0; i < partStatements.length; ++i) {
+      const one: number = partStatements[i]!;
+      if (wanted.has(one)) own.push(one);
+    }
+    if (own.length > 0) {
+      found[p] = own;
+      continue;
+    }
+    const merged: Set<number> = new Set();
+    const after: Int32Array = part.after;
+    for (let i: number = 0; i < after.length; ++i) {
+      const prev: readonly number[] = found[after[i]!]!;
+      for (let j: number = 0; j < prev.length; ++j) merged.add(prev[j]!);
+    }
+    if (byBody.size > 0) {
+      for (let i: number = 0; i < partStatements.length; ++i)
+        collectReadBy(partStatements[i]!, merged);
+    }
+    found[p] = merged.size === 0 ? [] : Array.from(merged).sort((a, b) => a - b);
   }
   return found;
 }

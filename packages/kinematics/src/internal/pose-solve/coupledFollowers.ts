@@ -16,30 +16,51 @@ export function coupledFollowers(
   { rig, columns }: Pick<IPoseProblem.IBody, "rig" | "columns">,
   values: Float64Array,
 ): readonly IFollower[] {
-  return rig.couplings.flatMap((
-    coupling,
-    index: number,
-  ): readonly IFollower[] =>
-    coupling.type === "sum" ? [] : Room.followersOf(coupling)
-      .filter((follower: number): boolean => [follower, ...Room.leadersOf(coupling, follower)].some((
-        one: number,
-      ): boolean => columns[one]! >= 0))
-      .map((follower: number): IFollower => {
-        const at = Room.followerOf(rig, coupling, follower, values)!;
-        return {
-          follower,
-          value: at.value,
-          part: rig.rig.couplings![index]!.id,
-          corner: coupling.type === "swing" || at.slopes.some((
-            { falling, growing },
-          ) => falling !== growing),
-          slopes: (step) => {
-            const { slopes } = step === null ? at : Room.followerOf(rig, coupling, follower, values, step)!;
-            return slopes.map((
-              { leader, falling, growing },
-            ): IFollower.ISlope =>
-              ({ leader, slope: step !== null && step[leader]! > 0 ? growing : falling }));
-          },
-        };
-      }));
+  const result: IFollower[] = [];
+  const couplings = rig.couplings;
+  for (let index: number = 0; index < couplings.length; ++index) {
+    const coupling = couplings[index]!;
+    if (coupling.type === "sum") continue;
+    const followers = Room.followersOf(coupling);
+    for (let f: number = 0; f < followers.length; ++f) {
+      const follower: number = followers[f]!;
+      let hasUnknown: boolean = columns[follower]! >= 0;
+      if (!hasUnknown) {
+        const leaders = Room.leadersOf(coupling, follower);
+        for (let l: number = 0; l < leaders.length; ++l) {
+          if (columns[leaders[l]!]! >= 0) {
+            hasUnknown = true;
+            break;
+          }
+        }
+      }
+      if (!hasUnknown) continue;
+      const at = Room.followerOf(rig, coupling, follower, values)!;
+      const corner: boolean =
+        coupling.type === "swing" ||
+        at.slopes.some(({ falling, growing }) => falling !== growing);
+      // Away from a corner, every directional slope equals `falling`, so reuse the cached slopes
+      // without re-evaluating the coupling table.
+      const fixedSlopes: readonly IFollower.ISlope[] | null = corner
+        ? null
+        : at.slopes.map(({ leader, falling }): IFollower.ISlope => ({ leader, slope: falling }));
+      result.push({
+        follower,
+        value: at.value,
+        part: rig.rig.couplings![index]!.id,
+        corner,
+        slopes: (step) => {
+          if (fixedSlopes !== null) return fixedSlopes;
+          const { slopes } = step === null ? at : Room.followerOf(rig, coupling, follower, values, step)!;
+          return slopes.map(
+            ({ leader, falling, growing }): IFollower.ISlope => ({
+              leader,
+              slope: step !== null && step[leader]! > 0 ? growing : falling,
+            }),
+          );
+        },
+      });
+    }
+  }
+  return result;
 }

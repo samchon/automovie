@@ -26,10 +26,12 @@ export function rankRates(
     ? plain
     : softenRows(plain, softness);
   const size: number = wide[0]?.length ?? weights.length;
-  const about = (change: Float64Array): number => change.reduce(
-    (sum: number, share: number, unknown: number): number => sum + share * centre[unknown]!,
-    0,
-  );
+  const about = (change: Float64Array): number => {
+    let sum: number = 0;
+    for (let unknown: number = 0; unknown < change.length; ++unknown)
+      sum += change[unknown]! * centre[unknown]!;
+    return sum;
+  };
   let first: number = 0;
   return AutoMovieKinematicsRankedProgram.solve({
     size,
