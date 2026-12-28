@@ -31,7 +31,7 @@ const now: () => number = Date.now;
  */
 export default class StepRunner extends TestRunner {
   private readonly folder: string = unitFolder(this.config.root)!;
-  private stopped: ReadonlySet<string | undefined> = new Set();
+  private stopped: ReadonlyMap<string, string> = new Map();
   private replay?: ReturnType<typeof replaySteps>;
 
   override onCollectStart(file: RunnerTestFile): void {
@@ -39,7 +39,10 @@ export default class StepRunner extends TestRunner {
     const name: string = relativeFile(this.config.root, file.filepath);
     const stops = readJsonLines<IUnitStep>(path.join(this.folder, "stopped.jsonl"))
       .filter((step) => step.file === name);
-    this.stopped = new Set(stops.map(({ id }) => id));
+    const names = new Map<string, string>();
+    for (const stop of stops)
+      if (stop.id !== undefined) names.set(stop.id, stop.name);
+    this.stopped = names;
     this.replay = replaySteps(name, stops, readLastStep.all(path.join(this.folder, "steps.jsonl"), name));
     this.begin(file, { name: "loading" });
   }
@@ -47,8 +50,9 @@ export default class StepRunner extends TestRunner {
   override async onBeforeRunSuite(suite: RunnerTestSuite): Promise<void> {
     await super.onBeforeRunSuite(suite);
     this.beginHooks(suite);
-    if (this.stopped.has(suite.id))
-      suite.result = { state: "fail", errors: [createStopTestError()] };
+    const name = this.stopped.get(suite.id);
+    if (name !== undefined)
+      suite.result = { state: "fail", errors: [createStopTestError(name)] };
   }
 
   override async onAfterRunSuite(suite: RunnerTestSuite): Promise<void> {
@@ -74,7 +78,11 @@ export default class StepRunner extends TestRunner {
     ...props: Parameters<TestRunner["onBeforeTryTask"]>
   ): void {
     super.onBeforeTryTask(...props);
-    if (this.stopped.has(props[0].id)) throw createStopError();
+    const name = this.stopped.get(props[0].id);
+    if (name !== undefined) {
+      const failure = createStopTestError(name);
+      throw Object.assign(new Error(failure.message), { name: failure.name });
+    }
   }
 
   override onAfterRunTask(test: RunnerTestCase): void {
@@ -134,16 +142,9 @@ function readHookLimit(
   return limit;
 }
 
-const STOP_MESSAGE: string = "Stopped at the limit of a step, before it ended.";
-
-/** The thrown error of a stopped test, which the ledger reads as `not finished`. */
-function createStopError(): Error {
-  return Object.assign(new Error(STOP_MESSAGE), { name: "TestTimeoutError" });
-}
-
-/** The serialized `TestError` of a stopped suite, which the ledger reads as `not finished`. */
-function createStopTestError(): TestError {
-  return { name: "TestTimeoutError", message: STOP_MESSAGE };
+/** Keep the original step name with the timeout even when the file is played again. */
+function createStopTestError(step: string): TestError {
+  return { name: "TestTimeoutError", message: `Stopped at the limit of "${step}", before it ended.` };
 }
 
 /** Name a test or suite with the suites around it, and a file by nothing. */

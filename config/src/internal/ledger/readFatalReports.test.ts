@@ -49,7 +49,10 @@ test("a torn fatal report cannot hide later workers or the unfinished package re
   for (const size of [8, 16]) {
     files.clear();
     reads.length = written.length = 0;
-    const names = Array.from({ length: size }, (_, i) => `report.${i}.json`).sort();
+    const order = size === 8
+      ? [0, 1, 2, 3, 4, 5, 6, 7]
+      : [0, 1, 10, 11, 12, 13, 14, 15, 2, 3, 4, 5, 6, 7, 8, 9];
+    const names = order.map((i) => `report.${i}.json`);
     for (const name of [...names].reverse()) files.set(name, report);
     files.set(names[0]!, "{");
     files.set(names[1]!, "{}");

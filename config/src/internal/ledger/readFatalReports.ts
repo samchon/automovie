@@ -7,7 +7,7 @@ import { describeFatalReport } from "./describeFatalReport.ts";
 export function readFatalReports(folder: string, log: (line: string) => void): void {
   const errors: Error[] = [];
   const names = fs.readdirSync(folder).filter((name) => /^report\..*\.json$/u.test(name));
-  for (const name of names.sort()) {
+  for (const name of names.sort((a, b) => a < b ? -1 : a > b ? 1 : 0)) {
     let lines: string[];
     try {
       const text = fs.readFileSync(path.join(folder, name), "utf8");
