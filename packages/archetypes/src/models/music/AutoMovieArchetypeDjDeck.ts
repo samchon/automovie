@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { dressModel } from "../../internal/detail-forms/dressModel";
@@ -12,6 +13,7 @@ import { DJ_DRAWINGS } from "../../internal/dj-deck/DJ_DRAWINGS";
 import { DJ_DRESS } from "../../internal/dj-deck/DJ_DRESS";
 import { DJ_UNITS } from "../../internal/dj-deck/DJ_UNITS";
 import { createDjDeckArchetype } from "../../internal/dj-deck/createDjDeckArchetype";
+import { declareDjDeckPart } from "../../internal/dj-forms/declareDjDeckPart";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** Declares a two-platter DJ controller. */
@@ -34,6 +36,32 @@ export namespace AutoMovieArchetypeDjDeck {
       DJ_DRESS,
       () => DJ_DRAWINGS,
     );
+  }
+
+  /**
+   * A controller as a composable part, at the sizes of {@link REFERENCE} where the author states no
+   * other.
+   *
+   * It stands as {@link create} stands it, and its controls and its places have the names of
+   * {@link Affordance}. The touched top of each platter, knob, fader and button has the name of its
+   * control and moves with it. A fader counts metres from the middle of its way, a channel's away
+   * from the operator and the crossfader's toward `+X`. The reference mass holds for the reference
+   * sizes, and any other console weighs by its matter unless `kg` states it.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareDjDeckPart(params, REFERENCE);
+  }
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What differs from {@link REFERENCE} and {@link BUILD}. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    readonly build?: Readonly<Partial<IBuild>>;
+
+    /** Mass of the whole console, kilograms. */
+    readonly kg?: number;
   }
 
   /**

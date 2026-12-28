@@ -3,8 +3,12 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelLine,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import { declareGuitarStrapPart } from "../../internal/accessory-forms/declareGuitarStrapPart";
+import { declarePlectrumPart } from "../../internal/accessory-forms/declarePlectrumPart";
+import { declareSaxophoneStrapPart } from "../../internal/accessory-forms/declareSaxophoneStrapPart";
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../internal/detail-forms/dressModel";
 import { INSTRUMENT_ACCESSORY_BUILD } from "../../internal/instrument-accessory/INSTRUMENT_ACCESSORY_BUILD";
@@ -48,6 +52,43 @@ export namespace AutoMovieArchetypeInstrumentAccessory {
       INSTRUMENT_ACCESSORY_DRESS,
     );
   }
+
+  /**
+   * An accessory as a composable part, at the sizes of {@link REFERENCE} where the author states no
+   * other.
+   *
+   * It hangs or lies as {@link create} places it, and its places have the names of {@link Affordance}.
+   * Both straps are stiff in the shape they take when worn and loaded. The reference mass holds for
+   * the reference sizes, and any other accessory weighs by its matter unless `kg` states it.
+   */
+  export function part(params: IPartParams): IAutoMoviePartAssembly {
+    switch (params.kind) {
+      case "guitarStrap":
+        return declareGuitarStrapPart(params, REFERENCE.guitarStrap);
+      case "saxophoneStrap":
+        return declareSaxophoneStrapPart(params, REFERENCE.saxophoneStrap);
+      case "plectrum":
+        return declarePlectrumPart(params, REFERENCE.plectrum);
+    }
+  }
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** The kind and what of it differs from its {@link REFERENCE} and its {@link BUILD}. */
+  export type IPartParams<Own extends Kind = Kind> = {
+    readonly [K in Own]: Readonly<
+      Partial<Record<Exclude<keyof (typeof REFERENCE)[K], "mass">, PartMeasure>>
+    > & {
+      readonly kind: K;
+
+      /** What it is made to. A guitar strap is one band and has no build. */
+      readonly build?: K extends keyof IBuild ? Readonly<Partial<IBuild[K]>> : never;
+
+      /** Mass of the whole, kilograms. */
+      readonly kg?: number;
+    };
+  }[Own];
 
   /** The strap of a guitar, the neck strap of a saxophone or a plectrum. */
   export type Kind = "guitarStrap" | "saxophoneStrap" | "plectrum";
