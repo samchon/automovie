@@ -30,21 +30,9 @@
 
 ## Tolerance
 
-<!-- @reference [Unity 6000.0 recorder](https://github.com/Unity-Technologies/UnityCsReference/blob/6000.0/Editor/Mono/Animation/GameObjectRecorder.bindings.cs#L28-L36) [key reduction settings](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Animations.CurveFilterOptions.html) use 0.5% for position, scale and float curves and 0.5° for rotation. -->
+Set tolerances before choosing a method or writing tests. Use the [spatial error limits](spatial-error.md) for rotation, position and size. Derive missing limits for other quantities from their intended use and scale or an established engine under equivalent conditions.
 
-Set tolerances before choosing a method or writing tests. Apply these limits once to the final composed result. Accept errors at or below the limit and reject larger errors.
-
-| Approximation | Error | Limit |
-| --- | --- | --- |
-| Rotation | Shortest angle between orientations, including twist | 0.5° |
-| Position | Length of the displacement in a common local frame | 0.5% of the relevant reference extent |
-| Size | Absolute difference | 0.5% of the reference size's magnitude |
-
-- Compare directions alone only when twist is unconstrained. Equivalent orientations have zero error.
-- Choose the extent from the reference geometry before optimizing. Never derive it from world coordinates or distance to the origin.
-- For a zero reference, use a positive characteristic extent of the feature or its owner. Document the extent and use it across consumers. Report a missing reference if none is justified.
-- Honor explicit constraints, exact requirements, events, decisions and physical checks independently. Derive missing limits for other quantities from their intended use and scale or an established engine under equivalent conditions.
-- Allocate the error across stages, accounting for amplification by transforms, accumulation over steps, resampling and rounding. A 0.5° rotation moves a tip 200 mm from the axis by about 1.75 mm. This exceeds the 1 mm position limit for a 200 mm reference extent.
+- Allocate the error across stages, accounting for amplification by transforms, accumulation over steps, resampling and rounding.
 - Replace an unjustified test threshold with the applicable tolerance. Never choose a tolerance to fit a failing result.
 - Minimize work within the tolerance. Require no precision beyond each stage's share for solving, checking and time subdivision.
 - A miss within the tolerance splits nothing, starts no round and is no finding.

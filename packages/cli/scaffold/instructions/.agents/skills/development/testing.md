@@ -1,9 +1,11 @@
 # Testing
 
-<!-- @reference Root unit test expectations and optimization tolerances. -->
+<!-- @reference Root unit test expectations, spatial error limits and staging statement tolerances. -->
 
-Test new and affected production logic with small typed inputs. Derive expectations from intended behavior or independent references. Preserve exact requirements. Check the final composed result against the SDK's effective tolerances and the production's explicit constraints. Never fit a tolerance to a failing result.
+Test new and affected production logic with small typed inputs. Derive expectations from intended behavior or independent references. Preserve exact requirements. Never fit a tolerance to a failing result.
 
+- Check [spatial approximation errors](../optimization/spatial-error.md) independently of staging constraints.
+- When checking a staging constraint, use the statement's tolerance for the quantity or, if omitted, the staging default.
 - Check scripted outcomes across seeds and state hashes across repeated runs.
 - Test custom models and their bands under [construction](../3d-modeling/crafting/construction.md#tests).
 - Validate authored data with installed validators.
