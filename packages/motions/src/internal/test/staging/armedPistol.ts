@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeHandgun } from "@automovie/archetypes";
+import { AutoMovieArchetypeHandgun, AutoMovieArchetypePart } from "@automovie/archetypes";
 import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type { AutoMovieBodySide, IAutoMovieStagingBody, IAutoMovieStagingGroup } from "@automovie/interface";
 
@@ -13,9 +13,9 @@ import type { AutoMovieMotionPistol } from "../../../templates/archery/AutoMovie
 /** The primary grasp places the pistol from the first instant on either side. */
 export function armed() {
   const person = placeAthlete("a", "m-average", "aim");
-  const gun = AutoMovieArchetypeHandgun.create({ id: "gun", frame: "fullSize", model: "g17", gripDepth: 0.05, triggerTravel: 0.012 }, 1);
+  const gun = AutoMovieArchetypePart.model("gun", AutoMovieArchetypePart.use(AutoMovieArchetypeHandgun.part({ frame: "fullSize", model: "g17", gripDepth: 0.05, triggerTravel: 0.012 }), { seed: 1 }));
   const body: IAutoMovieStagingBody = {
-    id: gun.id, rig: { type: "reference", target: "model", id: gun.id },
+    id: gun.id, rig: { type: "reference", target: "part-model", id: gun.id },
   };
   return { bodies: [{ ...person, fixed: true }, body], declarations: [gun] };
 }

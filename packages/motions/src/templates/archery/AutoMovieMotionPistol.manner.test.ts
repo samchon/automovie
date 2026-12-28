@@ -67,7 +67,7 @@ function pistolRig(id: string): IAutoMovieRig {
       // +X runs up the grip (+Y), +Y looks back (-Z), +Z points right (-X).
       { id: "grip", material: "steel", surface: { type: "point" }, on: { type: "link", id: "frame", frame: { position: { x: 0, y: -0.05, z: 0 }, rotation: { x: -0.5, y: -0.5, z: 0.5, w: 0.5 } } } },
       { id: "sight", material: "steel", surface: { type: "point" }, on: { type: "link", id: "frame", frame: { position: { x: 0, y: 0.04, z: 0.02 }, rotation: LEVEL } } },
-      { id: "trigger", material: "steel", surface: { type: "point" }, on: { type: "link", id: "triggerLink", frame: { position: ORIGIN, rotation: rotatedBy("x", 90) } } },
+      { id: "triggerFace", material: "steel", surface: { type: "point" }, on: { type: "link", id: "triggerLink", frame: { position: ORIGIN, rotation: rotatedBy("x", 90) } } },
     ],
   };
 }

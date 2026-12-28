@@ -186,7 +186,7 @@ function liesReady(): IAutoMovieStagingStatement {
 }
 
 function crossbow(spanning: "cranequin" | "stirrup", values: readonly IAutoMovieStagingValue[]): IPlacedModel {
-  return inHand.loose(partModel("crossbow", AutoMovieArchetypeBow.part({ kind: "crossbow", spanning })), values);
+  return inHand.loose(partModel("crossbow", AutoMovieArchetypeBow.part({ kind: "crossbow", spanning, triggerTravel: TRIGGER })), values);
 }
 function bolt(): IPlacedModel {
   return inHand.loose(partModel("bolt", AutoMovieArchetypeProjectile.part({ kind: "bolt", model: "nmm11461", headWidth: 0.018, kg: 0.065, pinch: 0.03 })));

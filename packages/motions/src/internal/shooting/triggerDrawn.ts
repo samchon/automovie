@@ -13,15 +13,14 @@ import { tilted } from "../whole-body/tilted";
 /**
  * The pad of an index finger comes to the trigger of a held weapon, draws it until the shot breaks and lets it go forward.
  *
- * The finger goes to the link that the joint `trigger` moves. Its frame is that of the trigger's face, whether or not the
- * weapon states a surface there.
+ * The outward normal of `triggerFace` points towards the finger. The joint `trigger` moves the face inward.
  */
 export function triggerDrawn(
   { thing, travel, body, side, meets, releases }: triggerDrawn.ITrigger,
 ): AutoMovieMotionShooting.IShoot.ITrigger {
   return {
     by: {
-      a: onPart(thing, "trigger"),
+      a: onPart(thing, "triggerFace"),
       b: facing(onPart(body, `${side}IndexPad`)),
       hold: tilted(45),
     },

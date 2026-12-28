@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeBow, AutoMovieArchetypeHandgun, AutoMovieArchetypeStagePercussionRifle } from "@automovie/archetypes";
+import { AutoMovieArchetypeBow, AutoMovieArchetypeHandgun, AutoMovieArchetypePart, AutoMovieArchetypeStagePercussionRifle } from "@automovie/archetypes";
 import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -17,7 +17,10 @@ useStageCompiler();
 
 const TRAVEL: number = 0.012;
 const pistol = (id: string): IPlacedModel => placeModel({
-  declaration: AutoMovieArchetypeHandgun.create({ id, frame: "fullSize", model: "g17", gripDepth: 0.05, triggerTravel: TRAVEL }, 1), at: ORIGIN, fixed: true,
+  declaration: AutoMovieArchetypePart.model(id, AutoMovieArchetypePart.use(AutoMovieArchetypeHandgun.part({ frame: "fullSize", model: "g17", gripDepth: 0.05, triggerTravel: TRAVEL }), { seed: 1 })), at: ORIGIN, fixed: true,
+});
+const crossbow = (id: string): IPlacedModel => placeModel({
+  declaration: AutoMovieArchetypePart.model(id, AutoMovieArchetypePart.use(AutoMovieArchetypeBow.part({ kind: "crossbow", spanning: "stirrup", triggerTravel: TRAVEL }), { seed: 1 })), at: ORIGIN, fixed: true,
 });
 
 /** Where the draw of a weapon's trigger brings the finger, and a point one metre out of it toward the finger. */
@@ -33,17 +36,21 @@ describe("The finger that draws a trigger", (): void => {
   // The barrel runs along +Z. A pistol and a rifle are drawn back, and the bar under a crossbow is drawn up.
   test.each([
     ["a pistol", { x: 0, y: 0, z: 1 }, () => pistol("weapon")],
-    ["a rifle", { x: 0, y: 0, z: 1 }, () => placeModel({ declaration: AutoMovieArchetypeStagePercussionRifle.create({ id: "weapon", cap: true }), at: ORIGIN, fixed: true })],
-    ["a crossbow", { x: 0, y: -1, z: 0 }, () => placeModel({ declaration: AutoMovieArchetypeBow.create({ kind: "crossbow", id: "weapon", spanning: "stirrup", triggerTravel: 0.01 }, 1), at: ORIGIN, fixed: true })],
+    ["a rifle", { x: 0, y: 0, z: 1 }, () => placeModel({ declaration: AutoMovieArchetypePart.model("weapon", AutoMovieArchetypePart.use(AutoMovieArchetypeStagePercussionRifle.part({ cap: true }))), at: ORIGIN, fixed: true })],
+    ["a crossbow", { x: 0, y: -1, z: 0 }, () => crossbow("weapon")],
   ] as const)("finds the face of the trigger of %s, which looks at the finger", (_, faces, weapon): void => {
     const { place, toward } = meetsAt(weapon());
     assertNear(distanceOf(toward, { x: place.x + faces.x, y: place.y + faces.y, z: place.z + faces.z }), 0, "the face");
   });
 
-  test("goes with the trigger by its whole travel", (): void => {
-    const { body, declaration } = pistol("drawn");
-    const rest = meetsAt(pistol("weapon")).place;
-    const drawn = meetsAt({ ...pistol("drawn"), declaration, body: { ...body, start: { ...body.start!, values: [{ of: "trigger", value: TRAVEL }] } } }).place;
-    assertNear(distanceOf(drawn, { ...rest, z: rest.z - TRAVEL }), 0, "it is drawn back");
+  test.each([
+    ["a pistol", pistol, { y: 0, z: -TRAVEL }],
+    ["a crossbow", crossbow, { y: TRAVEL, z: 0 }],
+  ] as const)("goes with the trigger by its whole travel on %s", (_, weapon, offset): void => {
+    const placed = weapon("drawn");
+    const { body } = placed;
+    const rest = meetsAt(weapon("weapon")).place;
+    const drawn = meetsAt({ ...placed, body: { ...body, start: { ...body.start!, values: [{ of: "trigger", value: TRAVEL }] } } }).place;
+    assertNear(distanceOf(drawn, { x: rest.x, y: rest.y + offset.y, z: rest.z + offset.z }), 0, "it is drawn inward");
   });
 });
