@@ -237,7 +237,7 @@ Frame Time: 0.1
     const good: string = single("Xrotation", ["1", "2"]);
     const cases: readonly [name: string, text: string, findings: RegExp[], times: number[] | null][] = [
       ["no clock", single("Xrotation", ["1", "2"], "0 0 0", "0"), [/^Frame Time: 0 gives no clock\. The file gives its joints without a clip\.$/u], null],
-      ["overflowing clock", single("Xrotation", ["1", "2", "3"], "0 0 0", "1e308"), [/^Frame Time: 1e\+308 seconds for each row exceed any clock\. The file gives its joints without a clip\.$/u], null],
+      ["overflowing clock", single("Xrotation", ["1", "2", "3"], "0 0 0", "1e308"), [/^Frame Time: 1e\+308 seconds for row 2 exceed any clock\. Only the whole rows before it were read\.$/u], [0, 1e308]],
       ["only an unknown channel", single("Xshear", ["1"]), [/^Hips\.CHANNELS\[0\]: .*"Xshear"/u, /^MOTION: No whole row/u], null],
       ["a value too many", single("Xrotation", ["1 2"]), [/^MOTION: More data/u], [0]],
       ["a missing row", good.replace("\n2\n", "\n"), [/^character \d+: The file ends here/u], [0]],
@@ -284,11 +284,23 @@ Frame Time: 0.1
     assert.deepEqual(reading.findings.map(({ path }): string => path), ["text"]);
   });
 
-  test("refuses a missing unit, a passed limit and a hierarchy it cannot read", (): void => {
+  test("retains complete rows and nodes on exceeded maxValues and refuses missing units or unreadable hierarchies", (): void => {
     const good: string = single("Xrotation", ["1", "2"]);
+    // maxValues=5 fits 1 complete Xrotation row (1 time + 4 quaternion values) and stops before row 2.
+    const oneRow: IAutoMovieMotionImport = read(good, { maxValues: 5 });
+    assert.equal(oneRow.nodes.length, 1);
+    assert.equal(oneRow.takes.length, 1);
+    assert.deepEqual(oneRow.takes[0]!.tracks[0]!.times, [0]);
+    assert.equal(oneRow.reading.findings.length, 1);
+    assert.match(oneRow.reading.findings[0]!.reason, /exceed maxValues \(5\)/u);
+    // maxValues=4 fits 0 rows, retains decoded nodes alone, and reports the limit.
+    const zeroRows: IAutoMovieMotionImport = read(good, { maxValues: 4 });
+    assert.equal(zeroRows.nodes.length, 1);
+    assert.deepEqual(zeroRows.takes, []);
+    assert.ok(zeroRows.reading.findings.some(({ reason }) => /exceed maxValues \(4\)/u.test(reason)));
     for (const metersPerUnit of [0, -1])
       assert.throws((): unknown => read(good, { metersPerUnit }), /metersPerUnit must be positive/u);
-    assert.throws((): unknown => read(good, { maxValues: 4 }), /exceed maxValues/u);
+    assert.throws((): unknown => read(good, { maxValues: 0 }), /BVH maxValues/u);
     assert.throws((): unknown => read(good.replace("OFFSET", "ORIGIN")), /BVH needs OFFSET here/u);
     for (const count of ["1000000000", "-1", "1.5"])
       assert.throws((): unknown => read(good.replace("CHANNELS 1", `CHANNELS ${count}`)), /Hips\.CHANNELS: The file does not hold/u);

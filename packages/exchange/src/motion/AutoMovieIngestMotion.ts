@@ -14,14 +14,15 @@ export namespace AutoMovieIngestMotion {
   /**
    * Reads a BVH file at its own frame times.
    *
-   * A position channel replaces that axis of the joint's offset. The motion ends at the
-   * first row that cannot be read, and the findings say so.
+   * A position channel replaces that axis of the joint's offset. The motion ends
+   * before the first row that cannot be read, overflows the clock, or would exceed
+   * `maxValues`, keeping every earlier complete row and the decoded nodes with findings.
    *
    * @param bytes Complete file, borrowed for the read.
    * @param options Length unit, facing and size limit, which BVH cannot state.
    * @returns Owned nodes and one take. No take if no row can be read.
-   * @throws On a hierarchy that cannot be read, a length unit or a limit that is not
-   *   positive, or an exceeded limit.
+   * @throws On a hierarchy that cannot be read, or a length unit or limit that is not
+   *   positive.
    */
   export function readBvh(
     bytes: Uint8Array,
