@@ -75,18 +75,25 @@ export function simulateLoose(
     );
   }
 
+  const settles: boolean = start === "settled" || "type" in start;
   const budget: { left: number } = { left: most };
-  const begun = start === "settled"
-    ? {
-        ...settleLoose(whole, budget),
-        begins: false,
-        fresh: { matters: new Set<number>(), groups: new Set<number>() },
-      }
-    : { ...unpackMemory(whole, start), rests: false };
+  const begun =
+    start === "settled" || "type" in start
+      ? {
+          ...settleLoose(
+            whole,
+            budget,
+            false,
+            start === "settled" ? undefined : start.states,
+          ),
+          begins: false,
+          fresh: { matters: new Set<number>(), groups: new Set<number>() },
+        }
+      : { ...unpackMemory(whole, start), rests: false };
   // Holds active at `interval.start` were already drawn shut during `settleLoose`;
   // keep them shut across `runLoose` instead of replaying their closing ramp from `interval.start`.
   const active: ILooseCase =
-    start === "settled" &&
+    settles &&
     whole.holds.some(
       (hold) =>
         hold.closes !== undefined &&

@@ -68,8 +68,11 @@ export function solveSheetRest(
 ): ISheetRest | string {
   const { props, meshes, masses, solids, distance, holds, movers, carriers } = one;
   const { gravity, interval: { start } } = props;
+  const settlesWithoutStates: boolean =
+    props.start === "settled" ||
+    ("type" in props.start && props.start.states.length === 0);
   if (!span || !meshes || !state.swept || one.matters.length !== 1 || meshes.sheets.length !== 1 ||
-    props.start !== "settled") return "anything but one cloth whose begin is not given";
+    !settlesWithoutStates) return "anything but one cloth whose begin is not given";
   const hindrance: string | null = nameRestHindrance(
     one,
     span,

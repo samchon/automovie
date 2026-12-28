@@ -1105,4 +1105,578 @@ describe("F21: rest shapes that depend on tension", (): void => {
       `self-weight catenary H (${catenaryRef.horizontalPull}) must differ from horizontal deck load H (${deckRef.horizontalPull})`,
     );
   });
+
+  test("settles three free rigid rods on nine elastic ties from authored initial poses", (): void => {
+    /** Shortest-arc unit quaternion rotating local +Y onto unit axis `u` (with `u.y > -0.99`). */
+    function quaternionFromYAxis(
+      u: IAutoMovieVector3,
+    ): readonly [number, number, number, number] {
+      const qx: number = u.z;
+      const qy: number = 0;
+      const qz: number = -u.x;
+      const qw: number = 1 + u.y;
+      const norm: number = Math.sqrt(qx * qx + qy * qy + qz * qz + qw * qw);
+      return [qx / norm, qy / norm, qz / norm, qw / norm];
+    }
+
+    /** Rotate a local vector by unit quaternion `[qx, qy, qz, qw]`. */
+    function rotateLocal(
+      q: readonly [number, number, number, number],
+      v: IAutoMovieVector3,
+    ): IAutoMovieVector3 {
+      const [qx, qy, qz, qw] = q;
+      const tx: number = 2 * (qy * v.z - qz * v.y);
+      const ty: number = 2 * (qz * v.x - qx * v.z);
+      const tz: number = 2 * (qx * v.y - qy * v.x);
+      return {
+        x: v.x + qw * tx + (qy * tz - qz * ty),
+        y: v.y + qw * ty + (qz * tx - qx * tz),
+        z: v.z + qw * tz + (qx * ty - qy * tx),
+      };
+    }
+
+    function buildFreeRodBody(
+      bodyId: number,
+      rodLength: number,
+      radius: number,
+      mass: number,
+    ): AutoMoviePhysicsLooseSimulation.IBody {
+      const transverse: number =
+        (mass * (3 * radius * radius + rodLength * rodLength)) / 12;
+      const axial: number = 0.5 * mass * radius * radius;
+      const rig: IAutoMovieResolvedRig = {
+        rig: {
+          type: "rig",
+          id: `free-rod-${bodyId}`,
+          links: [
+            {
+              id: "rod",
+              mass: {
+                mass,
+                centre: ZERO,
+                moments: { x: transverse, y: axial, z: transverse },
+                products: ZERO,
+              },
+              solids: [
+                {
+                  kind: "cylinder",
+                  id: `rod-solid-${bodyId}`,
+                  transform: { position: ZERO, rotation: STILL },
+                  radius,
+                  halfLength: rodLength / 2,
+                  material: "steel",
+                },
+              ],
+            },
+          ],
+          materials: [{ id: "steel" }],
+        },
+        digest: `free-rod-${bodyId}`,
+        links: [{ id: "rod", parent: -1, last: 0, joint: -1, first: -1, count: 0 }],
+        coordinates: [],
+        sites: [],
+        shares: [],
+        couplings: [],
+        ends: [],
+        carriers: [],
+        symmetries: [],
+        mass: null,
+      };
+      return {
+        body: bodyId,
+        loose: [],
+        shape: [],
+        rig,
+        pieces: null,
+      };
+    }
+
+    function buildFreeTensegrity(
+      lengthScale: number,
+      massScale: number,
+      timeScale: number,
+    ): {
+      readonly ref: ITensegrityReference;
+      readonly bodies: readonly AutoMoviePhysicsLooseSimulation.IBody[];
+      readonly led: readonly AutoMoviePhysicsLooseSimulation.ILed[];
+      readonly holds: readonly IHold[];
+      readonly laws: readonly ILaw[];
+      readonly initialStates: readonly AutoMoviePhysicsLooseSimulation.IState[];
+      readonly initialMaxError: number;
+      readonly cableStretch: number;
+      readonly tolerance: IProps["tolerance"];
+      readonly interval: IProps["interval"];
+    } {
+      const forceScale: number =
+        (massScale * lengthScale) / (timeScale * timeScale);
+      const radius: number = 0.5 * lengthScale;
+      const height: number = 1.0 * lengthScale;
+      const prestressDensity: number = (200 * forceScale) / lengthScale;
+      const cableStretch: number = 2000 * forceScale;
+      const ref: ITensegrityReference = solveSnelsonTensegrity(
+        radius,
+        height,
+        prestressDensity,
+        cableStretch,
+      );
+
+      const sqrt3: number = Math.sqrt(3);
+      const startRadius: number = radius * 1.14;
+      const startHeight: number = height * 0.88;
+      const startTwist: number = (48 * Math.PI) / 180;
+      const baseAngle: number = (-5 * Math.PI) / 6;
+      const startCx: number = (sqrt3 * startRadius) / 2;
+      const startCz: number = startRadius / 2;
+
+      const startBottom: IAutoMovieVector3[] = [0, 1, 2].map((k) => {
+        const phi: number = baseAngle + (2 * Math.PI * k) / 3;
+        return {
+          x: startCx + startRadius * Math3.cos(phi),
+          y: 0,
+          z: startCz + startRadius * Math3.sin(phi),
+        };
+      });
+      const startTopRaw: IAutoMovieVector3[] = [0, 1, 2].map((k) => {
+        const phi: number = baseAngle + startTwist + (2 * Math.PI * k) / 3;
+        return {
+          x: startCx + startRadius * Math3.cos(phi),
+          y: startHeight,
+          z: startCz + startRadius * Math3.sin(phi),
+        };
+      });
+
+      const rodRadius: number = 0.008 * lengthScale;
+      const rodMass: number = 0.2 * massScale * (ref.rodLength / lengthScale);
+      const bodies: AutoMoviePhysicsLooseSimulation.IBody[] = [];
+      const initialStates: AutoMoviePhysicsLooseSimulation.IState[] = [];
+      const startTop: IAutoMovieVector3[] = [ZERO, ZERO, ZERO];
+
+      for (let k: number = 0; k < 3; ++k) {
+        const b: IAutoMovieVector3 = startBottom[k]!;
+        const tIdx: number = (k + 1) % 3;
+        const rawT: IAutoMovieVector3 = startTopRaw[tIdx]!;
+        const d: IAutoMovieVector3 = vectorSub(rawT, b);
+        const len: number = Math.sqrt(d.x * d.x + d.y * d.y + d.z * d.z);
+        const u: IAutoMovieVector3 = { x: d.x / len, y: d.y / len, z: d.z / len };
+        const t: IAutoMovieVector3 = {
+          x: b.x + u.x * ref.rodLength,
+          y: b.y + u.y * ref.rodLength,
+          z: b.z + u.z * ref.rodLength,
+        };
+        startTop[tIdx] = t;
+        const center: IAutoMovieVector3 = {
+          x: (b.x + t.x) / 2,
+          y: (b.y + t.y) / 2,
+          z: (b.z + t.z) / 2,
+        };
+        const [qx, qy, qz, qw] = quaternionFromYAxis(u);
+        bodies.push(buildFreeRodBody(k, ref.rodLength, rodRadius, rodMass));
+        initialStates.push({
+          part: { body: k, link: null, loose: null },
+          places: Float64Array.of(center.x, center.y, center.z, qx, qy, qz, qw),
+          speeds: new Float64Array(6),
+          rest: null,
+          memory: new Float64Array(0),
+        });
+      }
+
+      let initialMaxError: number = 0;
+      for (let k: number = 0; k < 3; ++k) {
+        initialMaxError = Math.max(
+          initialMaxError,
+          distance3(startBottom[k]!, ref.bottom[k]!),
+          distance3(startTop[k]!, ref.top[k]!),
+        );
+      }
+
+      const halfRod: number = ref.rodLength / 2;
+      const bottomEnd = (k: number) =>
+        ({
+          type: "link",
+          body: k,
+          link: 0,
+          at: { position: { x: 0, y: -halfRod, z: 0 }, rotation: STILL },
+        }) as const;
+      const topEnd = (k: number) =>
+        ({
+          type: "link",
+          body: (k + 2) % 3,
+          link: 0,
+          at: { position: { x: 0, y: halfRod, z: 0 }, rotation: STILL },
+        }) as const;
+
+      const laws: ILaw[] = [];
+      let statement: number = 10;
+      for (let k: number = 0; k < 3; ++k) {
+        const next: number = (k + 1) % 3;
+        laws.push({
+          type: "tie",
+          statement: statement++,
+          during: ALWAYS,
+          size: null,
+          a: bottomEnd(k),
+          over: [],
+          b: bottomEnd(next),
+          length: constantCurve("scalar", [ref.horizontalRest]),
+          stretch: cableStretch,
+          damping: 0,
+          breaks: null,
+        });
+        laws.push({
+          type: "tie",
+          statement: statement++,
+          during: ALWAYS,
+          size: null,
+          a: topEnd(k),
+          over: [],
+          b: topEnd(next),
+          length: constantCurve("scalar", [ref.horizontalRest]),
+          stretch: cableStretch,
+          damping: 0,
+          breaks: null,
+        });
+        laws.push({
+          type: "tie",
+          statement: statement++,
+          during: ALWAYS,
+          size: null,
+          a: bottomEnd(k),
+          over: [],
+          b: topEnd(k),
+          length: constantCurve("scalar", [ref.verticalRest]),
+          stretch: cableStretch,
+          damping: 0,
+          breaks: null,
+        });
+      }
+
+      const led: readonly AutoMoviePhysicsLooseSimulation.ILed[] = [
+        ledAnchor(3, [0, 0, 0]),
+      ];
+      const holds: readonly IHold[] = [
+        {
+          statement: 1,
+          during: ALWAYS,
+          turns: false,
+          breaks: null,
+          directions: Float64Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1),
+          a: bottomEnd(0),
+          b: { type: "link", body: 3, link: 0, at: { position: ZERO, rotation: STILL } },
+        },
+        {
+          statement: 2,
+          during: ALWAYS,
+          turns: false,
+          breaks: null,
+          directions: Float64Array.of(0, 1, 0, 0, 0, 1),
+          a: bottomEnd(1),
+          b: { type: "link", body: 3, link: 0, at: { position: ZERO, rotation: STILL } },
+        },
+        {
+          statement: 3,
+          during: ALWAYS,
+          turns: false,
+          breaks: null,
+          directions: Float64Array.of(0, 1, 0),
+          a: bottomEnd(2),
+          b: { type: "link", body: 3, link: 0, at: { position: ZERO, rotation: STILL } },
+        },
+      ];
+
+      return {
+        ref,
+        bodies,
+        led,
+        holds,
+        laws,
+        initialStates,
+        initialMaxError,
+        cableStretch,
+        tolerance: {
+          distance: 1e-4 * lengthScale,
+          angle: 0.05,
+          time: 0.001 * timeScale,
+        },
+        interval: { start: 0, end: 0.05 * timeScale },
+      };
+    }
+
+    function readFreeRodEndpoints(
+      simulated: ISimulated,
+      rodLength: number,
+    ): {
+      readonly bottom: readonly IAutoMovieVector3[];
+      readonly top: readonly IAutoMovieVector3[];
+    } {
+      const halfRod: number = rodLength / 2;
+      const bottom: IAutoMovieVector3[] = [];
+      const top: IAutoMovieVector3[] = [ZERO, ZERO, ZERO];
+      for (let k: number = 0; k < 3; ++k) {
+        const endState = simulated.end.find(
+          (s) => s.part.body === k && s.part.loose === null && s.part.link === null,
+        );
+        assert.ok(endState !== undefined, `missing end state for free rod ${k}`);
+        const p = endState.places;
+        const center: IAutoMovieVector3 = { x: p[0]!, y: p[1]!, z: p[2]! };
+        const q: readonly [number, number, number, number] = [
+          p[3]!,
+          p[4]!,
+          p[5]!,
+          p[6]!,
+        ];
+        const halfVec: IAutoMovieVector3 = rotateLocal(q, {
+          x: 0,
+          y: halfRod,
+          z: 0,
+        });
+        bottom.push({
+          x: center.x - halfVec.x,
+          y: center.y - halfVec.y,
+          z: center.z - halfVec.z,
+        });
+        top[(k + 1) % 3] = {
+          x: center.x + halfVec.x,
+          y: center.y + halfVec.y,
+          z: center.z + halfVec.z,
+        };
+      }
+      return { bottom, top };
+    }
+
+    const baseCase = buildFreeTensegrity(1, 1, 1);
+    const shortestMember: number = baseCase.ref.horizontalLength;
+    assert.ok(
+      baseCase.initialMaxError > 0.05 * shortestMember,
+      `perturbed start must exceed 5% of shortest member, got ${baseCase.initialMaxError}`,
+    );
+
+    const settled = AutoMoviePhysicsLooseSimulation.simulate({
+      bodies: baseCase.bodies,
+      led: baseCase.led,
+      holds: baseCase.holds,
+      contacts: [],
+      changes: [],
+      laws: baseCase.laws,
+      gravity: ZERO,
+      tolerance: baseCase.tolerance,
+      interval: baseCase.interval,
+      start: { type: "settled", states: baseCase.initialStates },
+      most: 1e12,
+    });
+    assert.equal(
+      settled.success,
+      true,
+      settled.success ? "" : settled.errors.map((e) => e.reason).join(" | "),
+    );
+    assert.equal(
+      settled.warnings?.length ?? 0,
+      0,
+      (settled.warnings ?? []).map((w) => w.reason).join(" | "),
+    );
+
+    const { bottom: settledBottom, top: settledTop } = readFreeRodEndpoints(
+      settled.value,
+      baseCase.ref.rodLength,
+    );
+    for (let k: number = 0; k < 3; ++k) {
+      assert.equal(
+        Tolerance.withinPosition(
+          settledBottom[k]!,
+          baseCase.ref.bottom[k]!,
+          shortestMember,
+        ),
+        true,
+        `free-rod bottom node ${k} exceeded 0.5% of shortest member`,
+      );
+      assert.equal(
+        Tolerance.withinPosition(
+          settledTop[k]!,
+          baseCase.ref.top[k]!,
+          shortestMember,
+        ),
+        true,
+        `free-rod top node ${k} exceeded 0.5% of shortest member`,
+      );
+    }
+
+    const bCenterX: number =
+      (settledBottom[0]!.x + settledBottom[1]!.x + settledBottom[2]!.x) / 3;
+    const bCenterZ: number =
+      (settledBottom[0]!.z + settledBottom[1]!.z + settledBottom[2]!.z) / 3;
+    const tCenterX: number =
+      (settledTop[0]!.x + settledTop[1]!.x + settledTop[2]!.x) / 3;
+    const tCenterZ: number =
+      (settledTop[0]!.z + settledTop[1]!.z + settledTop[2]!.z) / 3;
+    let twistRad: number =
+      Math3.atan2(settledTop[0]!.z - tCenterZ, settledTop[0]!.x - tCenterX) -
+      Math3.atan2(settledBottom[0]!.z - bCenterZ, settledBottom[0]!.x - bCenterX);
+    while (twistRad < -Math.PI) twistRad += 2 * Math.PI;
+    while (twistRad > Math.PI) twistRad -= 2 * Math.PI;
+    assert.ok(
+      Math.abs(Math3.degrees(twistRad) - 30) <= 0.5,
+      `settled free-rod twist ${Math3.degrees(twistRad)} deg must be within 0.5 deg of 30 deg`,
+    );
+
+    const supportReaction: IAutoMovieVector3 = readAnchorForce(settled.value, 3);
+    const supportMag: number = Math.sqrt(
+      supportReaction.x * supportReaction.x +
+        supportReaction.y * supportReaction.y +
+        supportReaction.z * supportReaction.z,
+    );
+    assert.ok(
+      supportMag <= 0.005 * baseCase.ref.rodCompression,
+      `isostatic support reaction ${supportMag} N should be near zero`,
+    );
+
+    // Dimensional scaling check (length 3, mass 5, time 2).
+    const scaledCase = buildFreeTensegrity(3, 5, 2);
+    const scaledResult = AutoMoviePhysicsLooseSimulation.simulate({
+      bodies: scaledCase.bodies,
+      led: scaledCase.led,
+      holds: scaledCase.holds,
+      contacts: [],
+      changes: [],
+      laws: scaledCase.laws,
+      gravity: ZERO,
+      tolerance: scaledCase.tolerance,
+      interval: scaledCase.interval,
+      start: { type: "settled", states: scaledCase.initialStates },
+      most: 1e12,
+    });
+    assert.equal(
+      scaledResult.success,
+      true,
+      scaledResult.success
+        ? ""
+        : scaledResult.errors.map((e) => e.reason).join(" | "),
+    );
+    assert.equal(scaledResult.warnings?.length ?? 0, 0);
+    const scaledEnds = readFreeRodEndpoints(
+      scaledResult.value,
+      scaledCase.ref.rodLength,
+    );
+    for (let k: number = 0; k < 3; ++k) {
+      assert.equal(
+        Tolerance.withinPosition(
+          scaledEnds.bottom[k]!,
+          {
+            x: 3 * settledBottom[k]!.x,
+            y: 3 * settledBottom[k]!.y,
+            z: 3 * settledBottom[k]!.z,
+          },
+          3 * shortestMember,
+        ),
+        true,
+        `scaled free-rod bottom node ${k} did not rescale by 3`,
+      );
+      assert.equal(
+        Tolerance.withinPosition(
+          scaledEnds.top[k]!,
+          {
+            x: 3 * settledTop[k]!.x,
+            y: 3 * settledTop[k]!.y,
+            z: 3 * settledTop[k]!.z,
+          },
+          3 * shortestMember,
+        ),
+        true,
+        `scaled free-rod top node ${k} did not rescale by 3`,
+      );
+    }
+
+    // Negative control A: omitting body 2 from ISettledStart still emits a "missing" finding for body 2 only.
+    const partial = AutoMoviePhysicsLooseSimulation.simulate({
+      bodies: baseCase.bodies,
+      led: baseCase.led,
+      holds: baseCase.holds,
+      contacts: [],
+      changes: [],
+      laws: baseCase.laws,
+      gravity: ZERO,
+      tolerance: baseCase.tolerance,
+      interval: baseCase.interval,
+      start: { type: "settled", states: baseCase.initialStates.slice(0, 2) },
+      most: 1e12,
+    });
+    const partialMissing = [
+      ...(partial.success ? [] : partial.errors),
+      ...(partial.warnings ?? []),
+    ].filter((f) => f.kind === "missing");
+    assert.equal(partialMissing.length, 1);
+    assert.equal(partialMissing[0]!.value, 2);
+
+    // Negative control B: legacy start: "settled" emits "missing" for all three free bodies.
+    const legacy = AutoMoviePhysicsLooseSimulation.simulate({
+      bodies: baseCase.bodies,
+      led: baseCase.led,
+      holds: baseCase.holds,
+      contacts: [],
+      changes: [],
+      laws: baseCase.laws,
+      gravity: ZERO,
+      tolerance: baseCase.tolerance,
+      interval: baseCase.interval,
+      start: "settled",
+      most: 1e12,
+    });
+    const legacyMissing = [
+      ...(legacy.success ? [] : legacy.errors),
+      ...(legacy.warnings ?? []),
+    ].filter((f) => f.kind === "missing");
+    assert.deepEqual(
+      legacyMissing.map((f) => f.value),
+      [0, 1, 2],
+    );
+
+    // Negative control C: malformed states in ISettledStart report exact range/reference findings.
+    const invalid = AutoMoviePhysicsLooseSimulation.simulate({
+      bodies: [baseCase.bodies[0]!],
+      led: [],
+      holds: [],
+      contacts: [],
+      changes: [],
+      laws: [],
+      gravity: ZERO,
+      tolerance: baseCase.tolerance,
+      interval: baseCase.interval,
+      start: {
+        type: "settled",
+        states: [
+          {
+            part: { body: 0, link: null, loose: null },
+            places: Float64Array.of(1, 2, 3, 0, 0, 0, 0),
+            speeds: new Float64Array(6),
+            rest: null,
+            memory: new Float64Array(0),
+          },
+          {
+            part: { body: 99, link: null, loose: null },
+            places: Float64Array.of(0, 0, 0, 0, 0, 0, 1),
+            speeds: new Float64Array(6),
+            rest: null,
+            memory: new Float64Array(0),
+          },
+        ],
+      },
+      most: 1e12,
+    });
+    const invalidFindings = [
+      ...(invalid.success ? [] : invalid.errors),
+      ...(invalid.warnings ?? []),
+    ];
+    assert.equal(
+      invalidFindings.some(
+        (f) => f.kind === "range" && f.reason.includes("four numbers are 0"),
+      ),
+      true,
+      `expected zero-attitude range finding, got ${invalidFindings.map((f) => `${f.kind}:${f.reason}`).join(" | ")}`,
+    );
+    assert.equal(
+      invalidFindings.some(
+        (f) => f.kind === "reference" && f.reason.includes("body 99"),
+      ),
+      true,
+      `expected unknown-part reference finding, got ${invalidFindings.map((f) => `${f.kind}:${f.reason}`).join(" | ")}`,
+    );
+  });
 });

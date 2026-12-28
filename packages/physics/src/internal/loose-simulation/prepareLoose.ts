@@ -35,6 +35,7 @@ import { prepareMeshes } from "./prepareMeshes";
 import { preparePoses } from "./preparePoses";
 import { prepareRigids } from "./prepareRigids";
 import { prepareSolids } from "./prepareSolids";
+import { readStartStates } from "./readStartStates";
 import { tellTwists } from "./tellTwists";
 import { tieMatters } from "./tieMatters";
 
@@ -226,11 +227,11 @@ export function prepareLoose(
       length,
     ]),
   );
-  const { start } = props;
+  const startStates = readStartStates(props.start);
   const shaped: readonly boolean[] = cords.map(({ part }) => props.changes.some((
     change,
   ) => change.type === "shape" && namesPart([change.part], part))
-    || (start !== "settled" && start.some((state) => state.rest !== null && state.part.body === part.body && state.part.loose === part.loose)));
+    || (startStates !== null && startStates.some((state) => state.rest !== null && state.part.body === part.body && state.part.loose === part.loose)));
   const { bends, curls } = bendCords(cords, pieces, rest, shaped);
   const clamps: readonly ILooseClamp[] = listClamps(
     curls,

@@ -1,5 +1,8 @@
 import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
 
+import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
+import { STATE } from "../free-flight/STATE";
+import { writeRoot } from "../free-flight/writeRoot";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseMeshSpan } from "./ILooseMeshSpan";
 import type { ILooseSettling } from "./ILooseSettling";
@@ -16,9 +19,12 @@ import { layBases } from "./layBases";
 import { layStart } from "./layStart";
 import { leavesOf } from "./leavesOf";
 import { measureApart } from "./measureApart";
+import { namePart } from "./namePart";
 import { prepareSpan } from "./prepareSpan";
 import { readBase } from "./readBase";
+import { readHinge } from "./readHinge";
 import { readMomenta } from "./readMomenta";
+import { readStartBases } from "./readStartBases";
 import { restoreLengths } from "./restoreLengths";
 import { solveCatenaryRest } from "./solveCatenaryRest";
 import { solveSheetRest } from "./solveSheetRest";
@@ -43,18 +49,40 @@ export function settleLoose(
   moving: ILooseCase,
   budget: { left: number },
   finalOnly: boolean = false,
+  initialStates?: readonly AutoMoviePhysicsLooseSimulation.IState[],
 ): ISettled {
   const { report, props } = moving;
   const { start } = props.interval;
   const one: ILooseCase = standStill(moving, start);
   // A part has the shapes that it got before, and stands in the one of this second.
-  const bases: Float64Array = layBases(moving, start);
+  const seeded =
+    initialStates !== undefined && initialStates.length > 0
+      ? layInitialStart(moving, one, start, initialStates)
+      : {
+          laidStart: layStart(one, start),
+          bases: layBases(moving, start),
+          openedStates: [] as readonly AutoMoviePhysicsLooseSimulation.IState[],
+        };
+  const { laidStart, bases, openedStates } = seeded;
   const laid: ILooseState = createState(
     one,
-    layStart(one, start),
+    laidStart,
     start,
     readBase(moving, bases, start),
   );
+  if (openedStates.length > 0) {
+    const bodiesOf = one.props.bodies;
+    for (const [hold, { loop }] of one.holds.entries())
+      if (
+        loop &&
+        openedStates.some(
+          (own) =>
+            own.opened?.includes(loop.coupling) &&
+            own.part.body === bodiesOf[loop.index]!.body,
+        )
+      )
+        laid.parted[hold] = 1;
+  }
   const size: number = readSize(one);
   const bound: ILooseSettling = boundRest(one, size);
   const { longest } = bound;
@@ -309,4 +337,178 @@ function readSize(
     // Bodies on joints or ties may hang below each other.
     rigids.reduce((sum, { reach }) => sum + 2 * reach, 0) + tied,
   );
+}
+
+/**
+ * Lay the initial state for settling when authored initial states are supplied.
+ *
+ * Validates each supplied state against the request's parts, seeds known free rigid bodies
+ * before calling {@link layStart} (so supplied free bodies do not fall back to the origin or
+ * emit `"missing"` findings, while omitted free bodies still do), and overlays any supplied
+ * jointed-group or loose-part poses.
+ */
+function layInitialStart(
+  moving: ILooseCase,
+  one: ILooseCase,
+  second: number,
+  states: readonly AutoMoviePhysicsLooseSimulation.IState[],
+): {
+  readonly laidStart: Pick<ILooseState, "places" | "speeds" | "rigids" | "turns">;
+  readonly bases: Float64Array;
+  readonly openedStates: readonly AutoMoviePhysicsLooseSimulation.IState[];
+} {
+  const { report, matters, groups, rigids: bodies, joints } = one;
+  const asked: readonly {
+    readonly part: AutoMoviePhysicsLooseSimulation.IPart;
+    readonly places: number;
+    readonly speeds: number;
+  }[] = [
+    ...matters.map(({ part, count }) => ({
+      part,
+      places: 3 * count,
+      speeds: 3 * count,
+    })),
+    ...groups.map(({ part, count }) => ({
+      part,
+      places: 7 * count,
+      speeds: 6 * count,
+    })),
+  ];
+  const given: readonly (AutoMoviePhysicsLooseSimulation.IState | null)[] = asked.map(
+    ({ part, places, speeds }) => {
+      const own = states.find(
+        (state) =>
+          state.part.body === part.body &&
+          state.part.loose === part.loose &&
+          state.part.link === part.link,
+      );
+      if (!own) return null;
+      const name: readonly number[] =
+        part.loose === null ? [part.body] : [part.body, part.loose];
+      if (own.places.length !== places || own.speeds.length !== speeds) {
+        report.tell(
+          "range",
+          [own.places.length, own.speeds.length],
+          `${places} numbers for the places and ${speeds} for the speeds`,
+          `The state of ${namePart(part)} does not fit it. It begins as its rig lays it.`,
+          "Give three numbers for each point, or place, attitude and both speeds of each link.",
+        );
+        return null;
+      }
+      if (own.rest && own.rest.length !== (part.loose === null ? 0 : places)) {
+        report.tell(
+          "range",
+          [...name, own.rest.length],
+          part.loose === null ? "no rest shape for links" : `${places} coordinates`,
+          `The state of ${namePart(part)} brings a rest shape that does not fit it. It keeps that of its rig.`,
+          "Give three numbers for each point of a part, and none for links.",
+        );
+        return { ...own, rest: null };
+      }
+      return own;
+    },
+  );
+  for (const { part } of states) {
+    if (
+      [...asked, ...one.carried].some(
+        ({ part: own }) =>
+          own.body === part.body &&
+          own.loose === part.loose &&
+          own.link === part.link,
+      )
+    )
+      continue;
+    report.tell(
+      "reference",
+      part.loose === null ? [part.body] : [part.body, part.loose],
+      "a part of this request",
+      `The state of ${namePart(part)} belongs to nothing that is moved here. It is left out.`,
+      "Name a part that is listed.",
+    );
+  }
+
+  const begunRigids: Float64Array = new Float64Array(STATE * bodies.length);
+  const knownGroups: Set<number> = new Set();
+  for (const [group, { first, count, part }] of groups.entries()) {
+    const own: AutoMoviePhysicsLooseSimulation.IState | null =
+      given[matters.length + group]!;
+    if (!own) continue;
+    for (let k: number = 0; k < count; ++k) {
+      const root: Float64Array = new Float64Array(STATE);
+      root.set(own.places.subarray(7 * k, 7 * k + 7), 0);
+      const size: number = Math.sqrt(
+        root[3]! * root[3]! +
+          root[4]! * root[4]! +
+          root[5]! * root[5]! +
+          root[6]! * root[6]!,
+      );
+      if (size > 0) {
+        for (let axis: number = 3; axis < 7; ++axis) root[axis]! /= size;
+      } else {
+        report.tell(
+          "range",
+          [part.body, k],
+          "an attitude",
+          `The state of ${namePart(part)} has an attitude whose four numbers are 0. It begins upright.`,
+          "Give a unit quaternion behind each place.",
+        );
+        root[3] = 0;
+        root[4] = 0;
+        root[5] = 0;
+        root[6] = 1;
+      }
+      begunRigids.set(
+        writeRoot(bodies[first + k]!.shape, second, root, -1),
+        STATE * (first + k),
+      );
+    }
+    knownGroups.add(group);
+  }
+
+  const laidStart = layStart(one, second, {
+    rigids: begunRigids,
+    isKnown: (group) => knownGroups.has(group),
+  });
+
+  // Overlay supplied loose-joint groups and update joint coordinates to match.
+  let hasJointedInput: boolean = false;
+  for (const [group, { first, count, joints: hinges }] of groups.entries()) {
+    if (hinges === 0 || !knownGroups.has(group)) continue;
+    laidStart.rigids.set(
+      begunRigids.subarray(STATE * first, STATE * (first + count)),
+      STATE * first,
+    );
+    hasJointedInput = true;
+  }
+  if (hasJointedInput) {
+    const read: readonly (readonly number[])[] = joints.map(
+      (joint) =>
+        joint.off?.values ??
+        readHinge(one, joint, laidStart.rigids, laidStart.turns, second, "right")
+          .reading.values,
+    );
+    for (const [joint, { first }] of joints.entries())
+      laidStart.turns.set(read[joint]!, first);
+  }
+
+  // Overlay supplied loose-part places and rest shapes.
+  let customShapes: Float64Array | null = null;
+  for (const [matter, { first }] of matters.entries()) {
+    const own: AutoMoviePhysicsLooseSimulation.IState | null = given[matter]!;
+    if (!own) continue;
+    laidStart.places.set(own.places, 3 * first);
+    if (own.rest) {
+      customShapes ??= one.rest.slice();
+      customShapes.set(own.rest, 3 * first);
+    }
+  }
+  const bases: Float64Array =
+    customShapes !== null
+      ? readStartBases(moving, customShapes, second)
+      : layBases(moving, second);
+  const openedStates: AutoMoviePhysicsLooseSimulation.IState[] = [];
+  for (const own of given)
+    if (own !== null && own.opened !== undefined && own.opened.length > 0)
+      openedStates.push(own);
+  return { laidStart, bases, openedStates };
 }

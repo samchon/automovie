@@ -43,10 +43,17 @@ export function settleLooseRest(
   if (whole.matters.length === 0)
     return { ...answerWith<Float64Array>(new Float64Array(0), report.findings), rests: false };
   const budget: { left: number } = { left: whole.props.most };
+  const initialStates: readonly AutoMoviePhysicsLooseSimulation.IState[] | undefined =
+    whole.props.start === "settled"
+      ? undefined
+      : "type" in whole.props.start
+        ? whole.props.start.states
+        : undefined;
   const { state: settled, rests }: { readonly state: ILooseState; readonly rests: boolean } = settleLoose(
     whole,
     budget,
     true,
+    initialStates,
   );
   const start: number = whole.props.interval.start;
   if (isKnownSecond(whole, start)) {

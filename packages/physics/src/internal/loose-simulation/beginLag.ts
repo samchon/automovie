@@ -26,10 +26,10 @@ import { unpackMemory } from "./unpackMemory";
 export function beginLag(
   one: ILooseCase,
   lag: ILooseLag,
-  start: "settled" | readonly AutoMoviePhysicsLooseSimulation.IState[],
+  start: AutoMoviePhysicsLooseSimulation.IProps["start"],
   length: number,
 ): { readonly state: ILooseState; readonly goesOn: boolean; readonly freshMatters: ReadonlySet<number> } {
-  if (start !== "settled") {
+  if (start !== "settled" && !("type" in start)) {
     const { state, begins, fresh } = unpackMemory(one, start);
     const bases: Float64Array = begins || fresh.matters.size > 0
       ? keepShapes(one, state, begins ? null : fresh.matters)

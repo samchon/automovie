@@ -71,9 +71,10 @@ export namespace AutoMoviePhysicsLooseSimulation {
     /**
      * The state at the begin. A part made of points without one begins as its rig lays it, at what holds
      * it and with the speed of that. `settled` lets everything come to rest first under what holds at the
-     * first second, which is a search and belongs into the making of an asset.
+     * first second, which is a search and belongs into the making of an asset. An {@link ISettledStart}
+     * settles from the given initial states instead of laying those parts at the origin.
      */
-    readonly start: "settled" | readonly IState[];
+    readonly start: "settled" | ISettledStart | readonly IState[];
 
     /**
      * Seconds that sheets and volumes get at most to settle, once all holds are shut. They then begin as they stand, which
@@ -480,6 +481,19 @@ export namespace AutoMoviePhysicsLooseSimulation {
     readonly during: IAutoMovieMotionInterval;
   }
 
+  /** Settle to static equilibrium starting from authored initial states. */
+  export interface ISettledStart {
+    /** The variant. */
+    readonly type: "settled";
+
+    /**
+     * Initial states used as the starting poses for settling. Free rigid bodies listed here
+     * begin at their authored pose instead of the world origin; parts omitted here are laid
+     * as under `"settled"`.
+     */
+    readonly states: readonly IState[];
+  }
+
   /** Everything that a later second needs of one part. */
   export interface IState {
     /** The part. */
@@ -719,7 +733,7 @@ export namespace AutoMoviePhysicsLooseSimulation {
    *
    * Cords, sheets, volumes, free bodies and loose joints move together. A part without any extent goes with the
    * root of its body. A free body without a state at the begin stands at the origin of the world, also when
-   * everything else settles first.
+   * everything else settles first, unless given in an {@link ISettledStart}.
    *
    * A joint, a loop or a hold that bears no more than a stated force or moment parts for good where it gets more. An
    * impact counts as lasting the time that `tolerance` admits. A link that comes off goes on with its place and its
