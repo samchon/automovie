@@ -41,6 +41,7 @@ export function locatePointMeshGap(
   corners[8] = z;
   const best: IMeshGapBest = active.best;
   best.distance2 = Infinity;
+  best.distance = undefined;
   best.first = undefined;
   best.second = undefined;
   visitMeshGap(active.root, surface.root, best, active.scratch);
@@ -49,5 +50,5 @@ export function locatePointMeshGap(
     best.second!,
     active.scratch,
   );
-  return { distance: Math.sqrt(best.distance2), ...places };
+  return { distance: best.distance ?? Math.sqrt(best.distance2), ...places };
 }

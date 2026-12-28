@@ -14,6 +14,7 @@ import type { IRayHierarchy } from "../spatial-search/IRayHierarchy";
 import { buildRayHierarchy } from "../spatial-search/buildRayHierarchy";
 import type { IFlatEdge } from "./IFlatEdge";
 import { SignedMeshFeatureError } from "./SignedMeshFeatureError";
+import { nextSignedMeshTableCapacity } from "./nextSignedMeshTableCapacity";
 import { signedFeatureError } from "./signedFeatureError";
 import { spreadFlatNormals } from "./spreadFlatNormals";
 
@@ -46,7 +47,9 @@ export function createSignedMeshQuery(
   if (options?.incidence !== "indices") {
     vertices = new Int32Array(vertCount);
     uniqueVerts = 0;
-    const vertTableSize: number = nextPow2(Math.max(8, vertCount * 2));
+    const vertTableSize: number = nextSignedMeshTableCapacity(
+      Math.max(8, vertCount * 2),
+    );
     const vertTableMask: number = vertTableSize - 1;
     const vertTable: Int32Array = new Int32Array(vertTableSize).fill(-1);
     const hashF64: Float64Array = new Float64Array(3);
@@ -127,7 +130,9 @@ export function createSignedMeshQuery(
   let edgeRawN: Float64Array = new Float64Array(3 * edgeCap);
   let edgeCount: number = 0;
 
-  let edgeTableSize: number = nextPow2(Math.max(8, edgeCap * 2));
+  let edgeTableSize: number = nextSignedMeshTableCapacity(
+    Math.max(8, edgeCap * 2),
+  );
   let edgeTableMask: number = edgeTableSize - 1;
   let edgeTable: Int32Array = new Int32Array(edgeTableSize).fill(-1);
 
@@ -157,7 +162,7 @@ export function createSignedMeshQuery(
     edgeCap = nextCap;
 
     if (edgeCount * 2 >= edgeTableSize) {
-      edgeTableSize <<= 1;
+      edgeTableSize = nextSignedMeshTableCapacity(edgeTableSize * 2);
       edgeTableMask = edgeTableSize - 1;
       edgeTable = new Int32Array(edgeTableSize).fill(-1);
       for (let e: number = 0; e < edgeCount; ++e) {
@@ -838,7 +843,7 @@ export function createSignedMeshQuery(
           bestDist2,
         );
         if (top + 2 > stackCap) {
-          stackCap <<= 1;
+          stackCap = nextSignedMeshTableCapacity(stackCap * 2);
           const nextNodes: Int32Array = new Int32Array(stackCap);
           nextNodes.set(nodeStack);
           nodeStack = nextNodes;
@@ -941,10 +946,4 @@ export function createSignedMeshQuery(
 function fastHypot3(x: number, y: number, z: number): number {
   const s: number = x * x + y * y + z * z;
   return s > 1e-200 && s < 1e200 ? Math.sqrt(s) : hypotBinary64(x, y, z);
-}
-
-function nextPow2(value: number): number {
-  let size: number = 8;
-  while (size < value) size <<= 1;
-  return size;
 }

@@ -2,14 +2,18 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
 import type { INearestSurfacePoint } from "../mesh-nearest/INearestSurfacePoint";
-import { prepareNearestSurfacePoint } from "../mesh-nearest/prepareNearestSurfacePoint";
-import { createMeshWindingQuery } from "../mesh-winding/createMeshWindingQuery";
+import type { IRayHierarchy } from "../spatial-search/IRayHierarchy";
+import { buildRayHierarchy } from "../spatial-search/buildRayHierarchy";
+import { poseRayHierarchy } from "../surface-tree/poseRayHierarchy";
+import { prepareNearestSurfaceSearch } from "../surface-tree/prepareNearestSurfaceSearch";
 import { closestPointOnTriangle } from "../triangle-geometry/closestPointOnTriangle";
 import type { IRegionContactDepth } from "./IRegionContactDepth";
 import type { IRegionContactDepthQuery } from "./IRegionContactDepthQuery";
 import type { IRegionContactFace } from "./IRegionContactFace";
 import type { IRegionContactPocket } from "./IRegionContactPocket";
 import type { IRegionContactTopology } from "./IRegionContactTopology";
+import { floodRegionPocket } from "./floodRegionPocket";
+import { prepareVertexTurns } from "./prepareVertexTurns";
 
 /**
  * Prepare the depth reading of region contact: how deep the deepest vertex of
@@ -45,9 +49,9 @@ import type { IRegionContactTopology } from "./IRegionContactTopology";
  * to the verdict and cannot bound how far the component extends.
  * https://github.com/isl-org/Open3D/blob/2ce4f7e0270a53694e2be651496313256e453c89/cpp/open3d/geometry/TriangleMesh.cpp#L1520-L1545
  *
- * The nearest point can lie anywhere on the opposing region. A region
- * prepares its posed search at the first question and shares it across all
- * crossing pairs in this measurement. No search survives a subsequent pose.
+ * The nearest point can lie anywhere on the opposing region. A region builds the
+ * tree of its triangles at the first question, and each later pose that asks only
+ * moves it. The answers hold for the pose that was opened last.
  *
  * @reference [Open3D](https://github.com/isl-org/Open3D): the connected components of
  * triangles
@@ -66,17 +70,19 @@ export function prepareRegionContactDepth(
     triangleRegions,
     vertexRegions,
     representatives,
-    regionalCopies,
     offsets,
     corners,
     regionTriangles,
     closed,
   }: IRegionContactTopology = input;
   const vertexCount: number = representatives.length;
-  const solid: Uint32Array = Uint32Array.from(indices)
-    .filter((_: number, corner: number): boolean => closed[Math.floor(corner / 3)] === 1);
+  const turnsIn: ReturnType<typeof prepareVertexTurns> = prepareVertexTurns(
+    indices.filter((_: number, corner: number): boolean => closed[Math.floor(corner / 3)] === 1),
+  );
+  const searches: Map<number, IRegionSearch> = new Map();
+  let pose: number = 0;
   const seen: Int32Array = new Int32Array(vertexCount);
-  let stamp: number = 0;
+  const generation: { stamp: number } = { stamp: 0 };
   const share: Float64Array = new Float64Array(3);
 
   /** Squared distance from a point to a triangle. */
@@ -309,52 +315,41 @@ export function prepareRegionContactDepth(
     return depth;
   }
 
-  /**
-   * Read the winding number just outside a vertex of a closed surface.
-   *
-   * At the vertex itself the solid angles of its own faces are missing, and what is
-   * left adds the share of the sphere that its material fills, between none and all.
-   */
-  function prepareOutside(positions: ArrayLike<number>): (v: number) => number {
-    const turns = new Map<number, number>();
-    let wind: ReturnType<typeof createMeshWindingQuery> | undefined;
-    return (v: number): number => {
-      const known = turns.get(v);
-      if (known !== undefined) return known;
-      wind ??= createMeshWindingQuery({
-        positions: Array.from(positions), normals: null, uvs: null, indices: solid, skin: null,
-      });
-      const value = Math.floor(
-        wind([positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!]).winding,
-      );
-      turns.set(v, value);
-      return value;
-    };
+  /** The search of a region's nearest point in the open pose. */
+  function searchOf(
+    positions: ArrayLike<number>,
+    region: number,
+  ): ReturnType<typeof prepareNearestSurfaceSearch> {
+    const known: IRegionSearch | undefined = searches.get(region);
+    if (known !== undefined) {
+      if (known.pose !== pose) {
+        poseRayHierarchy(known.tree, positions, known.corners);
+        known.pose = pose;
+      }
+      return known.find;
+    }
+    const triangles: Int32Array = regionTriangles[region]!;
+    const corners: Int32Array = new Int32Array(3 * triangles.length);
+    triangles.forEach((t: number, at: number): void =>
+      corners.set(indices.subarray(3 * t, 3 * t + 3), 3 * at));
+    const tree: IRayHierarchy = buildRayHierarchy(positions, corners);
+    const find: ReturnType<typeof prepareNearestSurfaceSearch> =
+      prepareNearestSurfaceSearch(tree);
+    searches.set(region, { corners, tree, find, pose });
+    return find;
   }
 
   /** Depth of region `inner`'s pocket on the wrong side of region `outer`. */
   function pocketDepth(
     positions: ArrayLike<number>,
     normalAt: ReturnType<typeof prepareNormals>,
-    outside: ReturnType<typeof prepareOutside>,
-    regions: Map<number, ReturnType<typeof prepareNearestSurfacePoint>>,
+    outside: (v: number) => number,
     inner: number,
     outer: number,
     seeds: readonly number[],
   ): IRegionContactPocket | null {
     if (seeds.length === 0) return null;
-    let nearest: ReturnType<typeof prepareNearestSurfacePoint> | undefined = regions.get(
-      outer,
-    );
-    if (nearest === undefined) {
-      nearest = prepareNearestSurfacePoint(
-        positions,
-        Array.from(regionTriangles[outer]!).flatMap((t: number): number[] =>
-          [indices[3 * t]!, indices[3 * t + 1]!, indices[3 * t + 2]!]),
-      );
-      regions.set(outer, nearest);
-    }
-    const find: ReturnType<typeof prepareNearestSurfacePoint> = nearest;
+    const find: ReturnType<typeof prepareNearestSurfaceSearch> = searchOf(positions, outer);
 
     /** How far a vertex lies on the wrong side, or null where it does not. */
     function reach(v: number): number | null {
@@ -385,47 +380,15 @@ export function prepareRegionContactDepth(
       return turns !== 0 && turns > 0 === side < 0 ? found.distance : null;
     }
 
-    ++stamp;
-    let depth: number = 0;
-    let vertex: number = -1;
-    const pending: number[] = [];
-    // A seam can have copies in distinct regions. Walk a physical point's
-    // whole fan, but use the inner region's first copy in every traversal.
-    function enqueue(v: number): void {
-      const r: number = representatives[v]!;
-      if (seen[r] === stamp) return;
-      seen[r] = stamp;
-      pending.push(
-        vertexRegions[r] === inner ? r : regionalCopies.get(r)!.get(inner)!,
-      );
-    }
-    for (const seed of seeds) enqueue(seed);
-    while (pending.length > 0) {
-      const v: number = pending.pop()!;
-      const reached: number | null = reach(v);
-      if (reached === null) continue;
-      if (reached > depth || (reached === depth && v < vertex)) {
-        vertex = v;
-        depth = reached;
-      }
-      const r: number = representatives[v]!;
-      for (let at: number = offsets[r]!; at < offsets[r + 1]!; ++at)
-        for (let step: number = 1; step <= 2; ++step) {
-          const next: number = adjacentVertex(corners[at]!, step);
-          if (vertexRegions[next] === inner) enqueue(next);
-        }
-    }
-    return vertex === -1 ? null : { vertex, depth };
+    return floodRegionPocket(input, inner, seeds, reach, seen, generation);
   }
 
   return (
     positions: ArrayLike<number>,
     face: (t: number) => IRegionContactFace,
   ): IRegionContactDepthQuery => {
-    const regions: Map<number, ReturnType<typeof prepareNearestSurfacePoint>> = new Map();
-    const outside: ReturnType<typeof prepareOutside> = prepareOutside(
-      positions,
-    );
+    ++pose;
+    const outside: (v: number) => number = turnsIn(positions);
     let normals: ReturnType<typeof prepareNormals> | undefined;
     return (
       low: number,
@@ -463,17 +426,9 @@ export function prepareRegionContactDepth(
       const normalAt: ReturnType<typeof prepareNormals> =
         normals ??= prepareNormals(positions, face);
       const first: IRegionContactPocket | null =
-        pocketDepth(positions, normalAt, outside, regions, low, high, lowSeeds);
+        pocketDepth(positions, normalAt, outside, low, high, lowSeeds);
       const second: IRegionContactPocket | null =
-        pocketDepth(
-          positions,
-          normalAt,
-          outside,
-          regions,
-          high,
-          low,
-          highSeeds,
-        );
+        pocketDepth(positions, normalAt, outside, high, low, highSeeds);
       return {
         depth: first === null && second === null
           ? null
@@ -482,4 +437,12 @@ export function prepareRegionContactDepth(
       };
     };
   };
+}
+
+/** The tree of one region's triangles, and the pose that it was last moved to. */
+interface IRegionSearch {
+  readonly corners: Int32Array;
+  readonly tree: IRayHierarchy;
+  readonly find: ReturnType<typeof prepareNearestSurfaceSearch>;
+  pose: number;
 }

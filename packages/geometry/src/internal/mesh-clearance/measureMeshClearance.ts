@@ -6,6 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import type { IMeasureMeshClearanceResultItem } from "./IMeasureMeshClearanceResultItem";
 import type { IProjectedClearanceTriangle } from "./IProjectedClearanceTriangle";
 import type { ITriangleTree } from "./ITriangleTree";
@@ -106,28 +107,67 @@ export function measureMeshClearance(
           for (let ci: number = 0; ci < clippedCount; ++ci) {
             const px: number = bufB[2 * ci]!;
             const py: number = bufB[2 * ci + 1]!;
-            const betaA: number =
-              ((px - a0x) * (a2y - a0y) - (py - a0y) * (a2x - a0x)) / aArea;
-            const gammaA: number =
-              ((a1x - a0x) * (py - a0y) - (a1y - a0y) * (px - a0x)) / aArea;
+            const paX: number = px - a0x;
+            const paY: number = py - a0y;
+            const bA1: number = paX * (a2y - a0y);
+            const bA2: number = paY * (a2x - a0x);
+            const gA1: number = (a1x - a0x) * paY;
+            const gA2: number = (a1y - a0y) * paX;
+            const betaA: number = (bA1 - bA2) / aArea;
+            const gammaA: number = (gA1 - gA2) / aArea;
             const alphaA: number = 1 - betaA - gammaA;
-            const upper: number = a0z * alphaA + a1z * betaA + a2z * gammaA;
+            const u0: number = a0z * alphaA;
+            const u1: number = a1z * betaA;
+            const u2: number = a2z * gammaA;
+            const u01: number = u0 + u1;
+            const upper: number = u01 + u2;
 
-            const betaB: number =
-              ((px - b0x) * (b2y - b0y) - (py - b0y) * (b2x - b0x)) / bArea;
-            const gammaB: number =
-              ((b1x - b0x) * (py - b0y) - (b1y - b0y) * (px - b0x)) / bArea;
+            const pbX: number = px - b0x;
+            const pbY: number = py - b0y;
+            const bB1: number = pbX * (b2y - b0y);
+            const bB2: number = pbY * (b2x - b0x);
+            const gB1: number = (b1x - b0x) * pbY;
+            const gB2: number = (b1y - b0y) * pbX;
+            const betaB: number = (bB1 - bB2) / bArea;
+            const gammaB: number = (gB1 - gB2) / bArea;
             const alphaB: number = 1 - betaB - gammaB;
-            const lower: number = b0z * alphaB + b1z * betaB + b2z * gammaB;
+            const l0: number = b0z * alphaB;
+            const l1: number = b1z * betaB;
+            const l2: number = b2z * gammaB;
+            const l01: number = l0 + l1;
+            const lower: number = l01 + l2;
             const gap: number = upper - lower;
-            // Interpolated depths of finite corners and their gap can overflow.
+            // Check intermediate terms and partial sums before opposite infinities can cancel to NaN.
             if (
-              upper === Infinity ||
-              upper === -Infinity ||
-              lower === Infinity ||
-              lower === -Infinity ||
-              gap === Infinity ||
-              gap === -Infinity
+              overflowsBinary64(paX) ||
+              overflowsBinary64(paY) ||
+              overflowsBinary64(bA1) ||
+              overflowsBinary64(bA2) ||
+              overflowsBinary64(gA1) ||
+              overflowsBinary64(gA2) ||
+              overflowsBinary64(betaA) ||
+              overflowsBinary64(gammaA) ||
+              overflowsBinary64(alphaA) ||
+              overflowsBinary64(u0) ||
+              overflowsBinary64(u1) ||
+              overflowsBinary64(u2) ||
+              overflowsBinary64(u01) ||
+              overflowsBinary64(upper) ||
+              overflowsBinary64(pbX) ||
+              overflowsBinary64(pbY) ||
+              overflowsBinary64(bB1) ||
+              overflowsBinary64(bB2) ||
+              overflowsBinary64(gB1) ||
+              overflowsBinary64(gB2) ||
+              overflowsBinary64(betaB) ||
+              overflowsBinary64(gammaB) ||
+              overflowsBinary64(alphaB) ||
+              overflowsBinary64(l0) ||
+              overflowsBinary64(l1) ||
+              overflowsBinary64(l2) ||
+              overflowsBinary64(l01) ||
+              overflowsBinary64(lower) ||
+              overflowsBinary64(gap)
             )
               throw new Error("Mesh clearance arithmetic must remain finite.");
             if (gap < minimum) minimum = gap;
@@ -209,14 +249,38 @@ function clipTrianglePair(
     let outCount: number = 0;
     let prevX: number = src[2 * (count - 1)]!;
     let prevY: number = src[2 * (count - 1) + 1]!;
-    let fromDist: number = sign * (edx * (prevY - ay) - edy * (prevX - ax));
-    if (fromDist === Infinity || fromDist === -Infinity)
+    const prevDx: number = prevX - ax;
+    const prevDy: number = prevY - ay;
+    const prevP1: number = edx * prevDy;
+    const prevP2: number = edy * prevDx;
+    let fromDist: number = sign * (prevP1 - prevP2);
+    // Check edge differences and cross-product terms before equal infinities cancel to NaN.
+    if (
+      overflowsBinary64(edx) ||
+      overflowsBinary64(edy) ||
+      overflowsBinary64(prevDx) ||
+      overflowsBinary64(prevDy) ||
+      overflowsBinary64(prevP1) ||
+      overflowsBinary64(prevP2) ||
+      overflowsBinary64(fromDist)
+    )
       throw new Error("Mesh clearance clipping must remain finite.");
     for (let i: number = 0; i < count; ++i) {
       const currX: number = src[2 * i]!;
       const currY: number = src[2 * i + 1]!;
-      const toDist: number = sign * (edx * (currY - ay) - edy * (currX - ax));
-      if (toDist === Infinity || toDist === -Infinity)
+      const currDx: number = currX - ax;
+      const currDy: number = currY - ay;
+      const currP1: number = edx * currDy;
+      const currP2: number = edy * currDx;
+      const toDist: number = sign * (currP1 - currP2);
+      // Check clipping differences and products before opposite infinities cancel to NaN.
+      if (
+        overflowsBinary64(currDx) ||
+        overflowsBinary64(currDy) ||
+        overflowsBinary64(currP1) ||
+        overflowsBinary64(currP2) ||
+        overflowsBinary64(toDist)
+      )
         throw new Error("Mesh clearance clipping must remain finite.");
       const inside: boolean = toDist >= 0;
       if (inside !== fromDist >= 0) {

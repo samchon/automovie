@@ -34,7 +34,7 @@ export function locateMeshGap(
   visitMeshGap(first.root, second.root, best, scratch);
   const places = locateMeshGapPair(best.first!, best.second!, scratch);
   return {
-    distance: best.margins?.gap ?? Math.sqrt(best.distance2),
+    distance: best.margins?.gap ?? best.distance ?? Math.sqrt(best.distance2),
     ...places,
   };
 

@@ -30,5 +30,5 @@ export function measureMeshGap(
   const best: IMeshGapBest = { distance2: Infinity };
   const scratch: Float64Array = new Float64Array(3);
   visitMeshGap(first.root, second.root, best, scratch);
-  return Math.sqrt(best.distance2);
+  return best.distance ?? Math.sqrt(best.distance2);
 }

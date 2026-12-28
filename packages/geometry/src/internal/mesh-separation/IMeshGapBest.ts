@@ -4,6 +4,9 @@ import type { IMeshGapTriangle } from "./IMeshGapTriangle";
 export interface IMeshGapBest {
   distance2: number;
 
+  /** Exact linear distance when the squared distance overflows binary64. */
+  distance?: number;
+
   /** Subtract the two local offsets before choosing the nearest pair. */
   readonly margins?: {
     readonly first?: ArrayLike<number>;

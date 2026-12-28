@@ -1,6 +1,7 @@
 import { closestPackedSegments } from "../segment-geometry/closestPackedSegments";
 import { closestPointOnTriangle } from "../triangle-geometry/closestPointOnTriangle";
 import type { IMeshGapTriangle } from "./IMeshGapTriangle";
+import { pairGapScale } from "./pairGapScale";
 
 /**
  * Find the witness places on two triangles at which `triangleDistance2` attains
@@ -13,6 +14,17 @@ export function locateMeshGapPair(
 ): { first: number[]; second: number[] } {
   const a: Float64Array = first.corners;
   const b: Float64Array = second.corners;
+  const scale: number = pairGapScale(first, second);
+  let sa: Float64Array = a;
+  let sb: Float64Array = b;
+  if (scale < 1) {
+    sa = new Float64Array(9);
+    sb = new Float64Array(9);
+    for (let k: number = 0; k < 9; ++k) {
+      sa[k] = a[k]! * scale;
+      sb[k] = b[k]! * scale;
+    }
+  }
   const shares: Float64Array = scratch ?? new Float64Array(3);
   let least: number = Infinity;
   let onFirst: number[] = [];
@@ -21,7 +33,7 @@ export function locateMeshGapPair(
     const j: number = i === 6 ? 0 : i + 3;
     for (let k: number = 0; k < 9; k += 3) {
       const l: number = k === 6 ? 0 : k + 3;
-      const distance2: number = closestPackedSegments(a, i, j, b, k, l, shares);
+      const distance2: number = closestPackedSegments(sa, i, j, sb, k, l, shares);
       if (distance2 >= least) continue;
       least = distance2;
       onFirst = along(a, i, j, shares[0]!);
@@ -30,21 +42,23 @@ export function locateMeshGapPair(
   }
   for (let i: number = 0; i < 9; i += 3) {
     for (let side: number = 0; side < 2; ++side) {
+      const scaledCorners: Float64Array = side === 0 ? sa : sb;
+      const scaledOther: Float64Array = side === 0 ? sb : sa;
       const corners: Float64Array = side === 0 ? a : b;
       const other: Float64Array = side === 0 ? b : a;
       const distance2: number = closestPointOnTriangle(
-        corners[i]!,
-        corners[i + 1]!,
-        corners[i + 2]!,
-        other[0]!,
-        other[1]!,
-        other[2]!,
-        other[3]!,
-        other[4]!,
-        other[5]!,
-        other[6]!,
-        other[7]!,
-        other[8]!,
+        scaledCorners[i]!,
+        scaledCorners[i + 1]!,
+        scaledCorners[i + 2]!,
+        scaledOther[0]!,
+        scaledOther[1]!,
+        scaledOther[2]!,
+        scaledOther[3]!,
+        scaledOther[4]!,
+        scaledOther[5]!,
+        scaledOther[6]!,
+        scaledOther[7]!,
+        scaledOther[8]!,
         shares,
       );
       if (distance2 >= least) continue;

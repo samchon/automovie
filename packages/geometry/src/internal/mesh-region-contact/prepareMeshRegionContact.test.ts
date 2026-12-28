@@ -4,6 +4,7 @@ import { describe, it } from "vitest";
 import { throwsError } from "@automovie/config";
 
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
+import { countArrayElements } from "../test/countArrayElements";
 import type { IRegionContactMeasurement } from "./IRegionContactMeasurement";
 import type { IRegionContactPocket } from "./IRegionContactPocket";
 import type { IMeshRegionSurface } from "./IMeshRegionSurface";
@@ -484,6 +485,41 @@ describe("prepareMeshRegionContact", (): void => {
       const pair = pairs.find(({ regions }): boolean => regions[0] === region && regions[1] === "rod")!;
       assert.ok(Math.abs(pair.pockets![1]!.depth - depth) < 1e-12, `${region} ${pair.pockets![1]!.depth}`);
     }
+  });
+
+  it("moves the trees of its regions from pose to pose and measures as a new query does", (): void => {
+    // A closed cone through the floor of a closed cup, so either side asks for the other's place.
+    const cup: IMeshRegionSurface = thickCup(0.03, 0.005, -0.002);
+    const first: number = cup.positions.length / 3;
+    const piece: Omit<IPiece, "region"> = cone(0.004, 0.02, 0.002, [0.004, 0.006]);
+    const centre: number = piece.positions.length / 3;
+    piece.positions.push(0.004, 0.006, 0.02);
+    for (let k: number = 1; k < centre; ++k) piece.indices.push(centre, k, 1 + (k % (centre - 1)));
+    const rest: number[] = [...Array.from(cup.positions), ...piece.positions];
+    const surface: IMeshRegionSurface = {
+      positions: rest,
+      indices: [...Array.from(cup.indices), ...piece.indices.map((v: number): number => v + first)],
+      regions: ["outer", "inner", "cone"],
+      vertexRegions: Int32Array.from({ length: rest.length / 3 }, (_, v): number => cup.vertexRegions[v] ?? 2),
+    };
+    const moved = (x: number, z: number): number[] =>
+      rest.map((p: number, at: number): number =>
+        at < 3 * first || at % 3 === 1 ? p : p + (at % 3 === 0 ? x : z));
+    const query: IMeshRegionContact = prepareMeshRegionContact(surface, MARGIN / 10);
+    const measured: IRegionContactMeasurement["pairs"][] = [];
+    const made = (pose: number[]): number =>
+      countArrayElements((): void => {
+        measured.push(query.measure(pose).pairs);
+      });
+    const poses: number[][] = [moved(0, 0), moved(0, 0.01), moved(0.003, 0.001), moved(-0.002, -0.001)];
+    const [building, apart, ...later]: number[] = poses.map(made);
+    assert.deepEqual(measured[1], []);
+    assert.ok(building! > apart!, `${building} elements to build, ${apart} to measure a pose apart`);
+    assert.deepEqual(later, [apart, apart]);
+    poses.forEach((pose: number[], k: number): void => {
+      if (k !== 1) assert.ok(measured[k]!.some(({ depth }): boolean => depth !== null && depth > 0));
+      assert.deepEqual(measured[k], prepareMeshRegionContact(surface, MARGIN / 10).measure(pose).pairs);
+    });
   });
 
   it("refuses a pose or a region map of another vertex count", (): void => {
