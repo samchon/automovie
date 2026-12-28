@@ -19,7 +19,7 @@ export function poseFormedMesh(channels: ReadonlySet<string>) {
     for (const [index, target] of mesh.targets.entries()) {
       const name = target.name;
       const id = channels.has(name) ? name : folded.get(name.toLowerCase());
-      if (id == null || target.weight) return null;
+      if (id === undefined || id === null || target.weight) return null;
       let group = groups.get(id);
       if (!group) groups.set(id, (group = []));
       group.push({ index, target, id });

@@ -51,6 +51,50 @@ function deformedPositions(
 }
 
 describe("formedForms and formMesh", (): void => {
+  test("a moving boundary must stay simple even when every cap triangle remains positive", () => {
+    const shape = (x: number): IAutoMovieModelShape => ({
+      type: "extrusion", depth: 1,
+      outer: [{ x: 0, y: 0 }, { x: 5, y: 0 }, { x: 3, y: 3 }, { x: 1, y: 0.5 },
+        { x: 1, y: 6 }, { x, y: 2 }, { x: 1, y: 7 }],
+    });
+    // The tip crosses the opposite side and leaves again before halfway.
+    // The local doubled areas can stay 2.5, 11, 5.5, 1, x - 1 throughout.
+    const issues = new ModelIssues();
+    const record = assembleModel({
+      ...PLAIN,
+      parts: [{ id: "tip", shape: shape(2) }],
+      formings: [{
+        id: "cross", part: "tip", by: { of: "slide" },
+        rows: [{ at: 0, shape: shape(2.125) }, { at: 1 }, { at: 2, shape: shape(6) }],
+      }],
+    }, (shape, physical, index) =>
+      issues.take(modelForms({ shape, physical }), ["parts", index, "shape"]), issues);
+    assert.deepEqual(issues.errors.map(({ segments }) => segments.slice(-3)), [["rows", 2, "shape"]]);
+    for (const part of record.model.parts) {
+      assert.equal(part.geometry.type, "mesh");
+      assert.deepEqual(part.geometry.mesh.targets?.map(({ name }) => name), ["cross#0"]);
+    }
+  });
+
+  test("a positive target may still collapse in stored offsets or at a weld", () => {
+    const square = (s: number, depth = 1): IAutoMovieModelShape => ({
+      type: "extrusion", depth,
+      outer: [{ x: 0, y: 0 }, { x: s, y: 0 }, { x: s, y: s }, { x: 0, y: s }],
+    });
+    for (const target of [square(2 ** -60), square(1, 2 ** -60), square(2 ** -42)]) {
+      const issues = new ModelIssues();
+      assembleModel({
+        ...PLAIN, parts: [{ id: "face", shape: square(1) }],
+        formings: [{
+          id: "shrink", part: "face", by: { of: "scale" },
+          rows: [{ at: 0 }, { at: 1, shape: target }],
+        }],
+      }, (shape, physical, index) =>
+        issues.take(modelForms({ shape, physical }), ["parts", index, "shape"]), issues);
+      assert.deepEqual(issues.errors.map(({ segments }) => segments.slice(-3)), [["rows", 1, "shape"]]);
+    }
+  });
+
   test("forming tables read a bounded number of coordinates per target", () => {
     for (const count of [16, 32]) {
       let reads = 0;

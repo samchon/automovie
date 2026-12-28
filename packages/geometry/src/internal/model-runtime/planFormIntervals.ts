@@ -14,13 +14,14 @@ export function planFormIntervals(
   rest: Points,
   rows: readonly (Points | undefined)[],
   triangles: readonly Triangle[],
+  boundary: (a: Points, b: Points) => boolean,
 ): ReadonlySet<number> {
   const known = new Map<Points, Map<Points, boolean>>();
   function compatible(a: Points, b: Points): boolean {
     if (a === rest && b === rest) return true;
     const prior = known.get(a)?.get(b) ?? known.get(b)?.get(a);
     if (prior !== undefined) return prior;
-    const safe = triangles.every((tri) => staysPositive(a, b, tri));
+    const safe = triangles.every((tri) => staysPositive(a, b, tri)) && boundary(a, b);
     let matches = known.get(a);
     if (!matches) known.set(a, (matches = new Map()));
     matches.set(b, safe);

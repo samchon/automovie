@@ -538,7 +538,8 @@ test("a symmetric net remembers the join on the half with no fitted crossings", 
   const pairs = new Set<string>();
   for (let i = 0; i < mesh.indices.length; i += 3) {
     const owners = new Set(Array.from(mesh.indices.subarray(i, i + 3), (v) => mesh.owners[v]!));
-    if (owners.size > 1) pairs.add([...owners].sort().join(","));
+    if (owners.size > 1)
+      pairs.add([...owners].sort((a, b) => a < b ? -1 : a > b ? 1 : 0).join(","));
   }
   assert.deepEqual(pairs, new Set(["0,1", "0,2"]));
   assert.ok(net.crossings.length > 0 && net.crossings.every(({ on }) => on.every(({ part }) => part !== 2)));

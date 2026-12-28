@@ -16,6 +16,7 @@ import { measurePlanarArea } from "../planar-area/measurePlanarArea";
 import { triangulateRegion } from "../planar-region/triangulateRegion";
 import { formedForms } from "./formedForms";
 import { planFormIntervals } from "./planFormIntervals";
+import { prepareFormBoundary } from "./prepareFormBoundary";
 
 /**
  * Morph a flat-depth extrusion across forming rows that share the same outline
@@ -91,6 +92,9 @@ export function formedExtrusion(
   const rejected = (): readonly IModelForm[] =>
     formedForms(ownForms, entries.map(({ name }) => ({ name, forms: [] })), tell);
   if (!matching.length) return rejected();
+  const depths = new Map<readonly IAutoMovieVector2[], number>([[ownFlat, ownDepth]]);
+  for (const item of matching) depths.set(item.flat, item.depth);
+  const boundary = prepareFormBoundary(ownFlat, depths, [ownOuter.length, ...ownHoles.map((h) => h.length)]);
 
   // A convex extrusion keeps its existing single prism whenever every played
   // interval preserves strict convexity. Otherwise try a common triangulation.
@@ -100,7 +104,7 @@ export function formedExtrusion(
       const n = ownOuter.length;
       const turns = ownOuter.map((_, i): Triangle =>
         sign > 0 ? [i, (i + 1) % n, (i + 2) % n] : [(i + 2) % n, (i + 1) % n, i]);
-      const admitted = planFormIntervals(ownFlat, positions, turns);
+      const admitted = planFormIntervals(ownFlat, positions, turns, boundary);
       if (admitted.size === entries.filter(({ candidate }) => candidate).length) {
         const cells = new Map(matching.map((c) => {
           const cell = prismCell(sign > 0 ? c.outer : [...c.outer].reverse(), c.depth);
@@ -121,7 +125,8 @@ export function formedExtrusion(
       tris.push([sourceIndices[triangles[t]!]!, sourceIndices[triangles[t + 1]!]!,
         sourceIndices[triangles[t + 2]!]!]);
     if (tris.length !== ownFlat.length + 2 * ownHoles.length - 2) continue;
-    const key = tris.map((tri) => [...tri].sort((a, b) => a - b).join(",")).sort().join(";");
+    const key = tris.map((tri) => [...tri].sort((a, b) => a - b).join(","))
+      .sort((a, b) => a < b ? -1 : a > b ? 1 : 0).join(";");
     if (plans.has(key)) continue;
     plans.add(key);
     if (tris.some(([a, b, c]) => {
@@ -130,7 +135,7 @@ export function formedExtrusion(
       const r = ownFlat[c]!;
       return orient2d(p.x, p.y, q.x, q.y, r.x, r.y) <= 0;
     })) continue;
-    const admitted = planFormIntervals(ownFlat, positions, tris);
+    const admitted = planFormIntervals(ownFlat, positions, tris, boundary);
     if (!best || admitted.size > best.admitted.size) best = { tris, admitted };
     if (admitted.size === entries.length) break;
   }

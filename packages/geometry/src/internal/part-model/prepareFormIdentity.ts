@@ -25,7 +25,7 @@ export function prepareFormIdentity(): (form: object) => number {
       key = form.constructor.name + ":" + bytes.join(",");
     } else {
       const record = form as Readonly<Record<string, unknown>>;
-      key = "{" + Object.keys(record).sort().map((name) =>
+      key = "{" + Object.keys(record).sort((a, b) => a < b ? -1 : a > b ? 1 : 0).map((name) =>
         JSON.stringify(name) + ":" + token(record[name])).join(",");
     }
     let id = keys.get(key);
