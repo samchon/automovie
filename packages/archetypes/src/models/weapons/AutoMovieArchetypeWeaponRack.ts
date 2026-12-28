@@ -188,13 +188,13 @@ export namespace AutoMovieArchetypeWeaponRack {
     /** Published or specimen sizing tag. */
     readonly sizes?: "published" | "specimen";
 
-    /** Overall width along X in metres; defaults to `0.66`. */
+    /** Overall width along X in metres, from the selected stand by default. */
     readonly width?: PartMeasure;
 
-    /** Base depth along Z in metres; defaults to `0.23`. */
+    /** Base depth along Z in metres, from the selected stand by default. */
     readonly depth?: PartMeasure;
 
-    /** Rail top height above floor in metres; defaults to `0.84`. */
+    /** Rail height in metres, from the selected stand by default. */
     readonly height?: PartMeasure;
 
     /** Number of upright detachable weapon slots; defaults to `6`. */
@@ -212,9 +212,12 @@ export namespace AutoMovieArchetypeWeaponRack {
 
   /** Declare a pure reusable weapon rack assembly exposing `slot1..N` and `rail1..N` sites and ports. */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    const width: PartMeasure = params.width ?? (params.model === "gladney" ? 0.695 : 0.66);
-    const depth: PartMeasure = params.depth ?? 0.23;
-    const height: PartMeasure = params.height ?? (params.model === "gladney" ? 0.66 : 0.84);
+    const model = params.model === undefined || params.model === "specimen"
+      ? WEAPON_RACK_MODELS.medievalExtreme
+      : WEAPON_RACK_MODELS[params.model];
+    const width: PartMeasure = params.width ?? model.width;
+    const depth: PartMeasure = params.depth ?? model.depth;
+    const height: PartMeasure = params.height ?? model.height;
     const slotCount: number = params.slots ?? 6;
     const material: string = params.material ?? "wood";
 

@@ -23,7 +23,7 @@ describe("AutoMovieArchetypeWeaponRack", (): void => {
       ["medievalExtreme", 0.66, 0.23, 0.84],
       ["gladney", 0.695, 0.22, 0.66],
     ] as const) {
-      const rack = AutoMovieArchetypeWeaponRack.part({ model, depth });
+      const rack = AutoMovieArchetypeWeaponRack.part({ model });
       assertPartDualDetail({ rack });
       const fixture = openPartFixture({ rack });
       try {
