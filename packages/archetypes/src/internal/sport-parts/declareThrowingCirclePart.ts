@@ -3,7 +3,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 import type { AutoMovieArchetypeThrowingCircle } from "../../models/sport/field/AutoMovieArchetypeThrowingCircle";
 import { MEASURE as M } from "../authored-measures/MEASURE";
 import { bandMiddle } from "../authored-measures/bandMiddle";
-import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
+import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
@@ -123,7 +123,7 @@ export function declareThrowingCirclePart(
           ],
         },
         at: [0, 0, centreZ],
-        drawing: APPARATUS_DRESSES.sheetY,
+        drawing: ROUND_DRESSES.annularPlate,
       },
     };
 

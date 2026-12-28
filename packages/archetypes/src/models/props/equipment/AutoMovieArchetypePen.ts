@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypePen {
    * into the barrel. The barrel, the grasp and the tip stay where they are
    * without it.
    *
-   * Use `detail: "high"` to show the clip, the ringed grip, the refill standing out of the
+   * Use `detail: "high"` to round the clip and show the ringed grip, the refill standing out of the
    * nose cone and the domed button.
    *
    * @param params The source, variant and physical measurements.

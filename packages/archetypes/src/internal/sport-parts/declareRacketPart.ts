@@ -181,15 +181,19 @@ export function declareRacketPart(
       material: "composite",
       color: colors.handle,
       weight: { type: "allocated" },
-      shape: {
-        type: "tube",
-        stations: [
-          { y: 0, outer: gripRadius },
-          { y: handleLength, outer: gripRadius },
-        ],
-        segments: built.flats,
-        radii: "face",
-      },
+      // The wooden scales of a table tennis bat are flatter than the nominal grip.
+      shape: build === "blade"
+        ? { type: "box", width: gripDiameter, height: handleLength, depth: M.times(0.8, gripDiameter) }
+        : {
+            type: "tube",
+            stations: [
+              { y: 0, outer: gripRadius },
+              { y: handleLength, outer: gripRadius },
+            ],
+            segments: built.flats,
+            radii: "face",
+          },
+      ...(build === "blade" ? { at: [0, M.times(0.5, handleLength), 0] as const } : {}),
       drawing: dressOf(RACQUET_DRESSES[build], "handle"),
     },
   };

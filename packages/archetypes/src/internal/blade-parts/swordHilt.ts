@@ -33,13 +33,25 @@ export function swordHilt(
   const hand: IObjectPart.Point = [0, less(-guardHeight, times(0.5, grip)), 0];
   const end: IObjectPart.Point = [0, less(0.5 * pommel, length), 0];
   const hold = bodyGrip(hand, "y-z", grip, 0.5 * shape.grip, { matter: "leather" });
+  // Across the wheel's bosses and across the flattened sabre knob, in radii.
+  const across = kind === "armingSword" ? 0.66 : kind === "sabre" ? 0.86 : 1;
   const pieces: Record<string, IObjectPart.IPiece> = {
     guard: guardPiece(shape),
     grip: rodPiece(0.5 * shape.grip, grip, { matter: "leather", at: hand }),
     pommel:
-      shape.cap === null
-        ? ballPiece(shape.pommel, { matter: "steel", at: end })
-        : rodPiece(shape.pommel, shape.cap, { matter: "steel", at: end }),
+      shape.cap !== null
+        ? rodPiece(shape.pommel, shape.cap, { matter: "steel", at: end })
+        : across === 1
+          ? ballPiece(shape.pommel, { matter: "steel", at: end })
+          : {
+              matter: "steel",
+              at: end,
+              shape: {
+                type: "ellipsoid",
+                radii: { x: across * shape.pommel, y: shape.pommel, z: shape.pommel },
+              },
+              volume: (4 / 3) * Math.PI * across * shape.pommel ** 3,
+            },
   };
   if (bow !== null) {
     const knee: IObjectPart.Point = [0, times(-bow.knee, length), bow.reach];

@@ -22,13 +22,13 @@ const BEVELLED: IDetailForm.Dress = ribbedForm(8, [[0.5, 1]], ([
 
 /** Two wooden scales of a bat: flatter than wide, flared toward the butt and swelling under the palm. */
 const SCALES: IDetailForm.Dress = carvedForm("y", [
-  [0, 0.74, 1.08, 2.6],
-  [0.02, 0.8, 1.14, 2.6],
-  [0.14, 0.78, 1.04, 2.6],
-  [0.45, 0.78, 0.94, 2.6],
-  [0.75, 0.76, 0.88, 2.6],
-  [0.94, 0.74, 0.88, 2.6],
-  [1, 0.62, 0.8, 2.6],
+  [0, 0.925, 1.08, 2.6],
+  [0.02, 1, 1.14, 2.6],
+  [0.14, 0.975, 1.04, 2.6],
+  [0.45, 0.975, 0.94, 2.6],
+  [0.75, 0.95, 0.88, 2.6],
+  [0.94, 0.925, 0.88, 2.6],
+  [1, 0.775, 0.8, 2.6],
 ]);
 
 /** Which form draws each part of the rackets by their build, of the shuttlecock and of the table. */

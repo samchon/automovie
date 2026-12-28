@@ -26,6 +26,7 @@ export function assertHighDetailKeeps(
     ),
   );
   try {
+    const misses: string[] = [];
     for (const [name, part] of entries) {
       assert.deepEqual(fixture.weigh(`${name}/high`), fixture.weigh(name), name);
       const ports = Object.entries(part.ports ?? {}).flatMap(([port, ref]) => {
@@ -43,10 +44,11 @@ export function assertHighDetailKeeps(
         }
       };
       if (ports.length) assert.deepEqual(places(`${name}/high`), places(name), `${name} ports`);
-      const { appearance } = assertDrawnExtent(fixture, name, `${name}/high`);
+      const { appearance } = assertDrawnExtent(fixture, name, `${name}/high`, name, misses);
       assert.equal(tallyPartColors(fixture, name).none, undefined, `${name} has a grey piece`);
       inspect?.(fixture, name, appearance);
     }
+    assert.equal(misses.length, 0, misses.join("\n"));
   } finally {
     fixture.close();
   }

@@ -55,10 +55,16 @@ export function declareFlowerPart(
           `leaf${k}`,
           {
             shape: {
-              type: "box" as const,
-              width: leafWidth,
-              height: leaf,
-              depth: form.leafThickness,
+              type: "convex" as const,
+              points: [
+                ...(form.leafWidest > 0 ? [{ x: 0, y: scaled(-0.5, leaf), z: 0 }] : []),
+                ...[-0.5, 0.5].flatMap((side) => [-0.5, 0.5].map((face) => ({
+                  x: scaled(side, leafWidth),
+                  y: scaled(form.leafWidest - 0.5, leaf),
+                  z: face * form.leafThickness,
+                }))),
+                { x: 0, y: scaled(0.5, leaf), z: 0 },
+              ],
             },
             origin: [0, scaled(-0.5, leaf), 0] as const,
             turn: leaningFrame((360 * k) / form.leaves, 90 - form.leafRise),

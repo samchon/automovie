@@ -72,8 +72,10 @@ export function declareClipboardPart(
             [
               { x: jaw, y: 0 },
               { x: 0, y: clipRise },
-              { x: clipTail, y: top },
-              { x: clipTail, y: plus(top, clipThickness) },
+              { x: less(clipTail, bead), y: top },
+              { x: clipTail, y: plus(top, bead) },
+              { x: less(clipTail, bead), y: plus(top, times(2, bead)) },
+              { x: less(clipTail, times(2, bead)), y: plus(top, clipThickness) },
               { x: 0, y: plus(clipRise, clipThickness) },
               { x: jaw, y: clipThickness },
             ],

@@ -258,8 +258,8 @@ export const SPORT_DRESSES = {
     ])],
   ],
   iceHockeyStick: [[/^shaft$/, edgedForm("y", "z", 0.22, [
-    // Tape over the upper end, thicker where it is wound to a knob.
-    [0, 0], [0.86, 0], [0.8602, -0.05], [0.985, -0.05], [0.9852, -0.18], [1, -0.18, -0.1], [1, -0.05],
+    // The finished depth includes the tape. Recess the seams beneath the knob.
+    [0, 0], [0.86, 0], [0.8602, 0.05], [0.865, 0.02], [0.985, 0.02], [0.9852, 0], [1, 0, -0.1], [1, 0.05],
   ])]],
   iceSkate: [
     [/^holder-/, TOWER],

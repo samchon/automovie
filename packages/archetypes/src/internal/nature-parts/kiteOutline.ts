@@ -5,7 +5,7 @@ import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 
 /**
- * The surface of a thin leaf in the frame of the box that stands for it, its foot below.
+ * The surface of a thin leaf in its local frame, its foot below.
  *
  * @param length From foot to tip, metres.
  * @param width Where it is widest, metres.
@@ -22,15 +22,17 @@ export function kiteOutline(
     scaled(share - 0.5, length);
   const point = (share: number): Sketch.ISection =>
     Sketch.section<string>(along(share), [{ point: [0, 0] }]);
-  const across: Sketch.ISection = Sketch.section<string>(along(widest), [
-    { point: [scaled(0.5, width), scaled(-0.5, thickness)], corner: true },
-    { point: [scaled(0.5, width), scaled(0.5, thickness)], corner: true },
-    { point: [scaled(-0.5, width), scaled(0.5, thickness)], corner: true },
-    { point: [scaled(-0.5, width), scaled(-0.5, thickness)], corner: true },
+  // Round the shoulders of a leaf between its root, broadest section and tip.
+  const across = (share: number, span: number): Sketch.ISection => Sketch.section<string>(along(share), [
+    { point: [scaled(0.5 * span, width), scaled(-0.5, thickness)], corner: true },
+    { point: [scaled(0.5 * span, width), scaled(0.5, thickness)], corner: true },
+    { point: [scaled(-0.5 * span, width), scaled(0.5, thickness)], corner: true },
+    { point: [scaled(-0.5 * span, width), scaled(-0.5, thickness)], corner: true },
   ]);
   return Sketch.loft<string>([
-    ...(widest > 0 ? [point(0)] : []),
-    across,
+    ...(widest > 0 ? [point(0), across(widest / 2, 0.68)] : []),
+    across(widest, 1),
+    ...(widest > 0 && widest < 1 ? [across((widest + 1) / 2, 0.64)] : []),
     point(1),
   ]);
 }

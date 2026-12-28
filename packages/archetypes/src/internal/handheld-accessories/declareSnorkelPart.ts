@@ -56,6 +56,14 @@ export function declareSnorkelPart(
           ? 90
           : -90;
 
+  // The coupling, keeper and guard fit over the airway without reducing its bore.
+  const band = (from: number, to: number, build: number): IObjectPart.IPiece =>
+    rodPiece(plus(outer, times(build, wall)), times(to - from, length), {
+      bore: outer,
+      matter: "plastic",
+      color: colors.barrel,
+      at: [footX, times((from + to) / 2, length), footZ],
+    });
   return declareObjectPart({
     kg,
     pieces: dressPieces(
@@ -66,6 +74,9 @@ export function declareSnorkelPart(
           color: colors.barrel,
           at: [footX, times(0.5, length), footZ],
         }),
+        coupling: band(0, 0.08, 1.2),
+        keeper: band(0.42, 0.475, 0.9),
+        guard: band(0.88, 1, 1.4),
         chamber: {
           shape: {
             type: "tube",

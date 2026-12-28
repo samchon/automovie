@@ -72,11 +72,18 @@ export function declareBayonetPart(
       at: [0, times(-0.5, crankHeight), less(crank, times(0.5, neck))],
     }),
     blade: {
-      // A bar that fills as much as the blade's pyramid does.
-      ...boxPiece([times(0.5, width), blade, times(1 / 3, plus(back, ridge))], {
-        ...STAND_IN,
-        at: [0, times(0.5, blade), crank],
-      }),
+      ...STAND_IN,
+      at: [0, times(0.5, blade), crank],
+      shape: {
+        type: "convex",
+        points: [
+          { x: times(-0.5, width), y: times(-0.5, blade), z: times(-1, back) },
+          { x: times(0.5, width), y: times(-0.5, blade), z: times(-1, back) },
+          { x: 0, y: times(-0.5, blade), z: ridge },
+          { x: 0, y: times(0.5, blade), z: 0 },
+        ],
+      },
+      volume: times(1 / 6, times(times(width, blade), plus(back, ridge))),
       drawing: Sketch.loft<string>(
         taper.map(([at, left]) =>
           Sketch.section<string>(

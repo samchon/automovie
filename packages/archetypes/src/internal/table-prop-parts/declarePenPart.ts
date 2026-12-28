@@ -8,9 +8,11 @@ import { penNoseForm } from "../handheld-accessories/penNoseForm";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { bodyGrip } from "../object-parts/bodyGrip";
+import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { rodPiece } from "../object-parts/rodPiece";
+import { tilted } from "../object-parts/tilted";
 import { turnedPiece } from "../object-parts/turnedPiece";
 import { PROP_DRESSES } from "../prop-detail/PROP_DRESSES";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
@@ -51,7 +53,27 @@ export function declarePenPart(
   const colors = { ...PEN_COLORS, ...params.colors };
   const along = { turn: OBJECT_TURNS.Y_TO_POS_Z, kgPerM3: FILLED } as const;
 
+  // Clock the clip diagonally so the pen rests on its barrel. The refill and barrel
+  // density already includes the clip's mass.
+  const clip = (offset: number, station: number) => {
+    const rise = offset * Math.SQRT1_2;
+    return {
+      matter: "plastic",
+      color: colors.barrel,
+      drawn: true,
+      turn: tilted("z", 45),
+      at: [times(rise, size.thickness), times(0.5 + rise, size.thickness), times(station, barrel)],
+    } as const;
+  };
   const pieces: Record<string, IObjectPart.IPiece> = {
+    bridge: boxPiece(
+      [times(0.12, size.thickness), times(0.2, size.thickness), times(0.025, barrel)],
+      clip(0.54, 0.045),
+    ),
+    clip: boxPiece(
+      [times(0.05, size.thickness), times(0.2, size.thickness), times(0.3, barrel)],
+      clip(0.575, 0.1825),
+    ),
     barrel: rodPiece(radius, barrel, {
       ...along,
       matter: "plastic",

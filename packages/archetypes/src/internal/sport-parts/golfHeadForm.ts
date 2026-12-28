@@ -37,7 +37,8 @@ const EDGE = {
 /** How much of the half height and of the half depth each side of a head loses at its ends. */
 const DRAWN = {
   hollow: { foot: 0.22, top: 0.28, back: 0.57 },
-  solid: { foot: 0.2, top: 0.34, back: 0 },
+  // A forged blade keeps a square toe. Only the bevel cuts into its top edge.
+  solid: { foot: 0.2, top: 0.1, back: 0 },
 } as const;
 
 /**

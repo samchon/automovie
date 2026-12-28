@@ -5,7 +5,14 @@ import { ROUND_DRESSES as ROUND } from "../detail-forms/ROUND_DRESSES";
 import { edgedForm } from "../detail-forms/edgedForm";
 import { framed } from "../detail-forms/framed";
 import { pane } from "../detail-forms/pane";
+import { turnedForm } from "../detail-forms/turnedForm";
 import { FIXTURE_DRESSES as FITTED } from "./FIXTURE_DRESSES";
+
+/** A recessed joint and a bevel on a support whose diameter includes the end fitting. */
+const fittedEnd = turnedForm([
+  [0.88, 0], [1, 0, 0.12], [1, 0, 0.3], [0.9, 0, 0.34], [1, 0, 0.38],
+  [1, 1, -0.38], [0.9, 1, -0.34], [1, 1, -0.3], [1, 1, -0.12], [0.88, 1],
+]);
 
 /** The mixer of a basin or a sink. */
 const MIXER: readonly IDetailForm.Row[] = [
@@ -58,7 +65,7 @@ export const FIXTURE_DETAILS = {
   ],
   bar: [
     [/^bar$/, JOINERY.pull],
-    [/^support-/, FITTED.roseOnFace],
+    [/^support-/, fittedEnd],
   ],
   barrel: [
     [/^steelDrum$/, FITTED.steelDrum],
@@ -114,7 +121,7 @@ export const FIXTURE_DETAILS = {
     [/^(wing|leaf)-/, JOINERY.board],
   ],
   handhold: [
-    [/^pole$/, FITTED.flangedPost],
+    [/^pole$/, fittedEnd],
     [/^(rail|grip)$/, JOINERY.pull],
     [/^clamp$/, ROUND.easedRing],
   ],
