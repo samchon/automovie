@@ -153,7 +153,7 @@ export namespace AutoMovieGeometryModel {
    * a mass, over the share that is full.
    */
   export function measurePartFills(
-    compiled: IAutoMovieGeometryPartCompiled,
+    compiled: { readonly scene: Parameters<typeof modelFills>[0] },
   ): IAutoMovieResult<
     IAutoMovieModelProducts["fills"],
     IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,

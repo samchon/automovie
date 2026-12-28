@@ -17,6 +17,8 @@ import { closedMoments } from "../vessel-contents/closedMoments";
 import type { ModelIssues } from "./ModelIssues";
 import { prepareFillRoom } from "./prepareFillRoom";
 
+type Room = Pick<IAutoMovieModelPart, "id" | "geometry" | "transform">;
+
 /**
  * Weigh what lies in each room of a model whose contents have a density or mass,
  * over the share that is full.
@@ -25,7 +27,10 @@ import { prepareFillRoom } from "./prepareFillRoom";
  * was declared, and keep that place in it while it tilts.
  */
 export function modelFills(
-  { parts, outputs = [] }: Pick<IAutoMovieModel, "parts" | "outputs">,
+  { parts, outputs = [] }: {
+    readonly parts: readonly Room[];
+    readonly outputs?: IAutoMovieModel["outputs"];
+  },
   issues: ModelIssues,
 ): IAutoMovieModelProducts["fills"] {
   const byPart: Map<string, IFill[]> = new Map();
@@ -38,7 +43,7 @@ export function modelFills(
     list.push({ index, channel, factor, to });
   }
   if (!physical) return [];
-  const partsById: Map<string, IAutoMovieModelPart> = new Map();
+  const partsById: Map<string, Room> = new Map();
   for (const part of parts) {
     const partId: string = part.id;
     if (!partsById.has(partId)) partsById.set(partId, part);

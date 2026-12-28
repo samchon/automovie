@@ -7,7 +7,9 @@ import { fillVessel } from "../vessel-contents/fillVessel";
 import { isClosedOrientedMesh } from "../vessel-contents/isClosedOrientedMesh";
 
 /** Read the same closed volume and local up direction for depth and mass. */
-export function prepareFillRoom({ geometry, transform }: IAutoMovieModelPart) {
+export function prepareFillRoom(
+  { geometry, transform }: Pick<IAutoMovieModelPart, "geometry" | "transform">,
+) {
   const mesh = geometry.type === "primitive"
     ? tessellateToMesh(geometry.shape)
     : geometry.type === "mesh" ? geometry.mesh : null;
