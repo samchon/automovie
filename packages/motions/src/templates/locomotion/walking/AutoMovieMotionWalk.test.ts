@@ -261,6 +261,7 @@ const stepsEvenly = (count: number): Parameters<typeof playActs>[0] => ({
 
 function checkWalkReads(played: ReturnType<typeof playActs>, staging: IAutoMovieStaging, steps: number): void {
   const session = compiler().staging;
+  assert.equal(executions.get("stagingCompilation.loadReader") ?? 0, 0);
   const reader = session.prepareLoads({ staging });
   assert.ok(reader.success);
   const landings = played.motion.relations.filter(({ statement }) => statement.path.includes("pass"));
