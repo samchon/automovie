@@ -34,7 +34,7 @@ One call of `AutoMovieMotionPassage.steps` states the stand and the swing of eac
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionWalk.test.ts` reads from the declaration that ten passes state no more than one and when they end. The cases that play a walker take the same steps by `evenSteps`, and those with four and twelve steps fail in kinematics.
+`AutoMovieMotionWalk.test.ts` reads from the declaration that ten passes state no more than one and when they end. The cases that play a walker take the same steps by `evenSteps`. In CI job 161662789157 on `bffd53af8bf` the case with twelve steps failed, and no passing run of it on the current revision is established.
 
 - satisfied: false
 
@@ -56,7 +56,7 @@ It returns the arguments of `AutoMovieMotionPassage.steps`, for an act that take
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionWalk.test.ts` reads the parts of the soles, the shares, `limb`, the way back and the rest of the hips from the declaration, and plays a walker of two legs with `on` and `hold`. Of its cases those with four and twelve steps fail in kinematics.
+`AutoMovieMotionWalk.test.ts` reads the parts of the soles, the shares, `limb`, the way back and the rest of the hips from the declaration, and plays a walker of two legs with `on` and `hold`. In CI job 161662789157 on `bffd53af8bf` its case with twelve even steps failed, and no passing run of it on the current revision is established.
 
 - satisfied: false
 
