@@ -1,3 +1,4 @@
+import type { IAutoMovieStaging } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { beforeAll, describe, test } from "vitest";
 
@@ -26,7 +27,13 @@ import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMot
 import { AutoMovieMotionVariation } from "../../../primitives/variation/AutoMovieMotionVariation";
 import { AutoMovieMotionWalk } from "./AutoMovieMotionWalk";
 
-useStageCompiler();
+const executions = new Map<string, number>();
+const { compiler } = useStageCompiler({
+  observe({ name, type }) {
+    if (type === "execute" && name.startsWith("stagingCompilation."))
+      executions.set(name, (executions.get(name) ?? 0) + 1);
+  },
+});
 
 /** Declared numbers are the same but for the last digits of their sum. */
 const near = (value: unknown, expected: number): void => assert.ok(Math.abs(numberOf(value) - expected) <= 1e-9, `${JSON.stringify(value)} is not ${expected}`);
@@ -218,7 +225,9 @@ test("a long even walk states no more than a short one, and ends one step after 
 });
 
 /** A walker with two legs and soles of 0.12 m that goes so many even steps of 0.16 m, one each half second. */
-const evenSteps = (count: number) => playActs(stepsEvenly(count), ({ motion, report, reader, pose }) => {
+const evenSteps = (count: number, onStaging?: (stage: IAutoMovieStaging) => void) => playActs({
+  ...stepsEvenly(count), ...(onStaging && { onStaging }),
+}, ({ motion, report, reader, pose }) => {
   // A missed relation can peak between the landing and the nearest
   // correction knot. Keep both active sets and the actual sole positions.
   const first = report.statements.flatMap(({ statement, answers }) =>
@@ -250,8 +259,45 @@ const stepsEvenly = (count: number): Parameters<typeof playActs>[0] => ({
   })],
 });
 
+function checkWalkReads(played: ReturnType<typeof playActs>, staging: IAutoMovieStaging, steps: number): void {
+  const session = compiler().staging;
+  const reader = session.prepareLoads({ staging });
+  assert.ok(reader.success);
+  const landings = played.motion.relations.filter(({ statement }) => statement.path.includes("pass"));
+  assert.equal(landings.length, steps);
+  const work = () => ["played", "report", "loadReader", "motionResult"].map(
+    (name) => executions.get("stagingCompilation." + name) ?? 0,
+  );
+  const counts: number[][] = [];
+  for (const side of ["left", "right"] as const) {
+    for (let i = 0; i < 6; ++i) {
+      const { interval } = landings[i % steps]!;
+      const request = i % 3 === 0 ? { staging } : { staging, demand: { report: i % 3 === 1 } };
+      const motion = session.motion(request);
+      assert.ok(motion.success);
+      assert.deepEqual(motion.value, played.motion);
+      const at = { second: interval.start, side };
+      const direct = session.loads({ ...request, ...at });
+      assert.ok(direct.success);
+      assert.deepEqual(direct.value, reader.value.read(at));
+      assert.deepEqual(direct.warnings, reader.warnings);
+    }
+    const result = session.report({ staging });
+    assert.ok(result.success);
+    assert.deepEqual(result.value, played.report);
+    counts.push(work());
+  }
+  assert.deepEqual(counts, [[1, 1, 1, 1], [1, 1, 1, 1]]);
+}
+
 test("both feet stand before the first even step and after the last one", (): void => {
-  const { frame, second, motion, report } = evenSteps(2);
+  executions.clear();
+  let staging: IAutoMovieStaging | undefined;
+  const played = evenSteps(2, (stage) => {
+    staging = stage;
+  });
+  assert.ok(staging);
+  const { frame, second, motion, report } = played;
   const end: number = second("walks/end");
   const landing = motion.relations.filter(({ statement }) => statement.path.includes("pass"))
     .sort((a, b) => a.interval.start - b.interval.start)[0]!;
@@ -272,12 +318,21 @@ test("both feet stand before the first even step and after the last one", (): vo
       assert.fail(`${String(error)} ${JSON.stringify({ stood, places: places(), stands: stands() })}`);
     }
   }
+  checkWalkReads(played, staging, 2);
 });
 
 describe("six even steps", () => {
   let six: ReturnType<typeof playActs>;
+  let staging: IAutoMovieStaging;
   beforeAll(() => {
-    six = evenSteps(6);
+    executions.clear();
+    six = evenSteps(6, (stage) => {
+      staging = stage;
+    });
+  });
+
+  test("motion, reports and loads share one walk across both sides of every landing", () => {
+    checkWalkReads(six, staging, 6);
   });
 
   test("foot number n of even steps stands n steps ahead in every pass", (): void => {

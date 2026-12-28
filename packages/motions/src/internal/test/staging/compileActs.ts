@@ -17,6 +17,7 @@ import { withStageCompiler } from "./withStageCompiler";
  * @param props.gravity Metres per second squared downward. Absent, {@link STAGE_GRAVITY}.
  * @param props.report What the report shall tell beside its answers.
  * @param props.compiler Owned compiler session to reuse. Absent, uses the active scoped session or opens a standalone one.
+ * @param props.onStaging Read the same declaration again through the public session.
  */
 export function compileActs(props: {
   readonly bodies: readonly IAutoMovieStagingBody[];
@@ -26,6 +27,7 @@ export function compileActs(props: {
   readonly gravity?: number;
   readonly report?: NonNullable<IAutoMovieStaging["report"]>;
   readonly compiler?: AutoMovieCompiler;
+  readonly onStaging?: (staging: IAutoMovieStaging) => void;
 }): ReturnType<AutoMovieCompilerStaging["compile"]> {
   const { bodies, declarations = [], statements, seconds, gravity = STAGE_GRAVITY, report = [], compiler } = props;
   assure(isPlain(statements), "a builder returned something that is no plain data");
@@ -39,7 +41,9 @@ export function compileActs(props: {
   try {
     const declared = session.replace(declarations);
     assure(declared.success, () => JSON.stringify(declared));
-    return session.compile({ staging });
+    const result = session.compile({ staging });
+    props.onStaging?.(staging);
+    return result;
   } finally {
     if (owned === undefined) session.close();
   }
