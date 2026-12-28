@@ -103,6 +103,29 @@ describe("auditBandpassJerk", (): void => {
     assert.equal(tooShort.undecided, true);
   });
 
+  test("reuses odd half-blocks without folding and matches the direct midpoint Hann peak", (): void => {
+    const sampleRate: number = 25;
+    const blockLength: number = 74;
+    const samples: Float64Array = new Float64Array(blockLength * 2 + 3);
+    for (let n: number = 0; n < samples.length; ++n) {
+      const dist: number = Math.abs(n - blockLength);
+      if (dist >= 10) continue;
+      const env: number = 0.5 * (1 + AutoMovieGeometryMath.cos((Math.PI * dist) / 10));
+      samples[n] = 0.01 * env * AutoMovieGeometryMath.sin(2 * Math.PI * 7 * (n / sampleRate));
+    }
+    const settings = { sampleRate, minHz: 6, maxHz: 8, window: "hann", maxWindowSeconds: blockLength / sampleRate } as const;
+    const multi = auditBandpassJerk({ samples, ...settings });
+    const directCenter = auditBandpassJerk({ samples: samples.subarray(37, 37 + blockLength + 3), ...settings });
+    assert.equal(multi.undecided, false);
+    assert.equal(directCenter.undecided, false);
+    assert.equal(multi.binCount, 6);
+    assert.equal(multi.binCount, directCenter.binCount);
+    assert.equal(multi.foldingAdditions, 0);
+    assert.equal(multi.goertzelOperations, 4 * 37 * 8);
+    assert.ok(Math.abs(multi.correctedPeakAmplitude - directCenter.correctedPeakAmplitude) /
+      directCenter.correctedPeakAmplitude < 1e-11);
+  });
+
   test("preserves odd block lengths for narrow bands and tracks raw vs corrected peaks independently", (): void => {
     // Counterexample 1: Fs = 25 Hz, maxWindowSeconds = 3 -> L = 75 (odd), jerkCount = 76, band [6.99, 7.01].
     // Bin k = 21 lands exactly on 7.00 Hz for L = 75; rounding down to 74 loses the sole bin and goes undecided.
