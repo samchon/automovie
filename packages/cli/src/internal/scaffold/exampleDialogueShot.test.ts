@@ -1,9 +1,10 @@
-import type { IAutoMovieShotBound } from "@automovie/interface";
+import type { IAutoMovieShotBound, IAutoMovieStagingGroup } from "@automovie/interface";
 import { AutoMovieMotionFrame } from "@automovie/motions";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import * as dialogueShot from "../../../scaffold/production/src/examples/dialogueShot";
+import { prepareSpeech } from "../../../scaffold/production/src/examples/speaks";
 import { stage } from "../../../scaffold/production/src/examples/stage";
 import { compileShippedExample } from "../test/scaffold/compileShippedExample";
 
@@ -12,7 +13,7 @@ const { moment } = AutoMovieMotionFrame;
 /** The film of the example over an empty floor that lasts for two seconds. */
 function emptyFilm(
   end: IAutoMovieShotBound,
-  timing?: { start?: IAutoMovieShotBound; event?: IAutoMovieShotBound; constrainCut?: boolean },
+  timing?: { start?: IAutoMovieShotBound; event?: IAutoMovieShotBound; constrainCut?: boolean; cue?: IAutoMovieStagingGroup | null },
 ): dialogueShot.IDialogue {
   const { sequence }: dialogueShot.IDialogue = dialogueShot.dialogueShot();
   const [entry] = sequence.entries;
@@ -22,6 +23,7 @@ function emptyFilm(
     people: [],
     things: [],
     statements: [
+      ...(timing?.cue ? [timing.cue] : []),
       ...(timing === undefined ? [] : [{
         type: "instant" as const,
         id: "reply",
@@ -67,6 +69,18 @@ function reply(offset: number): IAutoMovieShotBound {
 }
 
 describe("the examples of a new production", (): void => {
+  test("dialogue cue failure leaves an independent shot and its own timing checks intact", (): void => {
+    const cue = prepareSpeech({ line: "ask", speaker: "ana", language: "en", from: moment("start"), words: [] });
+    assert.ok(!cue.success);
+    assert.equal(cue.value, null);
+    assert.match(cue.errors[0]!.reason, /"ask" has no words/u);
+    const timing = { cue: cue.value };
+    compile({ type: "second", seconds: 2 }, timing);
+    assert.throws(() => compile({ type: "second", seconds: 99 }, timing), /runs from 0 s to 99 s/u);
+    assert.throws(() => compile({ type: "moment", path: ["askMouth", "end"], passes: [], side: "at", offset: 0 }, timing),
+      /no moment with this name/u);
+  });
+
   test("dialogueShot admits its declarations, schedule, and opening-pose film preparation", (): void => {
     compileShippedExample("dialogueShot", dialogueShot);
   });
