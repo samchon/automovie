@@ -1198,7 +1198,7 @@ test("declares coasterCarPart and single-ownership trackedRideSpace inside a ter
     );
     try {
       // Lap bar is locked by `restraintLatch` while `restraintRelease` stays at rest (0).
-      const locked = carReader.pose({ restraint: 45 });
+      const locked = carReader.pose({ restraint: 45 }, {});
       assert.equal(locked.success, false);
       assert.match(locked.errors[0]?.reason ?? "", /restraintLatch/);
 
