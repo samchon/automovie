@@ -21,6 +21,7 @@ import { bodySeen as seen } from "./bodySeen";
 import { handAt } from "./handAt";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
+import { partModel } from "./partModel";
 import { propAct } from "./propAct";
 import { standingCase } from "./standingCase";
 
@@ -57,7 +58,7 @@ function twoBalls(): IStagedCase {
     ...["juggle/thrown", "juggle/caught"].flatMap((when) => SIDES.map((side) => seen.apart(onPart(ballOf(side), "grip"), `${side}Palm`, when, { most: BALL + 0.02 }))),
     // Half way from hand to hand, the first throw is about half a metre over both.
     seen.moved(onPart("ballRight", "grip"), "juggle/thrown", "high", { least: 0.4, most: 0.6 }, AXES.up),
-  ], undefined, () => SIDES.map((side) => inHand.loose(AutoMovieArchetypeBall.create({ location: here(), kind: "tennis", id: ballOf(side) }, 1))));
+  ], undefined, () => SIDES.map((side) => inHand.loose(partModel(ballOf(side), AutoMovieArchetypeBall.part({ kind: "tennis" })))));
 }
 
 /** The ball in the middle of a palm that looks up. */

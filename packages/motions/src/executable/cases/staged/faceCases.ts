@@ -36,6 +36,7 @@ import { handAt } from "./handAt";
 import { handCase } from "./handCase";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
+import { partModel } from "./partModel";
 import { phoneGrip } from "./phoneGrip";
 import { playRows } from "./playRows";
 import { propAct } from "./propAct";
@@ -165,7 +166,7 @@ function watches(): readonly IStagedCase[] {
 }
 
 function phone(): IPlacedModel {
-  return inHand.loose(AutoMovieArchetypePhone.create({ location: here(), id: "phone", model: "iphone16" }));
+  return inHand.loose(partModel("phone", AutoMovieArchetypePhone.part({ model: "iphone16" })));
 }
 
 /** A place on the display, metres up from its middle and over the glass. */
@@ -258,7 +259,7 @@ function films(): readonly IStagedCase[] {
 /** The camera at the eye with the left hand under it, and the index on its button. */
 function photographs(): IStagedCase {
   return companyCase("face-photograph", {
-    seconds: 3, things: () => [inHand.loose(AutoMovieArchetypeCamera.create({ location: here(), id: "camera", model: "grIII" }))],
+    seconds: 3, things: () => [inHand.loose(partModel("camera", AutoMovieArchetypeCamera.part({ model: "grIII" })))],
     does: () => [
       inHand.pinched("camera", { site: "grip", fingers: AXES.ahead, before: { y: 0.02, z: 0.03 } }), pinches({ Thumb: [15, 20, 20], Middle: [30, 60, 30], Ring: [30, 60, 30], Little: [30, 60, 30] }),
       propAct.shapes("cups", BEGIN, "left", FINGERS.cupped, 0.7, at("photographs/leaves")),

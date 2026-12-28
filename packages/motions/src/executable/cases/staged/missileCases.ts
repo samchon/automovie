@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeJavelin, AutoMovieArchetypeProjectile } from "@automovie/archetypes";
-import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieModelDeclaration, IAutoMovieStagingBody, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieModelDeclaration, IAutoMoviePartModel, IAutoMovieStagingBody, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { ZERO } from "../../../internal/statement/ZERO";
@@ -35,6 +35,7 @@ import { footing } from "./footing";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
 import { metBy } from "./metBy";
+import { partModel } from "./partModel";
 import { propAct } from "./propAct";
 import { setCase } from "./setCase";
 
@@ -50,7 +51,7 @@ export function missileCases(): readonly IStagedCase[] {
 
 /** What is thrown, how it lies in the hand, and how it leaves. All places are stated for the right hand. */
 interface IMissile {
-  readonly declaration: IAutoMovieModelDeclaration;
+  readonly declaration: IAutoMovieModelDeclaration | IAutoMoviePartModel;
 
   /** Its site in the hand. */
   readonly held: IAutoMovieFrameReference;
@@ -79,7 +80,7 @@ function javelin(side: AutoMovieBodySide): IStagedCase {
   const looks = (id: string, moment: string, from: string) =>
     bodyWish.wish(id, tip, bodyWish.aimed("a", ORIGIN, { x: 0, y: 0.5, z: 0.866 }), { at: at(moment), from: at(from) }, { turnX: bounded(12), turnZ: bounded(12) });
   return thrown(`missile-javelin-${side}`, side, {
-    declaration: AutoMovieArchetypeJavelin.create({ location: here(), id: "missile", kind: "men", cordThickness: 0.003, diameter: 2 * SHAFT }, 1),
+    declaration: partModel("missile", AutoMovieArchetypeJavelin.part({ kind: "men", cordThickness: 0.003, diameter: 2 * SHAFT })),
     held, grip: barGrip.join(side, { on: held, radius: SHAFT + 0.003, turn: side === "left" ? 180 : 0 }), fingers: "grippedWide",
     release: { x: -0.22, y: 1.9, z: 0.72 }, back: { x: -0.1, y: -0.24, z: -0.95 }, leaves: speed(side, { x: 0, y: 10, z: 17.3 }), stride: 0.75, seconds: 2.2,
     also: [looks("the point looks ahead at the turn", "throw/turn", "throw/begin"), looks("the point looks ahead at the release", "throw/release", "throw/turn"), seen.past(tip, held, AXES.ahead, "throw/release", { least: 0.5 })],

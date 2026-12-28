@@ -22,6 +22,7 @@ import { hitAct } from "./hitAct";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
 import { metBy } from "./metBy";
+import { partModel } from "./partModel";
 import { propAct } from "./propAct";
 import { strideWay } from "./strideWay";
 
@@ -41,7 +42,7 @@ export function golfCases(): readonly IStagedCase[] {
 function drive(): IStagedCase {
   return companyCase("sport-golf-drive", {
     seconds: 4.6, persons: [{ id: "a", moves: true }],
-    things: () => [clubOf("driver"), ballAct.ball("golf"), placeModel({ declaration: AutoMovieArchetypeGolfTee.create({ location: here(), id: "tee", height: TEE, density: 600 }, 1), at: v(BALL.x, 0, BALL.z), fixed: true })],
+    things: () => [clubOf("driver"), ballAct.ball("golf"), placeModel({ declaration: partModel("tee", AutoMovieArchetypeGolfTee.part({ height: TEE, densityKgPerM3: 600 })), at: v(BALL.x, 0, BALL.z), fixed: true })],
     does: () => [
       ...stands(BALL),
       ...hitAct.hits({

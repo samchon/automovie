@@ -35,6 +35,7 @@ import { laden } from "./laden";
 import { limbs } from "./limbs";
 import { onSides } from "./onSides";
 import { outAt } from "./outAt";
+import { partModel } from "./partModel";
 import { playRows } from "./playRows";
 import { propAct } from "./propAct";
 import { setCase } from "./setCase";
@@ -91,7 +92,7 @@ function digs(): IStagedCase {
     balanced: [{ bodies: ["a", "shovel"], from: "begin", to: "set1" }, { bodies: ["a", "shovel"], from: "back1", to: "set2" }, { bodies: ["a", "shovel"], from: "back2", to: null }],
   });
   return goesOn("outdoor-shovel-dig", shown, {
-    seconds: 0, things: () => [laden(lying(AutoMovieArchetypeShovel.create({ location: here(), id: "shovel", width: 0.22, length: 1.12, crossbar: 0.11, shaftDiameter: 0.035, mass: 2.3 }, 1), { at: stand }), {
+    seconds: 0, things: () => [laden(lying(partModel("shovel", AutoMovieArchetypeShovel.part({ width: 0.22, length: 1.12, crossbar: 0.11, shaftDiameter: 0.035, kg: 2.3 })), { at: stand }), {
       site: "face", part: "head", loads: moments.map((index) => ({ during: during(at(`set/back${index}`), at(`set/pried${index}`)), radius: 0.1, volume: scooped, of: { body: "earth", layer: "loose" } })),
     }), diggable({
       at: { x: -0.1, z: 0.57 }, half: { x: 0.25, z: 0.28 }, depth: 0.25, by: ["shovel"],
@@ -156,7 +157,7 @@ function plants(): IStagedCase {
 
 /** A rod of 2.1 metres in the right hand, above its grip, with the reel below it. */
 function rod(): IPlacedModel {
-  return loose(AutoMovieArchetypeSpinningRod.create({ location: here(), id: "rod", length: 2.1, maximumLength: 2.4, mass: 0.4, gripDiameter: 0.025, retrieve: 0.75, crank: 0.05 }, 1));
+  return loose(partModel("rod", AutoMovieArchetypeSpinningRod.part({ length: 2.1, kg: 0.4, gripDiameter: 0.025, retrieve: 0.75, crank: 0.05 })));
 }
 const TIP: IAutoMovieFrameReference = onPart("rod", "tip");
 const GRIP: IAutoMovieFrameReference = onPart("rod", "grip");

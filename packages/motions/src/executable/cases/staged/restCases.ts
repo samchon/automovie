@@ -31,6 +31,7 @@ import { handCase } from "./handCase";
 import { limbs } from "./limbs";
 import { onHip } from "./onHip";
 import { onSides } from "./onSides";
+import { partModel } from "./partModel";
 import { playRows } from "./playRows";
 import { pulsed } from "./pulsed";
 import { seated } from "./seated";
@@ -86,7 +87,7 @@ function resting(): readonly IStagedCase[] {
 function placing(): readonly IStagedCase[] {
   return [
     handCase("rest-palm-on-table", {
-      back: null, beside: () => [placeModel({ declaration: AutoMovieArchetypeTable.create({ kind: "workbench", id: "bench", location: here(), height: TOP, mass: 52 }, 1), at: { x: 0, y: 0, z: 0.72 }, fixed: true })],
+      back: null, beside: () => [placeModel({ declaration: partModel("bench", AutoMovieArchetypeTable.part({ kind: "workbench", height: TOP, mass: 52 })), at: { x: 0, y: 0, z: 0.72 }, fixed: true })],
       strokes: [{ arrives: 0.8, lasts: 1.5, hands: { right: { fingers: FINGERS.flat } }, meets: [["rightPalm", facing(worldAt({ x: -0.2, y: TOP, z: 0.42 })), FLAT]] }],
     }),
     // The friend stands to the right, and the hand comes to the near shoulder.

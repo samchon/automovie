@@ -5,7 +5,6 @@ import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { shifted } from "../../../internal/statement/shifted";
-import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
@@ -24,6 +23,7 @@ import { handHangs } from "./handHangs";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
 import { outAt } from "./outAt";
+import { partModel } from "./partModel";
 import { phoneGrip } from "./phoneGrip";
 import { playRows } from "./playRows";
 import { propAct } from "./propAct";
@@ -50,7 +50,7 @@ const { Index, Middle, Ring, Little } = FINGERS.cupped;
 /** From the ear to the mouth, and to the shoulder: metres up and ahead of the head. */
 const ALONG = { mouth: { up: -0.75, ahead: 0.65 }, shoulder: { up: -0.35, ahead: 0.95 } } as const;
 
-const phone = (): IPlacedModel => loose(AutoMovieArchetypePhone.create({ location: here(), id: "phone", model: "iphone16" }));
+const phone = (): IPlacedModel => loose(partModel("phone", AutoMovieArchetypePhone.part({ model: "iphone16" })));
 const SCREEN: IAutoMovieFrameReference = onPart("phone", "face");
 
 /** Its `+Y` looks out of the glass and its `+Z` down to the microphone. */
@@ -126,7 +126,6 @@ const DEEP: number = 0.02925;
 
 /** The left hand holds the case and its thumb the lid, while the right one brings one bud after the other. */
 function earbuds(way: "on" | "off"): IStagedCase {
-  const { earbud, chargingCase } = AutoMovieArchetypeEarbuds.REFERENCE;
   const order: readonly AutoMovieBodySide[] = ["right", "left"];
   const slot = (side: AutoMovieBodySide): IAutoMovieFrameReference => shifted(onPart("case", `${side}Mouth`), { y: -DEEP });
   const worn = (side: AutoMovieBodySide) => ({ a: onPart(`${side} bud`, "wear"), b: facing(onPart("a", `${side}Ear`)) });
@@ -144,8 +143,8 @@ function earbuds(way: "on" | "off"): IStagedCase {
   return companyCase(`tech-earbuds-${way}`, {
     seconds: 6.6,
     things: () => [
-      loose(AutoMovieArchetypeEarbuds.create({ location: here(), id: "case", kind: "chargingCase", ...chargingCase })),
-      ...order.map((side) => loose(AutoMovieArchetypeEarbuds.create({ location: here(), id: `${side} bud`, kind: "earbud", side, ...earbud }))),
+      loose(partModel("case", AutoMovieArchetypeEarbuds.part({ kind: "chargingCase" }))),
+      ...order.map((side) => loose(partModel(`${side} bud`, AutoMovieArchetypeEarbuds.part({ kind: "earbud", side })))),
     ],
     does: () => [
       inHand.pinched("case", { side: "left", site: "caseGrip" }), propAct.shapes("holds", STAGE_START, "left", { Index, Middle, Ring, Little }, 0.2, null),
@@ -172,7 +171,6 @@ const ROUND: IAutoMovieFrameReference = shifted(onPart("a", "neck"), limbs.arms(
 
 const PLACE: IAutoMovieVector3 = workBench.place(-0.1, 0.45);
 const REST: IAutoMovieFrameReference = workBench.spot(PLACE.x, PLACE.z);
-const { overEar } = AutoMovieArchetypeHeadphones.REFERENCE;
 
 /** Both hands, or the right one alone, hold the cups between two moments. */
 function onCups(lies: IAutoMovieFrameReference | null, until: IAutoMovieInstantReference, alone: boolean = false): readonly IAutoMovieStagingStatement[] {
@@ -188,7 +186,7 @@ function headphones(name: string, worn: boolean, seconds: number, does: () => re
   return companyCase(`tech-headphones-${name}`, {
     seconds, tables: [workBench()],
     things: () => {
-      const model = AutoMovieArchetypeHeadphones.create({ location: here(), id: "headphones", kind: "overEar", ...overEar });
+      const model = partModel("headphones", AutoMovieArchetypeHeadphones.part({ kind: "overEar" }));
       return [worn ? loose(model) : lying(model, { at: PLACE })];
     },
     does: () => [...(worn ? [inHand.holds("headphones", { a: BAND, b: over(0) }, at("takes/lifts"))] : []), ...does()],

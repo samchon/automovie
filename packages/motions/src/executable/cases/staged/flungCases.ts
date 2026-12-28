@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeBall, AutoMovieArchetypeCoin, AutoMovieArchetypeDiscus, AutoMovieArchetypeProjectile, AutoMovieArchetypeVase } from "@automovie/archetypes";
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type { IAutoMovieModelDeclaration, IAutoMovieStagingBody } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMoviePartModel, IAutoMovieStagingBody } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
@@ -14,6 +14,7 @@ import { placeModel } from "../../../internal/test/staging/placeModel";
 import { GROUND } from "./GROUND";
 import type { IStagedCase } from "./IStagedCase";
 import { movedCase } from "./movedCase";
+import { partModel } from "./partModel";
 import { thingMoves } from "./thingMoves";
 
 /**
@@ -26,7 +27,7 @@ export function flungCases(): readonly IStagedCase[] {
   return [...Object.entries(FLIGHTS).map(([name, row]) => movedCase(`flung-${name}`, [row])), breaks()];
 }
 
-function make(declaration: () => IAutoMovieModelDeclaration, y: number): movedCase.IRow["make"] {
+function make(declaration: () => IAutoMovieModelDeclaration | IAutoMoviePartModel, y: number): movedCase.IRow["make"] {
   return () => placeModel({ declaration: declaration(), at: { x: 0, y, z: 0 } });
 }
 
@@ -42,10 +43,10 @@ function thrown({ ahead, up, seconds, spins = 0, from = {} }: { readonly ahead: 
 
 const arrow = () => AutoMovieArchetypeProjectile.create({ id: "arrow", kind: "arrow", model: "westminster", length: 0.78, pinch: 0.04 }, 1);
 const coin = () => AutoMovieArchetypeCoin.create({ id: "coin", ...AutoMovieArchetypeCoin.REFERENCE });
-const ball = () => AutoMovieArchetypeBall.create({ id: "ball", kind: "basketball" }, 1);
-const puck = () => AutoMovieArchetypeBall.create({ id: "puck", kind: "puck" }, 3);
-const vase = () => AutoMovieArchetypeVase.create({ id: "vase", diameter: 0.155, height: 0.3, mass: 1.2 }, 1);
-const discus = () => AutoMovieArchetypeDiscus.create({ id: "discus", kind: "women", diameter: 0.181, thickness: 0.038, flat: 0.052, rim: 0.0125 });
+const ball = () => partModel("ball", AutoMovieArchetypeBall.part({ kind: "basketball" }));
+const puck = () => partModel("puck", AutoMovieArchetypeBall.part({ kind: "puck" }));
+const vase = () => partModel("vase", AutoMovieArchetypeVase.part({ diameter: 0.155, height: 0.3, kg: 1.2 }));
+const discus = () => partModel("discus", AutoMovieArchetypeDiscus.part({ kind: "women", diameter: 0.181, thickness: 0.038, flat: 0.052, rim: 0.0125 }));
 
 const FLIGHTS: Readonly<Record<string, movedCase.IRow>> = {
   // The shaft of an arrow runs along +Y of its model, so a pitch of -90 degrees lays it ahead.

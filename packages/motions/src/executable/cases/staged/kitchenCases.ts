@@ -28,6 +28,7 @@ import { companyCase } from "./companyCase";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
 import { outAt } from "./outAt";
+import { partModel } from "./partModel";
 import { playRows } from "./playRows";
 import { propAct } from "./propAct";
 import { pulsed } from "./pulsed";
@@ -55,10 +56,10 @@ const { loose, lying } = inHand;
 const { ANYHOW, nearly, rounds, steadies } = propAct;
 
 const EICHENLAUB = { model: "eichenlaub", gripDiameter: 0.0095 } as const;
-const LONG_KNIFE = { length: 0.32, blade: 0.2, bladeWidth: 0.045, bladeThickness: 0.0025, gripDiameter: 0.0095, mass: 0.18 } as const;
+const LONG_KNIFE = { length: 0.32, blade: 0.2, bladeWidth: 0.045, bladeThickness: 0.0025, gripDiameter: 0.0095, kg: 0.18 } as const;
 
 function knife(sizes: typeof EICHENLAUB | typeof LONG_KNIFE): IPlacedModel {
-  return loose(AutoMovieArchetypeTableKnife.create({ location: here(), id: "knife", ...sizes }, 1));
+  return loose(partModel("knife", AutoMovieArchetypeTableKnife.part(sizes)));
 }
 
 /** A tool in the right hand from the first second on, by a handle of the stated radius. */

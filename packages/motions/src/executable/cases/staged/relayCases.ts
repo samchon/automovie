@@ -23,6 +23,7 @@ import { digitBends } from "./digitBends";
 import { graspOf } from "./graspOf";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
+import { partModel } from "./partModel";
 import { propAct } from "./propAct";
 import { runWay } from "./runWay";
 import { standsUntil } from "./standsUntil";
@@ -42,7 +43,7 @@ export function relayCases(): readonly IStagedCase[] {
       AutoMovieMotionContact.hold({ id: "hands", location: here(), from: at(STAGE_START.id, REACHES), a: onPart("b", "leftPalm"), b: facing(onPart("a", "rightPalm")), hold: TOUCHES, arrives: ARRIVES, lasts: DWELL, stance: UNSTATED }),
       seen.apart(onPart("a", "rightPalm"), onPart("b", "leftPalm"), "hands/contact", { most: 0.05 }), seen.apart(onPart("a", "rightPalm"), onPart("b", "leftPalm"), "a goes/land15", { least: limbs.metre(0.2) }),
     ]),
-    relay("sport-relay-pass-baton", [inHand.loose(AutoMovieArchetypeRelayBaton.create({ location: here(), id: "baton", mass: 0.05 }, 1))], baton),
+    relay("sport-relay-pass-baton", [inHand.loose(partModel("baton", AutoMovieArchetypeRelayBaton.part({ massKg: 0.05 })))], baton),
   ];
 }
 

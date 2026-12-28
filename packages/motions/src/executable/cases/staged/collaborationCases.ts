@@ -48,6 +48,7 @@ import { gripOf } from "./gripOf";
 import { laidOn } from "./laidOn";
 import { limbs } from "./limbs";
 import { onSides } from "./onSides";
+import { partModel } from "./partModel";
 import { pivotsTo } from "./pivotsTo";
 import { propAct } from "./propAct";
 import { setCase } from "./setCase";
@@ -127,7 +128,7 @@ function throughDoor(): IStagedCase {
   const lies = (x: number) => ({ a: worldAt({ x, y: 0, z: 0 }), b: facing(onPart("table")), clear: 0.05 });
   return companyCase("collaboration-furniture-move", {
     seconds: 0.3 + 1.2 + 0.2 + 1.2 + walks + 1.2 + 0.6, persons: [{ id: "a", at: { x: stands, y: 0, z: 0 }, facing: -90, moves: true }, { id: "b", at: { x: -stands, y: 0, z: 0 }, facing: 90, moves: true }],
-    things: () => [beside("one wall", -1), beside("other wall", 1), placeModel({ declaration: AutoMovieArchetypeTable.create({ location: here(), id: "table", kind: "dining", height, length, depth, top, mass: 20 }, 1), at: ORIGIN })],
+    things: () => [beside("one wall", -1), beside("other wall", 1), placeModel({ declaration: partModel("table", AutoMovieArchetypeTable.part({ kind: "dining", height, length, depth, top, mass: 20 })), at: ORIGIN })],
     does: () => [
       ...["a", "b"].map((person) => standsUntil(person, at("goes/begin"))),
       AutoMovieMotionGrappling.hold({

@@ -23,6 +23,7 @@ import { gripOf } from "./gripOf";
 import { gulpRows } from "./gulpRows";
 import { inHand } from "./inHand";
 import { outAt } from "./outAt";
+import { partModel } from "./partModel";
 import { playRows } from "./playRows";
 import { propAct } from "./propAct";
 import { still } from "../../../internal/expression/still";
@@ -104,7 +105,7 @@ function chops(): IStagedCase {
   const place = (cut: number, up: number): IAutoMovieFrameReference => outAt({ x: -0.12 + cut * slice, y: TOP + up, z: 0.5 }, AXES.down, AXES.ahead);
   const [raised, down] = [(cut: number): propAct.IStop => [place(cut, height), 0.3], (cut: number): propAct.IStop => [place(cut, 0.001), 0.2]];
   return companyCase("household-chop-on-board", {
-    seconds: 3.2, tables: [workBench()], things: () => [loose(AutoMovieArchetypeTableKnife.create({ location: here(), id: "knife", model: "eichenlaub", gripDiameter: 0.0095 }, 1))],
+    seconds: 3.2, tables: [workBench()], things: () => [loose(partModel("knife", AutoMovieArchetypeTableKnife.part({ model: "eichenlaub", gripDiameter: 0.0095 })))],
     does: () => [
       ...inHand.grips("right", "knife", "grip", 0.00475),
       propAct.leads("chops", BEGIN, edge, [[place(0, height), 0.6], down(0), raised(1), down(1), raised(2), down(2), raised(2)], nearly(4)),

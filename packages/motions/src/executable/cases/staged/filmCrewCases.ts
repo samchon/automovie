@@ -34,6 +34,7 @@ import { inHand } from "./inHand";
 import { jointKept } from "./jointKept";
 import { limbs } from "./limbs";
 import { outAt } from "./outAt";
+import { partModel } from "./partModel";
 import { playRows } from "./playRows";
 import { propAct } from "./propAct";
 import { standsUntil } from "./standsUntil";
@@ -66,7 +67,7 @@ function clapped(): IStagedCase {
   const upright = { "spine.flexion": 0, "chest.flexion": 0 };
   return companyCase("film-crew-clapperboard", {
     seconds: lowered + lasts + 0.6, persons: [{ id: "a", moves: true }],
-    things: () => [inHand.loose(Gear.create({ location: here(), id: "slate", kind: "clapperboard", ...Gear.REFERENCE.clapperboard }))],
+    things: () => [inHand.loose(partModel("slate", Gear.part({ kind: "clapperboard" })))],
     does: () => [
       standsUntil("a", at("goes out/begin")), inHand.round("right", "slate", "slateGrip", 0.004), handShown({ shape: "pinched", from: STAGE_START, lasts: null }),
       propAct.brings("shows", BEGIN, [comesTo(onPart("slate"), worldAt({ x: 0, y: 1.2, z: 0.42 }), 0.8)], at("claps/end")),
@@ -88,11 +89,10 @@ function sole(x: number, z: number, degrees: number): IAutoMovieFrameOffset {
   return shifted(worldAt({ x, y: 0, z }), undefined, turnedBy("y", degrees));
 }
 
-const { boomPole } = Gear.REFERENCE;
-const POLE: number = boomPole.diameter / 2;
+const POLE: number = Gear.REFERENCE.boomPole.diameter / 2;
 
 function pole(at_: IAutoMovieVector3, turned: number = 0) {
-  return placeModel({ declaration: Gear.create({ location: here(), id: "boom", kind: "boomPole", ...boomPole }), at: at_, facing: turned });
+  return placeModel({ declaration: partModel("boom", Gear.part({ kind: "boomPole" })), at: at_, facing: turned });
 }
 
 /** The right hand has the end of the pole and the left one its middle. */
@@ -168,7 +168,7 @@ function filmed(): IStagedCase {
     seconds: 0.3 + comes + works + 0.8 + 0.4,
     things: () => [placeModel({
       // A short body and lens, so that one arm reaches the bar and the other one the ring.
-      declaration: Gear.create({ location: here(), id: "rig", kind: "tripodCameraRig", ...Gear.REFERENCE.tripodCameraRig, cameraDepth: 0.2, lensLength: 0.16, handleLength: 0.25 }), at: { x: 0.06, y: 0, z: 0.45 }, fixed: true,
+      declaration: partModel("rig", Gear.part({ kind: "tripodCameraRig", cameraDepth: 0.2, lensLength: 0.16, handleLength: 0.25, kg: Gear.REFERENCE.tripodCameraRig.mass })), at: { x: 0.06, y: 0, z: 0.45 }, fixed: true,
     })],
     does: () => [
       AutoMovieMotionContact.hold({ ...barGrip.join("left", { on: bar, radius: 0.016 }), id: "leads", location: here(), from: BEGIN, arrives: comes, lasts: over, stance: UNSTATED }),

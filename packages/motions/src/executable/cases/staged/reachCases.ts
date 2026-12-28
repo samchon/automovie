@@ -25,6 +25,7 @@ import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { feetStay } from "./feetStay";
 import { limbs } from "./limbs";
+import { partModel } from "./partModel";
 import { promised } from "./promised";
 import { propAct } from "./propAct";
 import { standingCase } from "./standingCase";
@@ -143,7 +144,7 @@ export function reachCases(): readonly IStagedCase[] {
 /** An empty carton with a bar at each side that stands on the ground at a place. */
 function crate(place: IAutoMovieVector3): IPlacedModel {
   return placeModel({
-    declaration: AutoMovieArchetypeBox.create({ location: here(), id: "load", width: 0.3, depth: 0.28, height: 0.2, mass: 0.6, sideHandles: true }, 1),
+    declaration: partModel("load", AutoMovieArchetypeBox.part({ width: 0.3, depth: 0.28, height: 0.2, kg: 0.6, sideHandles: true })),
     at: place, fixed: true,
   });
 }

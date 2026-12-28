@@ -32,6 +32,7 @@ import { jointKept } from "./jointKept";
 import { letsOut } from "./letsOut";
 import { limbs } from "./limbs";
 import { outAt } from "./outAt";
+import { partModel } from "./partModel";
 import { playRows } from "./playRows";
 import { propAct } from "./propAct";
 import { skinWay } from "./skinWay";
@@ -270,7 +271,7 @@ function combsPartner(): IStagedCase {
 }
 
 function razor(): IPlacedModel {
-  return inHand.loose(AutoMovieArchetypeShavingRazor.create({ location: here(), id: "razor", model: "gilletteMach3", width: 0.014, headWidth: 0.04, headHeight: 0.0224, headLength: 0.015 }));
+  return inHand.loose(partModel("razor", AutoMovieArchetypeShavingRazor.part({ model: "gilletteMach3", width: 0.014, headWidth: 0.04, headHeight: 0.0224, headLength: 0.015 })));
 }
 
 /** The blades go four centimetres down the skin and back above it, with the handle below them. */

@@ -4,9 +4,9 @@ import type { IAutoMovieFrameOffset, IAutoMovieVector3 } from "@automovie/interf
 import { onPart } from "../../../internal/statement/onPart";
 import { shifted } from "../../../internal/statement/shifted";
 import { turnedBy } from "../../../internal/statement/turnedBy";
-import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { placeModel } from "../../../internal/test/staging/placeModel";
+import { partModel } from "./partModel";
 
 /** A table that never moves. The middle of its top, the site `top`, lies at the place, and it stands on the ground below. */
 export function tableAt(place: IAutoMovieVector3, { id = "table", x = 0.5, z = 0.2, kind = "dining" }: tableAt.ISize = {}): tableAt.ITable {
@@ -30,7 +30,7 @@ export namespace tableAt {
 
   export function placed({ place: { x, y, z }, id, kind, ...half }: ITable): IPlacedModel {
     return placeModel({
-      declaration: AutoMovieArchetypeTable.create({ location: here(), id, kind, height: y, length: 2 * half.x, depth: 2 * half.z, mass: MASS }), at: { x, y: 0, z }, fixed: true,
+      declaration: partModel(id, AutoMovieArchetypeTable.part({ kind, height: y, length: 2 * half.x, depth: 2 * half.z, mass: MASS })), at: { x, y: 0, z }, fixed: true,
     });
   }
 

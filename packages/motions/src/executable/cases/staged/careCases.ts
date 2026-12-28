@@ -34,6 +34,7 @@ import { inHand } from "./inHand";
 import { knelt } from "./knelt";
 import { liesOnBack } from "./liesOnBack";
 import { limbs } from "./limbs";
+import { partModel } from "./partModel";
 import { propAct } from "./propAct";
 import { standsUntil } from "./standsUntil";
 
@@ -121,7 +122,7 @@ function movesTable(): IStagedCase {
   return companyCase("care-furniture-move", {
     seconds: 0.3 + 0.8 + 0.2 + 1.2 + gaitOf.lasts(gait) + 1.2 + 0.4,
     persons: [{ id: "a", moves: true }, { id: "b", at: { x: 0, y: 0, z: 2 * rests.z }, facing: 180, moves: true }],
-    things: () => [placeModel({ declaration: AutoMovieArchetypeTable.create({ location: here(), id: "table", kind: "dining", height, length: 0.8, depth, top, mass: 20 }, 1), at: rests })],
+    things: () => [placeModel({ declaration: partModel("table", AutoMovieArchetypeTable.part({ kind: "dining", height, length: 0.8, depth, top, mass: 20 })), at: rests })],
     does: () => [
       standsUntil("a", at("goes/begin")), standsUntil("b", at("goes back/begin")),
       AutoMovieMotionGrappling.hold({

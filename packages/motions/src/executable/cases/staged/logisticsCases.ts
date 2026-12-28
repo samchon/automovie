@@ -22,6 +22,7 @@ import { gripOf } from "./gripOf";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
 import { outAt } from "./outAt";
+import { partModel } from "./partModel";
 import { propAct } from "./propAct";
 import { tableAt } from "./tableAt";
 import { vesselOf } from "./vesselOf";
@@ -55,7 +56,7 @@ const onTable = ({ x, z }: Pick<IAutoMovieVector3, "x" | "z">): IAutoMovieFrameR
 
 /** A carton whose flaps are shut or turned open by some degrees. */
 function carton(open: number): IPlacedModel {
-  return lying(AutoMovieArchetypeBox.create({ location: here(), id: "box", width: 2 * HALF, height: HEIGHT, depth: 0.26, mass: 0.35, flaps: { board: 0.004, minorReach: 0.12 } }), {
+  return lying(partModel("box", AutoMovieArchetypeBox.part({ width: 2 * HALF, height: HEIGHT, depth: 0.26, kg: 0.35, board: 0.004, minorReach: 0.12 })), {
     at: { x: 0, y: TABLE, z: Z }, fixed: true, values: Object.values(FLAPS).flatMap(({ left, right }) => [left, right]).map((of) => ({ of, value: open })),
   });
 }

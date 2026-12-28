@@ -27,6 +27,7 @@ import { companyCase } from "./companyCase";
 import { digitBends } from "./digitBends";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
+import { partModel } from "./partModel";
 import { propAct } from "./propAct";
 import { stanceWay } from "./stanceWay";
 import { secondsOf } from "./secondsOf";
@@ -72,7 +73,7 @@ function turns(name: string, pivot: AutoMovieBodySide, count: number, throws: bo
   const [first, ...others] = [beat("still", 0.3), beat("heel1", 0.62, { root: hips(0, -20, 0.02), named: arms, sets: "still" }), ...rounds, ...after3];
   return companyCase(name, {
     seconds: secondsOf([first!, ...others]) + 0.3, persons: [{ id: "a", moves: true, ...(throws ? { values: SIDES.map((side) => ({ of: `${side}UpperArm`, axis: "x", value: 75 })) } : {}) }],
-    things: () => (throws ? [inHand.loose(AutoMovieArchetypeHammerThrow.create({ location: here(), kind: "men", id: "hammer", handleDiameter: 2 * HANDLE, handleWidth: 0.11, wireDiameter: 0.003 }, 1))] : []),
+    things: () => (throws ? [inHand.loose(partModel("hammer", AutoMovieArchetypeHammerThrow.part({ kind: "men", handleDiameter: 2 * HANDLE, handleWidth: 0.11, wireDiameter: 0.003 })))] : []),
     does: () => [
       AutoMovieMotionPassage.course({
         id: "set", location: here(), from: STAGE_START,
@@ -99,7 +100,7 @@ function turns(name: string, pivot: AutoMovieBodySide, count: number, throws: bo
 
 /** Both hands have the hammer until they let it go behind the thrower, whose left side then looks there. */
 function released(count: number): readonly IAutoMovieStagingStatement[] {
-  const [head, handle] = [onPart("hammer", "head"), onPart("hammer", "grip")];
+  const [head, handle] = [onPart("hammer", "tip"), onPart("hammer", "grip")];
   const release: IAutoMovieVector3 = { x: 0.24 + REACH, y: 1.6, z: -0.38 * count };
   const [begins, gone] = [at(`set/ball${count}`), at("set/release")];
   const [bend, ...bends] = SIDES.flatMap((side) => digitBends("a", side, "eased"));

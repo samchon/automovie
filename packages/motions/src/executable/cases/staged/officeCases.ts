@@ -33,6 +33,7 @@ import { gripOf } from "./gripOf";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
 import { outAt } from "./outAt";
+import { partModel } from "./partModel";
 import { playRows } from "./playRows";
 import { propAct } from "./propAct";
 import { standsUntil } from "./standsUntil";
@@ -55,9 +56,9 @@ const { loose, lying } = inHand;
 const { steadies, worked } = propAct;
 
 function laptop(opening: number): IPlacedModel {
-  return lying(AutoMovieArchetypeLaptop.create({
-    location: here(), id: "laptop", model: "air13", opening: OPENING, margin: 0.008, lidThickness: 0.006, lidMass: 0.39, palmRest: { depth: 0.07, trackpadWidth: 0.1, trackpadDepth: 0.055 },
-  }), { at: workBench.place(0, 0.55), facing: 180, fixed: true, values: [{ of: "hinge", value: opening }] });
+  return lying(partModel("laptop", AutoMovieArchetypeLaptop.part({
+    model: "air13", opening: OPENING, margin: 0.008, lidThickness: 0.006, lidMass: 0.39, palmRest: { depth: 0.07, trackpadWidth: 0.1, trackpadDepth: 0.055 },
+  })), { at: workBench.place(0, 0.55), facing: 180, fixed: true, values: [{ of: "hinge", value: opening }] });
 }
 const OPENING = 110;
 
@@ -93,7 +94,7 @@ function computer(): IStagedCase {
   };
   return companyCase("office-computer-work", {
     seconds: 8, tables: [workBench()],
-    things: () => [laptop(OPENING), lying(AutoMovieArchetypeComputerMouse.create({ location: here(), id: "mouse", kind: "mouse", ...AutoMovieArchetypeComputerMouse.REFERENCE.mouse }), { at: workBench.place(-0.28, 0.55) })],
+    things: () => [laptop(OPENING), lying(partModel("mouse", AutoMovieArchetypeComputerMouse.part({ kind: "mouse" })), { at: workBench.place(-0.28, 0.55) })],
     does: () => [
       ...SIDES.map((side) => propAct.shapes(`${side} curves`, BEGIN, side, FINGERS.rounded, 0.4, at(side === "left" ? "press4/end" : "takes mouse/end"))),
       ...keys.map(([key, press, side, digit], index) => {
@@ -200,7 +201,7 @@ function board(): readonly IStagedCase[] {
     return {
       ...companyCase("office-whiteboard-write", {
         seconds: 5, persons: [{ id: "a", moves: true }],
-        things: () => [hangs(), loose(AutoMovieArchetypeStylus.create({ location: here(), id: "marker", ...AutoMovieArchetypeStylus.REFERENCE }, 1))],
+        things: () => [hangs(), loose(partModel("marker", AutoMovieArchetypeStylus.part()))],
         does: () => [
           inHand.pinched("marker", { site: "grip", out: AXES.down, fingers: AXES.left }), propAct.shapes("pinches", STAGE_START, "right", FINGERS.pinched, 0.2, null),
           standsUntil("a", at("steps/begin")), goesAlong({ ...gait, id: "steps", from: at(STAGE_START.id, 1.3) }),
@@ -215,7 +216,7 @@ function board(): readonly IStagedCase[] {
   function wipes(): IStagedCase {
     const [felt, rest] = [onPart("eraser", "feltFace"), worldAt({ x: -0.15, y: 0.925, z: 0.51 })];
     return companyCase("office-whiteboard-erase", {
-      seconds: 5, things: () => [hangs(), lying(AutoMovieArchetypePresentationTools.create({ location: here(), id: "eraser", kind: "boardEraser", ...tools.boardEraser }), { at: { x: -0.15, y: 0.925, z: 0.51 } })],
+      seconds: 5, things: () => [hangs(), lying(partModel("eraser", AutoMovieArchetypePresentationTools.part({ kind: "boardEraser" })), { at: { x: -0.15, y: 0.925, z: 0.51 } })],
       does: () => [
         propAct.takes({ id: "takes", from: BEGIN, thing: "eraser", grip: gripOf({ on: onPart("eraser", "grip") }), lies: rest, arrives: 0.7, holds: at("puts/leaves"), closes: { open: "cupped" } }),
         propAct.slides({ id: "wipes", from: at("takes/end"), on: surface, end: felt, arrives: 0.7, tilt: 3, points: [[0.1, -0.1], [-0.3, -0.1, 0.65], [-0.3, -0.03, 0.15], [0.1, -0.03, 0.6]] }),
@@ -232,7 +233,7 @@ function board(): readonly IStagedCase[] {
     const line: IAutoMovieFrameReference = { type: "aimed", from: mouth, axis: AXES.ahead, toward: shifted(onPart("pointer"), { z: 10 }) };
     const beam = (id: string, from: IAutoMovieInstantReference, x: number, y: number, z: number): IAutoMovieStagingGroup => propAct.brings(id, from, [propAct.comes(line, spot(x, y, z), 0.5, { turnX: ZERO, turnY: ZERO, turnZ: OPEN })], 0.8);
     return companyCase("office-laser-point", {
-      seconds: 4.2, things: () => [loose(AutoMovieArchetypePresentationTools.create({ location: here(), id: "pointer", kind: "laserPointer", ...tools.laserPointer }))],
+      seconds: 4.2, things: () => [loose(partModel("pointer", AutoMovieArchetypePresentationTools.part({ kind: "laserPointer" })))],
       does: () => [
         inHand.round("right", "pointer", "grip", tools.laserPointer.diameter / 2), propAct.shapes("grips", STAGE_START, "right", { ...FINGERS.gripped, Thumb: [10, 20, 20] }, 0.2, null),
         beam("high", BEGIN, 0.6, 2, 4), beam("low", at("high/end"), -0.8, 1.2, 4),
@@ -300,9 +301,9 @@ function stamp(): IAutoMovieModelDeclaration {
 
 /** The front of the tote is toward the person, so that its zip opens to the right. */
 function bag(): readonly IStagedCase[] {
-  const tote = () => AutoMovieArchetypeBag.create({
-    location: here(), id: "tote", kind: "tote", width: 0.34, height: 0.32, depth: 0.16, handleDrop: 0.18, strapDrop: 0.58, handleDiameter: 0.025, mass: 0.6, zip: { pullLength: 0.03 },
-  }, 1);
+  const tote = () => partModel("tote", AutoMovieArchetypeBag.part({
+    kind: "tote", width: 0.34, height: 0.32, depth: 0.16, handleDrop: 0.18, strapDrop: 0.58, handleDiameter: 0.025, kg: 0.6, zip: { pullLength: 0.03 },
+  }));
   const stands = (values: readonly IAutoMovieStagingValue[] = []): IPlacedModel => lying(tote(), { at: workBench.place(0, 0.55), facing: 180, fixed: true, values });
   const [shut, wide] = [0, 0.23];
   return [
@@ -395,7 +396,7 @@ function paperwork(): readonly IStagedCase[] {
     }),
     /** The left hand draws the drawer, the right one lets a folder into it, and the drawer goes shut. */
     companyCase("office-file-in-drawer", {
-      seconds: 5.2, things: () => [lying(AutoMovieArchetypeDrawerUnit.create({ location: here(), id: "chest", kind: "chest", model: "3832-E12", mass: 35, height: 0.9 }, 1), { at: { x: 0, y: 0, z: 0.85 }, facing: 180, fixed: true }), loose(folder())],
+      seconds: 5.2, things: () => [lying(partModel("chest", AutoMovieArchetypeDrawerUnit.part({ kind: "chest", model: "3832-E12", mass: 35, height: 0.9 })), { at: { x: 0, y: 0, z: 0.85 }, facing: 180, fixed: true }), loose(folder())],
       does: () => {
         const pull = onPart("chest", "pull3");
         return [

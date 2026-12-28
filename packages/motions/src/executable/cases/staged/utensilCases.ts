@@ -30,6 +30,7 @@ import { inHand } from "./inHand";
 import { jointKept } from "./jointKept";
 import { limbs } from "./limbs";
 import { outAt } from "./outAt";
+import { partModel } from "./partModel";
 import { promised } from "./promised";
 import { propAct } from "./propAct";
 import { stick } from "./stick";
@@ -64,7 +65,7 @@ const before = (x: number, y: number, z: number): IAutoMovieFrameReference => sh
 function snips(): IStagedCase {
   const [finger, thumb] = [onPart("scissors", "fingerRing"), onPart("scissors", "thumbRing")];
   return companyCase("utensil-snip", {
-    seconds: 2.2, things: () => [inHand.loose(AutoMovieArchetypeScissors.create({ location: here(), id: "scissors" }))],
+    seconds: 2.2, things: () => [inHand.loose(partModel("scissors", AutoMovieArchetypeScissors.part()))],
     does: () => [
       // The fingers go through the ring from the side of the palm.
       inHand.pinched("scissors", { site: "fingerRing", out: AXES.down, fingers: AXES.left, before: { y: 0.04, z: 0.07 } }),
@@ -99,7 +100,7 @@ function cuts(): IStagedCase {
   return companyCase("utensil-cutlery", {
     seconds: 2.4, tables: [workBench()],
     things: () => [
-      inHand.loose(AutoMovieArchetypeTableKnife.create({ location: here(), id: "knife", model: "eichenlaub", gripDiameter: 0.0095 }, 1)),
+      inHand.loose(partModel("knife", AutoMovieArchetypeTableKnife.part({ model: "eichenlaub", gripDiameter: 0.0095 }))),
       inHand.loose(AutoMovieArchetypeFork.create({ location: here(), id: "fork", blade: 0.045, bladeWidth: 0.025, gripDiameter: 0.0095 }, 1)),
     ],
     does: () => [

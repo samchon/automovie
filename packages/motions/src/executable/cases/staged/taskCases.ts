@@ -35,6 +35,7 @@ import { knelt } from "./knelt";
 import { liesOnBack } from "./liesOnBack";
 import { limbs } from "./limbs";
 import { outAt } from "./outAt";
+import { partModel } from "./partModel";
 import { propAct } from "./propAct";
 import { softThing } from "./softThing";
 import { standsUntil } from "./standsUntil";
@@ -107,7 +108,7 @@ function hoes(): IStagedCase {
   // The handle runs down and ahead, and the blade looks down and back at the worker.
   const place = (y: number, z: number): IAutoMovieFrameReference => outAt({ x: -0.1, y, z: 0.8 + z }, { x: 0, y: -0.66, z: -0.75 }, AXES.right);
   return lined("task-hoe-bed", {
-    things: () => [inHand.loose(AutoMovieArchetypeRake.create({ location: here(), id: "hoe", kind: "hoe", length, width: 0.16, bladeHeight: HOE, handleDiameter: 2 * radius, mass: 1.2 }))],
+    things: () => [inHand.loose(partModel("hoe", AutoMovieArchetypeRake.part({ kind: "hoe", length, width: 0.16, bladeHeight: HOE, handleDiameter: 2 * radius, kg: 1.2 })))],
     holds: () => [
       inHand.holds("hoe", round("right", length - 0.1)),
       ...propAct.steadies("left holds", "left", STAGE_START, round("left", length - 0.5), 0.8, null),
