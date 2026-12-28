@@ -85,6 +85,12 @@ describe("buildFluidDrops", (): void => {
     ]);
     drops.update(fewer);
     assertDrops(drops, fewer);
+    // Below-capacity update publishes partial GPU ranges covering only active drops.
+    assert.deepEqual(drops.object.instanceMatrix.updateRanges, [{ start: 0, count: 16 }]);
+    assert.deepEqual(
+      (drops.object.geometry.getAttribute("aAge") as THREE.BufferAttribute).updateRanges,
+      [{ start: 0, count: 1 }],
+    );
     drops.update(sample(5, 0.1, []));
     assert.deepEqual([drops.count(), drops.object.visible], [0, false]);
     drops.dispose();

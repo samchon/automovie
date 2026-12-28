@@ -131,7 +131,10 @@ export function createSurfaceAppearance(
           input.space === "posed-mesh"
             ? (record.adapter ??= createSurfaceVertexAdapter(record.mesh))
             : null;
+        const posArray: Float32Array = position.array as Float32Array;
+        const colorArray: Float32Array = color.array as Float32Array;
         let moved: boolean = false;
+        let colorChanged: boolean = false;
         let posedDisplacement:
           | ReturnType<ISurfaceVertexAdapter["prepareDisplacement"]>
           | undefined;
@@ -184,19 +187,33 @@ export function createSurfaceAppearance(
             y = Math.fround(y);
             z = Math.fround(z);
             if (x !== sourceX || y !== sourceY || z !== sourceZ) {
-              position.setXYZ(index, x, y, z);
+              posArray[offset] = x;
+              posArray[offset + 1] = y;
+              posArray[offset + 2] = z;
               record.moved = true;
               moved = true;
             }
           }
-          color.setXYZ(index, red, green, blue);
+          const fRed: number = Math.fround(red);
+          const fGreen: number = Math.fround(green);
+          const fBlue: number = Math.fround(blue);
+          if (
+            colorArray[offset] !== fRed ||
+            colorArray[offset + 1] !== fGreen ||
+            colorArray[offset + 2] !== fBlue
+          ) {
+            colorArray[offset] = fRed;
+            colorArray[offset + 1] = fGreen;
+            colorArray[offset + 2] = fBlue;
+            colorChanged = true;
+          }
         }
         if (moved) position.needsUpdate = true;
-        color.needsUpdate = true;
+        if (colorChanged) color.needsUpdate = true;
         if (moved || restored) {
           record.geometry.computeVertexNormals();
-          record.geometry.computeBoundingSphere();
           record.geometry.computeBoundingBox();
+          record.geometry.computeBoundingSphere();
           if (isAutoMovieSkinnedMesh(record.mesh)) record.mesh.invalidatePose();
           else if (isSkinnedMesh(record.mesh))
             PosedSkinnedMesh.clearBounds(record.mesh);
