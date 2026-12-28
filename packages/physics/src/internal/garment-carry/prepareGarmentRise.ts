@@ -50,7 +50,11 @@ export function prepareGarmentRise(
       Math.sqrt(square);
     const [ux, uy, uz] = [scale * nx, scale * ny, scale * nz];
     let most: number = -Infinity;
-    marks[from] = ++stamp;
+    if (++stamp > 0xffffffff) {
+      marks.fill(0);
+      stamp = 1;
+    }
+    marks[from] = stamp;
     waiting.push(from);
     for (
       let face: number | undefined = waiting.pop();

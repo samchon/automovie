@@ -222,12 +222,27 @@ export function prepareSheetRelaxing(
     pushes.slice(),
     pushes.slice(),
   ];
+  /** Coordinates of the last bend linearization so retries at identical points reuse `opened`, `turns` and `bendings`. */
+  let lookedPoints: Float64Array | undefined;
   return { look, pace, descend, press, tight };
 
   /** Read what bends where the sheet stands now. */
   function look(points: Float64Array, places: Float64Array): void {
     stood.set(places);
     if (bends.length === 0) return;
+    if (lookedPoints !== undefined && lookedPoints.length === points.length) {
+      let same: boolean = true;
+      for (let k: number = 0; k < points.length; ++k) {
+        if (!Object.is(lookedPoints[k], points[k])) {
+          same = false;
+          break;
+        }
+      }
+      if (same) return;
+    }
+    if (lookedPoints === undefined || lookedPoints.length !== points.length)
+      lookedPoints = points.slice();
+    else lookedPoints.set(points);
     for (let fold: number = 0; fold < folds.length; ++fold) {
       const { points: [a, b, c, d], angle } = folds[fold]!;
       opened[fold] =

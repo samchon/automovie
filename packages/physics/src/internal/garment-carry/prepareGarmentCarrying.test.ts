@@ -835,4 +835,46 @@ describe("garment carrying", () => {
       assert.deepEqual(run(0.0004), displaced);
     }
   });
+
+  it("shares lower-layer touch and skips redundant normal and BVH rebuilds across outer layers on identical poses", () => {
+    const carrier = prepareGarmentCarrying(skin);
+    assert.ok(carrier.success);
+    const layer0 = { ...grid(8, 0.02, 0.003), clearance: 0.001 };
+    const layer1 = grid(4, 0.02, 0.006);
+    const layer2 = grid(4, 0.02, 0.009);
+    const bound1 = carrier.value.bind(wear(layer1, [layer0]));
+    const bound2 = carrier.value.bind(wear(layer2, [layer0, { ...layer1, clearance: 0.001 }]));
+    assert.ok(bound1.success && bound2.success);
+
+    const moved0Raw: Float64Array = grid(8, 0.02, 0.008).positions;
+    let reads0: number = 0;
+    const watched0: ArrayLike<number> = new Proxy(moved0Raw, {
+      get(target: Float64Array, prop: string | symbol): unknown {
+        if (prop === "0") ++reads0;
+        const value: unknown = Reflect.get(target, prop, target);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+    const out1: Float64Array = bound1.value([watched0]);
+    const readsAfterLayer1: number = reads0;
+    assert.ok(readsAfterLayer1 >= 3, `expected normal+BVH reads on first pose, got ${readsAfterLayer1}`);
+    for (let i: number = 2; i < out1.length; i += 3)
+      assert.ok(out1[i]! >= 0.009 - 1e-6, `layer1 z=${out1[i]}`);
+
+    // Layer 2 passes the same posed lower layer: shared touch detects unchanged coordinates
+    // and skips recomputing layer 0's normals and BVH (only 1 scan read of index 0 during pose()).
+    reads0 = 0;
+    const out2: Float64Array = bound2.value([watched0, out1]);
+    assert.ok(reads0 <= 2, `expected shared touch pose skip (<= 2 reads of index 0), got ${reads0}`);
+    for (let i: number = 2; i < out2.length; i += 3)
+      assert.ok(out2[i]! >= 0.01 - 1e-6, `layer2 z=${out2[i]}`);
+
+    // Positive control: mutating moved0Raw in place forces layer 0 recomputation and lifts layer 2 higher.
+    for (let i: number = 2; i < moved0Raw.length; i += 3) moved0Raw[i] = 0.014;
+    reads0 = 0;
+    const out2Raised: Float64Array = bound2.value([watched0, out1]);
+    assert.ok(reads0 >= 3, `expected recompute after in-place mutation, got ${reads0}`);
+    for (let i: number = 2; i < out2Raised.length; i += 3)
+      assert.ok(out2Raised[i]! >= 0.015 - 1e-6, `raised layer2 z=${out2Raised[i]}`);
+  });
 });

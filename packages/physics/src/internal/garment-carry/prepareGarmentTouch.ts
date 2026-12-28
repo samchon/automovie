@@ -36,11 +36,14 @@ export function prepareGarmentTouch(
   if (offsets) for (const offset of offsets) extra = Math.max(extra, offset);
   let boxes: IAutoMovieMeshQueryHierarchy<boxGarmentSheet.IEntry> | undefined;
   let positions: ArrayLike<number> = neutral;
+  let snapshot: Float64Array | undefined;
   const normals: Float64Array = new Float64Array(neutral.length);
   const shares: Float64Array = new Float64Array(3);
   const marks: Uint32Array = new Uint32Array(indices.length / 3);
   let stamp: number = 0;
   pose(neutral);
+  // `root` was built from `neutral`, so reuse it directly until the pose changes.
+  boxes = root;
   const climb: IGarmentRise = prepareGarmentRise(sheet, offsets);
   return {
     pose,
@@ -65,6 +68,22 @@ export function prepareGarmentTouch(
   }
 
   function pose(next: ArrayLike<number>): void {
+    if (snapshot !== undefined && snapshot.length === next.length) {
+      let same: boolean = true;
+      for (let k: number = 0; k < next.length; ++k) {
+        if (!Object.is(snapshot[k], next[k])) {
+          same = false;
+          break;
+        }
+      }
+      if (same) {
+        positions = next;
+        return;
+      }
+    }
+    if (snapshot === undefined || snapshot.length !== next.length)
+      snapshot = Float64Array.from(next);
+    else snapshot.set(next);
     [positions, boxes] = [next, undefined];
     normals.fill(0);
     for (let i: number = 0; i < indices.length; i += 3) {
@@ -120,7 +139,11 @@ export function prepareGarmentTouch(
       measureGarmentFace(indices, positions, from, x, y, z, shares),
     ];
     let [a, b, c] = [shares[0]!, shares[1]!, shares[2]!];
-    marks[from] = ++stamp;
+    if (++stamp > 0xffffffff) {
+      marks.fill(0);
+      stamp = 1;
+    }
+    marks[from] = stamp;
     for (let last: number = -1; last !== face;) {
       last = face;
       for (let corner: number = 0; corner < 3; ++corner) {

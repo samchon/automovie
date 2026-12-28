@@ -78,6 +78,44 @@ describe("prepareSheetRelaxing", (): void => {
     }
   });
 
+  test("reuses fold linearization when look is retried at unchanged points and recomputes after mutation", (): void => {
+    let reads: number = 0;
+    const masses: Float64Array = Float64Array.from({ length: 2 * (ROWS + 1) }, (_, point) => point >= 2 * ROWS ? 0 : 1 / 2);
+    const relaxing = strip(masses, 1, {
+      points: [1, 2, 0, 3],
+      get angle(): number {
+        ++reads;
+        return 0;
+      },
+    }, 1);
+    const base: Float64Array = lay(1);
+    base[2] = 0.2;
+    const first: Float64Array = base.slice();
+    relaxing.look(base, first);
+    assert.equal(reads, 1);
+    relaxing.pace(new Float64Array(base.length), 1 / 2);
+    const firstDescent: ISheetRelaxing.IDescent = relaxing.descend(first, none());
+    assert.equal(firstDescent.accepted, true);
+
+    // Repeating look at identical coordinates reuses opened, turns and bendings without rereading folds.
+    const retry: Float64Array = base.slice();
+    relaxing.look(base, retry);
+    assert.equal(reads, 1);
+    relaxing.pace(new Float64Array(base.length), 1 / 2);
+    const retryDescent: ISheetRelaxing.IDescent = relaxing.descend(retry, none());
+    assert.equal(retryDescent.accepted, firstDescent.accepted);
+    assert.deepEqual(retry, first);
+
+    // Positive control: mutating coordinates in place forces fold relinearization and changes the descent.
+    base[2] = 0.4;
+    const mutated: Float64Array = base.slice();
+    relaxing.look(base, mutated);
+    assert.equal(reads, 2);
+    relaxing.pace(new Float64Array(base.length), 1 / 2);
+    relaxing.descend(mutated, none());
+    assert.ok(Math.abs(mutated[2]! - first[2]!) > 1e-4);
+  });
+
   test("a strip between two fixed ends shares its length evenly", (): void => {
     const masses: Float64Array = Float64Array.from({ length: 2 * (ROWS + 1) }, (_, point) => point < 2 || point >= 2 * ROWS ? 0 : 1);
     const places: Float64Array = lay(1);
