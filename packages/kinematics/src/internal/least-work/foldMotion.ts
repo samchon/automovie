@@ -10,7 +10,7 @@ import type { AutoMovieKinematicsMotionFolding } from "../../services/AutoMovieK
 import { standCurve } from "../curve-writing/standCurve";
 import { groupPieces } from "../piece-joining/groupPieces";
 import { indexOverlays } from "../piece-joining/indexOverlays";
-import { correctCurve } from "./correctCurve";
+import { correctCurves } from "./correctCurve";
 import { foldCurve } from "./foldCurve";
 import { meetsCorrection } from "./meetsCorrection";
 import { refuseLeastWork } from "./refuseLeastWork";
@@ -112,11 +112,10 @@ function foldBody(
       correction: IAutoMovieResolvedPieces,
     ) => IAutoMovieStagedCurve | null,
   ): IAutoMovieStagedCurve | Float64Array => {
-    let sum: IAutoMovieStagedCurve = curve;
-    for (const { correction, common } of own) {
+    const sum = correctCurves(curve, own.flatMap(({ correction, common }) => {
       const added: IAutoMovieStagedCurve | null = partOf(correction);
-      if (added !== null) sum = correctCurve(sum, added, common);
-    }
+      return added === null ? [] : [{ curve: added, interval: common }];
+    }));
     return sum.repeats === undefined ? foldCurve(sum, replay) : sum;
   };
 

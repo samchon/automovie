@@ -34,12 +34,10 @@ export function findChanges(
   );
   return Array.from({ length: count }, (_, body: number): IBodyChanges => {
     const root: IAutoMovieMotionInterval[] = [];
-    const coordinates: IAutoMovieMotionInterval[][] = Array.from(
-      { length: Math.max(0, ...[...old![body]!, ...next![body]!].map((
-        { still },
-      ): number => still.length)) },
-      () => [],
-    );
+    let length = 0;
+    for (const list of [old![body]!, next![body]!])
+      for (const piece of list) length = Math.max(length, piece.still.length);
+    const coordinates: IAutoMovieMotionInterval[][] = Array.from({ length }, () => []);
     for (const { interval, was, is } of meet(old![body]!, next![body]!)) {
       if (
         was === null || is === null || was.holder !== is.holder || (is.holder >= 0 && !holds(is.holder)) || !partsAlike(was, is)
@@ -101,25 +99,47 @@ function meet(
   ) => [start, end]))].sort(
     (a, b) => a - b,
   );
+  const before = covering(old);
+  const after = covering(next);
   return [
     ...seconds.slice(1).flatMap((
       end: number,
       index: number,
     ): readonly IMeeting[] => {
       const start: number = seconds[index]!;
-      const [was, is] = [old, next].map((pieces) =>
-        pieces.filter(({ interval }): boolean => interval.start <= start && end <= interval.end));
+      const was = before(start);
+      const is = after(start);
       // Of several pieces over one time each has its say, so they are the same only one by one.
-      return Array.from({ length: Math.max(was!.length, is!.length) }, (
+      return Array.from({ length: Math.max(was.length, is.length) }, (
         _,
         slot: number,
       ): IMeeting =>
-        ({ interval: { start, end }, was: was![slot] ?? null, is: is![slot] ?? null }));
+        ({ interval: { start, end }, was: was[slot] ?? null, is: is[slot] ?? null }));
     }),
     // One second alone lies between no two borders.
     ...all.filter(({ interval }): boolean => interval.start === interval.end)
       .map(({ interval }): IMeeting => ({ interval, was: null, is: null })),
   ];
+}
+
+/** Visit each beginning once. Only the pieces still covering a cut need to be paired there. */
+function covering(pieces: readonly IAutoMovieResolvedPieces[]) {
+  const order = pieces.map(({ interval }, index) => ({ ...interval, index }))
+    .sort((a, b) => a.start - b.start);
+  let next = 0;
+  let active: typeof order = [];
+  return (start: number): readonly IAutoMovieResolvedPieces[] => {
+    active = active.filter((one) => one.end > start);
+    const kept = active.length;
+    while (next < order.length && order[next]!.start <= start) {
+      const one = order[next++]!;
+      if (one.end > start) active.push(one);
+    }
+    // A later beginning can have an earlier slot in the input.
+    if (active.length > kept && active.length > 1)
+      active.sort((a, b) => a.index - b.index);
+    return active.map(({ index }) => pieces[index]!);
+  };
 }
 
 /** Whether the same links have come off. */
