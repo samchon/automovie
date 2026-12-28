@@ -2,9 +2,11 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareLurePart } from "../../../internal/hand-prop-parts/declareLurePart";
 import { LURE_BUILD } from "../../../internal/handheld-accessories/LURE_BUILD";
 import { LURE_COLORS } from "../../../internal/handheld-accessories/LURE_COLORS";
 import { LURE_DRESS } from "../../../internal/handheld-accessories/LURE_DRESS";
@@ -138,4 +140,29 @@ export namespace AutoMovieArchetypeLure {
     thickness: 0.01,
     mass: 0.008,
   };
+
+  /** A size of a part in metres, or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What a fishing plug is made of as a part. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** What differs from {@link BUILD}. */
+    readonly build?: Readonly<Partial<IBuild>>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** Mass of the lure, kilograms. */
+    readonly kg?: number;
+  }
+
+  /**
+   * Declare a fishing lure lying along `+Z` with `eye` and swinging `frontHook` and `rearHook`.
+   *
+   * @param params What differs from {@link REFERENCE}.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareLurePart(params, REFERENCE);
+  }
 }

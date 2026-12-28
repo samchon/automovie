@@ -2,10 +2,12 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareSledgehammerPart } from "../../../internal/hand-prop-parts/declareSledgehammerPart";
 import { SLEDGEHAMMER_COLORS } from "../../../internal/hand-tool-geometry/SLEDGEHAMMER_COLORS";
 import { SLEDGEHAMMER_FORMS } from "../../../internal/hand-tool-geometry/SLEDGEHAMMER_FORMS";
 import { SLEDGEHAMMER_UNITS } from "../../../internal/hand-tool-geometry/SLEDGEHAMMER_UNITS";
@@ -244,4 +246,32 @@ export namespace AutoMovieArchetypeSledgehammer {
     sledgehammer: { length: 0.9, head: 0.2, headMass: 4.5, mass: 5.5 },
     pickaxe: { length: 0.9, headMass: 3.5, mass: 4.5 },
   };
+
+  /** A size of a part in metres or kilograms, or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What a two-handed striking tool is made of as a part. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** Which kind; `sledgehammer` when absent. */
+    readonly kind?: Kind;
+
+    /** Custom head form replacing {@link FORMS}. */
+    readonly form?: Readonly<IForm>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** Total mass of the tool, kilograms. */
+    readonly kg?: number;
+  }
+
+  /**
+   * Declare a sledgehammer or pickaxe standing on its head at the origin with `face` and `grip`.
+   *
+   * @param params The kind and what differs from its reference sizes.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareSledgehammerPart(params, REFERENCE);
+  }
 }

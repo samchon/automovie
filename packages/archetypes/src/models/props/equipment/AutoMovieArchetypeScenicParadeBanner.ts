@@ -2,9 +2,11 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSheet,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareScenicParadeBannerPart } from "../../../internal/hand-prop-parts/declareScenicParadeBannerPart";
 import { SCENIC_PARADE_BANNER_COLORS } from "../../../internal/handheld-accessories/SCENIC_PARADE_BANNER_COLORS";
 import { SCENIC_POLE_DRESS } from "../../../internal/handheld-accessories/SCENIC_POLE_DRESS";
 import type { ScenicParadeBannerAffordance } from "../../../internal/handheld-accessories/ScenicParadeBannerAffordance";
@@ -75,4 +77,30 @@ export namespace AutoMovieArchetypeScenicParadeBanner {
     poleDiameter: 0.034,
     mass: 1.5,
   };
+
+  /** A size of a part in metres, or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What a two-pole parade banner is made of as a part. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<ScenicParadeBannerDimension, "mass">, PartMeasure>>> {
+    /** What was measured of the panel's cloth; absent, the panel is a stiff board. */
+    readonly sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** Mass of the complete banner with both poles, kilograms. */
+    readonly kg?: number;
+  }
+
+  /**
+   * Declare a two-pole parade banner standing on the origin with `leftGrip`, `rightGrip`,
+   * `leftSeam`, `rightSeam` and `face`.
+   *
+   * @param params What differs from {@link REFERENCE}.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareScenicParadeBannerPart(params, REFERENCE);
+  }
 }

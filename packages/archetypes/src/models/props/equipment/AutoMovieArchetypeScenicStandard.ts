@@ -3,11 +3,13 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSheet,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { ROUND_DRESSES } from "../../../internal/detail-forms/ROUND_DRESSES";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareScenicStandardPart } from "../../../internal/hand-prop-parts/declareScenicStandardPart";
 import { SCENIC_POLE_DRESS } from "../../../internal/handheld-accessories/SCENIC_POLE_DRESS";
 import { SCENIC_STANDARD_COLORS } from "../../../internal/handheld-accessories/SCENIC_STANDARD_COLORS";
 import { SCENIC_STANDARD_UNITS } from "../../../internal/handheld-accessories/SCENIC_STANDARD_UNITS";
@@ -155,4 +157,37 @@ export namespace AutoMovieArchetypeScenicStandard {
     faceDepth: 0.016,
     mass: 1.1,
   };
+
+  /** A size of a part in metres, or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Shared part inputs for a processional standard. */
+  export interface IPartBase
+    extends Readonly<Partial<Record<Exclude<StatedDimension, "mass">, PartMeasure>>> {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** Mass of the complete standard, kilograms. */
+    readonly kg?: number;
+  }
+
+  /** Banner or roundel part parameters. */
+  export type IPartParams =
+    | (IPartBase & {
+        readonly kind?: "banner";
+        readonly crossbarDiameter?: PartMeasure;
+        readonly sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
+      })
+    | (IPartBase & {
+        readonly kind: "roundel";
+      });
+
+  /**
+   * Declare a processional standard standing on the origin with `grip`, `face`, and `seam` for a banner.
+   *
+   * @param params The kind and what differs from {@link REFERENCE}.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareScenicStandardPart(params, REFERENCE);
+  }
 }

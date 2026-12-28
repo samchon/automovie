@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
@@ -12,6 +13,7 @@ import { CHESS_PIECE_KINDS } from "../../../internal/handheld-accessories/CHESS_
 import { CHESS_PIECE_SIDES } from "../../../internal/handheld-accessories/CHESS_PIECE_SIDES";
 import { createChessPieceArchetype } from "../../../internal/handheld-accessories/createChessPieceArchetype";
 import { drawChessPiece } from "../../../internal/handheld-accessories/drawChessPiece";
+import { declareChessPiecePart } from "../../../internal/table-prop-parts/declareChessPiecePart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs an upright chess piece with a base socket and precision pinch. */
@@ -255,4 +257,57 @@ export namespace AutoMovieArchetypeChessPiece {
     rook: { side: "white", mass: 0.028 },
     pawn: { side: "white", mass: 0.025 },
   };
+
+  /** A size of a part in metres, or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What a chess piece is made of as a part. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<
+        Record<
+          | "height"
+          | "base"
+          | "foot"
+          | "stem"
+          | "collar"
+          | "headHeight"
+          | "headThickness"
+          | "finial"
+          | "merlon"
+          | "wall",
+          PartMeasure
+        >
+      >
+    > {
+    /** Piece kind; `pawn` when absent. */
+    readonly kind?: Kind;
+
+    /** Piece side; `white` when absent. */
+    readonly side?: Side;
+
+    /** Head width across, metres. */
+    readonly headWidth?: PartMeasure;
+
+    /** Custom head profile replacing {@link HEADS}. */
+    readonly head?: Readonly<Head>;
+
+    /** What differs from {@link BUILD}. */
+    readonly build?: Readonly<Partial<IBuild>>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Side, string>>>;
+
+    /** Mass of the piece, kilograms. */
+    readonly kg?: number;
+  }
+
+  /**
+   * Declare a wooden chess piece standing on its base at the origin with `grip` and `rest`.
+   *
+   * @param params The kind, side and what differs from the tournament set.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareChessPiecePart(params, REFERENCE);
+  }
 }
