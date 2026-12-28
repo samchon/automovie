@@ -118,29 +118,34 @@ export function checkRigLoose(
         ): string => one.id));
       if (at !== undefined && at.length !== 3 * points.length)
         refuse("range", [...place, "at"], at.length, `${3 * points.length} numbers, a place for each point`, `The list has ${at.length} numbers.`, "State x, y and z for each of its points.");
-      const ownSeen: Set<number> = new Set<number>();
-      const sound: number[] = [];
-      for (let number: number = 0; number < points.length; ++number) {
-        const point: number = points[number]!;
-        if (point < count && seen.has(point) === false && ownSeen.has(point) === false) {
-          ownSeen.add(point);
-          sound.push(number);
-        }
-      }
-      const remedy: Reading.IReadingRemedy = sound.length === 0 ? { at: place, note: "Nothing is fixed by this entry." } : {
-        at: place,
-        to: {
-          link, points: Uint32Array.from(sound, (number: number): number => points[number]!),
-          ...(at?.length === 3 * points.length ? { at: Float64Array.from(sound.flatMap((
-            number: number,
-          ): readonly number[] => Array.from(at.subarray(3 * number, 3 * number + 3)))) } : {}),
-        },
-        note: "Its other points are fixed without this one.",
-      };
+      let remedy: Reading.IReadingRemedy | undefined;
       points.forEach((point: number, number: number): void => {
+        const duplicate = seen.has(point);
+        if (!remedy && (point >= count || duplicate)) {
+          // All earlier points in this entry are valid and already in seen.
+          const sound = Array.from({ length: number }, (_, i) => i);
+          const suffix = new Set<number>();
+          for (let i = number + 1; i < points.length; ++i) {
+            const next = points[i]!;
+            if (next >= count || seen.has(next) || suffix.has(next)) continue;
+            suffix.add(next);
+            sound.push(i);
+          }
+          if (!sound.length) remedy = { at: place, note: "Nothing is fixed by this entry." };
+          else {
+            const positions = at?.length === 3 * points.length ? new Float64Array(3 * sound.length) : undefined;
+            if (positions && at)
+              sound.forEach((i, j) => positions.set(at.subarray(3 * i, 3 * i + 3), 3 * j));
+            remedy = {
+              at: place,
+              to: { link, points: Uint32Array.from(sound, (i) => points[i]!), ...(positions && { at: positions }) },
+              note: "Its other points are fixed without this one.",
+            };
+          }
+        }
         if (point >= count)
           refuse("range", [...place, "points", number], point, `A number below ${count}`, `"${id}" has ${count} points.`, "Name a point of the part.", remedy);
-        if (seen.has(point))
+        if (duplicate)
           refuse("duplicate", [...place, "points", number], point, "Each point once", `Point ${point} is fixed twice.`, "Fix it to one link.", remedy);
         seen.add(point);
       });

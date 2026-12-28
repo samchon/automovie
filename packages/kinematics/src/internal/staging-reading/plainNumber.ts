@@ -178,14 +178,15 @@ export function plainNumber(
     table: IAutoMovieNumberTable,
   ): number | null {
     const { by, otherwise } = table;
-    const rows: IAutoMovieNumberTable["rows"] = readTableRows(reading, table);
-    if (
-      Reading.checkRising(report, [...segments, "rows"], "at", rows.map((
-      { at },
-    ): number => at), 1) ===
-      false
-    )
-      return null;
+    const data = readTableRows(reading, table);
+    const { rows } = data;
+    if (!data.positions) {
+      const positions = rows.map(({ at }) => at);
+      // A refusal belongs to its field. Only a successful proof can be shared.
+      if (!Reading.checkRising(report, [...segments, "rows"], "at", positions, 1)) return null;
+      data.positions = positions;
+    }
+    const { positions } = data;
     const manners: readonly IReadingEntry[] = findManners(
       reading,
       entry,
@@ -212,10 +213,17 @@ export function plainNumber(
     }
     reading.usedValues.add(`${manner.segments.join(".")} ${by}`);
     const at: number = valueOf(manner.node as IAutoMovieStagingManner)!;
-    const next: number = rows.findIndex((row): boolean => row.at >= at);
-    if (next < 0) return rows[rows.length - 1]!.value;
+    let next = 0;
+    let after = positions.length;
+    while (next < after) {
+      const middle = Math.floor((next + after) / 2);
+      if (positions[middle]! >= at) after = middle;
+      else next = middle + 1;
+    }
+    if (next === rows.length) return rows[rows.length - 1]!.value;
     if (next === 0) return rows[0]!.value;
-    const [low, high] = [rows[next - 1]!, rows[next]!];
+    const low = { at: positions[next - 1]!, value: rows[next - 1]!.value };
+    const high = { at: positions[next]!, value: rows[next]!.value };
     const step: number = ((at - low.at) / (high.at - low.at)) * (high.value - low.value);
     const result: number = low.value + step;
     if (

@@ -6,13 +6,12 @@ import type { IReading } from "./IReading";
 export function readTableRows(
   reading: IReading,
   table: IAutoMovieNumberTable,
-): IAutoMovieNumberTable["rows"] {
-  const cache: Map<IAutoMovieNumberTable, IAutoMovieNumberTable["rows"]> =
-    (reading.tableRows ??= new Map());
-  let rows: IAutoMovieNumberTable["rows"] | undefined = cache.get(table);
-  if (rows === undefined) {
-    rows = table.rows;
-    cache.set(table, rows);
+): { readonly rows: IAutoMovieNumberTable["rows"]; positions?: readonly number[] } {
+  const cache: NonNullable<IReading["tableRows"]> = (reading.tableRows ??= new Map());
+  let entry = cache.get(table);
+  if (entry === undefined) {
+    entry = { rows: table.rows };
+    cache.set(table, entry);
   }
-  return rows;
+  return entry;
 }

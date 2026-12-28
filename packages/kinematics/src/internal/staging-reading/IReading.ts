@@ -116,7 +116,10 @@ export interface IReading {
   resolvedEdges?: Map<IReadingEntry, Map<string, number>>;
 
   /** Cached rows per authored number table for this reading so getters run once. */
-  tableRows?: Map<IAutoMovieNumberTable, IAutoMovieNumberTable["rows"]>;
+  tableRows?: Map<IAutoMovieNumberTable, {
+    readonly rows: IAutoMovieNumberTable["rows"];
+    positions?: readonly number[];
+  }>;
 
   /** Resolved target entries per manner with `of`, or `null` when `of` is absent. */
   mannerTargets?: Map<IReadingEntry, readonly IReadingEntry[] | null>;

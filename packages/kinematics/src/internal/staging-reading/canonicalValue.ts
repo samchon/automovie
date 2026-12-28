@@ -19,7 +19,7 @@ export function canonicalValue(reading: IReading, value: unknown): string {
   for (let i: number = 0; i < keys.length; ++i) {
     const key: string = keys[i]!;
     const entry: unknown = isTable && key === "rows"
-      ? readTableRows(reading, value as IAutoMovieNumberTable)
+      ? readTableRows(reading, value as IAutoMovieNumberTable).rows
       : record[key];
     if (entry === undefined) continue;
     parts.push(`${JSON.stringify(key)}:${canonicalValue(reading, entry)}`);
