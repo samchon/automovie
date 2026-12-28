@@ -7,16 +7,24 @@ A chair can start with a furniture preset. For a different chair, supply its for
 ## Compile a chair
 
 ```ts
-import { AutoMovieArchetypeSeat } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypePart,
+  AutoMovieArchetypeSeat,
+} from "@automovie/archetypes";
 import { AutoMovieCompiler } from "@automovie/compiler";
 
-const chair = AutoMovieArchetypeSeat.create({ kind: "dining", mass: 5 });
+const chair = AutoMovieArchetypePart.model(
+  "chair",
+  AutoMovieArchetypePart.use(
+    AutoMovieArchetypeSeat.part({ kind: "dining", mass: 5 }),
+  ),
+);
 const compiler = new AutoMovieCompiler();
 try {
-  const result = compiler.model.compile(chair);
+  const result = compiler.model.product(chair, { type: "affordances" });
   for (const warning of result.warnings ?? []) console.warn(warning);
   if (result.success) {
-    console.log(result.value.model.affordances.find(site => site.id === "seat"));
+    console.log(result.value.find(site => site.id === "seat"));
   } else {
     console.error(result.errors);
   }
@@ -29,9 +37,9 @@ The mass is in kilograms per place. The [seat declaration](src/models/furniture/
 
 ## Choose model detail
 
-For a family that offers `detail`, omitting it selects `"low"`. For example, `AutoMovieArchetypeCat.create({ detail: "high" })` selects the family's drawings. Keep the same dimensions and seed when switching views.
+Pass `detail: "high"` on `AutoMovieArchetypePart.use(...)` to select a family's high-detail surfaces; omitting `detail` selects `"low"`. For example, `AutoMovieArchetypePart.use(AutoMovieArchetypeCat.part(), { detail: "high" })` selects the family's high-detail drawings while keeping the same mass, joints, contact sites and colliders.
 
-For your own rigid parts, sketch 2D outlines with `AutoMovieArchetypeSketch.section` and pass them to `AutoMovieArchetypeSketch.loft` in order of increasing station. By default each outline lies in the part's XZ plane at the given Y height in metres. Pair each form with the part or feature it replaces. Pass the complete list to `AutoMovieArchetypeDetail.apply(model, { detail: "high", drawings })`. Only the visible surfaces change. The original parts still determine contact and mass.
+For your own rigid parts, attach a declarative `drawing` (such as a revolved profile, lofted sections, or eased form) to an `AutoMovieArchetypePart.leaf({ element, ports, drawing })` or supply a `drawings` map on a family's `.part(...)` call. Only the visible surfaces change. The low-detail physical elements still determine contact and mass.
 
 ## Sew pieces into one cut
 
@@ -68,7 +76,7 @@ Pass the wearer and layers to `AutoMovieArchetypeDressing.draft` in order from t
 
 - [Models](src/models/index.ts) include furniture, props, architecture, vehicles, animals and plants. The [mug scene](https://github.com/samchon/automovie/blob/master/packages/cli/scaffold/production/src/examples/mugBeat.ts) shows how a motion uses the sites on a prop.
 - [Garments](src/models/garment/index.ts) describe pieces, seams and closures. `AutoMovieArchetypeShirt.draft` takes the wearer's measurements and the allowance for fit. `AutoMovieArchetypeSkirt.fromSections` starts from waist and hip sections.
-- [Environments](src/environments/index.ts) combine buildings, passages, terrain and placed models. `AutoMovieArchetypeEnvironment` provides builders for those elements.
+- [Environments](src/environments/index.ts) combine buildings, passages, terrain and placed models. `AutoMovieArchetypeSpace` composes reusable part spaces and openings, and `AutoMovieArchetypeEnvironment` provides environment builders.
 
 Import builders from the package root. The published package also exposes the category entry points `./props`, `./furniture`, `./architecture`, `./vehicles`, `./animals`, `./weapons`, `./garment`, `./gym`, `./sport`, `./music`, `./nature` and `./environments`.
 
