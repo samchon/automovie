@@ -16,7 +16,7 @@ import { adult, WOMAN } from "./adult";
 import { FIRM } from "./holds";
 import { lives } from "./lives";
 import { both, type IShown, rest } from "./postures";
-import { type IStaged, stage } from "./stage";
+import { type ISpot, type IStaged, stage } from "./stage";
 import { walks } from "./walks";
 
 const { beside, facing, held, moment, on, turned } = AutoMovieMotionFrame;
@@ -56,6 +56,10 @@ export function mugBeat({
   depth = DEPTH,
   height = HEIGHT,
   at = { x: 0, y: 0, z: EDGE + depth / 2, facing: 0 },
+}: {
+  readonly depth?: number;
+  readonly height?: number;
+  readonly at?: ISpot & { readonly y: number };
 } = {}): IStaged {
   // The mug stands six centimetres behind the front edge, handle to the drinker's right.
   const place = beside(
