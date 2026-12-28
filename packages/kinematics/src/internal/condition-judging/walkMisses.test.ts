@@ -26,7 +26,7 @@ describe("walkMisses", (): void => {
     ]);
   });
 
-  test("handles deep halving iteratively without overflowing the call stack", (): void => {
+  test("halves the unit interval to the last distinct positive midpoint", (): void => {
     let steps = 0;
     walkMisses<number>(
       [{ start: 0, end: 1 }],
@@ -40,7 +40,6 @@ describe("walkMisses", (): void => {
         return "stop";
       },
     );
-    assert.ok(steps > 1000, `expected deep binary subdivision to run > 1000 steps, got ${steps}`);
     assert.equal(steps, 1076);
   });
 

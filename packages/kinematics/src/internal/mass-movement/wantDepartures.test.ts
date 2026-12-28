@@ -165,7 +165,8 @@ test("near-parallel directions are not merged and stay invariant under common wo
   };
   const far = runAt(0);
   const origin = runAt(-10);
-  assert.equal(far.success, origin.success);
+  assert.equal(far.success, true);
+  assert.equal(origin.success, true);
   assert.deepEqual(far.warnings ?? [], origin.warnings ?? []);
   near(at(far.value.groups[0]!.masses, "x", OFF), 0, TOLERANCE, "far takeoff x stays 0");
   near(at(origin.value.groups[0]!.masses, "x", OFF), 0, TOLERANCE, "origin takeoff x stays 0");
@@ -303,6 +304,18 @@ test("airborne holders, impulses and applied forces break isolated-flight depart
     { second: MEETS, rank: 1, weight: 1, along: [{ direction: { x: 1, y: 0, z: 0 }, place: 0.1 }] },
     { second: PARTS, rank: 1, weight: 1, along: [{ direction: { x: 1, y: 0, z: 0 }, place: 0.15 }] },
   ];
+  const { departures } = wantDepartures({
+    base: null,
+    wants,
+    stretches: [
+      stretch(0, OFF, "borne"),
+      stretch(OFF, ON, "free"),
+      stretch(ON, END, "borne"),
+    ],
+  }, 1e-12, 9.81);
+  assert.equal(departures.length, 1);
+  assert.equal(departures[0]!.second, OFF);
+  near(departures[0]!.along[0]!.place, -0.1, 1e-12, "isolated takeoff x");
   // Airborne holder active throughout flight => not isolated, no departure synthesized.
   assert.deepEqual(
     wantDepartures({ base: null, wants, stretches: [stretch(0, OFF, "borne"), stretch(OFF, ON, "free", { holders: [1] }), stretch(ON, END, "borne")] }, 1e-12, 9.81).departures,
@@ -337,7 +350,7 @@ test("airborne holders, impulses and applied forces break isolated-flight depart
   );
 });
 
-test("composed staging with real floor supports and a lasting airborne contact meets both ends of the contact", (): void => {
+test("composed staging carries both ends of an airborne contact from the relation to mass wishes", (): void => {
   const floor = createBlockRig({
     id: "floor", half: { x: 2, y: 0.1, z: 2 }, mass: null,
     sites: [{
