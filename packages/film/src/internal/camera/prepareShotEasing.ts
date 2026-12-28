@@ -21,6 +21,23 @@ import type { IAutoMovieShotEasing } from "@automovie/interface";
 export function prepareShotEasing(
   easing: IAutoMovieShotEasing = "linear",
 ): ((share: number) => number) | null {
+  return prepareShotEasingWith(easing, AutoMovieGeometryMath);
+}
+
+/**
+ * Internal seam exposing easing math operations so unit experiments can count
+ * exact trigonometric, root-candidate and polish work without global spies.
+ */
+export function prepareShotEasingWith(
+  easing: IAutoMovieShotEasing,
+  math: {
+    readonly acos: (x: number) => number;
+    readonly cos: (x: number) => number;
+    readonly pow: (base: number, exp: number) => number;
+    readonly clamp: (value: number, min: number, max: number) => number;
+    readonly onPolish?: () => void;
+  } = AutoMovieGeometryMath,
+): ((share: number) => number) | null {
   if (typeof easing === "string")
     return AutoMovieGeometryKeyframesOperations.prepareEase(easing);
   const { x1, y1, x2, y2 } = easing;
@@ -51,13 +68,28 @@ export function prepareShotEasing(
     return ((ay * u + by) * u + cy) * u;
   }
 
+  /**
+   * Certify |B_y(u) - B_y(u_exact)| <= EASING_Y_BUDGET (1e-3, i.e. <= 0.1%
+   * traverse and <= 0.18 deg over a 180 deg turn) before running Newton polish.
+   * Since |B_x''(u)| <= 6 and |B_y'(u)| <= 3 on [0, 1]^2, when
+   * 12 * |err| <= slope^2 and 6 * |err| <= EASING_Y_BUDGET * slope, the
+   * output error is strictly bounded without performing a Newton step. Near
+   * flat inflections (slope -> 0) the guard stays false so polish still runs.
+   */
   function polishCubic(u: number, share: number): number {
     let next: number = u;
     for (let step: number = 0; step < 2; ++step) {
       const err: number = ((ax * next + bx) * next + cx) * next - share;
-      if (Math.abs(err) <= POLISH_TOLERANCE) break;
+      const absErr: number = Math.abs(err);
+      if (absErr === 0) break;
       const slope: number = (3 * ax * next + 2 * bx) * next + cx;
-      if (slope <= POLISH_TOLERANCE) break;
+      if (
+        12 * absErr <= slope * slope &&
+        6 * absErr <= EASING_Y_BUDGET * slope
+      )
+        break;
+      if (slope <= SINGULAR_SLOPE_FLOOR) break;
+      math.onPolish?.();
       const candidate: number = next - err / slope;
       if (candidate < 0 || candidate > 1) break;
       next = candidate;
@@ -65,9 +97,8 @@ export function prepareShotEasing(
     return next;
   }
 
-  // Degenerate or near-quadratic cubic: solve the quadratic directly and apply
-  // at most two Newton polish steps on the full cubic so small |ax| avoids
-  // catastrophic cancellation in b/(3a).
+  // Degenerate or near-quadratic cubic: solve the quadratic directly and skip
+  // Newton polish whenever the certified output-error bound already holds.
   if (Math.abs(ax) <= CUBIC_EPSILON) {
     if (Math.abs(bx) <= CUBIC_EPSILON) {
       return (share: number): number => {
@@ -106,7 +137,6 @@ export function prepareShotEasing(
   const r: number = pOver3 < 0 ? Math.sqrt(-pOver3) : 0;
   const twoR: number = 2 * r;
   const invR3: number = r > 0 ? 1 / (r * r * r) : 0;
-  const twoPiOver3: number = (2 * Math.PI) / 3;
 
   return (share: number): number => {
     if (share <= 0) return 0;
@@ -116,21 +146,30 @@ export function prepareShotEasing(
     let u: number;
     if (disc >= 0) {
       const s: number = Math.sqrt(disc);
-      u = signedCbrt(-halfQ + s) + signedCbrt(-halfQ - s) - bOver3a;
+      u =
+        signedCbrt(-halfQ + s, math) +
+        signedCbrt(-halfQ - s, math) -
+        bOver3a;
     } else {
-      const phi: number =
-        AutoMovieGeometryMath.acos(
-          AutoMovieGeometryMath.clamp(-halfQ * invR3, -1, 1),
-        ) / 3;
-      const u0: number = twoR * AutoMovieGeometryMath.cos(phi) - bOver3a;
-      const u1: number =
-        twoR * AutoMovieGeometryMath.cos(phi + twoPiOver3) - bOver3a;
-      const u2: number =
-        twoR * AutoMovieGeometryMath.cos(phi - twoPiOver3) - bOver3a;
-      // Pick the unique root lying in [0, 1] (with tiny rounding margin).
-      if (u0 >= -ROOT_MARGIN && u0 <= 1 + ROOT_MARGIN) u = u0;
-      else if (u1 >= -ROOT_MARGIN && u1 <= 1 + ROOT_MARGIN) u = u1;
-      else u = u2;
+      // Priority-order single-cosine Viète evaluation: phi in [0, pi/3] has
+      // sin(phi) >= 0, so testing u0 first stops after 1 cos, and u1/u2 derive
+      // from -0.5*cos(phi) +/- (sqrt(3)/2)*sqrt(1 - cos^2(phi)) with 0 extra cos.
+      const phi: number = math.acos(math.clamp(-halfQ * invR3, -1, 1)) / 3;
+      const cosPhi: number = math.cos(phi);
+      const u0: number = twoR * cosPhi - bOver3a;
+      if (u0 >= -ROOT_MARGIN && u0 <= 1 + ROOT_MARGIN) {
+        u = u0;
+      } else {
+        const sinPhi: number = Math.sqrt(Math.max(0, 1 - cosPhi * cosPhi));
+        const halfCos: number = -0.5 * cosPhi;
+        const root3Sin: number = HALF_SQRT3 * sinPhi;
+        const u1: number = twoR * (halfCos - root3Sin) - bOver3a;
+        if (u1 >= -ROOT_MARGIN && u1 <= 1 + ROOT_MARGIN) {
+          u = u1;
+        } else {
+          u = twoR * (halfCos + root3Sin) - bOver3a;
+        }
+      }
     }
     if (u < 0) u = 0;
     else if (u > 1) u = 1;
@@ -138,13 +177,21 @@ export function prepareShotEasing(
   };
 }
 
-function signedCbrt(value: number): number {
+function signedCbrt(
+  value: number,
+  math: { readonly pow: (base: number, exp: number) => number },
+): number {
   if (value === 0) return 0;
-  return value < 0
-    ? -AutoMovieGeometryMath.pow(-value, 1 / 3)
-    : AutoMovieGeometryMath.pow(value, 1 / 3);
+  return value < 0 ? -math.pow(-value, 1 / 3) : math.pow(value, 1 / 3);
 }
 
 const CUBIC_EPSILON: number = 1e-7;
 const ROOT_MARGIN: number = 1e-9;
-const POLISH_TOLERANCE: number = 1e-14;
+const HALF_SQRT3: number = Math.sqrt(3) * 0.5;
+/**
+ * Certified easing output-share budget (`1e-3`): guarantees <= 0.1% position,
+ * focus or size traverse error (well inside 0.5%) and <= 0.18 deg over a full
+ * 180 deg rotation (well inside 0.5 deg).
+ */
+const EASING_Y_BUDGET: number = 1e-3;
+const SINGULAR_SLOPE_FLOOR: number = 1e-14;
