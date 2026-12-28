@@ -21,6 +21,7 @@ import * as THREE from "three";
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import type { IAutoMovieRenderDrawSubject } from "../../draw/IAutoMovieRenderDrawSubject";
 import { AutoMovieRenderDrawnSource } from "../../film/AutoMovieRenderDrawnSource";
+import { AutoMovieRenderFilm } from "../../film/AutoMovieRenderFilm";
 import type { IAutoMovieRenderFilm } from "../../film/IAutoMovieRenderFilm";
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
 import type { IAutoMovieRenderSurfaces } from "../../film/IAutoMovieRenderSurfaces";
@@ -70,6 +71,55 @@ function film(
 }
 
 describe("selectFilmSubject", (): void => {
+  test("prepares a shared report once on first inspection and projects each occurrence", async (): Promise<void> => {
+    const costs: number[][] = [];
+    for (const count of [8, 16]) {
+      let descriptions: number = 0;
+      let projections: number = 0;
+      const plays = Array.from({ length: count }, (_, i) => {
+        const rate = i % 2 === 0 ? 1 : 2;
+        return { shot: "same", start: i / count, rate, duration: rate * 4 / count };
+      });
+      const base = stageTestProduction(createTestProduction(plays), {
+        "play-0": { bodies: [], report: { statements: [{
+          statement: { path: ["lift"], passes: [] }, answers: [], removed: null, assumed: [],
+          get unread() { ++descriptions; return ["speed"]; },
+        }] } },
+      });
+      const first = base.staging("play-0");
+      assert.ok(first.success);
+      const methods: Pick<IAutoMovieProductionReader, "staging" | "project" | "stagingLoads"> = {
+        staging: () => first,
+        project: (entry, interval) => {
+          ++projections;
+          return base.project(entry, interval);
+        },
+        stagingLoads: () => assert.fail("A report needs no forces"),
+      };
+      const production = Object.assign(Object.create(base) as IAutoMovieProductionReader, methods);
+      const { film: source, record } = film({ playback: { production } });
+      const mounted = await AutoMovieRenderFilm.subject("repeat", source).create();
+      try {
+        assert.deepEqual([descriptions, projections], [0, 0]);
+        for (const index of [count - 1, 0, count - 1]) {
+          const filmTime = (index + 0.5) * 4 / count;
+          const result = mounted.inspectPlaced?.({
+            time: { filmTime }, scene: mounted.scene, camera: mounted.camera,
+            width: 320, height: 320, mode: "capture", collisions: "frame",
+          });
+          const rows = result?.findings.filter(({ check }) => check === "staging-report");
+          assert.deepEqual(rows?.map(({ key }) => key), [JSON.stringify([`play-${index}`, "unread", 0])]);
+          assert.deepEqual(rows?.[0]?.witness.interval, { start: 4 * index / count, end: 4 * (index + 1) / count });
+        }
+      } finally {
+        mounted.dispose();
+      }
+      assert.equal(record.disposed, 1);
+      costs.push([descriptions, projections]);
+    }
+    assert.deepEqual(costs, [[1, 8], [1, 16]]);
+  });
+
   test("shares the staged plays among placement, contacts and reports only within one mount", async (): Promise<void> => {
     const base = stageTestProduction(createTestProduction([
       { shot: "same", duration: 2 }, { shot: "same", duration: 2, start: 1 },

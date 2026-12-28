@@ -1,6 +1,7 @@
 import type {
   IAutoMovieInspectionDiagnostics,
   IAutoMovieProductionReader,
+  IAutoMovieStagingCompilation,
 } from "@automovie/interface";
 
 import { listStagedPlays } from "../production-scheduling/listStagedPlays";
@@ -25,7 +26,16 @@ export function prepareStagingReports(
   staged: ReturnType<typeof listStagedPlays> = listStagedPlays(production, layout),
 ): IReadDiagnostics {
   const findings: IAutoMovieInspectionDiagnostics.IFinding[] = [];
+  // Descriptions belong to the compilation. Each play still projects its own trim.
+  const described = staged.size > 1
+    ? new Map<IAutoMovieStagingCompilation, readonly IStagingMiss[]>()
+    : undefined;
   for (const [entryId, { value: compiled }] of staged) {
+    let misses = described?.get(compiled);
+    if (!misses) {
+      misses = listStagingMisses(compiled);
+      described?.set(compiled, misses);
+    }
     const secondOf = (second: number): number | null => projectPlaySecond(
       production,
       entryId,
@@ -34,7 +44,7 @@ export function prepareStagingReports(
     );
     for (
       const [index, { code, bodies, interval, worst, message, remains }] of
-      listStagingMisses(compiled).entries()
+      misses.entries()
     ) {
       const seen: IAutoMovieInspectionDiagnostics.IInterval | null = intervalOf(
         interval,
