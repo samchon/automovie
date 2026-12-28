@@ -1,22 +1,20 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeBowlingPin } from "../../models/sport/equipment/AutoMovieArchetypeBowlingPin";
 import { MEASURE as M } from "../authored-measures/MEASURE";
 import { bandMiddle } from "../authored-measures/bandMiddle";
 import { BOWLING_PIN_COLORS } from "../ball-equipment/BOWLING_PIN_COLORS";
 import { BOWLING_PIN_FIGURES } from "../ball-equipment/BOWLING_PIN_FIGURES";
 import { BOWLING_PIN_MASS } from "../ball-equipment/BOWLING_PIN_MASS";
-import { BOWLING_PIN_PROFILE } from "../ball-equipment/BOWLING_PIN_PROFILE";
+import { BOWLING_PIN_PIECES } from "../ball-equipment/BOWLING_PIN_PIECES";
+import { bowlingPinStations } from "../ball-equipment/bowlingPinStations";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { SITE_FRAMES } from "../part-templates/SITE_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
 
 type Measure = IStandingBodies.Measure;
-
-const { INCH } = AutoMovieArchetypeUnits;
 
 /** The round top: shares of its radius over its middle and out from the axis. */
 const CROWN: readonly (readonly [up: number, out: number])[] = [
@@ -29,23 +27,6 @@ const CROWN: readonly (readonly [up: number, out: number])[] = [
 const HELD: number = (5.875 - 3.375) / 4.5;
 
 /**
- * The turned body from the floor up, each piece from one row of the profile to before another,
- * so that the two bands round the neck have a color of their own.
- */
-const PIECES: readonly (readonly [
-  name: string,
-  from: number,
-  to: number | undefined,
-  paint: AutoMovieArchetypeBowlingPin.Colored,
-])[] = [
-  ["foot", 0, 9, "body"],
-  ["lowerBand", 8, 10, "bands"],
-  ["neck", 9, 11, "body"],
-  ["upperBand", 10, 12, "bands"],
-  ["head", 11, undefined, "body"],
-];
-
-/**
  * A turned wooden pin that stands on its base.
  *
  * The listed profile runs through base, belly, neck and head, so a pin of other sizes keeps
@@ -54,50 +35,12 @@ const PIECES: readonly (readonly [
 export function declareBowlingPinPart(
   input: AutoMovieArchetypeBowlingPin.IPartParams = {},
 ): IAutoMoviePartAssembly {
-  const listed = BOWLING_PIN_FIGURES;
-  const size = { ...listed, ...input };
-  const radius: Measure = M.times(0.5, size.headDiameter);
-  // The turned profile runs up to the middle of the round top.
-  const middle: Measure = M.less(size.height, radius);
-  const rows: readonly {
-    readonly from: readonly [y: number, across: number];
-    readonly to: readonly [y: Measure, across: Measure];
-  }[] = [
-    { from: [0, listed.baseDiameter], to: [0, size.baseDiameter] },
-    {
-      from: [listed.bellyHeight, listed.bellyDiameter],
-      to: [size.bellyHeight, size.bellyDiameter],
-    },
-    {
-      from: [listed.neckHeight, listed.neckDiameter],
-      to: [size.neckHeight, size.neckDiameter],
-    },
-    {
-      from: [listed.height - listed.headDiameter / 2, listed.headDiameter],
-      to: [middle, size.headDiameter],
-    },
-  ];
-  const between = (share: number, low: Measure, high: Measure): Measure =>
-    M.plus(M.times(1 - share, low), M.times(share, high));
-  const stations = [
-    ...BOWLING_PIN_PROFILE.map(([height, diameter]) => {
-      const next: number = rows.findIndex(({ from: [y] }) => y > height * INCH);
-      const [low, high] = [rows[next - 1]!, rows[next]!];
-      const share = (value: number, of: 0 | 1): number =>
-        (value * INCH - low.from[of]) / (high.from[of] - low.from[of]);
-      return {
-        y: between(share(height, 0), low.to[0], high.to[0]),
-        outer: M.times(0.5, between(share(diameter, 1), low.to[1], high.to[1])),
-      };
-    }),
-    { y: middle, outer: radius },
-    ...CROWN.map(([up, out]) => ({
-      y: M.plus(middle, M.times(up, radius)),
-      outer: M.times(out, radius),
-    })),
-  ];
+  const size = { ...BOWLING_PIN_FIGURES, ...input };
+  const { stations, radius, middle } = bowlingPinStations<string>(size);
+  for (const [up, out] of CROWN)
+    stations.push({ y: M.plus(middle, M.times(up, radius)), outer: M.times(out, radius) });
   const colors = { ...BOWLING_PIN_COLORS, ...input.colors };
-  const footStations = stations.slice(0, 9);
+  const footStations = stations.slice(0, BOWLING_PIN_PIECES[0].to);
   const baseRadius: Measure = footStations[0]!.outer;
   const footDrawing: IStandingBodies.ISolid["drawing"] = Sketch.revolve<string>([
     { x: 0, y: 0 },
@@ -111,7 +54,7 @@ export function declareBowlingPinPart(
     bodies: {
       pin: {
         solids: Object.fromEntries(
-          PIECES.map(([name, from, to, paint]): [string, IStandingBodies.IWeighed] => [
+          BOWLING_PIN_PIECES.map(({ name, from, to, paint }): [string, IStandingBodies.IWeighed] => [
             name,
             {
               shape: { type: "tube", stations: stations.slice(from, to) },
