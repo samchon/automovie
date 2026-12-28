@@ -4,9 +4,11 @@ import type {
 } from "@automovie/interface";
 
 import type { IPopulationCourse } from "../population-formation/IPopulationCourse";
+import type { IPopulationPreparedLayouts } from "../population-formation/IPopulationPreparedLayouts";
 import { courseRoom } from "../population-formation/courseRoom";
 import { gridPlaces } from "../population-formation/gridPlaces";
 import { populationCourse } from "../population-formation/populationCourse";
+import { prepareScatter } from "../population-formation/prepareScatter";
 import { strewPlace } from "../population-formation/strewPlace";
 
 /**
@@ -17,13 +19,23 @@ import { strewPlace } from "../population-formation/strewPlace";
 export function populationRoom(
   layout: IAutoMoviePopulationLayout,
   routes: readonly IAutoMovieWorldRoute[],
+  prepared?: IPopulationPreparedLayouts,
+  seed?: number,
 ): number {
   switch (layout.kind) {
-    case "grid":
+    case "grid": {
+      let places: number[] | null;
+      if (prepared !== undefined && prepared.grids.has(layout)) {
+        places = prepared.grids.get(layout)!;
+      } else {
+        places = gridPlaces(layout);
+        prepared?.grids.set(layout, places);
+      }
       return (
-        gridPlaces(layout)?.length ??
+        places?.length ??
         layout.rows * layout.columns * (layout.layers ?? 1)
       );
+    }
     case "explicit":
       return layout.transforms.length;
     case "path": {
@@ -35,7 +47,17 @@ export function populationRoom(
       );
       return course === null ? 0 : courseRoom(layout, course);
     }
-    case "scatter":
+    case "scatter": {
+      if (prepared !== undefined && seed !== undefined) {
+        const cached = prepared.scatters.get(layout);
+        const scatter =
+          cached !== undefined && cached.seed === seed
+            ? cached.scatter
+            : prepareScatter(layout, seed);
+        if (cached === undefined) prepared.scatters.set(layout, { seed, scatter });
+        return scatter === null ? 0 : Infinity;
+      }
       return strewPlace(layout.over) === null ? 0 : Infinity;
+    }
   }
 }

@@ -4,6 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IPopulationPreparedLayouts } from "./IPopulationPreparedLayouts";
 import type { PopulationPointReader } from "./PopulationPointReader";
 import { dressPopulationPoint } from "./dressPopulationPoint";
 import { gridPlace } from "./gridPlace";
@@ -15,11 +16,18 @@ import { prepareScatter } from "./prepareScatter";
 export function prepareLayoutPoint(
   population: IAutoMoviePopulationPlacement,
   layout: IAutoMoviePopulationLayout,
+  prepared?: IPopulationPreparedLayouts,
 ): PopulationPointReader {
   const { seed } = population;
   switch (layout.kind) {
     case "grid": {
-      const places: number[] | null = gridPlaces(layout);
+      let places: number[] | null;
+      if (prepared !== undefined && prepared.grids.has(layout)) {
+        places = prepared.grids.get(layout)!;
+      } else {
+        places = gridPlaces(layout);
+        prepared?.grids.set(layout, places);
+      }
       return (slot, ratios): IAutoMovieVector3 | null => {
         const index: number | undefined = places === null ? slot : places[slot];
         return index === undefined
@@ -36,7 +44,13 @@ export function prepareLayoutPoint(
     case "path":
       return prepareCoursePoint(population, layout);
     case "scatter": {
-      const scatter = prepareScatter(layout, seed);
+      const cached = prepared?.scatters.get(layout);
+      const scatter =
+        cached !== undefined && cached.seed === seed
+          ? cached.scatter
+          : prepareScatter(layout, seed);
+      if (prepared !== undefined && cached === undefined)
+        prepared.scatters.set(layout, { seed, scatter });
       return (slot): IAutoMovieVector3 | null => scatter?.at(slot) ?? null;
     }
     case "explicit":

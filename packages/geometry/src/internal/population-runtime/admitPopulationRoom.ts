@@ -5,6 +5,7 @@ import type {
   IAutoMovieWorldRoute,
 } from "@automovie/interface";
 
+import type { IPopulationPreparedLayouts } from "../population-formation/IPopulationPreparedLayouts";
 import { prepareScatter } from "../population-formation/prepareScatter";
 import type { TellPopulation } from "./TellPopulation";
 import { populationRoom } from "./populationRoom";
@@ -21,6 +22,7 @@ export function admitPopulationRoom(
   routes: readonly IAutoMovieWorldRoute[],
   say: TellPopulation,
   tell: TellPopulation | undefined,
+  prepared?: IPopulationPreparedLayouts,
 ): Pick<IAutoMoviePopulationDesign, "count" | "blocks"> {
   const name: string = `Population "${population.id}"`;
   function measure(
@@ -29,11 +31,20 @@ export function admitPopulationRoom(
     path: string,
     seed: number,
   ): number {
-    const room: number = populationRoom(layout, routes);
+    const room: number = populationRoom(layout, routes, prepared, seed);
     if (count <= room) {
       if (layout.kind !== "scatter" || layout.apart === undefined) return count;
-      const crowded: number =
-        (tell && prepareScatter(layout, seed)?.crowded(count)) ?? 0;
+      let crowded: number = 0;
+      if (tell !== undefined) {
+        const cached = prepared?.scatters.get(layout);
+        const scatter =
+          cached !== undefined && cached.seed === seed
+            ? cached.scatter
+            : prepareScatter(layout, seed);
+        if (prepared !== undefined && cached === undefined)
+          prepared.scatters.set(layout, { seed, scatter });
+        crowded = scatter?.crowded(count) ?? 0;
+      }
       if (crowded > 0)
         tell?.({
           kind: "range",

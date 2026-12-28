@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import * as AutoMovieGeometrySurfaceGroundOperations from "../../operations/AutoMovieGeometrySurfaceGroundOperations";
+import type { IPopulationPreparedLayouts } from "./IPopulationPreparedLayouts";
 import type { PopulationPointReader } from "./PopulationPointReader";
 import { prepareLayoutPoint } from "./prepareLayoutPoint";
 import { preparePopulationFrame } from "./preparePopulationFrame";
@@ -18,8 +19,13 @@ export function prepareLocalPopulationPoint(
   population: IAutoMoviePopulationPlacement,
   layout: IAutoMoviePopulationLayout,
   block?: Pick<IAutoMoviePopulationBlock, "offset" | "facing">,
+  prepared?: IPopulationPreparedLayouts,
 ): PopulationPointReader {
-  const point: PopulationPointReader = prepareLayoutPoint(population, layout);
+  const point: PopulationPointReader = prepareLayoutPoint(
+    population,
+    layout,
+    prepared,
+  );
   const height =
     layout.kind === "scatter" && layout.ground !== undefined
       ? AutoMovieGeometrySurfaceGroundOperations.prepareSurfaceGround({

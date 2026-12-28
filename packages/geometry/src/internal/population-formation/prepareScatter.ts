@@ -6,7 +6,6 @@ import type {
 import { mixSeed } from "../numeric-seeds/seedMixing/mixSeed";
 import { seededValue } from "../numeric-seeds/seedMixing/seededValue";
 import { POISSON_CANDIDATES } from "../poisson-disk/POISSON_CANDIDATES";
-import * as V from "../vectors/vector3";
 import { strewPlace } from "./strewPlace";
 
 /**
@@ -41,41 +40,77 @@ export function prepareScatter(
     return { at: (slot) => draw(slot, 0), crowded: (): number => 0 };
 
   const least: number = apart;
+  const least2: number = least * least;
+  const invLeast: number = 1 / least;
   const points: IAutoMovieVector3[] = [];
   const near: number[] = [];
-  // Cells of that distance, so those about a point hold all that are too near.
-  const cells: Map<string, IAutoMovieVector3[]> = new Map();
-  function cell(value: number): number {
-    return Math.floor(value / least);
-  }
-  function gap(point: IAutoMovieVector3): number {
-    let nearest: number = least;
-    for (let x: number = cell(point.x) - 1; x <= cell(point.x) + 1; ++x)
-      for (let y: number = cell(point.y) - 1; y <= cell(point.y) + 1; ++y)
-        for (let z: number = cell(point.z) - 1; z <= cell(point.z) + 1; ++z)
-          for (const other of cells.get(`${x},${y},${z}`) ?? [])
-            nearest = Math.min(nearest, V.distance(point, other));
-    return nearest;
+  // Nested numeric cell maps avoid 27 template-string allocations per trial while staying exact for all integer cells.
+  const cells: Map<number, Map<number, Map<number, IAutoMovieVector3[]>>> =
+    new Map();
+  function gapSquared(point: IAutoMovieVector3): number {
+    const px: number = point.x;
+    const py: number = point.y;
+    const pz: number = point.z;
+    const cx: number = Math.floor(px * invLeast);
+    const cy: number = Math.floor(py * invLeast);
+    const cz: number = Math.floor(pz * invLeast);
+    let nearest2: number = least2;
+    for (let x: number = cx - 1; x <= cx + 1; ++x) {
+      const yMap = cells.get(x);
+      if (yMap === undefined) continue;
+      for (let y: number = cy - 1; y <= cy + 1; ++y) {
+        const zMap = yMap.get(y);
+        if (zMap === undefined) continue;
+        for (let z: number = cz - 1; z <= cz + 1; ++z) {
+          const bucket = zMap.get(z);
+          if (bucket === undefined) continue;
+          for (let i: number = 0; i < bucket.length; ++i) {
+            const other: IAutoMovieVector3 = bucket[i]!;
+            const dx: number = px - other.x;
+            const dy: number = py - other.y;
+            const dz: number = pz - other.z;
+            const d2: number = dx * dx + dy * dy + dz * dz;
+            if (d2 < nearest2) nearest2 = d2;
+          }
+        }
+      }
+    }
+    return nearest2;
   }
   function reach(count: number): void {
     while (points.length < count) {
       const slot: number = points.length;
       let best: IAutoMovieVector3 = draw(slot, 0);
-      let room: number = gap(best);
+      let room2: number = gapSquared(best);
       for (
         let trial: number = 1;
-        room < least && trial < POISSON_CANDIDATES;
+        room2 < least2 && trial < POISSON_CANDIDATES;
         ++trial
       ) {
         const other: IAutoMovieVector3 = draw(slot, trial);
-        const free: number = gap(other);
-        if (free > room) [best, room] = [other, free];
+        const free2: number = gapSquared(other);
+        if (free2 > room2) {
+          best = other;
+          room2 = free2;
+        }
       }
-      if (room < least) near.push(slot);
+      if (room2 < least2) near.push(slot);
       points.push(best);
-      const key: string = `${cell(best.x)},${cell(best.y)},${cell(best.z)}`;
-      const held: IAutoMovieVector3[] | undefined = cells.get(key);
-      if (held === undefined) cells.set(key, [best]);
+      const cx: number = Math.floor(best.x * invLeast);
+      const cy: number = Math.floor(best.y * invLeast);
+      const cz: number = Math.floor(best.z * invLeast);
+      let yMap = cells.get(cx);
+      if (yMap === undefined) {
+        yMap = new Map();
+        cells.set(cx, yMap);
+      }
+      let zMap = yMap.get(cy);
+      if (zMap === undefined) {
+        zMap = new Map();
+        yMap.set(cy, zMap);
+      }
+      const held: IAutoMovieVector3[] | undefined = zMap.get(cz);
+      if (held === undefined) zMap.set(cz, [best]);
       else held.push(best);
     }
   }

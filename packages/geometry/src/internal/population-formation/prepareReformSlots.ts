@@ -8,6 +8,7 @@ import type {
 import type { AutoMovieGeometryPopulationFormation } from "../../populationRuntime/AutoMovieGeometryPopulationFormation";
 import { seededValue } from "../numeric-seeds/seedMixing/seededValue";
 import type { IFormationDressingRatios } from "./IFormationDressingRatios";
+import type { IPopulationPreparedLayouts } from "./IPopulationPreparedLayouts";
 import type { PopulationPointReader } from "./PopulationPointReader";
 import { prepareDesignedPoint } from "./prepareDesignedPoint";
 import { prepareFormationPlacement } from "./prepareFormationPlacement";
@@ -20,11 +21,18 @@ export function prepareReformSlots(
   reforms: readonly Pick<IAutoMovieFormationReform, "fromLayout" | "layout">[],
 ): AutoMovieGeometryPopulationFormation.IFormationSlots {
   const world = prepareGroundedFormationPoint(population);
-  const rest = prepareFormationPlacement(population, world);
+  const prepared: IPopulationPreparedLayouts = {
+    scatters: new Map(),
+    grids: new Map(),
+  };
+  const rest = prepareFormationPlacement(population, world, prepared);
   if (reforms.length === 0)
     return { rest, prepareMember: (_slot, point) => () => point };
 
-  const designed: PopulationPointReader = prepareDesignedPoint(population);
+  const designed: PopulationPointReader = prepareDesignedPoint(
+    population,
+    prepared,
+  );
   const layouts: IAutoMoviePopulationLayout[] = [];
   function index(layout: IAutoMoviePopulationLayout): number {
     const at: number = layouts.indexOf(layout);
@@ -36,7 +44,7 @@ export function prepareReformSlots(
   }));
   const places: PopulationPointReader[] = layouts.map(
     (layout): PopulationPointReader =>
-      prepareLocalPopulationPoint(population, layout),
+      prepareLocalPopulationPoint(population, layout, undefined, prepared),
   );
   const dressed = layouts.flatMap((layout) =>
     "dressing" in layout && layout.dressing !== undefined
