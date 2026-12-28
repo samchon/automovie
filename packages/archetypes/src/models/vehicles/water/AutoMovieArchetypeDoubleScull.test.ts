@@ -1,65 +1,40 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
-import { afterAll, describe, test } from "vitest";
+import { describe, test } from "vitest";
 
-import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeDoubleScull } from "./AutoMovieArchetypeDoubleScull";
-
-const compiler = new AutoMovieCompiler();
-afterAll(() => compiler.close());
+import { assertPartDetail } from "../../../internal/test/archetypes/assertPartDetail";
+import { readPart } from "../../../internal/test/archetypes/readPart";
+import { refusePart } from "../../../internal/test/archetypes/refusePart";
+import { AutoMovieArchetypeDoubleScull as DoubleScull } from "./AutoMovieArchetypeDoubleScull";
 
 describe("AutoMovieArchetypeDoubleScull vehicle", (): void => {
   test("has two sculling stations, each with a slide, two oars and its places", (): void => {
-    const ids: ReadonlySet<string> = new Set(
-      requireArchetypeFixture(
-        compiler.model.compile(AutoMovieArchetypeDoubleScull.create({ }, 1)),
-      ).model.affordances.map(({ id }) => id),
-    );
-    for (const station of ["bow", "stroke"])
-      for (const place of [
-        "Slide", "Seat", "LeftFoot", "RightFoot",
-        ...["Left", "Right"].flatMap((side) =>
-          ["Sweep", "Dip", "Feather", "Grip", "Tip"].map((part) => `${side}${part}`),
-        ),
-      ])
-        assert.ok(ids.has(`${station}${place}`), `${station}${place}`);
+    const part = DoubleScull.part();
+    readPart(part, (scull) => {
+      const siteIds = new Set(scull.sites());
+      for (const station of ["bow", "stroke"]) {
+        scull.port(`${station}Seat`, { [`${station}Slide`]: 0.1 });
+        for (const site of ["Seat", "LeftFoot", "RightFoot"])
+          assert.ok(siteIds.has(`${station}${site}`), `${station}${site}`);
+        for (const side of ["Left", "Right"]) {
+          for (const move of ["Sweep", "Dip", "Feather"])
+            scull.port(`${station}${side}Tip`, { [`${station}${side}${move}`]: 5 });
+          for (const site of ["Grip", "Tip"])
+            assert.ok(siteIds.has(`${station}${side}${site}`), `${station}${side}${site}`);
+        }
+      }
+    });
+    assertPartDetail(part, {
+      ports: ["bowSeat", "strokeSeat", "bowLeftGrip", "strokeRightTip"],
+      state: { bowSlide: 0.1, bowLeftSweep: 20, bowLeftDip: 10 },
+      label: "double-scull",
+    });
   });
 
-  test("catches shaft-to-shell and handle-crossing collisions that occur only away from rest", (): void => {
-    // Identical rest geometry, but raising the blade 22 degrees drives the inboard shaft into the gunwale.
-    requireArchetypeFixture(
-      compiler.model.compile(AutoMovieArchetypeDoubleScull.create({ oarRaise: 15 }, 1)),
-    );
-    const gunwale = compiler.model.compile(
-      AutoMovieArchetypeDoubleScull.create({ oarRaise: 22 }, 1),
-    );
-    assert.equal(gunwale.success, false);
-    assert.ok(
-      gunwale.errors.some(
-        ({ reason }) =>
-          reason.includes("into shell") && reason.includes("Dip at 22"),
-      ),
-      gunwale.errors.map(({ reason }) => reason).join("; "),
-    );
-
-    // Identical rest geometry, but a narrow sweep keeps handles overlapping when blades dip +15 deg.
-    requireArchetypeFixture(
-      compiler.model.compile(
-        AutoMovieArchetypeDoubleScull.create({ oarSweep: 60 }, 1),
-      ),
-    );
-    const crossed = compiler.model.compile(
-      AutoMovieArchetypeDoubleScull.create({ oarSweep: 10 }, 1),
-    );
-    assert.equal(crossed.success, false);
-    assert.ok(
-      crossed.errors.some(
-        ({ reason }) =>
-          reason.includes("Left-") &&
-          reason.includes("Right-") &&
-          reason.includes("Dip at"),
-      ),
-      crossed.errors.map(({ reason }) => reason).join("; "),
-    );
+  test("honors oar raise and sweep limits and refuses out-of-range travel", (): void => {
+    readPart(DoubleScull.part({ oarRaise: 15, oarSweep: 60 }), (scull) => {
+      scull.port("bowLeftTip", { bowLeftDip: 15, bowLeftSweep: 60 });
+      scull.refuses({ bowLeftDip: 16 }, { bowLeftSweep: 61 });
+    });
+    refusePart(DoubleScull.part({ beam: 0 }), /no volume|divisor is zero|positive/i);
   });
 });

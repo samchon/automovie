@@ -44,12 +44,24 @@ export function cartHarnessShafts(
   const tip: PartMeasure = plus(tree, CART_SIZE.shaftLength);
   const wood = { ...BY_VOLUME, color: paint.wood };
   const animal = difference<CartName>(withersAhead, CART_SIZE.buttockAhead);
+  const couplingZ: PartMeasure = plus(minus(tip, withersAhead), CART_SIZE.tugAhead);
+  const reinHalf: PartMeasure = times(0.5, {
+    function: "atan",
+    of: {
+      operator: "/",
+      left: minus(CART_SIZE.terretHeight, CART_SIZE.lineGripHeight),
+      right: minus(couplingZ, CART_SIZE.lineGripAhead),
+    },
+  });
+  const reinSin: PartMeasure = times(-Math.SQRT1_2, { function: "sin", of: reinHalf });
+  const reinCos: PartMeasure = times(Math.SQRT1_2, { function: "cos", of: reinHalf });
+  const reinTurn = [reinSin, times(-1, reinCos), times(-1, reinSin), reinCos] as const;
   const line = (sign: 1 | -1) =>
     gripContact(
       HAND,
       0.5 * CART_READINGS.line,
       [times(sign, CART_SIZE.terretX), CART_SIZE.lineGripHeight, CART_SIZE.lineGripAhead],
-      facing("+y", "+z"),
+      reinTurn,
     );
   return {
     solids: {
@@ -72,10 +84,7 @@ export function cartHarnessShafts(
     },
     sites: {
       // As far behind the tips as the tugs are behind the withers.
-      coupling: pointContact(
-        [0, tugHeight, plus(minus(tip, withersAhead), CART_SIZE.tugAhead)],
-        facing("+y"),
-      ),
+      coupling: pointContact([0, tugHeight, couplingZ], facing("+y")),
       leftTrace: pointContact([tugX, draftHeight, tree], facing("+y")),
       rightTrace: pointContact([times(-1, tugX), draftHeight, tree], facing("+y")),
       leftLineGrip: line(1),
