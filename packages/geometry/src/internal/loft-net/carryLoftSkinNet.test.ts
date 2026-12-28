@@ -718,6 +718,33 @@ test("a patch can leave its saved neighbourhood on an unchanged pair that alread
   assert.ok(hit.triangle >= 0 && hit.triangle < tool.solid.triangles.length / 3);
 });
 
+test("prepareLoftSkinNet excludes distant stands before consulting pair widths in declaration order", () => {
+  const body = part("body", ball(5, [0, 0, 0]));
+  const mesh = contourLoftComposition(body);
+  const first = part("first", ball(3, [7, 0, 0]));
+  const last = part("last", ball(3, [0, 0, -7]));
+  const base = prepareLoftSkinNet(mesh, union(0.5, body, first, last));
+  assert.ok(base.near.includes(1) && base.near.includes(2));
+  const reads = [8, 16].map((n) => {
+    let probes = 0;
+    const far = Array.from({ length: n }, (_, i) => {
+      const solid = ball(2, [50 + 5 * i, 0, 0]);
+      return part(String(i), {
+        ...solid,
+        get detail() { ++probes; return solid.detail; },
+      });
+    });
+    const children = [body, ...far.slice(0, n / 2), first, ...far.slice(n / 2), last];
+    const net = prepareLoftSkinNet({ ...mesh, parts: children.map((p) => p.name) }, union(0.5, ...children));
+    assert.deepEqual(net.starts, base.starts);
+    assert.deepEqual(net.near, base.near.map((i) => i === 0 ? 0 : i + i * (n / 2)));
+    assert.deepEqual(net.places, base.places);
+    assert.deepEqual(net.walks, base.walks);
+    return probes;
+  });
+  assert.ok(reads[0]! <= 8 * 8 && reads[1]! <= 8 * 16, JSON.stringify(reads));
+});
+
 test("prepareLoftSkinNet and carryLoftSkinNet traverse the composition tree once instead of rebuilding dense tables", () => {
   const children: readonly ILoftComposition[] = [
     part("body", ball(5, [0, 0, 0])),

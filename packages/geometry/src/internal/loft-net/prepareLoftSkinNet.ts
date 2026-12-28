@@ -60,9 +60,11 @@ export function prepareLoftSkinNet(
   const standBoxes: Float64Array = new Float64Array(6 * stands.length);
   const standRises: Float64Array = new Float64Array(stands.length);
   const sizes: number[] = new Array<number>(stands.length);
+  let largest = 0;
   for (let i: number = 0; i < stands.length; ++i) {
     const { part } = stands[i]!;
     const { bounds, rise } = part.solid;
+    largest = Math.max(largest, part.solid.detail);
     sizes[i] = hypotBinary64(
       bounds[3]! - bounds[0]!,
       bounds[4]! - bounds[1]!,
@@ -101,6 +103,39 @@ export function prepareLoftSkinNet(
     treeIndex.joinWidth(one, other),
     Math.max(stands[one]!.part.solid.detail, stands[other]!.part.solid.detail),
   );
+  // Bound a whole range before asking for the exact join. The reach is
+  // monotone in both arguments. Add each stand's rise in the same order
+  // as the exact check so even a rounded boundary point remains eligible.
+  const widest = treeIndex.radii.reduce((a, b) => Math.max(a, b), 0);
+  const maximum = loftNeighbourReach(widest, largest);
+  // With at most one other stand there is no group to exclude.
+  const nodes = stands.length > 2 && count > 0 ? 2 * stands.length - 1 : 0;
+  const ranges = new Float64Array(6 * nodes);
+  const spans = new Int32Array(nodes);
+  // Preorder makes every span of k stands occupy 2k-1 consecutive
+  // nodes. Skipping it keeps the original order without a candidate sort.
+  function enclose(node: number, first: number, size: number): void {
+    const at = 6 * node;
+    spans[node] = size;
+    if (size === 1) {
+      const pad = maximum + standRises[first]!;
+      for (let a = 0; a < 3; ++a) {
+        ranges[at + a] = standBoxes[6 * first + a]! - pad;
+        ranges[at + 3 + a] = standBoxes[6 * first + 3 + a]! + pad;
+      }
+      return;
+    }
+    const half = size >>> 1;
+    const left = node + 1;
+    const right = node + 2 * half;
+    enclose(left, first, half);
+    enclose(right, first + half, size - half);
+    for (let a = 0; a < 3; ++a) {
+      ranges[at + a] = Math.min(ranges[6 * left + a]!, ranges[6 * right + a]!);
+      ranges[at + 3 + a] = Math.max(ranges[6 * left + 3 + a]!, ranges[6 * right + 3 + a]!);
+    }
+  }
+  if (nodes) enclose(0, 0, stands.length);
 
   const heights: Float64Array = new Float64Array(count);
   const starts: Uint32Array = new Uint32Array(count + 1);
@@ -138,7 +173,24 @@ export function prepareLoftSkinNet(
     const own: ILoftPlace = walkOnStand(stands[owner]!, start, x, y, z);
     heights[id] = own.distance;
     add(owner, own);
-    for (let other: number = 0; other < searches.length; ++other) {
+    let next = 0;
+    for (let node = 0; next < searches.length;) {
+      if (nodes) {
+        const at = 6 * node;
+        const size = spans[node]!;
+        if (
+          x < ranges[at]! || x > ranges[at + 3]! ||
+          y < ranges[at + 1]! || y > ranges[at + 4]! ||
+          z < ranges[at + 2]! || z > ranges[at + 5]!
+        ) {
+          node += 2 * size - 1;
+          next += size;
+          continue;
+        }
+        ++node;
+        if (size > 1) continue;
+      }
+      const other = next++;
       if (other === owner) continue;
       const reach: number = reachOf(owner, other);
       const pad: number = reach + standRises[other]!;
