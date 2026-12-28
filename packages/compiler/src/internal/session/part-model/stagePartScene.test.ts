@@ -30,6 +30,52 @@ function coupledPartModel(): IAutoMoviePartModel {
 }
 
 describe("stagePartScene request validation without discarded pose-reader builds", () => {
+  test("a fixed port must meet its attachment and a blocked play returns no handle", () => {
+    const runs: string[] = [];
+    using compiler = new AutoMovieCompiler({
+      observe({ type, name }) {
+        if (type === "execute") runs.push(name);
+      },
+    });
+    assert.ok(compiler.parts.replace([coupledPartModel()]).success);
+    const body = (id: string, y: number) => ({
+      id,
+      fixed: true,
+      rig: { type: "reference", target: "part-model", id: "lever" },
+      start: {
+        in: { type: "world" },
+        place: { position: { x: 0, y, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      },
+    }) as const;
+    const play = (gap: number) => compiler.parts.scene({
+      space: { type: "space", id: "bay", places: [] },
+      bodies: [body("support", 0), body("base", gap)],
+      body: "base", seconds: 1, bindings: [],
+      request: { ports: ["middle"], controls: [] },
+      statements: [{
+        type: "group", id: "cue",
+        statements: [{ type: "instant", id: "start", at: { type: "second", second: 0 } }],
+      }],
+      attachments: [{
+        during: { type: "interval", from: { type: "instant", id: "cue/start" }, to: null },
+        support: { body: "support", port: "middle" },
+        base: { body: "base", port: "middle" },
+      }],
+    });
+    const aligned = play(0);
+    assert.ok(aligned.success, JSON.stringify(aligned));
+    aligned.value.close();
+    const blocked = play(0.02);
+    if (blocked.success) blocked.value.close();
+    assert.ok(!blocked.success, JSON.stringify({ blocked, runs }));
+    assert.equal(blocked.value, null);
+    assert.ok(blocked.errors.some(({ kind, reason }) => kind === "missed" && reason.includes("attachment")),
+      JSON.stringify(blocked.errors));
+    runs.length = 0;
+    assert.deepEqual(play(0.02), blocked);
+    assert.deepEqual(runs, []);
+  });
+
   test("forwards performance physics to the scene and restores defaults on omission", () => {
     const observed: unknown[] = [];
     const session = createSession({}, {

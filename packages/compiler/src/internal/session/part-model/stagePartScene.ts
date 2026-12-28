@@ -216,14 +216,18 @@ export function stagePartScene(
   const placed: IAutoMovieGeometryPartSpaceCompiled = kept.placed!;
   const walls = compileOpeningWalls(view, placed.openings, placed.layouts);
   warnings.push(...walls.warnings);
-  const moved = view.staging.motion({ staging: stated.value });
+  // A scheduled relation alone cannot establish that the two ports met.
+  // The report verifies the attachment against the finished motion.
+  const moved = kept.attached.relations.length
+    ? view.staging.compile({ staging: stated.value })
+    : view.staging.motion({ staging: stated.value });
   if (moved.warnings) warnings.push(...moved.warnings);
   const errors: readonly IAutoMovieError[] = [
     ...walls.errors,
     ...(moved.success ? [] : moved.errors),
   ];
   if (errors.length > 0 || moved.value === null) return failed(errors);
-  const motion = moved.value;
+  const motion = "motion" in moved.value ? moved.value.motion : moved.value;
   let clearance: IAutoMoviePartPlay["clearance"] | undefined;
   return {
     success: true,
