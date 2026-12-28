@@ -17,6 +17,17 @@ import { onBody } from "./onBody";
 import { placeBody } from "./placeBody";
 import { within } from "./within";
 
+test.each([8, 16])("trial declarations own both joint rotations for %i independent arms", (count) => {
+  const arms = Array.from({ length: count }, (_, i) => createReachRig(String(i), ["x", "y"], 0.3, 30));
+  const rotations = arms.flatMap((arm) => arm.joints!.map(({ frame }) => frame.rotation));
+  for (const rotation of rotations) assert.deepEqual(rotation, { x: 0, y: 0, z: 0, w: 1 });
+  assert.equal(new Set(rotations).size, 2 * count);
+  for (const arm of arms) {
+    assert.deepEqual(arm.joints!.map(({ frame }) => frame.position), [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0.3 }]);
+    assert.deepEqual(arm.links.map(({ id }) => id), ["root", "h0Link", "h1Link"]);
+  }
+});
+
 test.each([8, 16])("trial declarations own the starting poses of %i independent arms", (count) => {
   const starts = Array.from({ length: count }, () => stage(0.3).bodies[0]!.start!);
   const places = starts.map((start) => start.place);
