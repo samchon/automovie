@@ -699,10 +699,10 @@ function bent(
     const start = { ...face, ...first };
     const finish = far?.bends === undefined ? start : { ...start, ...changes };
     const varies = Object.keys(changes);
-    for (const name in finish) all.add(name);
+    for (const name in finish) if (Object.hasOwn(finish, name)) all.add(name);
     for (const name of varies) moving.add(name);
     const fades = times.passes > 0 && times.keep !== 1 && far !== null && (near.bends !== undefined || far.bends !== undefined);
-    if (fades) for (const name in first) moving.add(name);
+    if (fades) for (const name in first) if (Object.hasOwn(first, name)) moving.add(name);
     return { times, start, finish, varies, fades, repeated: times.passes > 1 && !fades && varies.length > 0 };
   });
   if (!all.size) return [];
