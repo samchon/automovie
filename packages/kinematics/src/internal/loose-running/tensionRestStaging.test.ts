@@ -141,7 +141,7 @@ function solveDiscreteBridgeEquilibrium(
 
 /** Extract ordered world-space 3D nodes at frame 0 from a settled `IAutoMovieStagedLoose` cord part. */
 function readSettledNodes(
-  places: Float64Array,
+  places: Float32Array | Float64Array,
   pointCount: number,
 ): readonly IAutoMovieVector3[] {
   const nodes: IAutoMovieVector3[] = [];
