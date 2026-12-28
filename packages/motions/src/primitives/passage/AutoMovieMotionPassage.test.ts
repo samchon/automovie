@@ -11,12 +11,14 @@ import { assertMissed } from "../../internal/test/staging/assertMissed";
 import { assertNear } from "../../internal/test/staging/assertNear";
 import { distanceOf } from "../../internal/test/staging/distanceOf";
 import { drawActs } from "../../internal/test/staging/drawActs";
+import { measured } from "../../internal/statement/measured";
 import { onPart } from "../../internal/statement/onPart";
 import { placeBox } from "../../internal/test/staging/placeBox";
 import { placeReacher } from "../../internal/test/staging/placeReacher";
 import { placeWalker } from "../../internal/test/staging/placeWalker";
 import { playActs } from "../../internal/test/staging/playActs";
 import { reacherTip } from "../../internal/test/staging/reacherTip";
+import { rotatedBy } from "../../internal/test/staging/rotatedBy";
 import { traceLegLimit } from "../../internal/test/staging/traceLegLimit";
 import { traceActFailure } from "../../internal/test/staging/traceActFailure";
 import { walkerGait } from "../../internal/test/staging/walkerGait";
@@ -314,6 +316,63 @@ describe("A body that goes from place to place", (): void => {
     const height = (second: number): number => played.frame("arm", "tip", second).position.y - place.y;
     for (const second of [1, 3]) assertNear(height(second), 0.1, `up at ${second}`, 0.002);
     for (const second of [1.5, 2, 2.29, 3.5, 3.99]) assertNear(distanceOf(played.frame("arm", "tip", second).position, place), 0, `down at ${second}`);
+  });
+
+  test.each([
+    [0, 0.015, 0.49, true], [32, 0.015625, 0.5, true], [-32, 0.016, 0.51, false],
+  ] as const)("the final frame and size use the panel's local extent at world x = %d", (x, miss, yaw, accepted) => {
+    // A 3.125 m panel allows 15.625 mm even when its target offset is zero.
+    const spread = { distance: 0.015625, angle: 0.5 };
+    const origin = onPart("panel", "middle");
+    const panel = placeBox({ id: "panel", half: { x: 0.1, y: (3.125 + miss) / 2, z: 0.1 }, mass: null, at: { ...ORIGIN, x } });
+    assert.ok(panel.rig.type === "rig");
+    // Both sites are on the same panel. Their separation and relative yaw survive any root motion.
+    const when = { ...STAGE_START, offset: 0.5 };
+    const site = onPart("panel", "mark");
+    const ahead = { x: 0, y: 0, z: 1 };
+    const zero = { least: 0, most: 0 };
+    const mark = {
+      id: "mark", material: "wood", surface: { type: "point" as const },
+      on: { type: "link" as const, id: "box", frame: { position: { ...ORIGIN, x: miss }, rotation: rotatedBy("y", -yaw) } },
+    };
+    const result = drawActs({
+      seconds: 1, bodies: [{ ...panel, rig: { ...panel.rig, sites: [...panel.rig.sites!, mark] } }],
+      statements: [AutoMovieMotionPassage.course({
+        id: "check", from: STAGE_START, balanced: [], contacts: [],
+        beats: [{
+          name: "arrives", arrives: 0.5, sets: null, turns: null, joints: [],
+          root: null, named: [],
+          free: [
+            measured("position", when, { type: "distance", from: origin, to: site }, zero, spread.distance),
+            measured("yaw", when, { type: "angle", a: origin, b: site, axisA: ahead, axisB: ahead, about: { x: 0, y: 1, z: 0 } }, zero, spread.angle),
+            measured("height", when, { type: "distance", from: onPart("panel", "bottom"), to: onPart("panel", "top") },
+              { least: 3.125, most: 3.125 }, spread.distance),
+          ],
+        }],
+      })],
+    });
+    const { played } = result;
+    const at = played.second("check/arrives");
+    assert.equal(at, 0.5);
+    const frame = (site: string) => played.frame("panel", site, at);
+    const { position, rotation } = frame("mark");
+    const height = distanceOf(frame("bottom").position, frame("top").position);
+    const shift = distanceOf(position, frame("middle").position);
+    const angle = 360 * AutoMovieGeometryMath.atan2(Math.abs(rotation.y), Math.abs(rotation.w)) / Math.PI;
+    assert.ok(shift > 0 && angle > 0 && height > 3.125, JSON.stringify({ shift, angle, height, position }));
+    assert.equal(shift <= spread.distance, accepted);
+    assert.equal(height - 3.125 <= spread.distance, accepted);
+    assert.equal(angle <= spread.angle, accepted, JSON.stringify({ angle, yaw, rotation }));
+    for (const [name, unit] of [["position", "m"], ["yaw", "deg"], ["height", "m"]] as const) {
+      const path = "check/way/" + name;
+      if (!accepted) assertMissed(result, unit, path);
+      else {
+        const row = played.report.statements.find(({ statement }) => statement.path.join("/") === path);
+        assert.ok(row && row.answers.length > 0, path);
+        for (const { outcome } of row.answers) assert.equal(outcome.type, "met", JSON.stringify({ path, outcome }));
+      }
+    }
+    if (accepted) assert.deepEqual(result.errors, []);
   });
 
   test("contacts before, after and beside the passes cover different intervals while a hanging tip waits for its pass", () => {

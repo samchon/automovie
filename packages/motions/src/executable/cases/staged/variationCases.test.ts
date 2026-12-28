@@ -312,19 +312,25 @@ test.each(["occurrence", "body"] as const)("a locomotion gait varies pass period
   assert.deepEqual(seed19.frame("other", "tip", 0.5).position, seed7A.frame("other", "tip", 0.5).position);
 });
 
-test("five variation plays build each act once and replay the first seed in a fresh session", (): void => {
-  const built = { named: 0, beside: 0 };
+test("five variation plays reuse one drawn and one table act per body and replay the first seed in a fresh session", (): void => {
+  const built = { named: [] as string[], beside: [] as string[] };
+  const bodies = { named: 0, beside: 0 };
+  const waits = { named: [] as number[], beside: [] as number[] };
   const sessions: ReturnType<typeof withStageCompiler.current>[] = [];
   const { actOf, span } = checkVaried;
   checkVaried({
     seconds: 2, gravity: 0,
     numbers: { wait: span(1, "begin", "end") },
-    body: (who) => placeBox({
-      id: who, half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1,
-      at: { x: who === "named" ? 0 : 2, y: 0, z: 0 },
-    }),
+    body: (who) => {
+      ++bodies[who];
+      return placeBox({
+        id: who, half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1,
+        at: { x: who === "named" ? 0 : 2, y: 0, z: 0 },
+      });
+    },
     act: (who, { wait }) => {
-      ++built[who];
+      assert.ok(typeof wait === "object");
+      built[who].push(wait.type);
       return [{
         type: "group", id: actOf(who), location: here(),
         statements: [
@@ -335,10 +341,17 @@ test("five variation plays build each act once and replay the first seed in a fr
     },
     holds: (played, who) => {
       if (who === "named") sessions.push(withStageCompiler.current());
+      waits[who].push(played.second(actOf(who) + "/end"));
       assert.equal(played.frame(who, null, 1).position.x, who === "named" ? 0 : 2);
     },
   });
-  assert.deepEqual(built, { named: 5, beside: 5 });
+  assert.deepEqual(bodies, { named: 1, beside: 1 });
+  assert.deepEqual(built, { named: ["drawn", "table"], beside: ["drawn", "table"] });
+  assert.deepEqual(waits.beside, [1, 1, 1, 1, 1]);
+  assert.equal(waits.named.length, 5);
+  assert.equal(waits.named[1], waits.named[0]);
+  assert.notEqual(waits.named[2], waits.named[0]);
+  assert.deepEqual(waits.named.slice(3), [0.875, 1.125]);
   assert.equal(sessions.length, 5);
   assert.ok(sessions[0] && sessions[1] && sessions[0] !== sessions[1]);
   for (const session of sessions.slice(2)) assert.equal(session, sessions[0]);
