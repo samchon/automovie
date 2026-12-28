@@ -89,21 +89,27 @@ export function streakHumanHair(
   );
   [cosines!, sines!].forEach(prepareHumanTexelFill(mass!, SIZE));
   [shown!, light!, plain!].forEach(prepareHumanTexelFill(area, SIZE));
-  // The way on the chart, whose texels are not square.
+  // The way on the chart, whose texels are not square. Write flow here once so each texel halves its turn once.
   const turn: number = 2 * Math.PI * RADIUS / height;
   const [across, down]: Float64Array[] = [
     new Float64Array(cells),
     new Float64Array(cells),
   ];
+  const flow: Uint8Array = new Uint8Array(4 * cells);
   for (let i: number = 0; i < cells; ++i) {
-    const [cosine, aside]: readonly [number, number] = halveHumanHairTurn(
-      cosines![i]!,
-      sines![i]!,
-    );
+    const c: number = cosines![i]!;
+    const s: number = sines![i]!;
+    const length: number = Math.sqrt(c * c + s * s);
+    const [cosine, aside]: readonly [number, number] = halveHumanHairTurn(c, s, length);
     const along: number = turn * cosine;
     const norm: number = Math.sqrt(aside * aside + along * along);
     across![i] = aside / norm;
     down![i] = along / norm;
+    // A quarter turn leads to across the hair.
+    flow[4 * i] = Math.round(127.5 + 127.5 * cosine);
+    flow[4 * i + 1] = Math.round(127.5 - 127.5 * aside);
+    flow[4 * i + 2] = Math.round(255 * plain![i]! * Math.min(1, length));
+    flow[4 * i + 3] = Math.round(255 * Math.min(1, light![i]!));
   }
   for (const step of [1, 2, 4, 6]) {
     const from: Float32Array = tones;
@@ -137,7 +143,6 @@ export function streakHumanHair(
     });
   }
   const shade: Uint8Array = new Uint8Array(4 * cells);
-  const flow: Uint8Array = new Uint8Array(4 * cells);
   tones.forEach((value: number, i: number): void => {
     const grey: number = Math.round(Math.max(0, Math.min(255, 227 + 27 * value)));
     const hash: number = AutoMovieGeometryMath.sin((i % SIZE) * 37.51 + 7.14) * 29339;
@@ -147,13 +152,6 @@ export function streakHumanHair(
     const cover: number = broken + (255 - broken) * Math.max(0, Math.min(1, (solid - 0.45) / 0.25));
     shade.fill(grey, 4 * i, 4 * i + 3);
     shade[4 * i + 3] = Math.round(cover * solid);
-    const length: number = Math.sqrt(cosines![i]! * cosines![i]! + sines![i]! * sines![i]!);
-    // A quarter turn leads to across the hair.
-    const [along, aside]: readonly [number, number] = halveHumanHairTurn(cosines![i]!, sines![i]!, length);
-    flow[4 * i] = Math.round(127.5 + 127.5 * along);
-    flow[4 * i + 1] = Math.round(127.5 - 127.5 * aside);
-    flow[4 * i + 2] = Math.round(255 * plain![i]! * Math.min(1, length));
-    flow[4 * i + 3] = Math.round(255 * Math.min(1, light![i]!));
   });
   return { size: SIZE, shade, flow };
 

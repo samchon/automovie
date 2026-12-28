@@ -5,9 +5,11 @@ import type { IHumanHairPicture } from "../scalp-hair/IHumanHairPicture";
 import type { IHumanHairRandom } from "../scalp-hair/IHumanHairRandom";
 import type { IHumanHairStrands } from "../scalp-hair/IHumanHairStrands";
 import type { IHumanHairTile } from "../scalp-hair/IHumanHairTile";
+import { HUMAN_HAIR_ATLAS_GAP } from "../scalp-hair/HUMAN_HAIR_ATLAS_GAP";
 import { bakeHumanHairAtlas } from "../scalp-hair/bakeHumanHairAtlas";
 import { createHumanHairRandom } from "../scalp-hair/createHumanHairRandom";
 import { dyeHumanHair } from "../scalp-hair/dyeHumanHair";
+import { packHumanHairTiles } from "../scalp-hair/packHumanHairTiles";
 import type { IHumanLashCards } from "./IHumanLashCards";
 import type { IHumanLashRoot } from "./IHumanLashRoot";
 import type { IHumanLashRow } from "./IHumanLashRow";
@@ -40,29 +42,41 @@ export function coverHumanLashes(
   const cards: readonly IHumanHairCard[] = laid.map(
     ({ card }: typeof laid[number]): IHumanHairCard => card,
   );
-  const random: IHumanHairRandom = createHumanHairRandom(DYES);
-  const strands: IHumanHairStrands = {
-    count,
-    points,
-    positions: Float64Array.from(lashes.flatMap((
-      { path }: IHumanLashRoot,
-    ): number[] => [...path])),
-    radii: Float32Array.from({ length: count * points }, (
-      _: unknown,
-      i: number,
-    ): number =>
-      lashes[Math.floor(i / points)]!.radius * taperHumanLash(i % points / segments)),
-    tones: new Float32Array(count).fill(1),
-    keys: Uint32Array.from({ length: count }, (): number => {
-      random.next();
-      return random.key();
-    }),
-  };
-  // Every lash is one hair, however thick.
-  const thickest: number = Math.max(
-    ...lashes.map(({ radius }: IHumanLashRoot): number => radius),
+  // Pack tiles once for UV layout without building strand raster buffers or rasterizing before draw() is requested.
+  const layout: ReturnType<typeof packHumanHairTiles> = packHumanHairTiles(
+    cards,
+    SIZE,
+    HUMAN_HAIR_ATLAS_GAP,
   );
+  const { tiles }: ReturnType<typeof packHumanHairTiles> = layout;
+  let cachedStrands: { readonly strands: IHumanHairStrands; readonly thickest: number } | null = null;
   function draw(blend: IHumanHairBlend | null): IHumanHairAtlas {
+    if (cachedStrands === null) {
+      const random: IHumanHairRandom = createHumanHairRandom(DYES);
+      const strands: IHumanHairStrands = {
+        count,
+        points,
+        positions: Float64Array.from(lashes.flatMap((
+          { path }: IHumanLashRoot,
+        ): number[] => [...path])),
+        radii: Float32Array.from({ length: count * points }, (
+          _: unknown,
+          i: number,
+        ): number =>
+          lashes[Math.floor(i / points)]!.radius * taperHumanLash(i % points / segments)),
+        tones: new Float32Array(count).fill(1),
+        keys: Uint32Array.from({ length: count }, (): number => {
+          random.next();
+          return random.key();
+        }),
+      };
+      // Every lash is one hair, however thick.
+      const thickest: number = Math.max(
+        ...lashes.map(({ radius }: IHumanLashRoot): number => radius),
+      );
+      cachedStrands = { strands, thickest };
+    }
+    const { strands, thickest } = cachedStrands;
     const colours: Float32Array = new Float32Array(3 * count * points).fill(1);
     if (blend !== null)
       for (let lash: number = 0; lash < count; ++lash)
@@ -75,9 +89,9 @@ export function coverHumanLashes(
       cards,
       SIZE,
       thickest,
+      layout,
     );
   }
-  const { tiles }: IHumanHairAtlas = draw(null);
 
   const kept: readonly number[] = cards[0]!.rows;
   const stations: number = kept.length;

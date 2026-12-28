@@ -1,4 +1,5 @@
 import { encodeHumanSrgb } from "../skin-appearance/encodeHumanSrgb";
+import { HUMAN_HAIR_ATLAS_GAP } from "./HUMAN_HAIR_ATLAS_GAP";
 import { HUMAN_HAIR_RADIUS } from "./HUMAN_HAIR_RADIUS";
 import type { IHumanHairAtlas } from "./IHumanHairAtlas";
 import type { IHumanHairCard } from "./IHumanHairCard";
@@ -39,11 +40,12 @@ export function bakeHumanHairAtlas(
   cards: readonly IHumanHairCard[],
   edge: number,
   hair: number = HUMAN_HAIR_RADIUS,
+  layout?: ReturnType<typeof packHumanHairTiles>,
 ): IHumanHairAtlas {
-  const { size, tiles }: ReturnType<typeof packHumanHairTiles> = packHumanHairTiles(
+  const { size, tiles }: ReturnType<typeof packHumanHairTiles> = layout ?? packHumanHairTiles(
     cards,
     edge,
-    GAP,
+    HUMAN_HAIR_ATLAS_GAP,
   );
   const shade: Uint8Array = new Uint8Array(4 * size * size);
   const flow: Uint8Array = new Uint8Array(4 * size * size).fill(255);
@@ -180,8 +182,8 @@ export function bakeHumanHairAtlas(
     }
     for (let c: number = 0; c < 3; ++c) mean[c]! /= mass || 1;
     covered += mass;
-    for (let row: number = -GAP; row < h + GAP; ++row)
-      for (let column: number = -GAP; column < w + GAP; ++column) {
+    for (let row: number = -HUMAN_HAIR_ATLAS_GAP; row < h + HUMAN_HAIR_ATLAS_GAP; ++row)
+      for (let column: number = -HUMAN_HAIR_ATLAS_GAP; column < w + HUMAN_HAIR_ATLAS_GAP; ++column) {
         const to: number = size * (y + row) + x + column;
         const inside: boolean = row >= 0 &&
           row < h &&
@@ -219,9 +221,6 @@ export function bakeHumanHairAtlas(
 
 /** Numbers of one texel while it is drawn. */
 const CELL: number = 7;
-
-/** Empty texels around a picture, for three smaller levels. */
-const GAP: number = 4;
 
 /** Reach of the thin hairs that one drawn hair stands for, metres. */
 const SPREAD: number = 0.0008;

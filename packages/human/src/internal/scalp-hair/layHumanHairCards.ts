@@ -130,30 +130,28 @@ function frame(
   const halves: Float64Array = new Float64Array(2 * n);
   const low: Float64Array = new Float64Array(2 * n);
   const high: Float64Array = new Float64Array(2 * n);
-  const column: Float64Array = new Float64Array(members.length);
+  const trim: boolean = members.length >= 20;
+  const rank: number = Math.ceil(0.95 * members.length) - 1;
+  const column: Float64Array = trim ? new Float64Array(members.length) : new Float64Array(0);
   for (let j: number = 0; j < n; ++j)
     for (let axis: number = 0; axis < 2; ++axis) {
-      for (let m: number = 0; m < members.length; ++m)
-        column[m] = paths[3 * (n * m +
-        j) +
-        axis]!;
-      const core: number = Float64Array.from(column, Math.abs).sort()[Math.ceil(0.95 * members.length) -
-        1]!;
-      const limit: number = members.length >= 20
-        ? 1.22 * (core + 0.00005) + 0.0009
-        : Infinity;
-      low[2 * j +
-        axis] =
-        Math.max(-limit, column.reduce((
-        a: number,
-        b: number,
-      ): number => Math.min(a, b)));
-      high[2 * j +
-        axis] =
-        Math.min(limit, column.reduce((
-        a: number,
-        b: number,
-      ): number => Math.max(a, b)));
+      let minValue: number = Infinity;
+      let maxValue: number = -Infinity;
+      for (let m: number = 0; m < members.length; ++m) {
+        const value: number = paths[3 * (n * m + j) + axis]!;
+        if (value < minValue) minValue = value;
+        if (value > maxValue) maxValue = value;
+        if (trim) column[m] = Math.abs(value);
+      }
+      if (trim) {
+        const core: number = selectNth(column, rank);
+        const limit: number = 1.22 * (core + 0.00005) + 0.0009;
+        low[2 * j + axis] = Math.max(-limit, minValue);
+        high[2 * j + axis] = Math.min(limit, maxValue);
+      } else {
+        low[2 * j + axis] = minValue;
+        high[2 * j + axis] = maxValue;
+      }
     }
   for (let j: number = 0; j < n; ++j)
     for (let axis: number = 0; axis < 2; ++axis) {
@@ -612,6 +610,47 @@ function unit(x: number, y: number, z: number): AutoMovieVector3Tuple | null {
 
 function clamp(value: number, limit: number): number {
   return Math.max(-limit, Math.min(limit, value));
+}
+
+/** In-place iterative quickselect returning the `rank`-th smallest value in `values`. */
+function selectNth(values: Float64Array, rank: number): number {
+  let left: number = 0;
+  let right: number = values.length - 1;
+  while (left < right) {
+    const mid: number = (left + right) >>> 1;
+    // Median-of-three pivot to avoid quadratic splits on sorted or uniform locks.
+    if (values[mid]! < values[left]!) {
+      const tmp: number = values[left]!;
+      values[left] = values[mid]!;
+      values[mid] = tmp;
+    }
+    if (values[right]! < values[left]!) {
+      const tmp: number = values[left]!;
+      values[left] = values[right]!;
+      values[right] = tmp;
+    }
+    if (values[mid]! < values[right]!) {
+      const tmp: number = values[mid]!;
+      values[mid] = values[right]!;
+      values[right] = tmp;
+    }
+    const pivot: number = values[right]!;
+    let store: number = left;
+    for (let i: number = left; i < right; ++i) {
+      if (values[i]! < pivot) {
+        const tmp: number = values[store]!;
+        values[store] = values[i]!;
+        values[i] = tmp;
+        ++store;
+      }
+    }
+    values[right] = values[store]!;
+    values[store] = pivot;
+    if (store === rank) return values[rank]!;
+    if (rank < store) right = store - 1;
+    else left = store + 1;
+  }
+  return values[rank]!;
 }
 
 /** Four sides from which the outline of a lock is seen, 45 degrees apart: cosine and sine of each. */
