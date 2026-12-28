@@ -27,27 +27,42 @@ export function keepOuterSkin(surface: IHumanSurface): IHumanSurface {
   // opposite endpoint inside that bucket without packing a pair of IDs.
   const head = new Int32Array(owners.length).fill(-1);
   const next = new Int32Array(indices.length);
-  const other = (i: number): number => indices[i % 3 === 2 ? i - 2 : i + 1]!;
-  for (let i = 0; i < indices.length; ++i) {
-    const low = Math.min(indices[i]!, other(i));
+  const places = new Int32Array(owners.length).fill(-1);
+  let used = 0;
+  function bucket(i: number, a: number, b: number): void {
+    // Each corner starts exactly one side. Count its vertex here, before
+    // the same array takes the first side ending at each upper endpoint.
+    if (places[a] === -1) {
+      places[a] = -2;
+      ++used;
+    }
+    const low = Math.min(a, b);
     next[i] = head[low]!;
     head[low] = i;
   }
-  const places = new Int32Array(owners.length).fill(-1);
+  for (let i = 0; i < indices.length; i += 3) {
+    const a = indices[i]!, b = indices[i + 1]!, c = indices[i + 2]!;
+    bucket(i, a, b);
+    bucket(i + 1, b, c);
+    bucket(i + 2, c, a);
+  }
   for (let v = 0; v < head.length; ++v) {
-    for (let i = head[v]!; i >= 0; i = next[i]!) {
-      const high = Math.max(indices[i]!, other(i));
-      const face = Math.floor(i / 3);
+    for (let i = head[v]!; i >= 0;) {
+      const following = next[i]!;
+      const high = Math.max(indices[i]!, indices[i % 3 === 2 ? i - 2 : i + 1]!);
       const first = places[high]!;
-      if (first < 0) places[high] = face;
-      else {
-        const a = find(first);
-        const b = find(face);
+      // A consumed link can name its bucket. A later bucket that ends at
+      // the same vertex then replaces the stale side without clearing a row.
+      if (first < 0 || next[first] !== v) {
+        places[high] = i;
+        next[i] = v;
+      } else {
+        const a = find(Math.floor(first / 3));
+        const b = find(Math.floor(i / 3));
         parent[Math.max(a, b)] = Math.min(a, b);
       }
+      i = following;
     }
-    for (let i = head[v]!; i >= 0; i = next[i]!)
-      places[Math.max(indices[i]!, other(i))] = -1;
   }
 
   // Use one corner of each closed sheet as the tetrahedron origin so
@@ -81,15 +96,9 @@ export function keepOuterSkin(surface: IHumanSurface): IHumanSurface {
     contract: "the outer skin encloses positive volume",
     detail: "No sheet faces outward. The largest sheet is retained with its original winding.",
   });
-  if (faces[outer] === count) {
-    let used = 0;
-    for (const vertex of indices) if (places[vertex] === -1) {
-      places[vertex] = 0;
-      ++used;
-    }
-    if (used === owners.length)
-      return loose.length ? { ...surface, notes: [...surface.notes, ...loose] } : surface;
-  }
+  if (faces[outer] === count && used === owners.length)
+    return loose.length ? { ...surface, notes: [...surface.notes, ...loose] } : surface;
+  places.fill(-1);
   for (let root = 0; root < count; ++root)
     if (faces[root] && root !== outer) loose.push({
       node: surface.parts[owners[indices[3 * root]!]!]!, contract: "one piece of skin",
