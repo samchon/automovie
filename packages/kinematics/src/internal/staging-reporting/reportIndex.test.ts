@@ -35,6 +35,34 @@ function prepare(count: number) {
   return { context, reads, bodies, numberOf: played.numberOf };
 }
 
+test.each([4, 8])("unloaded sites on %i rigs share contact lookup without weighing anything", (count) => {
+  const { context, reads } = prepare(count);
+  const { staging, motion } = context;
+  for (const rated of [true, false, true]) {
+    let masses = 0;
+    let gravity = 0;
+    let scans = 0;
+    const bodies = staging.bodies.map((body) => {
+      const { rig } = body;
+      const sites = rig.rig.sites!.map((site) => rated ? { ...site, load: 100, pull: 40 } : site);
+      return { ...body, rig: { ...rig, rig: { ...rig.rig, sites } } };
+    });
+    const limits = reportLimits({
+      context: {
+        ...context,
+        staging: {
+          ...staging, bodies,
+          staging: { ...staging.staging, get gravity() { ++gravity; return staging.staging.gravity; } },
+        },
+        motion: { ...motion, get relations() { ++scans; return motion.relations; } },
+      },
+      reads, held: [], wanted: [], get masses() { ++masses; return []; },
+    }, { untested: [], violations: [] }, false);
+    assert.deepEqual(limits, []);
+    assert.deepEqual({ masses, gravity, scans }, { masses: 0, gravity: 0, scans: rated ? 1 : 0 });
+  }
+});
+
 test.each([8, 16])("limit checks visit each handed violation once for %i bodies", (count) => {
   const { context, reads, bodies } = prepare(count);
   let visits = 0;

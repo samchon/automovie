@@ -92,6 +92,25 @@ describe("The first meeting with a moving target", (): void => {
     assert.ok(!deadline(0.998).success);
   });
 
+  test.each([1, 2])("standing reach in a %i second bracket inverts the active law directly", (end) => {
+    for (const [gap, expected, overrides] of [
+      [0.0025, 1 / 60, { acceleration: 36, braking: 36 }],
+      [0.25, 0.625, { acceleration: 4, braking: 4, speed: 0.5 }],
+      [0.25, 0.5, { speed: 2, wants: { distance: 1, seconds: 1, power: 0.5 } }],
+      [0.125, 0.5, { speed: 0.5, detour: 2 }],
+    ] as const) {
+      let evaluations = 0;
+      const mover = plain(overrides);
+      const found = acceptStaged(AutoMovieKinematicsMeetingTime.find({
+        standing: true, interval: { start: 0, end }, step: 1 / 30, tolerance: 1e-5,
+        target: even(gap, 0, 0, 0),
+        goers: [{ ...mover, get speed() { ++evaluations; return mover.speed; } }],
+      }));
+      assert.ok(Math.abs(found.second - expected) < 1e-14, String(found.second));
+      assert.ok(evaluations <= 12, String(evaluations));
+    }
+  });
+
   test("a stationary gap closes on the acceleration curve within a frame", () => {
     const query = {
       target: even(0.0025, 0, 0, 0), standing: true,
@@ -118,6 +137,7 @@ describe("The first meeting with a moving target", (): void => {
     const found = acceptStaged(AutoMovieKinematicsMeetingTime.find(query));
     assert.ok(Math.abs(found.second - duration) < 1e-12);
     assert.ok(reads <= 2 && limits <= 256, JSON.stringify({ reads, limits }));
+    assert.ok(limits <= 32, JSON.stringify({ reads, limits }));
   });
 
   test("a constant gap after the opening keeps its own side and all readiness and wish boundaries", () => {

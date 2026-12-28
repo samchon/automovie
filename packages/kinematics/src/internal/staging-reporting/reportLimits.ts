@@ -7,8 +7,6 @@ import type {
 
 import type { AutoMovieKinematicsStagingReporting } from "../../services/AutoMovieKinematicsStagingReporting";
 import { cutSeconds } from "../least-work/cutSeconds";
-import { keepBearings } from "../motion-measuring/keepBearings";
-import { prepareBearingMeasure } from "../motion-measuring/prepareBearingMeasure";
 import type { IAskedLimit } from "./IAskedLimit";
 import type { IReportBasis } from "./IReportBasis";
 import { answerSources } from "./answerSources";
@@ -21,6 +19,7 @@ import { couplingLimits } from "./couplingLimits";
 import { findMeetings } from "./findMeetings";
 import { findStatedMeetings } from "./findStatedMeetings";
 import { loadLimits } from "./loadLimits";
+import { prepareLoads } from "./prepareLoads";
 import { untestedAnswer } from "./untestedAnswer";
 import { withoutTimes } from "./withoutTimes";
 
@@ -72,19 +71,17 @@ export function reportLimits(
     else byBody.set(id, [row]);
   }
   // The limits of all bodies ask at the same seconds what the same contacts bear.
-  const measure: ReturnType<typeof keepBearings> = keepBearings(
-    prepareBearingMeasure(context),
-  );
+  const readers = prepareLoads(context);
   return motion.bodies.flatMap((body, number) => {
     const times: readonly IAutoMovieMotionInterval[] = clipTimes(body.exists, motion.interval);
     const stated: readonly IAutoMovieMotionInterval[] = intervals[number] ?? [];
     // Strengths weigh the links for the contact solve. Sites then need only the resulting forces.
-    const loads: readonly IAskedLimit[] = loadLimits(context, number, stated, effort, measure);
+    const loads: readonly IAskedLimit[] = loadLimits(context, number, stated, effort, undefined, readers);
     const asked: readonly IAskedLimit[] = [
       ...coordinateLimits(context, number),
       ...ballLimits(context, number),
       ...couplingLimits(context, number),
-      ...carrierLimits(basis, number, stated, measure),
+      ...carrierLimits(basis, number, stated, readers),
       ...loads.filter(({ field }) => field === "strength"),
       ...loads.filter(({ field }) => field !== "strength"),
     ];

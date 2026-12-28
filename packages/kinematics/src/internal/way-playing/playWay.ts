@@ -27,6 +27,7 @@ import type { IPlayedWay } from "./IPlayedWay";
 import type { IWay } from "./IWay";
 import type { IWayJoint } from "./IWayJoint";
 import { keyedProgress } from "./keyedProgress";
+import { readCorners } from "./readCorners";
 import { rollLimit } from "./rollLimit";
 import { slopeOnWay } from "./slopeOnWay";
 import { timeWay } from "./timeWay";
@@ -409,6 +410,7 @@ function passesOf(
     for (const u of raw)
       if (params.length === 0 || u - params.at(-1)! > PARAM_TOLERANCE)
         params.push(u);
+    const corners = readCorners(params, PARAM_TOLERANCE);
     const span: number = Math.max(1, times.at(-1)! - times[0]!);
     const rootWidth: number = Math.max(
       4 * Number.EPSILON * span,
@@ -438,7 +440,9 @@ function passesOf(
         const high: number = turns[turn]!;
         const first: number = at(low);
         const last: number = at(high);
-        for (const knot of params) {
+        const { begin, end } = corners(first, last);
+        for (let index: number = begin; index < end; ++index) {
+          const knot: number = params[index]!;
           if (Math.abs(first - knot) <= PARAM_TOLERANCE)
             found.push(interval.start + times[pace]! + low);
           else if (Math.abs(last - knot) <= PARAM_TOLERANCE)

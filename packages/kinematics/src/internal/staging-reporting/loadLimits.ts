@@ -1,17 +1,12 @@
 import { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
-import type {
-  IAutoMovieMotionInterval,
-  IAutoMovieStagedRelation,
-} from "@automovie/interface";
+import type { IAutoMovieMotionInterval } from "@automovie/interface";
 
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import type { IMeasureSource } from "../motion-measuring/IMeasureSource";
 import { coordinateFreedomOf } from "../motion-measuring/coordinateFreedomOf";
-import { frameParts } from "../motion-measuring/frameParts";
 import { heldCoordinate } from "../motion-measuring/heldCoordinate";
-import { keepBearings } from "../motion-measuring/keepBearings";
+import type { keepBearings } from "../motion-measuring/keepBearings";
 import { nameCoordinate } from "../motion-measuring/nameCoordinate";
-import { prepareBearingMeasure } from "../motion-measuring/prepareBearingMeasure";
 import { prepareEfforts } from "../motion-measuring/prepareEfforts";
 import { prepareTied } from "../motion-measuring/prepareTied";
 import { sourceEffort } from "../motion-measuring/sourceEffort";
@@ -19,6 +14,7 @@ import { walkBetweenLinks } from "../rig-asking/walkBetweenLinks";
 import type { IAskedLimit } from "./IAskedLimit";
 import { askLimit } from "./askLimit";
 import { askWithin } from "./askWithin";
+import { prepareLoads } from "./prepareLoads";
 import { sourcePress } from "./sourcePress";
 
 /** Share of a limit to which a force or an effort is read, because nothing bounds it between two instants. */
@@ -40,43 +36,24 @@ export function loadLimits(
   number: number,
   stated: readonly IAutoMovieMotionInterval[],
   effort: boolean,
-  measure: ReturnType<typeof keepBearings> = keepBearings(
-    prepareBearingMeasure(context),
-  ),
+  measure?: ReturnType<typeof keepBearings>,
+  loads: ReturnType<typeof prepareLoads> = prepareLoads(context, measure),
 ): readonly IAskedLimit[] {
-  const { motion, staging } = context;
+  const { staging } = context;
   const { rig } = staging.bodies[number]!;
-  let contacts: Map<number, IAutoMovieStagedRelation[]> | undefined;
   const sites: readonly IAskedLimit[] = rig.rig.sites?.flatMap((
     { id, load, pull },
     site,
   ) => {
     if (load === undefined && pull === undefined) return [];
-    if (contacts === undefined) {
-      contacts = new Map();
-      for (const relation of motion.relations) {
-        const seen: Set<number> = new Set();
-        for (const frame of [relation.a, relation.b])
-          for (const part of frameParts(frame)) {
-            if (
-              part.type === "derived" || part.body !== number || part.site < 0 || seen.has(part.site)
-            )
-              continue;
-            seen.add(part.site);
-            const list = contacts.get(part.site);
-            if (list) list.push(relation);
-            else contacts.set(part.site, [relation]);
-          }
-      }
-    }
-    const relations = contacts.get(site);
+    const relations = loads.contactsAt(number, site);
     if (!relations) return [];
     const known: Map<string, IMeasureSource> = new Map();
     const press = (interval: IAutoMovieMotionInterval): IMeasureSource => {
       const key: string = `${Object.is(interval.start, -0) ? "-0" : interval.start} ${Object.is(interval.end, -0) ? "-0" : interval.end}`;
       let found: IMeasureSource | undefined = known.get(key);
       if (!found) {
-        found = sourcePress(context, relations, interval, measure);
+        found = sourcePress(context, relations, interval, loads.measure);
         known.set(key, found);
       }
       return found;
@@ -122,7 +99,7 @@ export function loadLimits(
       1,
       "share",
       (interval) => {
-        efforts ??= prepareEfforts(context, number, worked.map((one) => [one]), measure);
+        efforts ??= prepareEfforts(context, number, worked.map((one) => [one]), loads.measure);
         return [
           askWithin(
             sourceEffort(

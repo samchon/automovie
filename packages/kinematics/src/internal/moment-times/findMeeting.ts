@@ -11,6 +11,7 @@ import { isUnbounded } from "./isUnbounded";
 import { joinCovers } from "./joinCovers";
 import { missedMeeting } from "./missedMeeting";
 import { readyMeeting } from "./readyMeeting";
+import { standingMeeting } from "./standingMeeting";
 
 /**
  * The first reading at which those who go can have covered the gap to a target.
@@ -98,10 +99,7 @@ export function findMeeting(
       const met: number = before === null || atEnd
         ? second
         : props.standing
-          ? AutoMovieGeometryMath.bracketedBisection(
-              (at) => joinCovers(goers, at, recedes) < gap,
-              before.second, second, Number.MIN_VALUE,
-            )
+          ? standingMeeting(goers, recedes, gap, before.second, second)
           : jumps || change === Infinity
             ? second
             : before.second + (second - before.second) * (before.left / change);
