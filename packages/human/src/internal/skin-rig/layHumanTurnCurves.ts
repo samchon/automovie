@@ -10,8 +10,12 @@ import type { IAutoMovieDrivenCurve } from "@automovie/interface";
  * these that is 1 at its own angle and 0 at the other ones, so shapes read at as many angles as there
  * are terms stand right at every angle between them.
  *
- * Between two points `STEP` apart a curve runs straight, which leaves r STEP^2 / 8 of a turn at the
- * radius r: 0.004 mm at 0.1 m.
+ * On a step h in radians, chord error is at most h²/8 times
+ * the largest second derivative. For a weighted displacement with
+ * coefficients A, B, C the second derivative is (C - A) sin a + B cos a.
+ * Its norm is bounded by hypot(|C - A|, |B|). A rigid 100 mm arc
+ * has curvature term 100 mm, hence at most 0.00381 mm per degree.
+ * This bound alone cannot certify the gap between two moving edges.
  *
  * @param angles Two or three angles in degrees, each greater than the one before it and all over 0.
  * @returns One curve over the angle in degrees for each of them, all 0 at 0.
@@ -19,39 +23,35 @@ import type { IAutoMovieDrivenCurve } from "@automovie/interface";
 export function layHumanTurnCurves(
   angles: readonly number[],
 ): IAutoMovieDrivenCurve[] {
+  const count = angles.length;
   const terms = (angle: number): number[] => {
-    const turn: number = angle / DEGREES;
-    const half: number = AutoMovieGeometryMath.sin(turn / 2);
-    const sine: number = AutoMovieGeometryMath.sin(turn);
-    return [sine, 2 * half * half, turn - sine].slice(0, angles.length);
+    const turn = angle / DEGREES;
+    const half = AutoMovieGeometryMath.sin(turn / 2);
+    const sine = AutoMovieGeometryMath.sin(turn);
+    const even = 2 * half * half;
+    return count === 2 ? [sine, even] : [sine, even, turn - sine];
   };
-  const solve: (right: readonly number[]) => number[] =
-    AutoMovieGeometryMath.prepareLinearSystem(angles.map(terms))!;
-  return angles.map((own: number): IAutoMovieDrivenCurve => {
-    const shares: number[] = solve(angles.map((angle: number): number => (angle === own ? 1 : 0)));
-    return {
-      points: [
-        { source: 0, output: 0 },
-        ...angles.flatMap((angle: number, n: number) => {
-          const from: number = angles[n - 1] ?? 0;
-          const count: number = Math.ceil((angle - from) / STEP);
-          return Array.from({ length: count }, (_, i: number) => {
-            if (i + 1 === count)
-              return { source: angle, output: angle === own ? 1 : 0 };
-            const source: number = from + ((angle - from) * (i + 1)) / count;
-            return {
-              source,
-              output: terms(source).reduce((
-                sum: number,
-                term: number,
-                k: number,
-              ): number => sum + shares[k]! * term, 0),
-            };
-          });
-        }),
-      ],
-    };
-  });
+  const solve = AutoMovieGeometryMath.prepareLinearSystem(angles.map(terms))!;
+  const coefficients = angles.map((own) => solve(angles.map((angle) => angle === own ? 1 : 0)));
+  const curves: IAutoMovieDrivenCurve[] = angles.map(() => ({ points: [{ source: 0, output: 0 }] }));
+  let from = 0;
+  for (const angle of angles) {
+    const steps = Math.ceil((angle - from) / STEP);
+    for (let i = 1; i < steps; ++i) {
+      const source = from + ((angle - from) * i) / steps;
+      const basis = terms(source);
+      for (let j = 0; j < count; ++j) {
+        const shares = coefficients[j]!;
+        let output = 0;
+        for (let k = 0; k < count; ++k) output += shares[k]! * basis[k]!;
+        curves[j]!.points.push({ source, output });
+      }
+    }
+    for (let j = 0; j < count; ++j)
+      curves[j]!.points.push({ source: angle, output: angle === angles[j] ? 1 : 0 });
+    from = angle;
+  }
+  return curves;
 }
 
 const DEGREES: number = 180 / Math.PI;

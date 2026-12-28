@@ -53,6 +53,7 @@ import { prepareHumanMouthTargets } from "./prepareHumanMouthTargets";
 import { prepareHumanSkinPoser } from "./prepareHumanSkinPoser";
 import type { prepareHumanTargetShape } from "./prepareHumanTargetShape";
 import { readHumanGain } from "./readHumanGain";
+import { selectHumanJawFace } from "./selectHumanJawFace";
 import { readHumanMouthRimSides } from "./readHumanMouthRimSides";
 import { splitHumanMouthLining } from "./splitHumanMouthLining";
 import { stateHumanSkinRig } from "./stateHumanSkinRig";
@@ -321,17 +322,25 @@ export function prepareHumanFaceSkin(
   }
   const partners: Int32Array = sharedPartners ?? pairHumanSides(positions, indices);
   applyHumanFaceGains(carried, gains, partners, leastHumanShift(accuracy));
-  const moving: ReadonlySet<string> = new Set([
-    ...carried.map(({ name }): string => name),
-    ...listHumanLidShares().flatMap(([name]): string[] => [`${name}Left`, `${name}Right`]),
-    ...chains.flatMap(({ motions }) => motions.map(({ field }): string => field)),
-  ]);
-  for (const name of Object.keys(gains ?? {}))
-    if (!moving.has(name)) notes.push({
-      node: "face",
-      contract: "a strength belongs to a motion of the skin, the lids or the tongue",
-      detail: `The face has no motion ${name} whose strength could change. The jaw and the eyeballs move by their own measures.`,
-    });
+  const channels = carried.map(({ name }) => name);
+  const requested = gains && Object.keys(gains);
+  const check = requested && requested.length > 0;
+  const shares = check || lids?.sides.length ? listHumanLidShares() : [];
+  if (check) {
+    const moving = new Set(channels);
+    for (const [name] of shares) {
+      moving.add(name + "Left");
+      moving.add(name + "Right");
+    }
+    for (const { motions } of chains)
+      for (const { field } of motions) moving.add(field);
+    for (const name of requested)
+      if (!moving.has(name)) notes.push({
+        node: "face",
+        contract: "a strength belongs to a motion of the skin, the lids or the tongue",
+        detail: `The face has no motion ${name} whose strength could change. The jaw and the eyeballs move by their own measures.`,
+      });
+  }
   // The rig is stated once, with all that a channel moves, so that every shape below is made in
   // the poses that are drawn.
   const skinRig: IAutoMovieSkinRig = stateHumanSkinRig({
@@ -350,7 +359,7 @@ export function prepareHumanFaceSkin(
       ...(lids?.expressionJoints ?? []),
       ...gaze,
     ],
-    channels: carried.map(({ name }): string => name),
+    channels,
   });
   const skinPoser: IHumanSkinPoser = prepareHumanSkinPoser(skinRig);
   const jawPalette: number = paletteIndex.get("jaw")!;
@@ -372,7 +381,7 @@ export function prepareHumanFaceSkin(
           skin: skinPoser,
           positions,
           // A lid's declared travel can differ by less than the skin cutoff.
-          partners: !gains || listHumanLidShares().every(([name]) =>
+          partners: !check || shares.every(([name]) =>
             readHumanGain(gains, name + "Left") === readHumanGain(gains, name + "Right"),
           ) ? partners : undefined,
           palette,
@@ -429,14 +438,7 @@ export function prepareHumanFaceSkin(
   const { face, articulation }: IHumanJawTargets =
     prepareHumanJawTargets({
       accuracy,
-      face: carried.filter(
-        (t: IAutoMovieMeshMorphTarget): boolean =>
-          !lids?.sides.some(
-            (side: IHumanLidRig.ISide): boolean =>
-              listHumanLidShares().some(([name]): boolean =>
-                t.name === `${name}${HUMAN_JOINT_TABLE.get(side.eye)?.side === "left" ? "Left" : "Right"}`),
-          ),
-      ),
+      face: selectHumanJawFace(carried, lids?.sides, shares),
       jaw,
       positions,
       restPositions,
@@ -515,7 +517,7 @@ export function prepareHumanFaceSkin(
             }),
           },
         }),
-      });
+      }, notes);
   if (emitSubStage !== undefined) {
     emitSubStage({
       stage: "faceUnits",

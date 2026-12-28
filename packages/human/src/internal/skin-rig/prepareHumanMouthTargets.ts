@@ -3,6 +3,7 @@ import {
   AutoMovieGeometrySceneGraphOperations,
 } from "@automovie/geometry";
 import type {
+  IAutoMovieConstructionDiagnostic,
   IAutoMovieDrivenCurve,
   IAutoMovieMeshMorphTarget,
   IAutoMovieShapeWeight,
@@ -47,10 +48,12 @@ import { weighHumanExpression } from "./weighHumanExpression";
  *   doi:10.2312/egst.20141042: combination shapes driven by a product.
  * @param input The closure, the direct expressions, the jaw's poses and the
  *   target storer.
+ * @param notes Receives the first excessive gap remaining at the last refinement.
  * @returns The expressions with their own partings and the closing, then the correctives.
  */
 export function prepareHumanMouthTargets(
   input: IHumanMouthTargetInput,
+  notes?: IAutoMovieConstructionDiagnostic[],
 ): IAutoMovieMeshMorphTarget[] {
   const { seal, positions, partners, shape, jaw }: IHumanMouthTargetInput = input;
   const leastShift: number = leastHumanShift(input.accuracy);
@@ -429,13 +432,24 @@ export function prepareHumanMouthTargets(
 
     // Skin that both bones carry leaves the turn of the jaw. Where that opens
     // the lips between two angles, a shape for this interval alone closes them.
-    const refine = (from: number, to: number, depth: number): void => {
-      if (depth >= 4) return;
+    let reported = false;
+    const refine = (from: number, to: number, depth: number, checkSides = true): void => {
       const middle: number = (from + to) / 2;
       const weights: IWeighed[] = held(middle);
       const { skin }: ReturnType<typeof jaw.pose> = rimPose(middle, weights);
       const floor: number = Math.max(left.get(from)!, left.get(to)!);
-      if (seal.separation(skin) <= floor + rimTolerance) return;
+      const separation = seal.separation(skin);
+      if (separation <= floor + rimTolerance) {
+        // The two quarter points can open even with a closed centre.
+        // Use that centre as their shared endpoint. A child that also
+        // passes need not initiate another pair of probes.
+        if (checkSides && depth < 3) {
+          left.set(middle, separation);
+          refine(from, middle, depth + 1, false);
+          refine(middle, to, depth + 1, false);
+        }
+        return;
+      }
       step(
         middle,
         {
@@ -447,8 +461,20 @@ export function prepareHumanMouthTargets(
         },
         weights,
       );
-      refine(from, middle, depth + 1);
-      refine(middle, to, depth + 1);
+      if (depth < 3) {
+        refine(from, middle, depth + 1);
+        refine(middle, to, depth + 1);
+      } else if (notes && !reported) {
+        const remaining = left.get(middle)!;
+        if (remaining > floor + rimTolerance) {
+          notes.push({
+            node: "jaw",
+            contract: "the lips meet when the mouth closes during jaw flexion",
+            detail: `At ${middle} degrees of jaw flexion, the final correction leaves a gap of ${1000 * remaining} mm against a limit of ${1000 * (floor + rimTolerance)} mm.`,
+          });
+          reported = true;
+        }
+      }
     };
     angles.forEach((angle: number, n: number): void =>
       refine(angles[n - 1] ?? 0, angle, 0),

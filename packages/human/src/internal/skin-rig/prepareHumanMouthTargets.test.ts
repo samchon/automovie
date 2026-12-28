@@ -1,5 +1,6 @@
 import { AutoMovieGeometryMeshInspectionOperations, AutoMovieGeometrySceneGraphOperations } from "@automovie/geometry";
 import type {
+  IAutoMovieConstructionDiagnostic,
   IAutoMovieMesh,
   IAutoMovieMeshMorphTarget,
   IAutoMovieQuaternion,
@@ -119,6 +120,77 @@ describe("prepareHumanMouthTargets", (): void => {
       assert.ok(SEAL.separation(mix([targets[1], 1])) < HUMAN_SKIN_ACCURACY);
     }
     assert.deepEqual(work, { remote: 0, shape: 0, separation: 0 });
+  });
+
+  test.each([1, 2])("a closed midpoint does not hide a lip opening in %i off-centre spans", (count) => {
+    // Each span starts and ends closed and has no opening at its centre.
+    // One has a linear tent on the left and the next one on the right.
+    const fall = lift("fall", -1, -0.0001);
+    const height = (angle: number): number =>
+      Math.max(0, 1 - Math.abs(angle - 2) / 2, count === 2 ? 1 - Math.abs(angle - 14) / 2 : 0);
+    const probes: number[] = [];
+    const targets = run([], {
+      full: 24, limit: 24, corrective: { name: "jaw_open_corrective", positions: [], indices: [], normals: [] },
+      pose: (angle, active, subset) => {
+        if (subset?.length === SEAL.edges.length) probes.push(angle);
+        return {
+          skin: Float64Array.from(mix(...active, [fall, height(angle)])),
+          turnBack: (_, shift, out) => {
+            for (let i = 0; i < 3; ++i) out[i] = shift[i]!;
+          },
+        };
+      },
+    });
+    const steps = [...targets.values()].map((target) => {
+      const curve = target.weight?.factors.find(({ coordinate }) => coordinate.of === "jaw")?.curve;
+      return { target, at: curve ? AutoMovieGeometrySceneGraphOperations.prepareEvaluateDrivenCurve(curve) : () => 1 };
+    });
+    let worst = 0;
+    for (let a = 0; a <= 24; a += 0.25) {
+      const posed = mix([fall, height(a)], ...steps.map(({ target, at }) => [target, at(a)] as const));
+      worst = Math.max(worst, SEAL.separation(posed));
+    }
+    assert.ok(worst < 0.000015, JSON.stringify({ worst, probes }));
+    assert.equal(new Set(probes).size, probes.length);
+  });
+
+  test.each([false, true])("a final jaw correction reports only a remaining excess, limited travel %s", (limited) => {
+    const notes: IAutoMovieConstructionDiagnostic[] = [];
+    const prepare: (input: IHumanMouthTargetInput, notes: IAutoMovieConstructionDiagnostic[]) =>
+      readonly IAutoMovieMeshMorphTarget[] = prepareHumanMouthTargets;
+    const fall = lift("fall", -1, -0.0001);
+    // Three broad tents can be closed in full. Only the final tent
+    // exceeds a seam restricted to 0.04 mm travel on either lip.
+    const height = (a: number): number => a >= 8 ? 0 : [8, 4, 2, 1].reduce((sum, span) =>
+      sum + (span === 1 ? 1 : 0.25) * (1 - Math.abs(2 * (a % span) / span - 1)), 0);
+    const targets = prepare({
+      accuracy: HUMAN_SKIN_ACCURACY, positions: SHEETS.positions, face: [], shape,
+      seal: {
+        ...SEAL,
+        close(posed, out) {
+          SEAL.close(posed, out);
+          if (limited && SEAL.separation(posed) < 0.0002)
+            for (let i = 0; i < out.length; ++i)
+              out[i] = Math.max(-0.00004, Math.min(0.00004, out[i]!));
+        },
+      },
+      jaw: {
+        full: 24, limit: 24, corrective: { name: "jaw_open_corrective", positions: [], indices: [], normals: [] },
+        pose: (a, active) => ({
+          skin: Float64Array.from(mix(...active, [fall, height(a)])),
+          turnBack: (_, shift, out) => {
+            for (let i = 0; i < 3; ++i) out[i] = shift[i]!;
+          },
+        }),
+      },
+    }, notes);
+    const posed = mix([fall, height(0.5)], ...targets.map((target) => {
+      const curve = target.weight?.factors.find(({ coordinate }) => coordinate.of === "jaw")?.curve;
+      return [target, curve ? AutoMovieGeometrySceneGraphOperations.prepareEvaluateDrivenCurve(curve)(0.5) : 1] as const;
+    }));
+    assert.equal(open(posed) > 0.000015, limited);
+    assert.deepEqual(notes.map(({ node }) => node), limited ? ["jaw"] : []);
+    if (limited) assert.match(notes[0]!.detail, /0\.5 degrees/);
   });
 
   test.each([1, 2])("only poses refinable jaw intervals in %i curved spans", (count) => {
