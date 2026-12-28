@@ -38,6 +38,7 @@ import { inHand } from "./inHand";
 import { jointKept } from "./jointKept";
 import { limbs } from "./limbs";
 import { longCane } from "./longCane";
+import { partModel } from "./partModel";
 import { placeOnSeat } from "./placeOnSeat";
 import { propAct } from "./propAct";
 import { rollsOn } from "./rollsOn";
@@ -160,7 +161,7 @@ function transferred(way: "out" | "in"): IStagedCase {
     seconds: 5.8, persons: [],
     things: (person) => [
       withJoints(chair(true), OPENED),
-      placeModel({ declaration: AutoMovieArchetypeSeat.create({ location: here(), id: "dining", kind: "dining", mass: 5 }, 1), at: { x: 0.6, y: 0, z: 0.1 }, facing: -30, fixed: true }),
+      placeModel({ declaration: partModel("dining", AutoMovieArchetypeSeat.part({ kind: "dining", mass: 5 })), at: { x: 0.6, y: 0, z: 0.1 }, facing: -30, fixed: true }),
       placeOnSeat({ person, seat: leaves.seat, back: leaves.back, sole: leaves.height }),
     ],
     does: () => [
