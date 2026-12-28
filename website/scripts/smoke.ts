@@ -199,8 +199,8 @@ const CASES: readonly ICase[] = [
   },
   {
     name: "the API reference opens a function's entry",
-    path: "api/functions/_automovie_archetypes.AutoMovieArchetypeTable.create.html",
-    shows: ['h1:has-text("create")'],
+    path: "api/functions/_automovie_archetypes.AutoMovieArchetypeTable.part.html",
+    shows: ['h1:has-text("part")'],
     lacks: [],
   },
 ];

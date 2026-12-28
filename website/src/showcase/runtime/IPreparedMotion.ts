@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieHumanProducts,
   IAutoMovieModel,
   IAutoMovieModelProducts,
   IAutoMovieStagedMotion,
@@ -17,12 +16,11 @@ export interface IPreparedMotion {
   readonly camera: ISceneRecipe["camera"];
 }
 export namespace IPreparedMotion {
-  /** A polygon person or a model. */
-  export type IDrawing =
-    | {
-      readonly type: "polygon";
-      readonly bones: IAutoMovieHumanProducts["polygonBind"];
-      readonly humanoid: IAutoMovieHumanProducts["humanoid"];
-    }
-    | { readonly type: "model"; readonly model: IAutoMovieModel; readonly joints: IAutoMovieModelProducts["joints"] };
+  /** The model that shows a body. */
+  export interface IDrawing {
+    readonly model: IAutoMovieModel;
+
+    /** The parts that each link carries. Absent for a polygon person, whose links are all drawn. */
+    readonly joints?: IAutoMovieModelProducts["joints"];
+  }
 }

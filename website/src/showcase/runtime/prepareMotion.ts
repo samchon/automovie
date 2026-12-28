@@ -23,14 +23,13 @@ export function prepareMotion(id: string, recipe: ISceneRecipe): ReturnType<type
       if (compiled === null) return null;
       const drawings = new Map<string, IPreparedMotion.IDrawing>();
       for (const { id } of recipe.actors) {
-        const bones = take(compiler.model.product({ target: "human", id }, { type: "polygonBind" }));
-        const humanoid = take(compiler.model.product({ target: "human", id }, { type: "humanoid" }));
-        if (bones !== null && humanoid !== null) drawings.set(id, { type: "polygon", bones, humanoid });
+        const model = take(compiler.model.product({ target: "human", id }, { type: "polygon" }));
+        if (model !== null) drawings.set(id, { model });
       }
       for (const { model: { id } } of recipe.props ?? []) {
         const model = take(compiler.model.product(id, { type: "scene" }));
         const joints = take(compiler.model.product(id, { type: "joints" }));
-        if (model !== null && joints !== null) drawings.set(id, { type: "model", model, joints });
+        if (model !== null && joints !== null) drawings.set(id, { model, joints });
       }
       const motion = AutoMovieKinematicsMotionPlaying.whole(compiled);
       return { motion, drawings, camera: recipe.camera };

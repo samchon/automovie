@@ -16,7 +16,7 @@ export function jump(): ISceneRecipe {
     statements: [
       AutoMovieMotionJump.jump({
         id: "leap", body: "jumper", from: START,
-        still: 0.38, sinks: 0.58, pushes: 0.27, flight: 0.56, ahead: 1.16,
+        still: 0.38, sinks: 0.58, pushes: 0.27, flight: 0.56, absorbs: 0.3, stands: 0.5, ahead: 1.16,
         low: { hips: { y: -0.27, z: -0.16 }, chest: { z: 0.1 } },
         absorbed: { hips: { y: -0.25, z: -0.13 }, chest: { z: 0.08 } },
       }),
