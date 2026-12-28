@@ -13,6 +13,7 @@ import type { IAutoMovieGeometryPartPoseReader } from "../../model/IAutoMovieGeo
 import { inspectMeshTopology } from "../mesh-inspection/inspectMeshTopology";
 import { modelReader } from "../model-runtime/modelReader";
 import { identity } from "../rigid-transforms/transform/identity";
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
 
 const port = (x: number, y: number, z: number): IAutoMoviePartPort => ({
   frame: { xyz: [x, y, z], xyzw: [0, 0, 0, 1] },
@@ -599,7 +600,7 @@ test("gives the record of each material that a part, a site and a compiled part 
   });
   assert.ok(outer.success);
   for (const { substances } of [inner.value, outer.value]) {
-    assert.deepEqual(Object.keys(substances).sort(), ["steel", "wood"]);
+    assert.deepEqual(Object.keys(substances).sort(compareCodeUnits), ["steel", "wood"]);
     assert.ok(substances["steel"]!.friction!.some(({ against }) => against === "steel"));
   }
 });
@@ -2073,7 +2074,7 @@ test("Bind dependent counts after dimensions and reject invalid inputs explicitl
     const direct = build(count + 0.25, false, 1);
     const bound = build(count + 0.25, true, 1);
     assert.ok(direct.success && bound.success, JSON.stringify(bound.success || bound.errors));
-    assert.deepEqual(Object.keys(bound.value.ports).sort(), Array.from({ length: count }, (_, i) => "pin" + (i + 1)).sort());
+    assert.deepEqual(Object.keys(bound.value.ports).sort(compareCodeUnits), Array.from({ length: count }, (_, i) => "pin" + (i + 1)).sort(compareCodeUnits));
     assert.deepEqual(bound.value.model.parts, direct.value.model.parts);
     assert.deepEqual(bound.value.model.properties, direct.value.model.properties);
     assert.equal(bound.value.model.properties!.mass, count + 1);
