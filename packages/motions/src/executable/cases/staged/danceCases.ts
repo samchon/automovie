@@ -187,7 +187,9 @@ function hipHop(): readonly IStagedCase[] {
 }
 
 /** A routine of eight beats on both feet, with strokes of the hands. */
-function popped(name: string, sway: Omit<danceWay.ISway, "opens" | "seconds">, strokes: handCase.IShown["strokes"], also: readonly IAutoMovieStagingStatement[], wears: playRows.IShown | null = FACES.grin): IStagedCase {
+type Pop<T> = T extends unknown ? Omit<T, "opens" | "seconds"> : never;
+
+function popped(name: string, sway: Pop<danceWay.ISway>, strokes: handCase.IShown["strokes"], also: readonly IAutoMovieStagingStatement[], wears: playRows.IShown | null = FACES.grin): IStagedCase {
   return handCase(`dance-pop-${name}`, { strokes, ...(wears === null ? {} : { wears }), stands: () => [danceWay.sways({ ...sway, opens: OPENS, seconds: POP })], also: [...also, ...closed()] });
 }
 const POP: number = 60 / 112;

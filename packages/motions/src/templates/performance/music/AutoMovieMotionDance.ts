@@ -215,7 +215,7 @@ export namespace AutoMovieMotionDance {
   }
 
   /** Both feet stay and the hips go somewhere on each beat. */
-  export interface ISway extends IAutoMovieMotionStart, IDancer {
+  export type ISway = IAutoMovieMotionStart & IDancer & {
     /**
      * Seconds until the first beat, and from one beat to the next. Both are halved across entry and
      * cycle beats, so a drawn number is drawn once `per: "body"`.
@@ -232,24 +232,25 @@ export namespace AutoMovieMotionDance {
      */
     readonly passes: number;
 
-    /** With `far`, one more beat on the other side is the last one. Only for hips that go `aside`. */
-    readonly ends?: "far";
-
     /** Seconds from the last rise to a quiet stand, the moment `stood`. */
     readonly closes: IAutoMovieStagingNumber;
-
-    /** Legs by which the hips are to the left on the first beat, and to the right on the one after it. */
-    readonly aside?: number;
-
-    /** Share of `aside` that the hips still are on the side they leave when they are highest. They are over the middle when absent. */
-    readonly trails?: number;
 
     /** Legs by which the hips are lower on a beat. */
     readonly sinks?: number;
 
     /** Parts of the feet that do not touch, such as `leftToePads` of toes that tap. */
     readonly free?: readonly string[];
-  }
+  } & (
+    | {
+        /** Legs to the left on the first beat and to the right on the next. */
+        readonly aside: number;
+        /** End one beat later on the other side. */
+        readonly ends?: "far";
+        /** Share of the sideways distance still to travel to the middle on a rise. */
+        readonly trails?: number;
+      }
+    | { readonly aside?: never; readonly ends?: never; readonly trails?: never }
+  );
 
   /**
    * Dance on both feet.

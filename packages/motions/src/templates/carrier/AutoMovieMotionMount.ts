@@ -98,9 +98,10 @@ export namespace AutoMovieMotionMount {
   }
 
   /** How a rider gets astride. */
-  export interface IMount extends IAstride {
-    readonly times: IMountTimes;
-  }
+  export type IMount = IAstride & (
+    | { readonly step: IAutoMovieMotionJoin; readonly times: Required<IMountTimes> }
+    | { readonly step: null; readonly times: IMountTimes & { readonly steps?: never; readonly rises?: never } }
+  );
 
   /**
    * Take hold, step up where there is a step, bring the other leg over behind the seat and sit down.
@@ -153,7 +154,7 @@ export namespace AutoMovieMotionMount {
               ],
               beats: [
                 beat("holds", times.holds),
-                ...(step === null ? [] : [beat("steps", times.steps!), beat("rises", times.rises!, { ...raisedOf(body, on, step, side, spreads.over), sets: "steps" })]),
+                ...(props.step === null ? [] : [beat("steps", props.times.steps), beat("rises", props.times.rises, { ...raisedOf(body, on, props.step, side, spreads.over), sets: "steps" })]),
                 beat(
                   "behind",
                   times.behind,
@@ -225,19 +226,24 @@ export namespace AutoMovieMotionMount {
   }
 
   /** How a rider gets off. */
-  export interface IDismount extends IAstride {
+  export type IDismount = IAstride & {
     /** Bodies on which the feet come down, such as the ground. */
     readonly onto: readonly [string, ...string[]];
 
     /** What each landing foot holds on the ground. */
     readonly footHold: IAutoMovieDirections;
-
-    /** Authored beat durations of the dismount. */
-    readonly times: IDismountTimes;
-
-    /** Authored landing places beside the seat. */
-    readonly landing: ILanding;
-  }
+  } & (
+    | {
+        readonly step: IAutoMovieMotionJoin;
+        readonly times: Required<IDismountTimes>;
+        readonly landing: Required<ILanding>;
+      }
+    | {
+        readonly step: null;
+        readonly times: IDismountTimes & { readonly lands?: never };
+        readonly landing: ILanding & { readonly sideAhead?: never };
+      }
+  );
 
   /**
    * Leave the seat, bring the far leg back over behind it, stand on that foot and let go.
@@ -273,7 +279,7 @@ export namespace AutoMovieMotionMount {
             id: "goes", location, from: at("begin"), balanced: [{ bodies: [bodyOf.id(body)], from: last, to: null }],
             beats: [
               beat("rises", times.rises, step === null ? {} : { ...raisedOf(body, on, step, side, spreads.over), sets: "begin" }), beat("over", times.over, freeFootAt(body, on, side, passes.over, spreads.swinging)), beat("behind", times.behind, freeFootAt(body, on, side, passes.behind, spreads.swinging)),
-              beat("down", times.down), ...(step === null ? [] : [beat("lands", times.lands!)]),
+              beat("down", times.down), ...(props.step === null ? [] : [beat("lands", props.times.lands)]),
               beat("stands", times.stands, {
                 root: { frame: onPart(body), in: beside(landing.out, landing.hipsAhead), place: { x: 0, z: 0 }, spread: spreads.over },
                 bends: bendsOf(body, limbsBent({ knee: 0 })), sets: last,
@@ -283,7 +289,7 @@ export namespace AutoMovieMotionMount {
               ...holds.map((hold): IContact => ({ ...hold, from: "begin", to: last, sets: null })),
               { a: on, b: onPart(body, "seat"), hold: seatHold, from: "begin", to: "rises", sets: null }, { ...rests, from: "begin", to: "rises", sets: null },
               lands(other, landing.otherAhead, "down", null),
-              ...(step === null ? FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to: null, sets: null })) : [{ ...step, from: "begin", to: "down", sets: null }, lands(side, landing.sideAhead!, "lands", "down")]),
+              ...(props.step === null ? FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to: null, sets: null })) : [{ ...props.step, from: "begin", to: "down", sets: null }, lands(side, props.landing.sideAhead, "lands", "down")]),
             ],
           }),
           AutoMovieMotionReach.apart({

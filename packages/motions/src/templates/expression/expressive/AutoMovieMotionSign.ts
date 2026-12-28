@@ -89,20 +89,16 @@ export namespace AutoMovieMotionSign {
   }
 
   /** Who gives which sign, and when. */
-  export interface IGive extends IAutoMovieMotionStart {
-    readonly body: IAutoMovieMotionBody;
+  export type IGive = IGiving & IPhrase.ISaid;
 
-    /** Its name, or a sign of the author's own. */
-    readonly sign: Name | ISign;
+  interface IGiving extends IAutoMovieMotionStart {
+    readonly body: IAutoMovieMotionBody;
 
     /** The hand that leads, or the side to which the head goes first. Where both hands do the same, either one says it. */
     readonly side: AutoMovieBodySide;
 
     /** Whether the other hand does the same. As the sign has it when absent. */
     readonly both?: boolean;
-
-    /** Complete authored times of the sign. */
-    readonly times: IResolvedTimes;
 
     /** Weights of the face that replace those of the sign. `null`, further statements or nobody say them. */
     readonly face?: IShown | null;
@@ -119,28 +115,17 @@ export namespace AutoMovieMotionSign {
    *
    * @returns The act with the moments `begin`, `shown`, `leaves` and `end`.
    */
-  export function give(
-    { sign, both, times, face, ...given }: IGive,
-  ): IAutoMovieStagingGroup {
+  export function give(props: IGive): IAutoMovieStagingGroup {
+    const given = { ...props };
     return shown({
       ...given,
       names: { shown: () => "shown", leaves: () => "leaves" },
-      signs: [
-        {
-          sign,
-          ...(both === undefined ? {} : { both }),
-          times,
-          ...(face === undefined ? {} : { face }),
-        },
-      ],
+      signs: [given],
     });
   }
 
   /** Signs that follow each other. */
-  export interface IPhrase extends Omit<
-    IGive,
-    "sign" | "both" | "times" | "face"
-  > {
+  export interface IPhrase extends Omit<IGiving, "both" | "face"> {
     /**
      * The signs in order, each with what it has of its own. A hand goes from one to the next, and
      * home at the end of the last one, in the time that this one goes back.
@@ -150,8 +135,15 @@ export namespace AutoMovieMotionSign {
     readonly signs: readonly [IPhrase.ISaid, ...IPhrase.ISaid[]];
   }
   export namespace IPhrase {
-    /** One sign of a phrase. */
-    export type ISaid = Pick<IGive, "sign" | "both" | "times" | "face">;
+    /** A pass or a final half pass requires a second pose. */
+    export type ISaid = Pick<IGiving, "both" | "face"> & (
+      | { readonly sign: Name | ISign; readonly times: IResolvedTimes & { readonly passes: 0; readonly ends?: never; readonly keep: 1 } }
+      | { readonly sign: RepeatedName | (ISign & Required<Pick<ISign, "far">>); readonly times: IResolvedTimes }
+    );
+
+    type RepeatedName = {
+      [K in Name]: (typeof SIGNS)[K] extends { readonly far: ISign.IPose } ? K : never;
+    }[Name];
   }
 
   /**

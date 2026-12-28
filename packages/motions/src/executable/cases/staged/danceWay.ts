@@ -45,7 +45,9 @@ export namespace danceWay {
     return AutoMovieGeometryQuaternion.rotateVector(rotatedBy("y", degrees), { x, y: 0, z });
   }
 
-  export type ISway = Omit<AutoMovieMotionDance.ISway, "id" | "location" | "from" | "until" | "body" | "stood" | "closes" | "trails">;
+  type Omitted = "id" | "location" | "from" | "until" | "body" | "stood" | "closes" | "trails";
+  type Sway<T> = T extends unknown ? Omit<T, Omitted> : never;
+  export type ISway = Sway<AutoMovieMotionDance.ISway>;
 
   /** Eight beats of hips that go from side to side, and of hips that stay over the middle. */
   export const EIGHT_ASIDE = { passes: 3, ends: "far" } as const;
@@ -53,6 +55,7 @@ export namespace danceWay {
 
   /** The person `a` dances on both feet: the act `dances`, which ends in the moment `stood`. */
   export function sways(sway: ISway): IAutoMovieStagingGroup {
-    return AutoMovieMotionDance.sway({ ...sway, closes: 0.4, trails: 0.2, id: "dances", location: here(), from: STAGE_START, body: "a" });
+    const start = { closes: 0.4, id: "dances", location: here(), from: STAGE_START, body: "a" };
+    return AutoMovieMotionDance.sway(sway.aside === undefined ? { ...start, ...sway } : { ...start, ...sway, trails: 0.2 });
   }
 }

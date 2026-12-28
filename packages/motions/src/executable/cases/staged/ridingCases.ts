@@ -150,8 +150,8 @@ function horsed(): readonly IStagedCase[] {
     // The croup is about as high as the seat.
     passes: { behind: { out: 0.35, up: 0.3, ahead: -0.75 }, over: { out: -0.3, up: 0.3, ahead: -0.55 } }, clears: 0.1, mount: "horse", seatHold: SEAT_HOLD,
   } as const;
-  const mountTimes: AutoMovieMotionMount.IMountTimes = { holds: 0.8, steps: 0.8, rises: 0.8, behind: 0.26 * 1.6, over: 0.2 * 1.6, planted: 0.26 * 1.6, seated: 0.28 * 1.6 };
-  const dismountTimes: AutoMovieMotionMount.IDismountTimes = { rises: 1, over: 0.6, behind: 0.48, down: 0.72, lands: 0.6, stands: 0.6 };
+  const mountTimes = { holds: 0.8, steps: 0.8, rises: 0.8, behind: 0.26 * 1.6, over: 0.2 * 1.6, planted: 0.26 * 1.6, seated: 0.28 * 1.6 } satisfies AutoMovieMotionMount.IMountTimes;
+  const dismountTimes = { rises: 1, over: 0.6, behind: 0.48, down: 0.72, lands: 0.6, stands: 0.6 } satisfies AutoMovieMotionMount.IDismountTimes;
   const stands = (): IPlacedModel => placeModel({ declaration: horse(), at: ORIGIN, fixed: true });
   return [
     companyCase("riding-mount-horse", {

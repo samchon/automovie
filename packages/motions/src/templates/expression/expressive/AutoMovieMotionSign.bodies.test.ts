@@ -93,7 +93,7 @@ describe("Signs that a body with hands and a head gives", (): void => {
       near: { lead: { at: { out: 0.3, up, ahead: 0.5, fingers: { x: 0, y: 1, z: 0.2 }, palm: { x: 0, y: 0, z: 1 } } } }, times: { arrives: 0, lasts: 0 },
     });
     const nod = { near: { bends: { "head.flexion": 0 } }, far: { bends: { "head.flexion": 15 } }, times: { arrives: 0, lasts: 0 } };
-    const once = { passes: 0, cycle: 0.4, keep: 1, lasts: 0.3 };
+    const once = { passes: 0, cycle: 0.4, keep: 1, lasts: 0.3 } as const;
     const played = playActs({
       seconds: 3, bodies: BODIES,
       statements: [AutoMovieMotionSign.phrase({

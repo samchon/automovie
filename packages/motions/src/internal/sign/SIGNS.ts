@@ -21,7 +21,7 @@ function nodded(
   neck: number,
   chest: number,
   times: ISign.ITimes,
-): ISign {
+): ISign & Required<Pick<ISign, "far">> {
   const bent = {
     "head.flexion": head,
     "neck.flexion": neck,
@@ -41,7 +41,7 @@ function clapped(
   opens: ISign.IPlace,
   times: ISign.ITimes,
   face: ISign["face"] & object,
-): ISign {
+): ISign & Required<Pick<ISign, "far">> {
   return {
     near: {
       lead: { fingers: FINGERS.flat, at: opens },
@@ -56,12 +56,16 @@ function clapped(
   };
 }
 
+type SinglePose = Omit<ISign, "times" | "far"> & {
+  readonly times: Pick<ISign.ITimes, "arrives" | "lasts" | "back">;
+};
+
 /** One hand shows a shape at a place. */
 function shown(
   fingers: keyof typeof FINGERS,
   at: ISign.IPlace,
-  more: Partial<Omit<ISign, "near">> & Pick<ISign.IPose, "bends"> = {},
-): ISign {
+  more: Partial<Omit<SinglePose, "near">> & Pick<ISign.IPose, "bends"> = {},
+): SinglePose {
   const { bends, ...others } = more;
   return {
     near: {
@@ -80,7 +84,7 @@ function swayed(
   far: ISign.IPlace,
   times: ISign.ITimes,
   more: Partial<Omit<ISign, "near" | "far" | "times">> & Pick<ISign.IPose, "bends"> = {},
-): ISign {
+): ISign & Required<Pick<ISign, "far">> {
   return { ...shown(fingers, near, more), far: { lead: { at: far } }, times };
 }
 
@@ -91,7 +95,7 @@ function called(
   pointing: ISign.IDirection,
   passes: number,
   cycle: number,
-): ISign {
+): ISign & Required<Pick<ISign, "far">> {
   return {
     near: { lead: open },
     far: { lead: { fingers: curled, at: { ...open.at, fingers: pointing } } },
@@ -126,7 +130,7 @@ function rubbed(
   far: Omit<ISign.IMeet, "end" | "hold">,
   times: ISign.ITimes,
   more: Partial<Omit<ISign, "near" | "far" | "times">> & Pick<ISign.IPose, "bends"> = {},
-): ISign {
+): ISign & Required<Pick<ISign, "far">> {
   const { bends, ...others } = more;
   const on = (
     meet: Omit<ISign.IMeet, "end" | "hold">,

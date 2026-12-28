@@ -1,6 +1,6 @@
 import type { IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, expectTypeOf, test } from "vitest";
 
 import { aidWay } from "../../../executable/cases/staged/aidWay";
 import { stepped } from "../../../executable/cases/staged/danceStepCases";
@@ -67,6 +67,11 @@ test("a foot bears from its footfall to its next step, a ball step on its toes u
 });
 
 test("sway hands its passes to a cycle and names every beat and rise", (): void => {
+  type Vertical = Omit<AutoMovieMotionDance.ISway, "aside" | "trails" | "ends">;
+  expectTypeOf<Vertical>().toExtend<AutoMovieMotionDance.ISway>();
+  expectTypeOf<Vertical & { ends: "far" }>().not.toExtend<AutoMovieMotionDance.ISway>();
+  expectTypeOf<Vertical & { trails: number }>().not.toExtend<AutoMovieMotionDance.ISway>();
+  expectTypeOf<Vertical & { aside: number; ends: "far"; trails: number }>().toExtend<AutoMovieMotionDance.ISway>();
   const lateral = AutoMovieMotionDance.sway({ id: "dances", from: STAGE_START, body: "a", opens: 0.6, seconds: 0.5, passes: 3, ends: "far", closes: 0.4, aside: 0.05, sinks: 0.02 });
   const lateralCycle = findStatement(lateral, "way", "sways", "way", "pass");
   assert.ok(lateralCycle.type === "cycle");

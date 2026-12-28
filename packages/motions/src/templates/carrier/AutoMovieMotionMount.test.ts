@@ -1,6 +1,6 @@
 import type { IAutoMovieDirections, IAutoMovieFrameReference } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, expectTypeOf, test } from "vitest";
 
 import { ZERO } from "../../internal/statement/ZERO";
 import { bounded } from "../../internal/statement/bounded";
@@ -35,10 +35,10 @@ const footHoldOf = (body: IAutoMovieMotionBody): IAutoMovieDirections => {
   const play = bounded(limbsOf(body).leg(0.054));
   return { ...tilted(15), x: play, y: ZERO, z: play, turnY: bounded(30) };
 };
-const STEP_MOUNT_TIMES: AutoMovieMotionMount.IMountTimes = { holds: 0.8, steps: 0.8, rises: 0.8, behind: 0.416, over: 0.32, planted: 0.416, seated: 0.448 };
-const PLAIN_MOUNT_TIMES: AutoMovieMotionMount.IMountTimes = { holds: 1.092, behind: 0.44408, over: 0.3416, planted: 0.44408, seated: 0.47824 };
-const DISMOUNT_TIMES: AutoMovieMotionMount.IDismountTimes = { rises: 1, over: 0.6, behind: 0.48, down: 0.72, lands: 0.6, stands: 0.6 };
-const LANDING: AutoMovieMotionMount.ILanding = { out: 0.42, otherAhead: -0.12, sideAhead: 0.12, hipsAhead: 0 };
+const STEP_MOUNT_TIMES = { holds: 0.8, steps: 0.8, rises: 0.8, behind: 0.416, over: 0.32, planted: 0.416, seated: 0.448 } satisfies AutoMovieMotionMount.IMountTimes;
+const PLAIN_MOUNT_TIMES = { holds: 1.092, behind: 0.44408, over: 0.3416, planted: 0.44408, seated: 0.47824 } satisfies AutoMovieMotionMount.IMountTimes;
+const DISMOUNT_TIMES = { rises: 1, over: 0.6, behind: 0.48, down: 0.72, lands: 0.6, stands: 0.6 } satisfies AutoMovieMotionMount.IDismountTimes;
+const LANDING = { out: 0.42, otherAhead: -0.12, sideAhead: 0.12, hipsAhead: 0 } satisfies AutoMovieMotionMount.ILanding;
 const PASSES: AutoMovieMotionMount.IAstride["passes"] = { behind: { out: 0.35, up: 0.3, ahead: -0.75 }, over: { out: -0.3, up: 0.3, ahead: -0.55 } };
 
 const MOUNTED = AutoMovieMotionMount.mount({
@@ -62,7 +62,7 @@ test("seating and landing approach their contact patches from outside the outlin
     };
     const contact = landing
       ? findStatement(AutoMovieMotionMount.dismount({
-        ...base, times: DISMOUNT_TIMES, footHold: footHoldOf(body), onto: ["ground"], landing: { ...LANDING, out: 0, otherAhead: 0, sideAhead: nearFoot ? 0 : LANDING.sideAhead! },
+        ...base, times: DISMOUNT_TIMES, footHold: footHoldOf(body), onto: ["ground"], landing: { ...LANDING, out: 0, otherAhead: 0, sideAhead: nearFoot ? 0 : LANDING.sideAhead },
       }), nearFoot ? "way/goes/way/touch6" : "way/goes/way/touch4", "relation")
       : findStatement(AutoMovieMotionMount.mount({ ...base, times: STEP_MOUNT_TIMES }), "way/goes/way/touch8", "relation");
     const from = { ...STAGE_START, offset: 1 };
@@ -109,6 +109,27 @@ test("seating and landing approach their contact patches from outside the outlin
 });
 
 describe("Mounting and dismounting astride", (): void => {
+  test("a stirrup requires both step beats and a landing, only for the foot above ground", () => {
+    type Base = Omit<AutoMovieMotionMount.IAstride, "step">;
+    type Down = Base & Pick<AutoMovieMotionMount.IDismount, "onto" | "footHold">;
+    type Up = Required<AutoMovieMotionMount.IMountTimes>;
+    type Plain = Omit<Up, "steps" | "rises">;
+    type Off = Required<AutoMovieMotionMount.IDismountTimes>;
+    type Landing = Required<AutoMovieMotionMount.ILanding>;
+    type Raised = { step: IAutoMovieMotionJoin };
+    type Ground = { step: null };
+    expectTypeOf<Base & Raised & { times: Up }>().toExtend<AutoMovieMotionMount.IMount>();
+    expectTypeOf<Base & Ground & { times: Plain }>().toExtend<AutoMovieMotionMount.IMount>();
+    expectTypeOf<Base & Raised & { times: Omit<Up, "steps"> }>().not.toExtend<AutoMovieMotionMount.IMount>();
+    expectTypeOf<Base & Raised & { times: Omit<Up, "rises"> }>().not.toExtend<AutoMovieMotionMount.IMount>();
+    expectTypeOf<Base & Ground & { times: Up }>().not.toExtend<AutoMovieMotionMount.IMount>();
+    expectTypeOf<Down & Raised & { times: Off; landing: Landing }>().toExtend<AutoMovieMotionMount.IDismount>();
+    expectTypeOf<Down & Ground & { times: Omit<Off, "lands">; landing: Omit<Landing, "sideAhead"> }>().toExtend<AutoMovieMotionMount.IDismount>();
+    expectTypeOf<Down & Raised & { times: Omit<Off, "lands">; landing: Landing }>().not.toExtend<AutoMovieMotionMount.IDismount>();
+    expectTypeOf<Down & Raised & { times: Off; landing: Omit<Landing, "sideAhead"> }>().not.toExtend<AutoMovieMotionMount.IDismount>();
+    expectTypeOf<Down & Ground & { times: Off; landing: Landing }>().not.toExtend<AutoMovieMotionMount.IDismount>();
+  });
+
   test("rises over a step with open height and a straight standing knee", (): void => {
     for (const [group, beat] of [[MOUNTED, 2], [DISMOUNTED, 0]] as const) {
       const root = findStatement(group, `way/goes/way/rootAt${beat}`, "goal");
