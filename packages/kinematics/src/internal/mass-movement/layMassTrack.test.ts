@@ -470,6 +470,80 @@ test("an untargeted release integrates only the departing trajectory", (): void 
   assert.ok(counts[0]! <= 2 * limit && counts[1]! <= 4 * limit, String(counts));
 });
 
+for (const count of [16, 32]) {
+  test(`a mass that rises from a resolved low point keeps a compressive load through ${count} releases`, () => {
+    const zero = { x: 0, y: 0, z: 0 };
+    const up = { ...zero, y: 1 };
+    const still = { place: zero, rate: zero };
+    const world = {
+      frame: prepareLevelFrame(up), gravity: { ...zero, y: -9.81 },
+      fall: 9.81, tolerance: 1e-5, near: 1e-12, fine: 1e-12, close: 1e-6,
+    };
+    const feet = [1, -1].flatMap((x) => [1, -1].map((z) => ({
+      ...SOLE, at: { ...SOLE.at, relation: 2 * x + z + 3, corners: [{ x: x / 8, y: 0, z: z / 4 }] },
+    })));
+    const mass = 400;
+    const request = (second: number, place: number) =>
+      ({ second, rank: 0, weight: 1, along: [{ direction: up, place }] });
+    const visits = Array.from({ length: count }, (_, i) => i);
+    const height = 0.8;
+    const run = (rise: number) => {
+      const stretches = visits.flatMap((i) => [0, 1].map((side) => {
+        const begin = i + side / 2;
+        const end = begin + 0.5;
+        return {
+          begin, end, holders: [], law: "borne" as const, pushes: [], joins: [],
+          source: {
+            phase: i * 2 + side, interval: { start: begin, end }, mass,
+            contacts: side ? feet.slice(0, 3) : feet, applied: [], inner: null,
+          },
+        };
+      }));
+      const course: IMassCourse = {
+        base: null, start: { place: { ...zero, y: height + rise }, rate: zero }, end: null,
+        wants: visits.flatMap((i) => [
+          request(i + 0.49893674073275546, height),
+          request(i + 0.5, height + rise),
+        ]),
+        stretches,
+      };
+      let carries = 0;
+      const track = layMassTrack(course, world, () => {
+        ++carries;
+        return still;
+      }, { seconds: [], read: () => still }, stretches.map(() => null), () => [], stretches.map(() => []));
+      assert.ok(carries <= 64 * count, `${carries} carrier reads for ${count} releases`);
+      return track;
+    };
+    // The middle rise exceeds what one cubic can brake, but two can.
+    // It must still reach the requested height exactly.
+    const divided = run(0.0000015);
+    assert.ok(divided.seconds.length > 3 * count + 1);
+    for (const i of visits)
+      assert.ok(Math.abs(divided.read(i + 0.5, "left").place.y - height - 0.0000015) < 1e-12);
+    for (const rise of [0.0000005, 0.00002]) {
+      const track = run(rise);
+      for (const i of visits) {
+        const at = i + 0.49893674073275546;
+        const released = i + 0.5;
+        const time = released - at;
+        const first = track.read(at, "right");
+        const last = track.read(released, "left");
+        assert.ok(Math.abs(first.place.y - height) < 1e-12);
+        assert.ok(Math.abs(first.rate.y) < 1e-10 && Math.abs(last.rate.y) < 1e-10);
+        assert.ok(Math.abs(track.read(released, "right").place.y - last.place.y) < 1e-12);
+        // A cubic between two stops has affine acceleration. Its least
+        // normal load on the rise is therefore on the left of release.
+        const distance = last.place.y - first.place.y;
+        const least = mass * (world.fall - (6 * distance) / (time * time));
+        assert.ok(least >= mass * world.fall / 3 - 1e-5, `${least} N before ${released}`);
+        const feasible = Math.min(rise, world.fall * time * time / 9);
+        assert.ok(Math.abs(distance - feasible) <= 1e-12);
+      }
+    }
+  });
+}
+
 test("a stated rise before a short reach leaves room to descend under gravity", () => {
   const zero = { x: 0, y: 0, z: 0 };
   const still = { place: zero, rate: zero };

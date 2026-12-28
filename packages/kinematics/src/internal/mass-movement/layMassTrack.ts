@@ -404,15 +404,37 @@ export function layMassTrack(
     // reach and to descend under gravity before the next one.
     let pulled = asked;
     if (wished && level && !base && !isDriven(key - 1)) {
-      if (temporary.has(seconds[key - 1]!)) pulled = lower(key - 1, key, asked);
-      else if (asked.y > caps[key]!) {
-        // Do not move an impossible descent to the preceding span. The
-        // support may only lower a resting mass by its own share of fall.
-        const before = carriedAt(key - 1, seconds[key - 1]!, "right");
-        const after = carriedAt(key - 1, seconds[key]!, "left");
-        const resting = goes[key - 1]!.y + after.place.y - before.place.y;
-        const floor = resting - fallOver(key - 1);
-        pulled = { ...asked, y: Math.min(asked.y, Math.max(floor, caps[key]!)) };
+      const before = key - 1;
+      if (temporary.has(seconds[before]!)) pulled = lower(before, key, asked);
+      else {
+        const cap = caps[key]!;
+        const settled = before > 0 && !isDriven(before - 1) &&
+          (wanted[before]!.length > 0 || !unbound[before]) &&
+          !entered[before]?.joins.length && !entered[key]?.joins.length && !isDriven(key);
+        if (asked.y > cap || settled) {
+          const start = carriedAt(before, seconds[before]!, "right");
+          const stop = carriedAt(before, seconds[key]!, "left");
+          const resting = goes[before]!.y + stop.place.y - start.place.y;
+          const allowance = fallOver(before);
+          // Do not move an impossible descent to the preceding span.
+          const height = Math.min(asked.y, Math.max(resting - allowance, cap));
+          pulled = { ...asked, y: height };
+          if (settled && height > resting + allowance && !breaks(before) &&
+            (key === count || !breaks(key)) && slopeOver(before - 1).y <= 0) {
+            // A reversal after a low reach or wish leaves from rest. Keep
+            // climbing toward a higher target or braking in two pieces when possible.
+            const next = anchors[key + 1]!;
+            const rising = next <= count && (next === count && end
+              ? end.place.y > height
+              : pull(next, pulled).y > height);
+            if (!rising && !breakFall(
+              { second: seconds[before]!, place: NONE, rate: NONE },
+              { second: seconds[key]!, place: { ...NONE, y: height - resting }, rate: NONE },
+              greatestFall(before), (2 * fall * (1 - BORNE)) / HARD,
+            ))
+              pulled = { ...pulled, y: resting + allowance };
+          }
+        }
       }
     }
     const way: Vector | null = leadAt(key);
