@@ -20,6 +20,7 @@ import { beat } from "../../../internal/whole-body/beat";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { limbs } from "./limbs";
+import { partModel } from "./partModel";
 import { playRows } from "./playRows";
 import { promised } from "./promised";
 import { runWay } from "./runWay";
@@ -89,9 +90,9 @@ function flops(name: string, { bar, rises, falls }: IFlop): IStagedCase {
     persons: [{ id: "a", moves: true }],
     things: () => [
       placeModel({
-        declaration: AutoMovieArchetypeHighJump.create({
-          location: here(), id: "bar", kind: "highJump", height: bar, uprightDensity: 2, barDensity: 0.3, mass: 20, uprightDiameter: 0.05,
-        }, 1),
+        declaration: partModel("bar", AutoMovieArchetypeHighJump.part({
+          kind: "highJump", height: bar, massKg: 18, uprightDiameter: 0.05,
+        })),
         at: { x: over.x, y: 0, z: over.z }, fixed: true,
       }),
       placeModel({

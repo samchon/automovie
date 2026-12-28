@@ -30,6 +30,7 @@ import { handCase } from "./handCase";
 import { inHand } from "./inHand";
 import { joinedPalms } from "./joinedPalms";
 import { limbs } from "./limbs";
+import { partModel } from "./partModel";
 import { playRows } from "./playRows";
 import { propAct } from "./propAct";
 import { pulsed } from "./pulsed";
@@ -55,7 +56,7 @@ const ALOFT: handAt.IPlace = { ...limbs.reach(0.17, 0.03, 0.47), fingers: AXES.a
 const TRAVEL: number = 0.23;
 
 function umbrella(open: boolean): () => readonly IPlacedModel[] {
-  return () => [inHand.loose(AutoMovieArchetypeUmbrella.create({ location: here(), id: "umbrella", gripDiameter: 0.032, open }, 1))];
+  return () => [inHand.loose(partModel("umbrella", AutoMovieArchetypeUmbrella.part({ gripDiameter: 0.032, open })))];
 }
 
 /** The right hand holds the umbrella all the time. */
