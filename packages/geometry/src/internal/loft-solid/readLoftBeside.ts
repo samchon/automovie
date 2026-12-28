@@ -123,10 +123,18 @@ export function readLoftBeside({ part: { solid, frame }, joins, cutters, open }:
       const joined: number = bare ? 0 : width;
       if (Math.abs(reading.distance) < joined && joined > fold) fold = joined;
       if (!(reading.distance < skin)) continue;
+      if (reading.distance === -Infinity) {
+        best = bare
+          ? { far: -Infinity, cell, width: joined, fold, bare: true }
+          : { far: -Infinity, cell, width: joined, fold };
+        continue;
+      }
       const [ox, oy, oz] = turnLoftFrame(other.frame, ...reading.normal);
       const cosine: number = nx * ox + ny * oy + nz * oz;
       if (reading.distance < -1e-6 * cell || cosine > 0)
-        best = { far: reading.distance, cell, width: joined, fold, cosine };
+        best = bare
+          ? { far: reading.distance, cell, width: joined, fold, cosine, bare: true }
+          : { far: reading.distance, cell, width: joined, fold, cosine };
     }
     if (best) result[v] = { ...best, fold };
     else if (fold > 0) result[v] = { ...open, fold };

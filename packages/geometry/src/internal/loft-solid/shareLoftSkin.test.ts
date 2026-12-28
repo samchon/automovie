@@ -664,3 +664,58 @@ test("keeps folds and holds order-independent when a nearer narrow join precedes
   }
   assert.ok(maxFold > 0, `expected wider active join to discover concave fold, got ${maxFold}`);
 });
+
+test("parallel overlapping skins keep full hold beside a steep third crossing without carving the surface", () => {
+  // Two nearly-parallel overlapping balls (cheek + burying lid apron, ~0.05 mm apart on the
+  // +z face) meet a steep nasal ridge crossing at ~40 degrees with a 1 mm blend radius.
+  // Before fixing steep third-crossing burial, `others[v]` saw the parallel apron (`cosine ~ 1`)
+  // while `buried.from[v]` was buried in the nasal wall, collapsing both holds and carving a trench.
+  const head: ILoftComposition.IPart = ball("head", [0, 0, 0], 10);
+  const lid: ILoftComposition.IPart = ball("lid", [0, 0.8, 0.04], 9.96);
+  const nose: ILoftComposition.IPart = ball("nose", [-5.5, 0, 7.8], 4.2);
+
+  const tree: ILoftComposition = {
+    type: "union",
+    radius: 1.0,
+    children: [
+      { type: "union", radius: 0.5, children: [head, lid] },
+      nose,
+    ],
+  };
+  const settled: ILoftComposition = shareLoftSkin(tree);
+
+  // Sample points just inside the parallel cheek+lid overlap beside the steep nasal wall,
+  // where nose is outside (+0.15..+0.45 mm) and head/lid lie ~0.15 mm deep.
+  let checked: number = 0;
+  for (let deg: number = -12; deg <= 12; deg += 4) {
+    const rad: number = (deg * Math.PI) / 180;
+    const x: number = -1.6 + 0.25 * sinBinary64(rad);
+    const y: number = 0.4 + 1.5 * sinBinary64(rad);
+    const z: number = 9.75;
+    const dHead: number = readLoftComposition(head, x, y, z)!.distance;
+    const dLid: number = readLoftComposition(lid, x, y, z)!.distance;
+    const dNose: number = readLoftComposition(nose, x, y, z)!.distance;
+    if (!(dHead < -0.05 && dLid < -0.05 && dNose > 0.1 && dNose < 0.7)) continue;
+    const joined = readLoftComposition(settled, x, y, z)!;
+    // The cheek+lid composite must keep its full hold (~1) so nose does not lift the surface up toward 0.
+    assert.ok(
+      joined.hold > 0.95,
+      `expected hold > 0.95 beside steep third crossing at [${x},${y},${z}], got ${joined.hold} (dHead=${dHead}, dLid=${dLid}, dNose=${dNose})`,
+    );
+    assert.ok(
+      joined.distance <= Math.max(dHead, dLid) + 0.02,
+      `expected no comb lift at [${x},${y},${z}], got joined=${joined.distance} vs head=${dHead}, lid=${dLid}`,
+    );
+    ++checked;
+  }
+  assert.ok(checked > 0, "expected at least one cheek+lid overlap sample beside the steep nose wall");
+
+  // Negative control: without the steep nose wall, the gently burying lid still fades smoothly
+  // in the overlap strip (no regression on parallel handoff).
+  const withoutNose: ReturnType<typeof shares> = shares(
+    { type: "union", radius: 0.5, children: [head, lid] },
+    "lid",
+  );
+  const fading = withoutNose.filter(({ hold }) => hold > 0.05 && hold < 0.95);
+  assert.ok(fading.length > 0, "expected smooth parallel fade without steep third crossing");
+});

@@ -410,12 +410,29 @@ function settleSkin(
     // A straight side can span the whole join in one edge. As the two samples leave
     // the join their distances cease to tell its slope. Read the angle of the two
     // gradients there instead (Gourmel et al., A Gradient-Based Implicit Blend, 2013).
+    const bv: number = buried!.from[v]!;
     const across: number = width && beside &&
-      (others[clear!.from[v]!]!.far + depth(buried!.from[v]!, CROSSING.to * band)) / (band || 1);
+      (others[clear!.from[v]!]!.far + depth(bv, CROSSING.to * band)) / (band || 1);
     const cosine: number = others[v]!.cosine ?? 1;
     const local: number = width && beside < 1 ? Math.sqrt(Math.max(0, 1 - cosine * cosine)) : 0;
+    // Where a steep third skin buries this surface across an overlapping parallel apron,
+    // `others[v]` can record the parallel neighbour while `bv` records the steep wall.
+    let buriedLocal: number = 0;
+    if (!others[v]!.bare) {
+      if (others[bv]!.far === -Infinity && others[bv]!.width > 0)
+        depth(bv, Infinity);
+      const buriedEntry: ILoftBeside = others[bv]!;
+      const buriedWidth: number = Math.min(buriedEntry.width, 1 / folds[bv]!);
+      if (buriedWidth > 0 && buriedEntry.cosine !== undefined) {
+        const bc: number = buriedEntry.cosine;
+        buriedLocal = Math.sqrt(Math.max(0, 1 - bc * bc));
+      }
+    }
     const steep = (sine: number): number => ease((sine - CROSSING.from) / (CROSSING.to - CROSSING.from));
-    const crossing: number = beside * steep(across) + (1 - beside) * steep(local);
+    const crossing: number = Math.max(
+      beside * steep(across) + (1 - beside) * steep(local),
+      steep(buriedLocal),
+    );
     return whole * (crossing + (1 - crossing) * ease(inside / (band || 1)));
   });
   return { holds, folds };

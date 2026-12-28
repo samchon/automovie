@@ -12,4 +12,6 @@ export interface ILoftBeside {
   readonly cosine?: number;
   /** Widest active join within reach of this vertex, for fold narrowing. */
   readonly fold: number;
+  /** True where this vertex lies inside a cutter of its own part, so no join acts here. */
+  readonly bare?: true;
 }
