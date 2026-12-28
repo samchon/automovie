@@ -4,6 +4,7 @@ import type {
   IAutoMoviePartCopy,
   IAutoMoviePartFixed,
   IAutoMoviePartLeaf,
+  IAutoMoviePartRef,
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
@@ -103,16 +104,32 @@ export function declareMyriapodPart(input: {
     material,
     color: MYRIAPOD_COLORS.limbs,
     bones: [
-      { key: "hip", jointName: "leftJoint1", length: legLen, radius: legR, range: [-45, 45], share: 0.04 / segments },
-      { key: "knee", jointName: "leftJoint2", length: legLen, radius: scaled(0.7, legR), range: [-80, 20], share: 0.04 / segments },
+      {
+        key: "hip", jointName: "leftJoint1", length: legLen,
+        drop: 0.24 / 0.55, toward: "left",
+        radius: legR, range: [-45, 45], share: 0.04 / segments,
+      },
+      {
+        key: "knee", jointName: "leftJoint2", length: legLen,
+        drop: 0.506 / 0.55, toward: "left",
+        radius: scaled(0.7, legR), range: [-80, 20], share: 0.04 / segments,
+      },
     ],
   });
   const rightLeg = declareLimbChainPart({
     material,
     color: MYRIAPOD_COLORS.limbs,
     bones: [
-      { key: "hip", jointName: "rightJoint1", length: legLen, radius: legR, range: [-45, 45], share: 0.04 / segments },
-      { key: "knee", jointName: "rightJoint2", length: legLen, radius: scaled(0.7, legR), range: [-80, 20], share: 0.04 / segments },
+      {
+        key: "hip", jointName: "rightJoint1", length: legLen,
+        drop: 0.24 / 0.55, toward: "right",
+        radius: legR, range: [-45, 45], share: 0.04 / segments,
+      },
+      {
+        key: "knee", jointName: "rightJoint2", length: legLen,
+        drop: 0.506 / 0.55, toward: "right",
+        radius: scaled(0.7, legR), range: [-80, 20], share: 0.04 / segments,
+      },
     ],
   });
 
@@ -128,6 +145,8 @@ export function declareMyriapodPart(input: {
       rightLegMount: A.fixed(A.ref("body", "rightLegRoot"), A.ref("rightLeg", "base")),
     },
     ports: {
+      leftFoot: A.ref("leftLeg", "tip"),
+      rightFoot: A.ref("rightLeg", "tip"),
       front: A.ref("body", "front"),
       back: A.ref("body", "back"),
     },
@@ -167,12 +186,23 @@ export function declareMyriapodPart(input: {
     rightFeelerJoint1: { joint: "rightFeelerJoint1" },
   };
 
+  const feet: Record<string, IAutoMoviePartRef> = {};
+  const pairs: [string, string][] = [["leftFeelerJoint1", "rightFeelerJoint1"]];
+  const opposed = Object.keys(controls);
   for (let i: number = 0; i < copies.length; i += 1) {
     const key: string = copies[i]!.key;
     const jointName: string = `segment${i + 2}`;
     const fromRef = i === 0 ? A.ref("head", "back") : A.ref("segments", "back", copies[i - 1]!.key);
     joins[jointName] = A.hinge(fromRef, A.ref("segments", "front", key), [negBend, bend]);
     controls[jointName] = { joint: jointName };
+    opposed.push(jointName);
+    for (const side of ["left", "right"]) {
+      feet[`${side}Foot${i + 2}`] = A.ref("segments", `${side}Foot`, key);
+      for (const joint of ["Joint1", "Joint2"])
+        controls[`${side}${joint}Segment${i + 2}`] = A.ref("segments", side + joint, key);
+    }
+    for (const suffix of [`Foot${i + 2}`, `Joint1Segment${i + 2}`, `Joint2Segment${i + 2}`])
+      pairs.push([`left${suffix}`, `right${suffix}`]);
   }
 
   return A.assemble({
@@ -181,16 +211,14 @@ export function declareMyriapodPart(input: {
     joins,
     ports: {
       base: A.ref("ground", "base"),
+      ...feet,
       leftFeelerTip: A.ref("leftFeeler", "tip"),
       rightFeelerTip: A.ref("rightFeeler", "tip"),
       tail: A.ref("segments", "back", copies[copies.length - 1]!.key),
     },
     controls,
+    sites: feet,
     totalKg: massKg,
-    rig: {
-      symmetries: [
-        declareMirrorSymmetry([["leftFeelerJoint1", "rightFeelerJoint1"]], Object.keys(controls)),
-      ],
-    },
+    rig: { symmetries: [declareMirrorSymmetry(pairs, opposed)] },
   });
 }

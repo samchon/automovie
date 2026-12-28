@@ -111,7 +111,7 @@ export function declareFishPart(input: {
     drawing: APPARATUS_DRESSES.sheetX,
   });
 
-  const makePectoral = (): IAutoMoviePartLeaf =>
+  const makePectoral = (side: 1 | -1): IAutoMoviePartLeaf =>
     A.leaf({
       element: {
         shape: { type: "box", width: pectoralLength, height: finThickness, depth: scaled(0.6, pectoralLength) },
@@ -120,7 +120,12 @@ export function declareFishPart(input: {
         weight: { type: "allocated", share: 0.04 },
       },
       ports: {
-        root: partPort([scaled(-0.5, pectoralLength), 0, 0], "base", PART_FRAMES.IDENTITY),
+        root: partPort(
+          [scaled(-0.5 * side, pectoralLength), 0, 0],
+          "base",
+          side === 1 ? PART_FRAMES.Y_TO_POS_Z : PART_FRAMES.Y_TO_NEG_Z,
+        ),
+        tip: partPort([scaled(0.5 * side, pectoralLength), 0, 0], "support"),
       },
       drawing: APPARATUS_DRESSES.sheetY,
     });
@@ -139,8 +144,8 @@ export function declareFishPart(input: {
     body: A.use(bodyChain),
     caudal: A.use(caudalFin),
     dorsal: A.use(dorsalFin),
-    leftPectoral: A.use(makePectoral()),
-    rightPectoral: A.use(makePectoral()),
+    leftPectoral: A.use(makePectoral(1)),
+    rightPectoral: A.use(makePectoral(-1)),
   };
 
   const joins: Record<string, IAutoMoviePartFixed | IAutoMoviePartAxis> = {
@@ -170,13 +175,20 @@ export function declareFishPart(input: {
     joins,
     ports: {
       base: A.ref("anchor", "base"),
+      leftPectoralTip: A.ref("leftPectoral", "tip"),
+      rightPectoralTip: A.ref("rightPectoral", "tip"),
       tailTip: A.ref("caudal", "tip"),
     },
     controls,
     sites,
     totalKg: massKg,
     rig: {
-      symmetries: [declareMirrorSymmetry([["leftPectoral", "rightPectoral"]])],
+      symmetries: [
+        declareMirrorSymmetry(
+          [["leftPectoral", "rightPectoral"]],
+          Array.from({ length: count - 1 }, (_, i) => `segment${i + 1}`),
+        ),
+      ],
     },
   });
 }

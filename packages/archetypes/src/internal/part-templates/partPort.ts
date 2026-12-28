@@ -3,6 +3,7 @@ import type {
   IAutoMoviePartPort,
 } from "@automovie/interface";
 
+import type { PartTurn } from "./mechanism/PartTurn";
 import { PART_FRAMES } from "./PART_FRAMES";
 
 /**
@@ -15,7 +16,7 @@ export function partPort(
     IAutoMovieModelDeclaration.IBind<number, string>,
   ],
   accepts: IAutoMoviePartPort["accepts"] = "both",
-  xyzw: readonly [number, number, number, number] = PART_FRAMES.IDENTITY,
+  xyzw: PartTurn = PART_FRAMES.IDENTITY,
   fit?: IAutoMoviePartPort["fit"],
 ): IAutoMoviePartPort {
   return fit !== undefined

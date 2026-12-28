@@ -90,7 +90,7 @@ export function declareLungeWhipPart(input: {
         weight: { type: "allocated", share },
       },
       ports: {
-        root: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY),
+        root: partPort([0, 0, 0], "base", PART_FRAMES.Y_TO_POS_X),
         end: partPort([0, len, 0], "support", PART_FRAMES.Y_TO_POS_X),
       },
       ...(drawing !== undefined ? { drawing } : {}),
@@ -112,6 +112,7 @@ export function declareLungeWhipPart(input: {
     ports: {
       base: A.ref("stock", "base"),
       tip: A.ref("stock", "tip"),
+      popperTip: A.ref("popper", "end"),
     },
     controls: {
       lash: { joint: "lash" },

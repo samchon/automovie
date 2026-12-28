@@ -91,6 +91,8 @@ export function declareCrabPart(input: {
           key: "upper",
           jointName: `${side}Leg${idx}Joint1`,
           length: legLength,
+          drop: -0.06 / 0.45,
+          toward: side,
           radius: legRadius,
           range: [-45, 45],
           share: 0.025,
@@ -99,6 +101,8 @@ export function declareCrabPart(input: {
           key: "lower",
           jointName: `${side}Leg${idx}Joint2`,
           length: legLength,
+          drop: 0.37875 / 0.45,
+          toward: side,
           radius: scaled(0.75, legRadius),
           range: [-85, 25],
           share: 0.02,
@@ -121,7 +125,7 @@ export function declareCrabPart(input: {
         weight: { type: "allocated", share: 0.06 },
       },
       ports: {
-        root: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY),
+        root: partPort([0, 0, 0], "base", PART_FRAMES.Y_TO_POS_X),
         elbow: partPort([0, clawLen, 0], "support", PART_FRAMES.Y_TO_POS_X),
       },
     });
@@ -133,8 +137,9 @@ export function declareCrabPart(input: {
         weight: { type: "allocated", share: 0.05 },
       },
       ports: {
-        base: partPort([0, scaled(-0.5, clawLen), 0], "base", PART_FRAMES.IDENTITY),
-        pin: partPort([0, scaled(0.2, clawLen), 0], "support", PART_FRAMES.Y_TO_POS_X),
+        base: partPort([0, scaled(-0.5, clawLen), 0], "base", PART_FRAMES.Y_TO_POS_X),
+        tip: partPort([0, scaled(0.5, clawLen), 0], "support"),
+        pin: partPort([0, scaled(0.2, clawLen), scaled(0.9, clawRadius)], "support", PART_FRAMES.Y_TO_POS_X),
       },
       sites: {
         tip: {
@@ -151,7 +156,8 @@ export function declareCrabPart(input: {
         weight: { type: "allocated", share: 0.02 },
       },
       ports: {
-        base: partPort([0, scaled(-0.35, clawLen), 0], "base", PART_FRAMES.IDENTITY),
+        tip: partPort([0, scaled(0.35, clawLen), 0], "support"),
+        base: partPort([0, scaled(-0.35, clawLen), 0], "base", PART_FRAMES.Y_TO_POS_X),
       },
     });
     const j1: string = `${side}ClawJoint1`;
@@ -174,7 +180,11 @@ export function declareCrabPart(input: {
         [j2]: A.hinge(A.ref("arm", "elbow"), A.ref("palm", "base"), [-60, 60]),
         [j3]: A.hinge(A.ref("palm", "pin"), A.ref("finger", "base"), [0, 50]),
       },
-      ports: { base: A.ref("root", "base") },
+      ports: {
+        base: A.ref("root", "base"),
+        tip: A.ref("palm", "tip"),
+        fingerTip: A.ref("finger", "tip"),
+      },
       controls: {
         [j1]: { joint: j1 },
         [j2]: { joint: j2 },
@@ -203,12 +213,20 @@ export function declareCrabPart(input: {
     rightClawJoint2: A.ref("rightClaw", "rightClawJoint2"),
     rightClawJoint3: A.ref("rightClaw", "rightClawJoint3"),
   };
+  const ports: Record<string, IAutoMoviePartRef> = {
+    base: A.ref("ground", "base"),
+    leftClawTip: A.ref("leftClaw", "tip"),
+    rightClawTip: A.ref("rightClaw", "tip"),
+    leftFingerTip: A.ref("leftClaw", "fingerTip"),
+    rightFingerTip: A.ref("rightClaw", "fingerTip"),
+  };
   const sites: Record<string, IAutoMoviePartRef> = {
     top: A.ref("shell", "top"),
     leftClawTip: A.ref("leftClaw", "tip"),
     rightClawTip: A.ref("rightClaw", "tip"),
   };
   const pairs: [string, string][] = [
+    ["leftClawTip", "rightClawTip"],
     ["leftClawJoint1", "rightClawJoint1"],
     ["leftClawJoint2", "rightClawJoint2"],
     ["leftClawJoint3", "rightClawJoint3"],
@@ -225,6 +243,8 @@ export function declareCrabPart(input: {
     controls[`${lk}Joint2`] = A.ref(lk, `${lk}Joint2`);
     controls[`${rk}Joint1`] = A.ref(rk, `${rk}Joint1`);
     controls[`${rk}Joint2`] = A.ref(rk, `${rk}Joint2`);
+    ports[lk] = A.ref(lk, "tip");
+    ports[rk] = A.ref(rk, "tip");
     sites[lk] = A.ref(lk, "foot");
     sites[rk] = A.ref(rk, "foot");
     pairs.push([`${lk}Joint1`, `${rk}Joint1`], [`${lk}Joint2`, `${rk}Joint2`], [lk, rk]);
@@ -234,7 +254,7 @@ export function declareCrabPart(input: {
     base: "ground",
     uses,
     joins,
-    ports: { base: A.ref("ground", "base") },
+    ports,
     controls,
     sites,
     totalKg: massKg,

@@ -82,7 +82,7 @@ export function declareSpiderPart(input: {
       weight: { type: "allocated", share: 0.42 },
     },
     ports: {
-      stalk: partPort([0, 0, abdR], "base", PART_FRAMES.IDENTITY),
+      stalk: partPort([0, 0, abdR], "base", PART_FRAMES.Y_TO_POS_X),
     },
     drawing: turnedForm([
       [0, 0],
@@ -106,6 +106,7 @@ export function declareSpiderPart(input: {
   const controls: Record<string, IAutoMoviePartAssembly.Control> = {
     abdomenJoint1: { joint: "abdomenJoint1" },
   };
+  const ports: Record<string, IAutoMoviePartRef> = { base: A.ref("ground", "base") };
   const sites: Record<string, IAutoMoviePartRef> = {};
   const pairs: [string, string][] = [];
 
@@ -117,14 +118,23 @@ export function declareSpiderPart(input: {
           material,
           color: SPIDER_COLORS.legs,
           bones: [
-            { key: "femur", jointName: `${k}Joint1`, length: legLen, radius: legR, range: [-55, 55], share: 0.02 },
-            { key: "tibia", jointName: `${k}Joint2`, length: scaled(1.15, legLen), radius: scaled(0.7, legR), range: [-110, 20], share: 0.015 },
+            {
+              key: "femur", jointName: `${k}Joint1`, length: legLen,
+              drop: -0.12 / 0.55, toward: side,
+              radius: legR, range: [-55, 55], share: 0.02,
+            },
+            {
+              key: "tibia", jointName: `${k}Joint2`, length: scaled(1.15, legLen),
+              drop: 0.5455 / (1.15 * 0.55), toward: side,
+              radius: scaled(0.7, legR), range: [-110, 20], share: 0.015,
+            },
           ],
         }),
       );
       joins[`${k}Mount`] = A.fixed(A.ref("foreBody", `${k}Root`), A.ref(k, "base"));
       controls[`${k}Joint1`] = A.ref(k, `${k}Joint1`);
       controls[`${k}Joint2`] = A.ref(k, `${k}Joint2`);
+      ports[k] = A.ref(k, "tip");
       sites[k] = A.ref(k, "foot");
     }
     pairs.push(
@@ -138,7 +148,7 @@ export function declareSpiderPart(input: {
     base: "ground",
     uses,
     joins,
-    ports: { base: A.ref("ground", "base") },
+    ports,
     controls,
     sites,
     totalKg: massKg,

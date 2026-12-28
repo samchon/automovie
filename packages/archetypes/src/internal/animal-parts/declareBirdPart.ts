@@ -116,6 +116,8 @@ export function declareBirdPart(input: {
 
   const makeWing = (side: "left" | "right"): IAutoMoviePartAssembly => {
     const dir: number = side === "left" ? 1 : -1;
+    const shoulder = dir === 1 ? PART_FRAMES.Y_TO_POS_Z : PART_FRAMES.Y_TO_NEG_Z;
+    const wrist = dir === 1 ? PART_FRAMES.IDENTITY : PART_FRAMES.Y_TO_NEG_Y;
     const arm = A.leaf({
       element: {
         shape: { type: "box", width: armSpan, height: wingThick, depth: wingChord },
@@ -124,8 +126,8 @@ export function declareBirdPart(input: {
         weight: { type: "allocated", share: 0.06 },
       },
       ports: {
-        root: partPort([scaled(-0.5 * dir, armSpan), 0, 0], "base", PART_FRAMES.IDENTITY),
-        wrist: partPort([scaled(0.5 * dir, armSpan), 0, 0], "support", PART_FRAMES.IDENTITY),
+        root: partPort([scaled(-0.5 * dir, armSpan), 0, 0], "base", shoulder),
+        wrist: partPort([scaled(0.5 * dir, armSpan), 0, 0], "support", wrist),
       },
       drawing: APPARATUS_DRESSES.sheetY,
     });
@@ -137,7 +139,7 @@ export function declareBirdPart(input: {
         weight: { type: "allocated", share: 0.04 },
       },
       ports: {
-        root: partPort([scaled(-0.5 * dir, handSpan), 0, 0], "base", PART_FRAMES.IDENTITY),
+        root: partPort([scaled(-0.5 * dir, handSpan), 0, 0], "base", wrist),
         tip: partPort([scaled(0.5 * dir, handSpan), 0, 0], "support", PART_FRAMES.IDENTITY),
       },
       drawing: APPARATUS_DRESSES.sheetY,
@@ -160,9 +162,21 @@ export function declareBirdPart(input: {
       color: BIRD_COLORS.legs,
       footMaterial: "keratin",
       bones: [
-        { key: "tibia", jointName: `${side}Knee`, length: scaled(0.14, length), radius: scaled(0.018, length), range: [-45, 45], share: 0.018 },
-        { key: "tarsus", jointName: `${side}Hock`, length: scaled(0.12, length), radius: scaled(0.014, length), range: [-90, 20], share: 0.012 },
-        { key: "toes", jointName: `${side}Foot`, length: scaled(0.08, length), radius: scaled(0.012, length), range: [-45, 45], share: 0.01 },
+        {
+          key: "tibia", jointName: `${side}Knee`, length: scaled(0.14, length),
+          drop: 0.1 / 0.14, toward: "back",
+          radius: scaled(0.018, length), range: [-45, 45], share: 0.018,
+        },
+        {
+          key: "tarsus", jointName: `${side}Hock`, length: scaled(0.12, length),
+          drop: 0.095 / 0.12, toward: "front",
+          radius: scaled(0.014, length), range: [-90, 20], share: 0.012,
+        },
+        {
+          key: "toes", jointName: `${side}Foot`, length: scaled(0.08, length),
+          drop: 0.015 / 0.08, toward: "front",
+          radius: scaled(0.012, length), range: [-45, 45], share: 0.01,
+        },
       ],
     });
 
@@ -193,6 +207,8 @@ export function declareBirdPart(input: {
     joins,
     ports: {
       base: A.ref("ground", "base"),
+      leftFoot: A.ref("leftLeg", "tip"),
+      rightFoot: A.ref("rightLeg", "tip"),
       billTip: A.ref("bill", "tip"),
       leftWingTip: A.ref("leftWing", "tip"),
       rightWingTip: A.ref("rightWing", "tip"),

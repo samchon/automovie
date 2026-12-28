@@ -71,9 +71,21 @@ export function declareFrogPart(input: {
       material,
       color: FROG_COLORS.skin,
       bones: [
-        { key: "thigh", jointName: `${side}HindJoint1`, length: scaled(0.42, length), radius: legR, range: [-80, 60], share: 0.06 },
-        { key: "shank", jointName: `${side}HindJoint2`, length: scaled(0.44, length), radius: scaled(0.8, legR), range: [-130, 15], share: 0.05 },
-        { key: "foot", jointName: `${side}HindJoint3`, length: scaled(0.36, length), radius: scaled(0.65, legR), range: [-45, 90], share: 0.03 },
+        {
+          key: "thigh", jointName: `${side}HindJoint1`, length: scaled(0.42, length),
+          drop: 0.09 / 0.42, toward: "front",
+          radius: legR, range: [-80, 60], share: 0.06,
+        },
+        {
+          key: "shank", jointName: `${side}HindJoint2`, length: scaled(0.44, length),
+          drop: 0.105 / 0.44, toward: "back",
+          radius: scaled(0.8, legR), range: [-130, 15], share: 0.05,
+        },
+        {
+          key: "foot", jointName: `${side}HindJoint3`, length: scaled(0.36, length),
+          drop: 0.02025 / 0.36, toward: "front",
+          radius: scaled(0.65, legR), range: [-45, 90], share: 0.03,
+        },
       ],
     });
 
@@ -82,8 +94,16 @@ export function declareFrogPart(input: {
       material,
       color: FROG_COLORS.skin,
       bones: [
-        { key: "arm", jointName: `${side}ForeJoint1`, length: scaled(0.24, length), radius: scaled(0.65, legR), range: [-60, 60], share: 0.025 },
-        { key: "hand", jointName: `${side}ForeJoint2`, length: scaled(0.22, length), radius: scaled(0.55, legR), range: [-80, 30], share: 0.015 },
+        {
+          key: "arm", jointName: `${side}ForeJoint1`, length: scaled(0.24, length),
+          drop: 0.125 / 0.24, toward: "back",
+          radius: scaled(0.65, legR), range: [-60, 60], share: 0.025,
+        },
+        {
+          key: "hand", jointName: `${side}ForeJoint2`, length: scaled(0.22, length),
+          drop: 0.08375 / 0.22, toward: "front",
+          radius: scaled(0.55, legR), range: [-80, 30], share: 0.015,
+        },
       ],
     });
 
@@ -106,7 +126,13 @@ export function declareFrogPart(input: {
       leftHindMount: A.fixed(A.ref("trunk", "leftHindRoot"), A.ref("leftHind", "base")),
       rightHindMount: A.fixed(A.ref("trunk", "rightHindRoot"), A.ref("rightHind", "base")),
     },
-    ports: { base: A.ref("ground", "base") },
+    ports: {
+      base: A.ref("ground", "base"),
+      leftFore: A.ref("leftFore", "tip"),
+      rightFore: A.ref("rightFore", "tip"),
+      leftHind: A.ref("leftHind", "tip"),
+      rightHind: A.ref("rightHind", "tip"),
+    },
     controls: {
       leftForeJoint1: A.ref("leftFore", "leftForeJoint1"),
       leftForeJoint2: A.ref("leftFore", "leftForeJoint2"),

@@ -3,6 +3,7 @@ import type {
   IAutoMoviePartAxis,
   IAutoMoviePartFixed,
   IAutoMoviePartLeaf,
+  IAutoMoviePartRef,
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
@@ -90,8 +91,8 @@ export function declareSquidPart(input: {
 
   const headPorts: Record<string, ReturnType<typeof partPort>> = {
     front: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY),
-    leftTentacleRoot: partPort([scaled(0.45, headR), 0, scaled(-1, headR)], "support", PART_FRAMES.Y_TO_NEG_Z),
-    rightTentacleRoot: partPort([scaled(-0.45, headR), 0, scaled(-1, headR)], "support", PART_FRAMES.Y_TO_NEG_Z),
+    leftTentacleRoot: partPort([scaled(0.45, headR), 0, scaled(-1, headR)], "support", PART_FRAMES.Y_TO_POS_X),
+    rightTentacleRoot: partPort([scaled(-0.45, headR), 0, scaled(-1, headR)], "support", PART_FRAMES.Y_TO_POS_X),
   };
   const armRing: readonly (readonly [number, number])[] = [
     [0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5],
@@ -102,7 +103,7 @@ export function declareSquidPart(input: {
     headPorts[`arm${i + 1}Root`] = partPort(
       [scaled(ox, headR), scaled(oy, headR), scaled(-1, headR)],
       "support",
-      PART_FRAMES.Y_TO_NEG_Z,
+      PART_FRAMES.Y_TO_POS_X,
     );
   }
 
@@ -145,7 +146,8 @@ export function declareSquidPart(input: {
         weight: { type: "allocated", share },
       },
       ports: {
-        root: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY),
+        root: partPort([0, 0, 0], "base", PART_FRAMES.Y_TO_POS_X_ROLL),
+        tip: partPort([0, len, 0], "support"),
       },
     });
 
@@ -174,30 +176,36 @@ export function declareSquidPart(input: {
     rightTentacle: { joint: "rightTentacle" },
   };
 
+  const ports: Record<string, IAutoMoviePartRef> = {
+    base: A.ref("root", "base"),
+    leftTentacleTip: A.ref("leftTentacle", "tip"),
+    rightTentacleTip: A.ref("rightTentacle", "tip"),
+  };
+  const pairs: [string, string][] = [
+    ["leftFin", "rightFin"],
+    ["leftTentacle", "rightTentacle"],
+  ];
   for (let i: number = 1; i <= armCount; i += 1) {
     const key: string = `arm${i}`;
     uses[key] = A.use(makeLimb(armLength, scaled(0.14, mantleDiameter), 0.16 / Math.max(1, armCount)));
     joins[key] = A.hinge(A.ref("head", `${key}Root`), A.ref(key, "root"), "endless");
     controls[key] = { joint: key };
+    ports[`${key}Tip`] = A.ref(key, "tip");
+    if (armRing[(i - 1) % armRing.length]![0] < 0) pairs.push([`arm${i - 1}`, key]);
   }
 
   return A.assemble({
     base: "root",
     uses,
     joins,
-    ports: { base: A.ref("root", "base") },
+    ports,
     controls,
     totalKg: massKg,
     rig: {
       channels: [
         { id: "contraction", unit: "share", range: { least: 0, most: 1 }, rest: 0 },
       ],
-      symmetries: [
-        declareMirrorSymmetry([
-          ["leftFin", "rightFin"],
-          ["leftTentacle", "rightTentacle"],
-        ]),
-      ],
+      symmetries: [declareMirrorSymmetry(pairs)],
     },
   });
 }

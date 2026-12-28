@@ -63,8 +63,8 @@ export function declareInsectPart(input: {
   }
   for (let i: number = 1; i <= wingPairs; i += 1) {
     const zShare: number = wingPairs === 1 ? 0 : 0.4 - ((i - 1) / Math.max(1, wingPairs - 1)) * 0.8;
-    thoraxPorts[`leftWing${i}Root`] = partPort([thoraxR, scaled(0.6, thoraxR), scaled(zShare, thoraxR)], "support", PART_FRAMES.IDENTITY);
-    thoraxPorts[`rightWing${i}Root`] = partPort([scaled(-1, thoraxR), scaled(0.6, thoraxR), scaled(zShare, thoraxR)], "support", PART_FRAMES.Y_TO_NEG_Y);
+    thoraxPorts[`leftWing${i}Root`] = partPort([thoraxR, scaled(0.6, thoraxR), scaled(zShare, thoraxR)], "support", PART_FRAMES.Y_TO_POS_Z);
+    thoraxPorts[`rightWing${i}Root`] = partPort([scaled(-1, thoraxR), scaled(0.6, thoraxR), scaled(zShare, thoraxR)], "support", PART_FRAMES.Y_TO_NEG_Z);
   }
 
   const thorax = A.leaf({
@@ -125,6 +125,7 @@ export function declareInsectPart(input: {
     abdomenMount: A.fixed(A.ref("thorax", "abdomenRoot"), A.ref("abdomen", "base")),
   };
   const controls: Record<string, IAutoMoviePartAssembly.Control> = {};
+  const ports: Record<string, IAutoMoviePartRef> = { base: A.ref("ground", "base") };
   const sites: Record<string, IAutoMoviePartRef> = {};
   const pairs: [string, string][] = [];
 
@@ -136,14 +137,23 @@ export function declareInsectPart(input: {
           material,
           color: INSECT_COLORS.limbs,
           bones: [
-            { key: "femur", jointName: `${k}Joint1`, length: legLen, radius: legR, range: [-50, 50], share: 0.01 },
-            { key: "tibia", jointName: `${k}Joint2`, length: legLen, radius: scaled(0.75, legR), range: [-90, 20], share: 0.008 },
+            {
+              key: "femur", jointName: `${k}Joint1`, length: legLen,
+              drop: -0.04 / 0.26, toward: side,
+              radius: legR, range: [-50, 50], share: 0.01,
+            },
+            {
+              key: "tibia", jointName: `${k}Joint2`, length: legLen,
+              drop: 0.235 / 0.26, toward: side,
+              radius: scaled(0.75, legR), range: [-90, 20], share: 0.008,
+            },
           ],
         }),
       );
       joins[`${k}Mount`] = A.fixed(A.ref("thorax", `${k}Root`), A.ref(k, "base"));
       controls[`${k}Joint1`] = A.ref(k, `${k}Joint1`);
       controls[`${k}Joint2`] = A.ref(k, `${k}Joint2`);
+      ports[k] = A.ref(k, "tip");
       sites[k] = A.ref(k, "foot");
     }
     pairs.push(
@@ -165,13 +175,22 @@ export function declareInsectPart(input: {
           color: INSECT_COLORS.wings,
           weight: { type: "allocated", share: 0.01 },
         },
-        ports: { root: partPort([scaled(-0.5 * dir, wingSpan), 0, 0], "base", PART_FRAMES.IDENTITY) },
+        ports: {
+          root: partPort(
+            [scaled(-0.5 * dir, wingSpan), 0, 0],
+            "base",
+            dir === 1 ? PART_FRAMES.Y_TO_POS_Z : PART_FRAMES.Y_TO_NEG_Z,
+          ),
+          tip: partPort([scaled(0.5 * dir, wingSpan), 0, 0], "support"),
+        },
         drawing: APPARATUS_DRESSES.sheetY,
       });
     uses[leftName] = A.use(makeBlade(1));
     uses[rightName] = A.use(makeBlade(-1));
     joins[leftName] = A.hinge(A.ref("thorax", `leftWing${i}Root`), A.ref(leftName, "root"), [-45, 90]);
     joins[rightName] = A.hinge(A.ref("thorax", `rightWing${i}Root`), A.ref(rightName, "root"), [-45, 90]);
+    ports[`${leftName}Tip`] = A.ref(leftName, "tip");
+    ports[`${rightName}Tip`] = A.ref(rightName, "tip");
     controls[leftName] = { joint: leftName };
     controls[rightName] = { joint: rightName };
     pairs.push([leftName, rightName]);
@@ -181,7 +200,7 @@ export function declareInsectPart(input: {
     base: "ground",
     uses,
     joins,
-    ports: { base: A.ref("ground", "base") },
+    ports,
     controls,
     sites,
     totalKg: massKg,
