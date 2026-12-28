@@ -32,7 +32,7 @@ export function readSources(
   resolved: IAutoMovieResolvedStatement,
   atoms: readonly ResolvedAtom[],
   wished: (body: number) => boolean,
-  ownersOf = prepareSolidOwners(),
+  ownersOf: ReturnType<typeof prepareSolidOwners> = prepareSolidOwners(),
 ): IStatementSources {
   const { statement, frames, sets, bodies } = resolved;
   const sources: IStatementSources = {
