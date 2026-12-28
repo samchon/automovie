@@ -76,6 +76,15 @@ export function lengthPieces(
   const speedAllowance: number = LENGTH_CLOSENESS * top;
   const pullAllowance: number = LENGTH_CLOSENESS * pull;
   const jerkLimit: number = limits.jerk * (1 - JERK_CLOSENESS);
+  const placeTolerance: number | undefined = (() => {
+    if (!(tolerance > 0)) return undefined;
+    let cap: number = 0.01 * tolerance * (top > 0 ? top : 1);
+    if (speedAllowance > 0 && totalDuration > 0)
+      cap = Math.min(cap, 1e-4 * speedAllowance * totalDuration);
+    if (pullAllowance > 0 && totalDuration > 0)
+      cap = Math.min(cap, 1e-4 * pullAllowance * totalDuration * totalDuration);
+    return cap > 0 && cap < Infinity ? cap : undefined;
+  })();
   // A shared end has one inverse, even when the next cubic gives it another rate.
   let previous: { readonly length: number; readonly at: ReturnType<typeof placeAtLength> } | undefined;
   let visits: number = 0;
@@ -173,7 +182,10 @@ export function lengthPieces(
     function at(second: number): End {
       const length: number = cubicValue(wanted, 0, second);
       if (previous === undefined || !Object.is(length, previous.length))
-        previous = { length, at: placeAtLength(track, table, length) };
+        previous = {
+          length,
+          at: placeAtLength(track, table, length, placeTolerance),
+        };
       const [place, piece] = previous.at;
       return [
         place,

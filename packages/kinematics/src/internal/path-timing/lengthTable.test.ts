@@ -174,4 +174,35 @@ test("lengthTable and placeAtLength stop subdividing and iterating at a caller l
   const actual: number = 0.5 * (place * root + AutoMovieGeometryMath.log(place + root));
   assert.ok(Math.abs(actual - 0.6) <= 1e-4, `residual ${actual - 0.6}`);
   assert.ok(visits <= 20, `expected <= 20 slope reads at 1e-4 tolerance, got ${visits}`);
+
+  // #7794: lengthPieces threads a piece-duration-certified residual budget into placeAtLength,
+  // avoiding 4*EPS grinding on curved tracks while meeting the same LENGTH_CLOSENESS probes.
+  const total: number = coarse.lengths.at(-1)!;
+  const law = {
+    times: [0, 1],
+    coefficients: [0, 0, 3 * total, -2 * total],
+  };
+  const limits = {
+    speed: 2 * total,
+    gain: 8 * total,
+    braking: 8 * total,
+    jerk: Infinity,
+    speedTrack: 0,
+    gainTrack: 0,
+    brakingTrack: 0,
+    jerkTrack: 0,
+  };
+  visits = 0;
+  const exact = lengthPieces(track, coarse, limits, law, 0);
+  const exactVisits = visits;
+  visits = 0;
+  const budgeted = lengthPieces(track, coarse, limits, law, 1e-3);
+  const budgetedVisits = visits;
+  assert.equal(exact.success, true);
+  assert.equal(budgeted.success, true);
+  assert.ok(
+    budgetedVisits < exactVisits,
+    `expected budgeted lengthPieces (${budgetedVisits}) to use fewer slope reads than exact (${exactVisits})`,
+  );
+  assert.ok(Math.abs(budgeted.value.times.at(-1)! - 1) <= 1e-12);
 });

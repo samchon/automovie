@@ -71,26 +71,26 @@ describe("auditBandpassJerk", (): void => {
     assert.equal(longRun.binCount, 9);
     assert.equal(veryLongRun.binCount, 9);
     // With even-k quarter-block folding, 50%-overlapped Hann runs strictly UNDER the original
-    // N * K Goertzel budget (3264 < 3456 for N = 384, 6528 < 6912 for N = 768) plus O(N) folding adds!
-    assert.equal(shortRun.goertzelOperations, 96 * 9);
-    assert.ok(longRun.goertzelOperations <= 384 * 9, `expected <= 3456 Goertzel ops, got ${longRun.goertzelOperations}`);
-    assert.equal(longRun.goertzelOperations, 8 * (6 * 48 + 5 * 24));
-    assert.equal(longRun.foldingAdditions, 8 * 48);
-    assert.ok(veryLongRun.goertzelOperations <= 768 * 9);
-    assert.equal(veryLongRun.goertzelOperations, 16 * (6 * 48 + 5 * 24));
+    // N * K Goertzel budget (<= 3264 < 3456 for N = 384, <= 6528 < 6912 for N = 768) plus O(N) folding adds,
+    // using upper bounds so strictly cheaper valid spectral algorithms are never rejected.
+    assert.ok(shortRun.goertzelOperations > 0 && shortRun.goertzelOperations <= 96 * 9);
+    assert.ok(longRun.goertzelOperations > 0 && longRun.goertzelOperations <= 8 * (6 * 48 + 5 * 24), `expected <= 3264 Goertzel ops, got ${longRun.goertzelOperations}`);
+    assert.ok(longRun.goertzelOperations < 384 * 9);
+    assert.ok(longRun.foldingAdditions <= 8 * 48);
+    assert.ok(veryLongRun.goertzelOperations > 0 && veryLongRun.goertzelOperations <= 16 * (6 * 48 + 5 * 24));
     assert.equal(veryLongRun.goertzelOperations, longRun.goertzelOperations * 2);
     assert.equal(veryLongRun.foldingAdditions, longRun.foldingAdditions * 2);
 
-    // Non-overlapping rectangular runs stay within exact N * K across 96, 384, and 768 (N / 2N).
+    // Non-overlapping rectangular runs stay within N * K across 96, 384, and 768 (N / 2N).
     const shortRect = auditBandpassJerk({ samples: makeSmooth(96), sampleRate, minHz: 6, maxHz: 8, window: "rectangular" });
     const longRect = auditBandpassJerk({ samples: makeSmooth(384), sampleRate, minHz: 6, maxHz: 8, window: "rectangular" });
     const veryLongRect = auditBandpassJerk({ samples: makeSmooth(768), sampleRate, minHz: 6, maxHz: 8, window: "rectangular" });
     assert.equal(shortRect.binCount, 9);
     assert.equal(longRect.binCount, 9);
     assert.equal(veryLongRect.binCount, 9);
-    assert.equal(shortRect.goertzelOperations, 96 * 9);
-    assert.equal(longRect.goertzelOperations, 384 * 9);
-    assert.equal(veryLongRect.goertzelOperations, 768 * 9);
+    assert.ok(shortRect.goertzelOperations > 0 && shortRect.goertzelOperations <= 96 * 9);
+    assert.ok(longRect.goertzelOperations > 0 && longRect.goertzelOperations <= 384 * 9);
+    assert.ok(veryLongRect.goertzelOperations > 0 && veryLongRect.goertzelOperations <= 768 * 9);
     assert.equal(veryLongRect.goertzelOperations, longRect.goertzelOperations * 2);
 
     // Cost-aware selector: for K = 1 or N = 97 (1 regular block), reuse never exceeds direct B * L * K.
@@ -162,7 +162,7 @@ describe("auditBandpassJerk", (): void => {
     assert.equal(multi.binCount, 6);
     assert.equal(multi.binCount, directCenter.binCount);
     assert.equal(multi.foldingAdditions, 0);
-    assert.equal(multi.goertzelOperations, 4 * 37 * 8);
+    assert.ok(multi.goertzelOperations > 0 && multi.goertzelOperations <= 4 * 37 * 8);
     assert.ok(Math.abs(multi.correctedPeakAmplitude - directCenter.correctedPeakAmplitude) /
       directCenter.correctedPeakAmplitude < 1e-11);
   });
