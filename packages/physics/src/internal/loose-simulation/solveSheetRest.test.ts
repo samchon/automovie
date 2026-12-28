@@ -16,6 +16,7 @@ import { measurePair } from "./measurePair";
 import { prepareEnds } from "./prepareEnds";
 import { prepareLoose } from "./prepareLoose";
 import { prepareSpan } from "./prepareSpan";
+import { readWalls } from "./readWalls";
 import { readYield } from "./readYield";
 import { settleLoose } from "./settleLoose";
 import { settleLooseRest } from "./settleLooseRest";
@@ -128,14 +129,93 @@ describe("solveSheetRest", (): void => {
     assert.ok(stays!.rests && stays!.went < 0.002, JSON.stringify(stays));
   });
 
-  test("a strip above a bar falls on it and rests, and one beside it is given up at once", (): void => {
+  function fallingStrip(away: number) {
     const [cell, thickness, radius]: [number, number, number] = [0.02, 0.001, 0.06];
     const cloth: IAutoMovieRigLooseSheet = grid(1, 10, [cell, cell], thickness, 0.187, (column, row): Place =>
       [column * cell, 0.1, (row - 5) * cell]);
+    const solid: IGarmentObstacle = bar(radius, 48, 0.2, thickness);
+    const moved: IGarmentObstacle = { ...solid, positions: Array.from(solid.positions, (value, k) => (k % 3 === 0 ? value + away : value)) };
+    return requestGarment(cloth, thickness, raiseObstacles([moved], thickness), [], [], DOWN, 0.5);
+  }
+
+  test.each([8, 16])("only solids receive boxes when %i points test the wall", (count): void => {
+    const one = prepareLoose(createFindingReport("wall"), fallingStrip(0));
+    const state = createState(one, layStart(one, 0), 0, one.rest.slice());
+    const mesh = prepareSpan(one, 0, 1 / 60, state).meshes!;
+    const active = { ...mesh, activePoints: mesh.activePoints.slice(0, count) };
+    assert.equal(active.activePoints.length, count);
+    let placements = 0;
+    let boxes = 0;
+    const watched = {
+      ...one,
+      carriers: new Proxy(one.carriers, {
+        get(target, key, receiver) {
+          if (key === "0") ++placements;
+          return Reflect.get(target, key, receiver);
+        },
+      }),
+      links: { ...one.links!, faults: new Proxy(one.links!.faults, {
+        get(target, key, receiver) {
+          if (typeof key === "string" && /^\d+$/.test(key)) ++boxes;
+          return Reflect.get(target, key, receiver);
+        },
+      }) },
+    };
+    const read = (given: typeof one) => readWalls(
+      given, active, state.places, state.rigids, 0, 1,
+      { gaps: new Float64Array(0), spots: new Float64Array(0), points: new Map(), facets: new Map() },
+    );
+    const plain = read(one);
+    assert.equal(plain.readings.length, count);
+    assert.deepEqual(read(watched), plain);
+    assert.deepEqual({ placements, boxes }, { placements: 1, boxes: 1 });
+  });
+
+  test("a standing bar is placed once for all looks while the strip falls", (): void => {
+    const request = fallingStrip(0);
+    const one = prepareLoose(createFindingReport("rest"), request);
+    const state = createState(one, layStart(one, 0), 0, one.rest.slice());
+    const longest = 1 / 60;
+    const bounds = { shuts: 0, longest, way: one.distance, lasts: longest };
+    const span = prepareSpan(one, 0, longest, state);
+    let placements = 0;
+    const carriers = new Proxy(one.carriers, {
+      get(target, key, receiver) {
+        if (key === "0") ++placements;
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    const rest = solveSheetRest({ ...one, carriers }, span, state, bounds, { left: request.most });
+    assert.ok(typeof rest !== "string", String(rest));
+    assert.ok(rest.places[1] < state.places[1]);
+    // One velocity frame and one collision pose.
+    assert.equal(placements, 2);
+  });
+
+  test.each(["terminal", "rise"])("a changed support %s precludes static sheet rest", (kind): void => {
+    const request = fallingStrip(0);
+    const one = prepareLoose(createFindingReport("moves"), request);
+    const state = createState(one, layStart(one, 0), 0, one.rest.slice());
+    const longest = 1 / 60;
+    const bounds = { shuts: 0, longest, way: one.distance, lasts: longest };
+    const span = prepareSpan(one, 0, longest, state);
+    const movers = one.movers.map((item, index) => {
+      if (index !== one.carriers[0]) return item;
+      const place = {
+        ...item.move.place, times: Float64Array.of(0, longest / 2),
+        ...(kind === "terminal"
+          ? { terminal: Float64Array.of(0, 1, 0) }
+          : { repeats: { count: 2, rise: Float64Array.of(0, 1, 0) } }),
+      };
+      return { ...item, move: { ...item.move, place } };
+    });
+    const rest = solveSheetRest({ ...one, movers }, span, state, bounds, { left: request.most });
+    assert.equal(typeof rest === "string" ? rest : "accepted", "a body that moves");
+  });
+
+  test("a strip above a bar falls on it and rests, and one beside it is given up at once", (): void => {
     const [above, aside] = [0, 10].map((away) => {
-      const solid: IGarmentObstacle = bar(radius, 48, 0.2, thickness);
-      const moved: IGarmentObstacle = { ...solid, positions: Array.from(solid.positions, (value, k) => (k % 3 === 0 ? value + away : value)) };
-      const request = requestGarment(cloth, thickness, raiseObstacles([moved], thickness), [], [], DOWN, 0.5);
+      const request = fallingStrip(away);
       const budget = { left: request.most };
       const { rests } = settleLoose(prepareLoose(createFindingReport("falls"), request), budget, true);
       return { rests, work: request.most - budget.left };

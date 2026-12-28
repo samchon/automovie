@@ -11,6 +11,7 @@ import { placeLooseLinks } from "./placeLooseLinks";
  *
  * @param states Thirteen numbers for each rigid body.
  * @param given Where all of them are at this second, from {@link placeLooseLinks}. Absent, it is read here.
+ * @param count Number of leading links to enclose. Wall queries use only the solids.
  */
 export function boundLooseLinks(
   one: ILooseCase,
@@ -18,6 +19,7 @@ export function boundLooseLinks(
   states: Float64Array,
   second: number,
   given?: Float64Array,
+  count?: number,
 ): Float64Array {
   const { links, solids, masses, lengths } = one;
   if (!links) return new Float64Array(0);
@@ -25,7 +27,7 @@ export function boundLooseLinks(
   const poses: Float64Array = given ??
     placeLooseLinks(one, places, states, second);
   const boxes: Float64Array = new Float64Array(
-    6 * (solids.length + masses.length + lengths.length),
+    6 * (count ?? (solids.length + masses.length + lengths.length)),
   );
   const middle: Float64Array = new Float64Array(3);
   for (let link: number = 0; 6 * link < boxes.length; ++link) {

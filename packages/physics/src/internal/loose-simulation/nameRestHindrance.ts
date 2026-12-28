@@ -1,5 +1,6 @@
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
+import { isFixedCurve } from "../influence/isFixedCurve";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseMeshSpan } from "./ILooseMeshSpan";
 import type { ILooseRule } from "./ILooseRule";
@@ -62,9 +63,7 @@ export function nameRestHindrance(
 }
 
 function still(curve: IAutoMovieStagedCurve | null): boolean {
-  return curve !== null &&
-    curve.times.length === 2 &&
-    curve.coefficients.every((value, k) => k % 4 === 0 || value === 0);
+  return curve !== null && isFixedCurve(curve);
 }
 
 function firm(rule: ILooseRule): boolean {

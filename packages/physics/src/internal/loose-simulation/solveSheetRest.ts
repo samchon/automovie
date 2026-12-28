@@ -251,6 +251,7 @@ export function solveSheetRest(
         ...pairs.map(({ a, b, gap }) => ({ a: nodes[a]!, b: nodes[b]!, long: gap })),
       ], [gravity.x, gravity.y, gravity.z])
     : null;
+  let poses: Float64Array | undefined;
   /** Six numbers for the box of each solid. */
   let boxes: Float64Array = NONE;
   for (let look: number = 0; look < LOOKS && budget.left >= 0; ++look) {
@@ -611,16 +612,17 @@ export function solveSheetRest(
   /** Look at everything that the sheet may touch before the next look, and take it out of what it touches now. */
   function meet(): void {
     for (let node: number = 0; node < count; ++node) lay(node, levels, false);
-    spread();
+    spread(places, poses);
     walls.fill(0);
     nearest.fill(Infinity);
     leans.length = 0;
-    const poses: Float64Array | undefined = one.links && solids.length > 0
-      ? placeLooseLinks(one, now, state.rigids, start)
-      : undefined;
-    if (poses) {
-      boxes =
-        boundLooseLinks(one, now, state.rigids, start).subarray(0, 6 * solids.length);
+    if (one.links && solids.length > 0) {
+      // nameRestHindrance admitted one sheet and fixed supports. Only
+      // the positions of its point balls change between contact queries.
+      if (!poses) {
+        poses = placeLooseLinks(one, now, state.rigids, start);
+        boxes = boundLooseLinks(one, now, state.rigids, start, poses, solids.length);
+      }
       const tree = span!.solidTreeCache.tree ??= buildBoxTree(boxes);
       const { pairs: near, readings } = readWalls(
         one,
@@ -690,7 +692,7 @@ export function solveSheetRest(
         bounces: [],
         loosened: [],
         unlapped: [],
-        poses: placeLooseLinks(one, now, state.rigids, start),
+        poses,
         solidBoxes: boxes,
         solidTree: tree,
         leans: { within: roam, list: leans, kept },
@@ -717,13 +719,22 @@ export function solveSheetRest(
     pair();
   }
 
-  /** Give each point the place that it shares. */
-  function spread(all: Float64Array = places): void {
-    for (let point: number = 0; point < points; ++point)
-      for (let axis: number = 0; axis < 3; ++axis)
-        now[3 * point +
-        axis] = all[3 * nodes[point]! +
-        axis]!;
+  /** Give each point the place that it shares. Before reading contacts,
+   * also refresh the point translations in the fixed support frames.
+   */
+  function spread(all: Float64Array = places, contacts?: Float64Array): void {
+    for (let point = 0; point < points; ++point) {
+      const source = 3 * nodes[point]!;
+      const target = 3 * point;
+      now[target] = all[source];
+      now[target + 1] = all[source + 1];
+      now[target + 2] = all[source + 2];
+      if (!contacts) continue;
+      const at = 7 * (solids.length + point);
+      contacts[at] = now[target];
+      contacts[at + 1] = now[target + 1];
+      contacts[at + 2] = now[target + 2];
+    }
   }
 
   /** Give each place the middle of the points that tell it. */

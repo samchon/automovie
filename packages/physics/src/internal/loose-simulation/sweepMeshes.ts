@@ -602,7 +602,7 @@ export function sweepMeshes(
       : undefined;
   const sharedSolidBoxes: Float64Array | undefined =
     sharedPoses !== undefined
-      ? boundLooseLinks(one, places, states, end).subarray(0, 6 * solids.length)
+      ? boundLooseLinks(one, places, states, end, sharedPoses, solids.length)
       : undefined;
   let sharedSolidTree: IBoxTree | null = null;
   if (sharedSolidBoxes !== undefined) {
@@ -675,10 +675,7 @@ export function sweepMeshes(
   if (settle() && one.links && solids.length > 0 && own.walls.size > 0) {
     // Cloth pushed one or more dynamic rigid bodies; refresh poses, solid AABBs, and BVH before pressFacets.
     run.poses = placeLooseLinks(one, places, states, end);
-    run.solidBoxes = boundLooseLinks(one, places, states, end).subarray(
-      0,
-      6 * solids.length,
-    );
+    run.solidBoxes = boundLooseLinks(one, places, states, end, run.poses, solids.length);
     if (own.solidTreeCache.tree === null) {
       own.solidTreeCache.tree = buildBoxTree(run.solidBoxes);
     } else {

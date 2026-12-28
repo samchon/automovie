@@ -44,7 +44,7 @@ export function readWalls(
     placeLooseLinks(one, places, states, second);
   const solidBoxes: Float64Array =
     sharedSolidBoxes ??
-    boundLooseLinks(one, places, states, second).subarray(0, 6 * solids.length);
+    boundLooseLinks(one, places, states, second, poses, solids.length);
   let solidTree: IBoxTree | null = sharedSolidTree ?? own.solidTreeCache.tree;
   if (solidTree === null) {
     solidTree = buildBoxTree(solidBoxes);

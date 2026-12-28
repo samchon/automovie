@@ -80,9 +80,9 @@ export function pressFacets(run: ILooseRun): void {
   );
   const slow: number = 2 * weight * RISES * tolerance;
   const { facets } = meshes!;
+  const placed = run.poses ?? placeLooseLinks(one, places, states, end);
   const around: Float64Array =
-    run.solidBoxes ??
-    boundLooseLinks(one, places, states, end).subarray(0, 6 * solids.length);
+    run.solidBoxes ?? boundLooseLinks(one, places, states, end, placed, solids.length);
   let tree: IBoxTree | null = run.solidTree ?? solidTreeCache.tree;
   if (tree === null) {
     tree = buildBoxTree(around);
@@ -90,11 +90,7 @@ export function pressFacets(run: ILooseRun): void {
   } else if (run.solidTree === undefined) {
     refitBoxTree(tree, around);
   }
-  const links: Float64Array =
-    (run.poses ?? placeLooseLinks(one, places, states, end)).subarray(
-      0,
-      7 * solids.length,
-    );
+  const links = placed.subarray(0, 7 * solids.length);
   const poses: Float64Array = new Float64Array(7 * solids.length + 7);
   poses.set(links, 0);
   poses[7 * solids.length + 6] = 1;
