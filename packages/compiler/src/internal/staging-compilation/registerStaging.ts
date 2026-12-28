@@ -212,6 +212,10 @@ export function registerStaging(
       : basePlayedRequest;
   };
 
+  // Link each settled report back to the played motion that produced it so `compile`
+  // can assemble `{ motion, report }` after `checkedReport` without a second `played` lookup.
+  const reportMotion: WeakMap<IAutoMovieStagingReport, IAutoMovieStagedMotion> = new WeakMap();
+
   const buildReport = (
     context: IAutoMovieCompilerQueryContext,
     request: Request,
@@ -240,6 +244,7 @@ export function registerStaging(
     if (request.demand?.report === false) {
       const staging = withAuthoredReport(baseStaging, authoredReport);
       const report = AutoMovieKinematicsStepPlaying.untested(staging, motion);
+      reportMotion.set(report, motion);
       return drawn.success
         ? { ...drawn, value: report }
         : { ...drawn, value: report };
@@ -260,6 +265,7 @@ export function registerStaging(
     const errors = all.filter(({ severity }) => severity === "error");
     const warnings = all.filter(({ severity }) => severity !== "error");
     const beside = warnings.length === 0 ? {} : { warnings };
+    reportMotion.set(reported.report, motion);
     return errors.length === 0
       ? { success: true, value: reported.report, ...beside }
       : { success: false, value: reported.report, errors, ...beside };
@@ -274,6 +280,7 @@ export function registerStaging(
     IAutoMovieStagingReport | null
   >({
     name: "stagingCompilation.checkedReport",
+    frozen: true,
     settled: true,
     identity,
     compute: (context, request) => buildReport(context, request),
@@ -295,24 +302,28 @@ export function registerStaging(
           ...(checked.warnings && { warnings: checked.warnings }),
         };
       }
-      let authoredReport: IAutoMovieStaging["report"];
-      if (request.demand?.report !== false && request.demand?.outputs !== undefined) {
-        if ("id" in request) {
-          const found = findStaging(context, request, "staging.compile");
-          if (!found.success) return found;
-          authoredReport = found.value.field("report")?.value;
-        } else authoredReport = request.staging.report;
+      let motion: IAutoMovieStagedMotion | undefined = reportMotion.get(checked.value);
+      if (motion === undefined) {
+        let authoredReport: IAutoMovieStaging["report"];
+        if (request.demand?.report !== false && request.demand?.outputs !== undefined) {
+          if ("id" in request) {
+            const found = findStaging(context, request, "staging.compile");
+            if (!found.success) return found;
+            authoredReport = found.value.field("report")?.value;
+          } else authoredReport = request.staging.report;
+        }
+        const drawn = played(context, playedRequestOf(request, authoredReport));
+        if (drawn.value === null)
+          return {
+            success: false,
+            value: null,
+            errors: drawn.success ? [] : drawn.errors,
+            ...(drawn.warnings && { warnings: drawn.warnings }),
+          };
+        motion = drawn.value.motion;
       }
-      const drawn = played(context, playedRequestOf(request, authoredReport));
-      if (drawn.value === null)
-        return {
-          success: false,
-          value: null,
-          errors: drawn.success ? [] : drawn.errors,
-          ...(drawn.warnings && { warnings: drawn.warnings }),
-        };
       const compilation: IAutoMovieStagingCompilation = {
-        motion: drawn.value.motion,
+        motion,
         report: checked.value,
       };
       return checked.success

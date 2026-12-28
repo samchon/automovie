@@ -961,6 +961,10 @@ function bindTreeInternal(
 
 const EMPTY_SET: ReadonlySet<string> = new Set();
 
+function compareText(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
 function toDroppedExports(sets: {
   readonly ports?: ReadonlySet<string>;
   readonly sites?: ReadonlySet<string>;
@@ -968,11 +972,11 @@ function toDroppedExports(sets: {
   readonly boundaries?: ReadonlySet<string>;
   readonly bands?: ReadonlySet<string>;
 }): IDroppedExports | undefined {
-  const ports = sets.ports && sets.ports.size > 0 ? [...sets.ports].sort() : undefined;
-  const sites = sets.sites && sets.sites.size > 0 ? [...sets.sites].sort() : undefined;
-  const controls = sets.controls && sets.controls.size > 0 ? [...sets.controls].sort() : undefined;
-  const boundaries = sets.boundaries && sets.boundaries.size > 0 ? [...sets.boundaries].sort() : undefined;
-  const bands = sets.bands && sets.bands.size > 0 ? [...sets.bands].sort() : undefined;
+  const ports = sets.ports && sets.ports.size > 0 ? [...sets.ports].sort(compareText) : undefined;
+  const sites = sets.sites && sets.sites.size > 0 ? [...sets.sites].sort(compareText) : undefined;
+  const controls = sets.controls && sets.controls.size > 0 ? [...sets.controls].sort(compareText) : undefined;
+  const boundaries = sets.boundaries && sets.boundaries.size > 0 ? [...sets.boundaries].sort(compareText) : undefined;
+  const bands = sets.bands && sets.bands.size > 0 ? [...sets.bands].sort(compareText) : undefined;
   if (!ports && !sites && !controls && !boundaries && !bands) return undefined;
   return {
     ...(ports && { ports }),

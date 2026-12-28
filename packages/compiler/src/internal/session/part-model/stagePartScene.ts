@@ -242,16 +242,30 @@ export function stagePartScene(
   const walls = compileOpeningWalls(view, placed.openings, placed.layouts);
   warnings.push(...walls.warnings);
   // A solved motion can miss a key, a binding or a meeting of ports. Only the
-  // report checks these demands against what played. A bare pose has none, and
-  // without openings or clearance only the target body needs motion curves.
+  // report checks these demands against what played. A bare pose has none; without
+  // openings or clearance, request full outputs for `target` and root-only, zero-channel
+  // world frames for other bodies so `play.world(body, second)` stays accurate while
+  // skipping non-target joint coordinates.
   const barePose: boolean =
     !input.statements.length && !input.bindings.length && !kept.attached.relations.length;
+  const bareOutputs =
+    barePose && placed.openings.length === 0 && (input.clearance === null || input.clearance === undefined)
+      ? stated.value.bodies.map((body) => {
+          if (body.id === target) return { body: target };
+          const rootLink: string | undefined =
+            compiledByBody.get(body.id)?.joints.root ??
+            (body.rig.type === "rig" ? body.rig.links[0]?.id : undefined);
+          return {
+            body: body.id,
+            ...(rootLink !== undefined ? { links: [rootLink] } : {}),
+            channels: [] as const,
+          };
+        })
+      : undefined;
   const moved = barePose
     ? view.staging.motion({
         staging: stated.value,
-        ...(placed.openings.length === 0 && (input.clearance === null || input.clearance === undefined)
-          ? { demand: { outputs: [{ body: target }] } }
-          : {}),
+        ...(bareOutputs !== undefined ? { demand: { outputs: bareOutputs } } : {}),
       })
     : view.staging.compile({ staging: stated.value });
   if (moved.warnings) warnings.push(...moved.warnings);
