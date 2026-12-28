@@ -5,11 +5,9 @@ import { describe, test } from "vitest";
 import type { IAutoMovieColor, IAutoMovieLightPattern } from "@automovie/interface";
 
 import { LIGHT_PATTERN_EDGE } from "./LIGHT_PATTERN_EDGE";
+import { buildLightPatternGrid } from "./buildLightPatternGrid";
 import { fillLightPattern } from "./fillLightPattern";
-import {
-  buildLightPatternGrid,
-  readLightPatternGrid,
-} from "./readLightPatternGrid";
+import { readLightPatternGrid } from "./readLightPatternGrid";
 
 /** Colours of a map by the angle to the axis and the turn about it, in degrees. */
 function map(pattern: IAutoMovieLightPattern, reach: number): (polar: number, turn: number) => number[] {

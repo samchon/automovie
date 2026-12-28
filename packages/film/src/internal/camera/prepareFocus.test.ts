@@ -5,7 +5,8 @@ import { test } from "vitest";
 
 import type { frameInputs } from "./frameInputs";
 import { prepareFocus } from "./prepareFocus";
-import { prepareShotEasing, prepareShotEasingWith } from "./prepareShotEasing";
+import { prepareShotEasing } from "./prepareShotEasing";
+import { prepareShotEasingWith } from "./prepareShotEasingWith";
 
 const camera: IAutoMovieResolvedCamera = { position: { x: 0, y: 0, z: 4 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
 const inputs: ReturnType<typeof frameInputs> = { paths: new Map(), regions: new Map(), frames: new Map() };

@@ -7,7 +7,8 @@ import type {
 import { CONTACT_MODES } from "../contact-foley/CONTACT_MODES";
 import type { IProductionContactVoice } from "../contact-foley/IProductionContactVoice";
 import { productionContactVoice } from "../contact-foley/productionContactVoice";
-import { strikePulse, strikePulseCount } from "../contact-foley/strikePulse";
+import { strikePulse } from "../contact-foley/strikePulse";
+import { strikePulseCount } from "../contact-foley/strikePulseCount";
 import { noiseStream } from "./noiseStream";
 import { prepareContactSampler } from "./prepareContactSampler";
 import { renderSoundGraph } from "./renderSoundGraph";

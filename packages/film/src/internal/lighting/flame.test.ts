@@ -9,12 +9,10 @@ import { test } from "vitest";
 
 import type { ISceneReader } from "../reader/ISceneReader";
 import type { IFlameSurface } from "./IFlameSurface";
+import { evaluateFlameQuarterWave } from "./evaluateFlameQuarterWave";
 import { flameFindings } from "./flameFindings";
 import { prepareCarriedLights } from "./prepareCarriedLights";
-import {
-  evaluateFlameQuarterWave,
-  prepareFlameSurface,
-} from "./prepareFlameSurface";
+import { prepareFlameSurface } from "./prepareFlameSurface";
 import { prepareFlames } from "./prepareFlames";
 
 const emission: IAutoMovieFlameCue.IEmission = {

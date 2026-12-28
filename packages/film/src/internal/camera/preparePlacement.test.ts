@@ -8,17 +8,15 @@ import { test } from "vitest";
 
 import type { ICameraSample } from "./ICameraSample";
 import { blendAround } from "./blendAround";
+import { evaluateCachedSlerp } from "./evaluateCachedSlerp";
 import { frameInputs } from "./frameInputs";
 import { framesPerformer } from "./framesPerformer";
 import { picturePoint } from "./picturePoint";
 import { placeCamera } from "./placeCamera";
 import { prepareBlendAround } from "./prepareBlendAround";
+import { prepareCachedSlerp } from "./prepareCachedSlerp";
 import { prepareKeyTrack } from "./prepareKeyTrack";
-import {
-  evaluateCachedSlerp,
-  prepareCachedSlerp,
-  preparePlacement,
-} from "./preparePlacement";
+import { preparePlacement } from "./preparePlacement";
 
 const NO_PARENT: ReadonlyMap<object, IAutoMovieRigidTransform> = new Map();
 type Placement = Parameters<typeof preparePlacement>[0];

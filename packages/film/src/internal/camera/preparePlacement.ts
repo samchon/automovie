@@ -1,7 +1,5 @@
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieFilmView,
-  IAutoMovieQuaternion,
   IAutoMovieResolvedCamera,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -14,17 +12,20 @@ import { conclude } from "../diagnostics/conclude";
 import { filmFinding } from "../diagnostics/filmFinding";
 import { gather } from "../diagnostics/gather";
 import { refuse } from "../diagnostics/refuse";
+import type { ICachedSlerp } from "./ICachedSlerp";
 import type { ICameraSample } from "./ICameraSample";
 import type { IKeySegment } from "./IKeySegment";
 import type { IPairGate } from "./IPairGate";
 import type { IPlacement } from "./IPlacement";
 import type { ISingleGate } from "./ISingleGate";
+import { evaluateCachedSlerp } from "./evaluateCachedSlerp";
 import type { frameInputs } from "./frameInputs";
 import type { placeCamera } from "./placeCamera";
 import { placementInput } from "./placementInput";
 import { placementKeys } from "./placementKeys";
 import type { placementStations } from "./placementStations";
 import { prepareBlendAround } from "./prepareBlendAround";
+import { prepareCachedSlerp } from "./prepareCachedSlerp";
 import { prepareKeyTrack } from "./prepareKeyTrack";
 import { preparePair } from "./preparePair";
 import { prepareSingle } from "./prepareSingle";
@@ -540,83 +541,6 @@ export function preparePlacement(
     bindTrack(projection, initialReadAt),
     found,
   );
-}
-
-/**
- * Precompute shortest-arc cubic-corrected NLERP parameters once per endpoint
- * rotation pair with zero trigonometric evaluations.
- *
- * Across the entire shortest-arc hemisphere (`0..180 deg`), the reparameterized
- * blend `tp = t + k * t * (1 - t) * (1 - 2 * t)` with
- * `k = u * (0.333333 + u * (0.0888 + 0.044 * u))`, `u = 1 - shortestCosine`,
- * is exact at `t in {0, 0.5, 1}` and holds shortest orientation error
- * `<= 0.48 deg <= 0.5 deg` everywhere with zero `acos` or `sin` calls.
- */
-export function prepareCachedSlerp(
-  lrx: number,
-  lry: number,
-  lrz: number,
-  lrw: number,
-  rrx: number,
-  rry: number,
-  rrz: number,
-  rrw: number,
-): ICachedSlerp {
-  const cosine: number = lrx * rrx + lry * rry + lrz * rrz + lrw * rrw;
-  const sign: number = cosine < 0 ? -1 : 1;
-  const x: number = rrx * sign;
-  const y: number = rry * sign;
-  const z: number = rrz * sign;
-  const w: number = rrw * sign;
-  const shortestCosine: number = Math.min(1, cosine * sign);
-  const u: number = 1 - shortestCosine;
-  const k: number = u * (0.333333 + u * (0.0888 + 0.044 * u));
-  return {
-    lrx,
-    lry,
-    lrz,
-    lrw,
-    rrx,
-    rry,
-    rrz,
-    rrw,
-    x,
-    y,
-    z,
-    w,
-    k,
-  };
-}
-
-/** Evaluate a prepared shortest-arc cubic-corrected NLERP at `ratio` with zero trig. */
-export function evaluateCachedSlerp(
-  entry: ICachedSlerp,
-  ratio: number,
-): IAutoMovieQuaternion {
-  const tp: number =
-    ratio + entry.k * ratio * (1 - ratio) * (1 - 2 * ratio);
-  return AutoMovieGeometryQuaternion.normalize({
-    x: entry.lrx + (entry.x - entry.lrx) * tp,
-    y: entry.lry + (entry.y - entry.lry) * tp,
-    z: entry.lrz + (entry.z - entry.lrz) * tp,
-    w: entry.lrw + (entry.w - entry.lrw) * tp,
-  });
-}
-
-interface ICachedSlerp {
-  readonly lrx: number;
-  readonly lry: number;
-  readonly lrz: number;
-  readonly lrw: number;
-  readonly rrx: number;
-  readonly rry: number;
-  readonly rrz: number;
-  readonly rrw: number;
-  readonly x: number;
-  readonly y: number;
-  readonly z: number;
-  readonly w: number;
-  readonly k: number;
 }
 
 interface ICachedAround {

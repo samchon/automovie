@@ -8,6 +8,7 @@ import type { IAutoMovieFlameCue, IAutoMovieMesh } from "@automovie/interface";
 
 import type { IFlameAir } from "./IFlameAir";
 import type { IFlameSurface } from "./IFlameSurface";
+import { evaluateFlameQuarterWave } from "./evaluateFlameQuarterWave";
 import { flameAir } from "./flameAir";
 import { flameHeight } from "./flameHeight";
 
@@ -318,20 +319,6 @@ const CORNERS: number = 32;
 const TONGUE_VERTICES: number = 2 + (RINGS - 1) * CORNERS;
 
 const TONGUE_FLOATS: number = TONGUE_VERTICES * 3;
-
-/**
- * Exact-endpoint degree-5 polynomial approximation of `sin((pi/2) * u)` on
- * `u in [0, 1]` (`f(0) = 0`, `f(1) = 1`, max error `5.44e-4`, yielding
- * `<= 0.035%` turbulent eddy vertex displacement relative to flame height).
- */
-export function evaluateFlameQuarterWave(u: number): number {
-  const u2: number = u * u;
-  return u * (QUARTER_WAVE_C1 + u2 * (QUARTER_WAVE_C3 + u2 * QUARTER_WAVE_C5));
-}
-
-const QUARTER_WAVE_C1: number = Math.PI / 2;
-const QUARTER_WAVE_C3: number = -(QUARTER_WAVE_C1 * QUARTER_WAVE_C1 * QUARTER_WAVE_C1) / 6;
-const QUARTER_WAVE_C5: number = 1 - QUARTER_WAVE_C1 - QUARTER_WAVE_C3;
 
 const SQRT12: number = Math.sqrt(12);
 

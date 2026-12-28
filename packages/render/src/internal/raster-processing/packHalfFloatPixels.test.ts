@@ -7,12 +7,13 @@ import { PQ } from "./PQ";
 import { SCREEN_VIEW } from "./SCREEN_VIEW";
 import { decodePng } from "./decodePng";
 import { encodeDeepPng } from "./encodeDeepPng";
-import { encodeDeepTransfer, quantizeHlgChannels } from "./encodeDeepTransfer";
+import { encodeDeepTransfer } from "./encodeDeepTransfer";
 import { evaluateHlgOetfHermite } from "./evaluateHlgOetfHermite";
 import { evaluateNegSixthHermite } from "./evaluateNegSixthHermite";
 import { hashRasterImage } from "./hashRasterImage";
 import { packHalfFloatPixels } from "./packHalfFloatPixels";
 import { packSrgbBytesToDeep } from "./packSrgbBytesToDeep";
+import { quantizeHlgChannels } from "./quantizeHlgChannels";
 import { readPngHighRange } from "./readPngHighRange";
 
 function halvesOf(values: readonly number[]): Uint16Array {
