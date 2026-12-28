@@ -1,30 +1,16 @@
 # Compiler
 
-`@automovie/compiler` is the executable SDK. It turns declarations into results and findings on demand and reuses work across edits. It owns sessions, the incremental dependency-tracked database, lazy family registration, stores, archive integrity, query wiring and demand gating, and the binding of prepared readers to revisions.
+`@automovie/compiler` is the executable SDK. It plans and runs declaration compilation on demand, owns sessions, the dependency-tracked database, stores, archive integrity and prepared-reader bindings, and delegates domain calculations to implementation packages.
 
-In package instructions, the compiler includes the implementation packages whose queries this SDK installs. Those packages own domain algorithms, physical calculations, selections, solves and checks, including rig construction, forward kinematics, cord and sheet mechanics, staging playback and reuse after staging edits. Judge an expression by what it decides. Even a single multiplication that derives mass from density and volume belongs in `@automovie/geometry`. The authoring AST and shared data contracts belong to `@automovie/interface`.
+- Keep every service general for [any declaration](.agents/skills/contracts/clauses.md#no-subject-knowledge) and resolve kinds, readers, relations and products through [owner registration](.agents/skills/mission/SKILL.md#boundaries-and-registration), never closed tables.
+- Plan from the whole declaration and request context before preparing inputs, skip work unused by the picture or checks under [planning strategy](.agents/skills/mission/SKILL.md#context-driven-planning), and report uncomputed fields explicitly rather than as zero or success.
+- Install each family on first request, isolate sessions and snapshots under [incremental queries](.agents/skills/incremental/SKILL.md), and propagate upstream errors, warnings and storage findings.
+- Expose the SDK only from `src/index.ts`, follow static public-root [layering](.agents/skills/mission/SKILL.md#boundaries-and-registration), and import no `node:` module or Node built-in in shipped source.
 
 | Task | Skill |
 | --- | --- |
-| Write or change a service or public function, or its evidence statement | [Contracts](.agents/skills/contracts/SKILL.md) |
-| Define a query's result or reader, track its reads or keep its result across edits | [Incremental queries](.agents/skills/incremental/SKILL.md) |
-| Write or change a pass that compiles a staging, or add a kind of state | [Passes of a staging](.agents/skills/incremental/staging.md) |
-| Check loading, results across edits or cost | [Verification](.agents/skills/verification/SKILL.md) |
-
-## General services only
-
-Install only services that work for [any declaration](.agents/skills/contracts/clauses.md#no-subject-knowledge) that supplies their inputs. Never add a query, table, constant, option or exception that serves one motion, model or scene, and never leak session, store or orchestration workarounds into implementation packages.
-
-[Calculate as little as the picture needs](../../.agents/skills/optimization/work.md#method). A declared path, cycle or constraint, or a base motion with a target laid on it, comes first. Solve only what the rig, its joints or an interaction then requires. A force that the picture does not show, such as the lift of a flight, is no missing law.
-
-When a correct declaration does not play, find the general law it lacks and add it to the package that owns it: `kinematics` for motion and time, `physics` for matter and contact, `geometry` for shape, `film` for picture and sound, `human` for the figure, and `interface` for a type the declaration lacks. Answer a request made for one case with the general service that covers it.
-
-## The SDK
-
-Say in the result what was not calculated, never as zero or as success. Propagate upstream errors and warnings across composed queries, and report damaged or refused stored entries as storage findings instead of rebuilding in silence.
-
-- Let each owner register its declaration kinds, durability, readers, carrier relations, queries, bodies and products under their names, and look them up. Never list them in a switch or table in code, and never default an unknown kind to one generator's reader.
-- Expose the entire public SDK through `src/index.ts`. Never export a package subpath.
-- Install a family's queries and initialize its tables on its first request, never on import.
-- Import implementation packages statically and only through their public roots. They never import this package. From highest to lowest they are `film`, `kinematics`, `physics`, `geometry`, then `interface`, and each may import lower ones. None of these imports `human`. This package imports `human` only to install its queries, and holds no branch or rule naming a person, skin, wearer or dressing.
-- Import no `node:` module in shipped source, so that the SDK runs in a browser, and [reach no Node built-in by another way](../../.agents/skills/development/implementation.md#determinism).
+| Check ownership, layering, registration, context-driven planning or target boundaries | [Mission](.agents/skills/mission/SKILL.md) |
+| Write or change a service, public function or evidence statement | [Contracts](.agents/skills/contracts/SKILL.md) |
+| Define query results, track reads, isolate snapshots or keep results across edits | [Incremental queries](.agents/skills/incremental/SKILL.md) |
+| Change a staging pass or add staging state | [Passes of a staging](.agents/skills/incremental/staging.md) |
+| Verify lazy loading, edit reuse, isolation or operation counts | [Verification](.agents/skills/verification/SKILL.md) |

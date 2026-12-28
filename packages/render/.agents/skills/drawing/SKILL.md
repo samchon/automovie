@@ -1,6 +1,6 @@
 ---
 name: drawing
-description: Keeps every draw path on one derivation, places compiler frame samples and checks both.
+description: Keeps every draw path on one derivation, places compiler frame samples and verifies drawing and operation counts.
 ---
 
 # Drawing
@@ -18,7 +18,7 @@ For playback, seeking, capture and encoding, write the compiler's sample at the 
 - Move the surface of a staged fluid only by the waves that the motion lists, because they also bear what floats.
 - Place the drawn second again after sampling shutter times or trails. Let a seek replace a placement whose pass is still pending.
 
-Test that reading a prepared motion frame runs no solve, search or integration. Solve contacts only for a live pose with no matching retained result.
+Test that reading a prepared motion frame runs zero solves, searches, integrations or unnecessary compiler session opens. Solve contacts only for a live pose with no matching retained result.
 
 ## Draw a surface
 
@@ -31,8 +31,10 @@ Use the same prepared attributes for the unsplit mesh, morph region pieces, live
 - Cut the holes of the color pass in every shadow and guide pass too.
 - Read the views of a prepared template in place. A reader that copies or disposes of one forces every other reader to upload again. Detach an instance's mutable buffers on its first write.
 
-For [instancing or GPU acceleration](../../../../../.agents/skills/optimization/measurement.md#instancing-and-gpu-acceleration), compare picking, bounds, shadows and transparent draw order across detail changes and seeks.
+For [instancing or GPU acceleration](../../../../../.agents/skills/optimization/measurement.md#instancing-and-gpu-acceleration), apply it only after a counted analysis proves that removing the bottleneck cuts total work by a clear factor after counting setup, packing, upload, synchronization, readback, CPU remainder and release, and compare picking, bounds, shadows and transparent draw order across detail changes and seeks.
 
 In-memory tests must simulate the first upload with the attribute's `onUploadCallback`. For instancing, withhold the next upload while repeatedly changing one hidden instance. Bound pending ranges by changed slots. Check the data sent when the instance returns, including after a full rewrite.
+
+Guard allocations, uploads, changed slots, passes, session opens and releases on repeated frames, isolated changes and interrupted captures with permanent [work-count guards](../../../../../.agents/skills/development/testing/unit.md#work-count-guards), including a control that fails on the unoptimized path. Run no local wall-clock timing or benchmark, and report any unverified time gain or uninspected visual change as unverified.
 
 Compare the drawing with a reimport through Three's `GLTFLoader`. Check the arithmetic against an independent reference because both readers can share a faulty buffer. Require equal binary32 values when both narrow the same binary64 value. Allow one binary32 spacing when one side first divides by a length.

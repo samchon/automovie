@@ -1,6 +1,6 @@
 ---
 name: findings
-description: Reports corrections an author can make, causes of failure and verdict strengths.
+description: Reports corrections an author can make, causes of failure, solve proofs and verdict strengths.
 ---
 
 # Findings
@@ -21,7 +21,7 @@ Report each finding once, from the operation that detected it. Mark a warning on
 
 ## Verdicts
 
-Give each verdict strength its own variant. Record whether it used the displayed shape or a proxy.
+Give each verdict strength its own variant. Record whether it used the displayed shape or a proxy, and carry proofs that hold for the published result so reports do not replay calculations under [demand rules](../../../../../.agents/skills/optimization/work.md#demand).
 
 - A sampled answer
 - A violation with its witness

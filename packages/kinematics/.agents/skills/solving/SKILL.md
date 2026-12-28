@@ -10,10 +10,11 @@ To decide when a target, a joint limit or balance is met, read [Pose tolerances]
 ## Poses
 
 - Keep the base motion. Solve only the instants and joints where it misses the declaration. Start at the event, resolve supports before reaches and work backward to the displayed entry. Replace infeasible keys with the nearest feasible ones before building a path.
+- Choose closed forms, analytic derivatives, recurrences and certified bounds before nested root searches or iterative descents, and put joint and contact limits inside the solve rather than clamping afterwards.
 - Derive a contact from the posed surfaces, never from a bounding sphere.
 - Carry the relative transform of a rigid grasp from contact until release. A pause on a moving platform keeps the pose in the platform's frame.
 - Read a known partner at the event, and solve one meeting frame and time when both paths are free. Apply only declared or sourced correction shares, none to a fixed role.
-- Take a simulated response from the physics [simulation](../../../../physics/.agents/skills/dynamics/SKILL.md#simulation) with all coupled participants.
+- Take a simulated response from the physics [simulation](../../../../physics/.agents/skills/dynamics/SKILL.md#simulation) with all coupled participants only when no declared curve, cycle, base motion or kinematic solve can express it.
 
 ## Paths
 

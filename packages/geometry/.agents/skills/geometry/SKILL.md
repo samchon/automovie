@@ -8,7 +8,7 @@ description: Builds and queries curves, surfaces, solids, garment cuts and model
 ## Construction
 
 - Use the generating law as the authority. A consumer's mesh, sampled ring or hull can lose trim, orientation or exact position. Samples taken before a join or trim cannot verify the result.
-- When [sharing geometry](../../../../../.agents/skills/optimization/work.md#representation), keep vertices and connectivity in the part's frame. Reverse face winding under reflection and map each witness back to its occurrence and source face.
+- When [sharing geometry](../../../../../.agents/skills/optimization/work.md#representation), keep vertices and connectivity in the part's frame, build a symmetric part once and share one topology across a family with identical connectivity. Reverse face winding under reflection and map each witness back to its occurrence and source face.
 - Apply operators in authored order. A join depends on every face it can intersect, including faces published after its last run. A rejected join leaves no vertex, seam or extreme behind.
 - Combine solids that can be tangent or coincide by signed distance. At those contacts there is no intersection curve to trace.
 - Measure each dropped sample against the chord that replaces it, because an angular limit alone misses a shallow ridge.
@@ -18,7 +18,7 @@ description: Builds and queries curves, surfaces, solids, garment cuts and model
 
 ## Queries
 
-- Give callers prepared spatial, loft, winding and skin queries to reuse across the probes of one request.
+- Give callers prepared spatial, loft, winding and skin queries to reuse across the probes of one request, traversing only the active frontier via compact adjacency rather than full scans per step.
 - Certify pruning bounds outward. Skip candidates only when a certified bound excludes them. Break geometric ties in declared order.
 - Measure separation to the consumer's tolerance with a witness point on each surface.
 - Refit a mesh hierarchy in place when only coordinates change, keeping original triangle ordinals so witnesses still name their faces.

@@ -1,6 +1,6 @@
 ---
 name: verification
-description: Verifies physical laws, clearance, simulation stability and measured solver cost independently.
+description: Verifies physical laws, dimensional scaling, clearance stability and measured solver operation counts independently.
 ---
 
 # Physics verification
@@ -10,5 +10,4 @@ description: Verifies physical laws, clearance, simulation stability and measure
 - Require common translation to dissipate no frictional energy.
 - For cloth and soft bodies, require no visible change with more steps and invariance under mesh reflection or diagonal flips.
 - Compare a resumed run with an uninterrupted run over the same interval. Include ownership changes and an initial state that conflicts with the request.
-- Use [work-count guards](../../../../../.agents/skills/development/testing/unit.md#work-count-guards) for prepared broadphase frontiers and deferred winding queries. Verify that pruned pairs skip narrowphase and winding probes.
-- Measure preparation, integration, contact queries and peak memory as separate [matched trials](../../../../../test/.agents/skills/benchmarks/SKILL.md).
+- Prove planning, coupling, pruning and solver cost with permanent [work-count guards](../../../../../.agents/skills/development/testing/unit.md#work-count-guards) under [measurement rules](../../../../../.agents/skills/optimization/measurement.md#judge-the-change): count candidate pairs, broadphase visits, narrowphase and winding probes, solver rounds, coupled island counts and sizes, allocations and simulation starts (requiring zero simulation starts when a declared path or closed form suffices). Include a control that fails on the unoptimized path, run no local wall-clock benchmark or timing, and report any unverified time gain as not proven.
