@@ -14,9 +14,12 @@ import { removeRunFolder } from "./removeRunFolder.ts";
  */
 export async function removeAbandonedRuns(cacheDir: string): Promise<void> {
   if (!fs.existsSync(cacheDir)) return;
-  for (const name of await fs.promises.readdir(cacheDir)) {
-    const pid: string | undefined = RUN_FOLDER.exec(name)?.[1];
-    if (pid !== undefined && !isProcessAlive(Number(pid)))
-      removeRunFolder(path.join(cacheDir, name));
+  const alive = new Map<number, boolean>();
+  for (const entry of await fs.promises.readdir(cacheDir, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const pid = Number(RUN_FOLDER.exec(entry.name)?.[1]);
+    if (!Number.isSafeInteger(pid)) continue;
+    if (!alive.has(pid)) alive.set(pid, isProcessAlive(pid));
+    if (!alive.get(pid)) removeRunFolder(path.join(cacheDir, entry.name));
   }
 }
