@@ -13,6 +13,8 @@ import type {
 
 import { humanAcromionForward } from "../../arm/shoulder-datum/humanAcromionForward";
 import { HUMAN_KNUCKLE_PLACE } from "../../measure-landmarks/HUMAN_KNUCKLE_PLACE";
+import { HUMAN_MEASURE_PLANES } from "../../measure-landmarks/HUMAN_MEASURE_PLANES";
+import type { IHumanMeasurePlane } from "../../measure-landmarks/IHumanMeasurePlane";
 import type { IHumanSkinForms } from "../IHumanSkinForms";
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import { noteHumanGirths } from "../noteHumanGirths";
@@ -405,7 +407,10 @@ export namespace prepareHumanBodyDrawing {
         told,
         digits,
         arm: {
-          ...drawArm(arm, palm, detail, step, palmStep, told, drawing?.palm === undefined),
+          ...drawArm(arm, palm, detail, step, palmStep, told, drawing?.palm === undefined,
+            body.axillaHeight === undefined ? undefined : HUMAN_MEASURE_PLANES.axillaryArmCircumference(
+              { joints: own }, { axillaHeight: body.axillaHeight },
+            )),
           half: arm.girdle,
         },
       };
@@ -578,6 +583,7 @@ function drawArm(
   palmStep: number,
   notes: Notes,
   fitted: boolean,
+  pit?: IHumanMeasurePlane,
 ): ISketch {
   const { from, to } = palm.reach;
   const rest: AutoMovieVector3Tuple[][] = [];
@@ -605,7 +611,7 @@ function drawArm(
   const { corners, rows, places, start } = drawLimb(arm, turns, detail, step, [
     arm.reach.from,
     end,
-  ]);
+  ], pit);
   return {
     detail, corners, start, rows: [...rows, ...rest], end: meanOf(ROUND.map((
       turn,
@@ -620,7 +626,7 @@ function drawArm(
  * @param range Places between which the limb is drawn. A sketch lies on each of its tapes there.
  */
 function drawLimb(
-  limb: IHumanLimbTube, turns: readonly number[], detail: number, step: number, range: readonly [number, number],
+  limb: IHumanLimbTube, turns: readonly number[], detail: number, step: number, range: readonly [number, number], pit?: IHumanMeasurePlane,
 ): ISketch & { readonly places: readonly number[] } {
   const rows: AutoMovieVector3Tuple[][] = [];
   const places = placeHumanSketches.across(limb, turns, step, range, limb.tapes ?? [], (place, row) =>
@@ -628,6 +634,29 @@ function drawLimb(
       row.map((point, k) => buryHumanEnd(limb, place, turns[k]!, point)),
     ),
   );
+  // The armpit is the tape between the shoulder and the middle of the humerus.
+  // Its row leans across the tape. Move each column along the actual skin
+  // towards the crossing, keeping at least half the interval to either row.
+  const held = pit && limb.tapes?.find((place) => place > 1 && place < 1.5);
+  const index = held === undefined ? -1 : places.indexOf(held);
+  if (pit && index > 0 && index + 1 < places.length) {
+    const distance = (point: AutoMovieVector3Tuple): number => V.dot(V.sub(point, pit.point), pit.normal);
+    // If another row also cuts the plane, moving only this row would
+    // distort part of the ring. Keep the existing crossings in that case.
+    if (rows[index - 1]!.every((point) => distance(point) < 0) &&
+      rows[index + 1]!.every((point) => distance(point) > 0)) {
+      const row = rows[index]!;
+      for (let i = 0; i < row.length; ++i) {
+        const here = distance(row[i]!);
+        if (here === 0) continue;
+        const next = index + (here > 0 ? -1 : 1);
+        const change = here - distance(rows[next]![i]!);
+        const place = places[index]! + Math.min(0.5, here / change) * (places[next]! - places[index]!);
+        const turn = turns[i]!;
+        row[i] = buryHumanEnd(limb, place, turn, limb.at(place, turn));
+      }
+    }
+  }
   return {
     detail,
     rows,

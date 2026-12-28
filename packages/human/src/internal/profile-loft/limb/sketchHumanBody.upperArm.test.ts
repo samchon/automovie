@@ -3,8 +3,27 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { HUMAN_MEASURE_PLANES } from "../../measure-landmarks/HUMAN_MEASURE_PLANES";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
+import { cutHumanArmRows } from "../../test/skin-rig/cutHumanArmRows";
 import { drawHumanTestBody } from "../../test/skin-rig/drawHumanTestBody";
+import { tapeHumanPoints } from "./tapeHumanPoints";
+
+test.each(["smallWoman", "averageWoman", "heavyMan"] as const)("the drawn arm of %s fits the tape across the humerus at the armpit", (name): void => {
+  const { joints, body, sketches } = drawHumanTestBody(HUMAN_TEST_PEOPLE[name].params, undefined, "arm");
+  const { point, normal } = HUMAN_MEASURE_PLANES.axillaryArmCircumference({ joints }, body);
+  const side = V.unit(V.cross(normal, [0, 0, 1]))!;
+  const front = V.cross(side, normal);
+  // The same plane can also cut the clavicle. The arm tape surrounds
+  // the humerus and crosses each of its columns exactly once.
+  const { rows, places } = sketches.arm!;
+  const humerus = rows.filter((_, i) => places![i]! >= 1 && places![i]! <= 2);
+  const cut = cutHumanArmRows(humerus, point, normal);
+  assert.equal(cut.length, rows[0]!.length);
+  const length = tapeHumanPoints(cut.map((one) => [V.dot(one, side), V.dot(one, front)]));
+  // Allow half a millimetre for the chords between columns of the drawn arm.
+  assert.ok(Math.abs(length - body.axillaryArmCircumference) <= 0.5, `${length} for ${body.axillaryArmCircumference}`);
+});
 
 /** Own: a line that turns back by less than 1.5 mm shows no hollow on a figure of 2 mm a pixel. */
 const SEEN: number = 1.5;
