@@ -7,7 +7,6 @@ import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { ellipseLength } from "./ellipseLength";
 
 type Measure = IObjectPart.Measure;
 
@@ -43,7 +42,6 @@ export function declareGuitarStrapPart(
           section: { width, thickness, across: { x: 0, y: 0, z: 1 } },
           points: [{ center: { x: 0, y: 0 }, radii: { x: across, y: up }, from: 0, to: 180 }],
         },
-        volume: times(0.5, times(times(width, thickness), ellipseLength(across, up))),
       },
     },
     rig: { symmetries: sidesAlike([["tailEnd", "heelEnd"]]) },

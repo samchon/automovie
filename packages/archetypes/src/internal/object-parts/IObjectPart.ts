@@ -77,8 +77,11 @@ export namespace IObjectPart {
     >;
     readonly matter: Matter;
 
-    /** Its volume in cubic metres, by which it takes its part of the object's `kg`. */
-    readonly volume: Measure;
+    /**
+     * Its volume in cubic metres, by which it takes its part of the object's `kg`.
+     * Absent, the compiler measures the solid's own volume with relative `density`.
+     */
+    readonly volume?: Measure;
 
     /**
      * Its density where its solid stands for something lighter than its matter, such as a

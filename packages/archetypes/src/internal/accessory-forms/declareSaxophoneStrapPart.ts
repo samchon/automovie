@@ -12,7 +12,6 @@ import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { rodPiece } from "../object-parts/rodPiece";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
-import { ellipseLength } from "./ellipseLength";
 
 type Measure = IObjectPart.Measure;
 
@@ -39,7 +38,6 @@ export function declareSaxophoneStrapPart(
   const cord: Measure = times(0.5, cordDiameter);
   const across: Measure = times(0.5, size.neckWidth);
   const down: Measure = times(0.5, size.neckDrop);
-  const section: Measure = times(Math.PI, times(cord, cord));
   const below = (distance: Measure): Measure => times(-1, distance);
   /** The middle lines of the loop's lowest place and of the hook's top. */
   const low: Measure = plus(cord, times(2, down));
@@ -60,7 +58,6 @@ export function declareSaxophoneStrapPart(
             closed: true,
             round: true,
           },
-          volume: times(section, ellipseLength(across, down)),
         },
         lead: rodPiece(cord, lead, { ...CORD, at: [0, below(plus(low, times(0.5, lead))), 0] }),
         adjuster: boxPiece([thick(adjuster.width), thick(adjuster.height), thick(adjuster.depth)], {
@@ -79,10 +76,6 @@ export function declareSaxophoneStrapPart(
             arc: { from: 0, to: 360 - hookMouth },
             round: true,
           },
-          volume: times(
-            2 * Math.PI * Math.PI * (1 - hookMouth / 360),
-            times(hookRadius, times(wire, wire)),
-          ),
         },
       },
       INSTRUMENT_ACCESSORY_DRESS,

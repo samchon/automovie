@@ -14,13 +14,18 @@ export function splitMass(
   pieces: Readonly<Record<string, IObjectPart.IPiece>>,
 ): Record<string, IObjectPart.IPiece> {
   if (kg === undefined) return { ...pieces };
+  const volumeOf = (piece: IObjectPart.IPiece): IObjectPart.Measure => {
+    if (piece.volume === undefined)
+      throw new Error("splitMass requires an explicit volume on every piece.");
+    return piece.volume;
+  };
   const whole: IObjectPart.Measure = Object.values(pieces)
-    .map(({ volume }) => volume)
+    .map(volumeOf)
     .reduce((left, right) => sum<string>(left, right));
   return Object.fromEntries(
     Object.entries(pieces).map(([name, piece]) => [
       name,
-      { ...piece, kg: product<string>(kg, quotient<string>(piece.volume, whole)) },
+      { ...piece, kg: product<string>(kg, quotient<string>(volumeOf(piece), whole)) },
     ]),
   );
 }
