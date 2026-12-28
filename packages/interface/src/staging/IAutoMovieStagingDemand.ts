@@ -20,7 +20,8 @@ export interface IAutoMovieStagingDemand {
    * Coarsest consumer tolerance that may govern curve fitting and checking, such
    * as one derived from the closest view. Absent, the staging's declared
    * tolerance governs. Each component is bounded below by the staging's own
-   * declared tolerance.
+   * declared tolerance. A coarser time allowance does not change the clock
+   * used to order keys, distinguish moments or decide when statements apply.
    */
   readonly tolerance?: Partial<IAutoMovieTolerance>;
 

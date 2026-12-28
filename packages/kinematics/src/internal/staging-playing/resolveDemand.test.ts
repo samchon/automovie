@@ -5,11 +5,37 @@ import { describe, test } from "vitest";
 import { AutoMovieKinematicsStagingOpening } from "../../services/AutoMovieKinematicsStagingOpening";
 import { bindPasses } from "../test/bindPasses";
 import { createRidingBarrier } from "../test/createRidingBarrier";
+import { readStaged } from "../test/readStaged";
+import { atMoment } from "../test/trial/atMoment";
+import { createDrive } from "../test/trial/createDrive";
+import { createReachRig } from "../test/trial/createReachRig";
+import { momentAt } from "../test/trial/momentAt";
+import { placeBody } from "../test/trial/placeBody";
 import { resolveDemand } from "./resolveDemand";
 
 const [SLEDGE, BARRIER] = [0, 1];
 
 describe("What a consumer asks of a staging", (): void => {
+  test("a coarser viewing clock leaves the separation of declared keys intact", () => {
+    const drive = createDrive([
+      momentAt("after", 2.003),
+      {
+        type: "keys", id: "turn", body: "arm", pace: { type: "keyed" },
+        keys: [
+          { at: atMoment("half"), values: [{ of: "h0", axis: "turn", value: 0 }] },
+          { at: atMoment("after"), values: [{ of: "h0", axis: "turn", value: 1 }] },
+        ],
+      },
+    ]);
+    const staging = { ...drive, bodies: [...drive.bodies, placeBody("arm", createReachRig("arm", ["y"], 1, 0))] };
+    const declared = readStaged(staging);
+    assert.ok(declared.success);
+    const consumer = resolveDemand({ tolerance: { time: 0.01 } });
+    const viewed = readStaged(consumer.applyToStaging(staging));
+    assert.ok(viewed.success);
+    assert.deepEqual(viewed.value.durations, declared.value.durations);
+  });
+
   test("it is read up to its end unless a second is named, and never before its beginning", (): void => {
     assert.deepEqual([undefined, {}, { horizon: 1.5 }, { horizon: -5 }].map((demand) => resolveDemand(demand).horizon), [Infinity, Infinity, 1.5, 0]);
   });

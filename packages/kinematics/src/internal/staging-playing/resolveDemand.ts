@@ -23,14 +23,9 @@ export function resolveDemand(
     const base: IAutoMovieTolerance = staging.tolerance;
     const distance: number = relax(base.distance, requested.distance);
     const angle: number = relax(base.angle, requested.angle);
-    const time: number = relax(base.time, requested.time);
-    if (
-      distance === base.distance &&
-      angle === base.angle &&
-      time === base.time
-    )
-      return staging;
-    return { ...staging, tolerance: { distance, angle, time } };
+    // The declared clock also sets minimum gaps between keys and decides which moments coincide.
+    if (distance === base.distance && angle === base.angle) return staging;
+    return { ...staging, tolerance: { distance, angle, time: base.time } };
   }
 
   function trace(
@@ -109,7 +104,7 @@ export declare namespace resolveDemand {
     /** The second up to which it is read. */
     readonly horizon: number;
 
-    /** Take the coarser tolerances over into the staging. */
+    /** Take coarser spatial tolerances into the staging, preserving its declared clock. */
     readonly applyToStaging: (staging: IAutoMovieStaging) => IAutoMovieStaging;
 
     /** Trace the outputs through one reading. `null`, everything is asked. */
