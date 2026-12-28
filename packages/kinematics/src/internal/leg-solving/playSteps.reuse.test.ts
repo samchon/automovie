@@ -10,9 +10,13 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { AutoMovieKinematicsStretchOrder } from "../../services/AutoMovieKinematicsStretchOrder";
+import { drawRig } from "../test/drawRig";
+import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
 import { createDrive } from "../test/trial/createDrive";
+import { momentAt } from "../test/trial/momentAt";
 import { onBody } from "../test/trial/onBody";
+import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
 import { withTimed } from "../test/trial/withTimed";
 import type { ILegAsked } from "./ILegAsked";
@@ -90,4 +94,55 @@ test("a leg reuses its clock between steps and exposes each new start", (): void
   assert.equal(new Set(plain.calls).size, 1);
   assert.equal(new Set(handoff.calls).size, 2);
   assert.notEqual(handoff.calls.at(-2), handoff.calls.at(-1));
+});
+
+test.each([4, 8])("%i rests change the initial placement without rebuilding every step", (count) => {
+  const bodies = Array.from({ length: count }, (_, index) => placeBody("box" + index, drawRig([-1])));
+  const run = (rest: boolean) => withTimed({
+    ...TRIAL_SETTING, id: "rests", end: atMoment("end"), bodies,
+    statements: [
+      momentAt("begin", 0), momentAt("end", 1),
+      ...bodies.map(({ id }) => ({
+        type: "relation" as const, meet: "frames" as const, id: "rest" + id,
+        a: { type: "world" as const }, b: onBody(id), during: spanOf(atMoment("begin")),
+        hold: { x: rest ? { type: "rested" as const } : { type: "held" as const, value: 0 } },
+      })),
+    ],
+  }, (timed) => {
+    let stretches = 0;
+    let statements = 0;
+    let placed = 0;
+    const steps = timed.steps.map((step) => ({
+      ...step,
+      get stretches() { ++stretches; return step.stretches; },
+    }));
+    const durations = new Proxy(timed.staging.durations, {
+      get(target, key, receiver) {
+        if (key === "entries") ++statements;
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    const input = {
+      ...timed, steps, staging: { ...timed.staging, durations },
+      passes: {
+        ...timed.passes,
+        placeContacts: (...args: Parameters<ITimed["passes"]["placeContacts"]>) => {
+          ++placed;
+          return timed.passes.placeContacts(...args);
+        },
+      },
+    };
+    const result = playSteps(input, {
+      durations: [], limits: new Map(), wanted: [], counts: new Map(),
+    }, null);
+    assert.equal(result.type, "played");
+    assert.equal(placed, rest ? count : 0);
+    return { stretches, statements, checked: result.checked };
+  });
+  const fixed = run(false);
+  const active = run(true);
+  assert.deepEqual(active.checked.violations, fixed.checked.violations);
+  assert.deepEqual(active.checked.violations, []);
+  assert.ok(active.stretches <= fixed.stretches + count && active.statements <= fixed.statements,
+    JSON.stringify([fixed.stretches, active.stretches, fixed.statements, active.statements]));
 });

@@ -11,6 +11,20 @@ export function prepareStepInputs(
   timed: ITimed,
   need: "all" | "contacts" = "all",
 ): readonly IStepInputs[] {
+  return planSteps(timed, need).inputs;
+}
+
+export namespace prepareStepInputs {
+  /** Bind the step order and its clock for one play. Only the root givers can change at a rest. */
+  export function forPlay(timed: ITimed): {
+    readonly inputs: readonly IStepInputs[];
+    readonly renew: (rested: ITimed) => void;
+  } {
+    return planSteps(timed, "all");
+  }
+}
+
+function planSteps(timed: ITimed, need: "all" | "contacts") {
   const { staging, schedule: { seconds }, steps } = timed;
   const wishes = new Map<number, number[]>();
   const inputs = Array.from({ length: steps.length }, () => ({
@@ -62,7 +76,8 @@ export function prepareStepInputs(
       }
     }
   }
-  if (need === "contacts") return inputs;
+  const pending: number[] = [];
+  if (need === "contacts") return { inputs, renew };
   for (const [number, { from, to, prefers }] of staging.durations.entries()) {
     if (prefers === null || typeof prefers === "number" || prefers.type !== "reach") continue;
     const start = seconds[from]!;
@@ -73,11 +88,20 @@ export function prepareStepInputs(
     for (const step of at(bodiesOfFrame(prefers.to), end)) last = Math.max(last, step);
     inputs[last]?.durations.push(number);
   }
-  for (const { body, by, interval } of rootSections(timed, true)) {
-    if (by !== "rest" || interval.start !== seconds[staging.bodies[body]!.from]) continue;
-    for (const { start, step } of stretches[body]!)
-      if (start === interval.start && inputs[step]!.unplaced.at(-1) !== body)
-        inputs[step]!.unplaced.push(body);
+  renew(timed);
+  return { inputs, renew };
+
+  function renew(rested: ITimed): void {
+    for (const step of pending) inputs[step]!.unplaced.length = 0;
+    pending.length = 0;
+    for (const { body, by, interval } of rootSections(rested, true)) {
+      if (by !== "rest" || interval.start !== seconds[rested.staging.bodies[body]!.from]) continue;
+      for (const { start, step } of stretches[body]!) {
+        const { unplaced } = inputs[step]!;
+        if (start !== interval.start || unplaced.at(-1) === body) continue;
+        if (unplaced.length === 0) pending.push(step);
+        unplaced.push(body);
+      }
+    }
   }
-  return inputs;
 }

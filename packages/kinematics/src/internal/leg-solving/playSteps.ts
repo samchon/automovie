@@ -35,6 +35,7 @@ import { hearMasses } from "../mass-leading/hearMasses";
 import { measureOutside } from "../outside-influence/measureOutside";
 import { standBase } from "../piece-joining/standBase";
 import { layBase } from "../root-carrying/layBase";
+import { prepareRoots } from "../root-carrying/prepareRoots";
 import type { IAskedDuration } from "../schedule-setting/IAskedDuration";
 import { boundApproaches } from "../schedule-setting/boundApproaches";
 import { stretchTimes } from "../schedule-setting/stretchTimes";
@@ -282,7 +283,7 @@ export function playSteps(
     const told: Parameters<IPasses["tell"]>[] = [...from.told];
     timed =
       { ...timed, passes: { ...timed.passes, tell: (...one) => told.push(one) } };
-    let inputs: ReturnType<typeof prepareStepInputs> | undefined;
+    let plan: ReturnType<typeof prepareStepInputs.forPlay> | undefined;
     const knots: ISolvedKnot[] = [...from.knots];
     const held: IAutoMovieStagingHeld[] = [...from.held];
     const rounds: IAutoMovieStagingReportRound[] = [...from.rounds];
@@ -381,8 +382,8 @@ export function playSteps(
           continue;
         }
       }
-      inputs ??= prepareStepInputs(timed);
-      const input = inputs[step]!;
+      plan ??= prepareStepInputs.forPlay(timed);
+      const input = plan.inputs[step]!;
       const changed = madeOr(step, beginChanged(timed, movement, step, leg, input), {
         timed,
         movement,
@@ -402,21 +403,22 @@ export function playSteps(
         rounds.push(...meeting.rounds);
       }
       movement = madeOr(step, firstWay(timed, movement, step, input), movement);
-      const rested: ITimed = madeOr(
+      let rested: ITimed = madeOr(
         step,
         placeRests(timed, movement, step, input),
         timed,
       );
       // A held thing hangs on the numbers that were chosen just now.
       if (rested !== timed) {
+        // Share the new root givers with playback. The step order, frames
+        // and clock still own exactly the same lists of declarations.
+        rested = prepareRoots(rested);
         movement = madeOr(step, playMovement(rested, movement), movement);
-        // A direction that became held can now place the root.
-        inputs = prepareStepInputs(rested);
+        plan.renew(rested);
       }
       timed = rested;
 
       const stood: ITimed = timed;
-      const standingInput = inputs[step]!;
       const toldBefore: number = told.length;
       /** Lead the step through its targets and move its masses over that way. */
       const lead = (
@@ -433,7 +435,7 @@ export function playSteps(
         );
         const { targets, plans } = led;
         ({ timed } = led);
-        tellUnplaced(timed, step, targets, standingInput);
+        tellUnplaced(timed, step, targets, input);
         const bounds: readonly IAskedDuration[] = madeOr(
           step,
           boundApproaches(timed, led.movement, targets, plans),

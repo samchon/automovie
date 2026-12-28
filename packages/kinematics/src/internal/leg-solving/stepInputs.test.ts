@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { holdRest } from "../contact-resting/holdRest";
 import { placeRests } from "../contact-resting/placeRests";
 import type { ILooseRequest } from "../loose-running/ILooseRequest";
 import { layBase } from "../root-carrying/layBase";
+import { prepareRoots } from "../root-carrying/prepareRoots";
 import { rootSections } from "../root-carrying/rootSections";
 import { acceptStaged } from "../test/acceptStaged";
 import { drawRig } from "../test/drawRig";
@@ -69,4 +71,38 @@ test.each([12, 24])("independent steps visit the declarations and sections of %i
   }
   assert.ok(visits.statements <= 6 * staging.statements.length && visits.roots <= 2 * roots.sections.length,
     JSON.stringify(visits));
+});
+
+test.each([4, 8])("only the initial root list changes as %i frame holds settle", (count) => {
+  const bodies = Array.from({ length: count }, (_, i) => placeBody("b" + i, drawRig([-1])));
+  const read = timeStaging({
+    ...TRIAL_SETTING, id: "settle", end: atMoment("end"), bodies,
+    statements: [
+      momentAt("begin", 0), momentAt("end", 1),
+      ...bodies.map(({ id }) => ({
+        type: "relation" as const, id: "rest" + id, meet: "frames" as const,
+        a: { type: "world" as const }, b: onBody(id), during: spanOf(atMoment("begin")),
+        hold: { x: { type: "rested" as const } },
+      })),
+    ],
+  });
+  let visits = 0;
+  const plan = prepareStepInputs.forPlay(read);
+  assert.equal(plan.inputs.flatMap((one) => one.unplaced).length, count);
+  const statements = read.staging.statements.slice();
+  for (let index = 2; index < count + 2; ++index) {
+    statements[index] = holdRest(statements[index]!, new Float64Array(6));
+    const timed = prepareRoots({ ...read, staging: { ...read.staging, statements: statements.slice() } });
+    const watched = new Proxy(timed.staging.statements, {
+      get(target, key, receiver) {
+        if (typeof key === "string" && /^\d+$/.test(key)) ++visits;
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    const staging = { ...timed.staging, statements: watched };
+    plan.renew({ ...timed, staging, roots: { ...timed.roots!, staging } });
+    assert.deepEqual(plan.inputs, prepareStepInputs(timed));
+  }
+  assert.equal(visits, 0);
+  assert.deepEqual(plan.inputs.flatMap((one) => one.unplaced), []);
 });
