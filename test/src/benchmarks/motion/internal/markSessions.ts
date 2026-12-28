@@ -399,11 +399,17 @@ export function markSessions() {
       case clearance + "readSolidDistance.ts":
         tally("const { trial, found } = work;", "clearance.solidDistance");
         break;
-      case clearance + "proveOverTime.ts":
-        tally("const { props, links, pairs, closed, open: gape, findings, work } = walk;", "clearance.overTime");
+      case clearance + "proveOverTime.ts": {
+        const entry = [
+          "const { props, links, pairs, closed, open: gape, findings, work, shapes } = walk;",
+          "const { props, links, pairs, closed, open: gape, findings, work } = walk;",
+        ].filter(code.has);
+        assert.equal(entry.length, 1, "Unexpected proveOverTime entry site");
+        tally(entry[0]!, "clearance.overTime");
         tally("++placed;", "clearance.poses");
         tally("const reading: IClearanceEnd = readClearanceEnd(", "clearance.endpoints");
         break;
+      }
       case clearance + "sweptApart.ts":
         tally("if (cutoff >= Number.MAX_VALUE", "clearance.sweepAttempts");
         tally("const distance: number = Math.abs(places[i + axis]!", "clearance.axes");
