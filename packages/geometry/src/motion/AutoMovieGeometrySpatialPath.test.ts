@@ -111,6 +111,10 @@ test("the chords of a span follow its curve within a millimetre, and a straight 
     const at = (t: number): IAutoMovieVector3 =>
       V.scale(V.add(course.linear, V.scale(V.add(quadratic, V.scale(cubic, t)), t)), t);
     const knots: readonly number[] = Path.arcParameters(course)!;
+    // Endpoint second derivatives bound these cubics by 60, 120 and
+    // 60 metres respectively. Uniform n chords miss by at most M/(8 n²).
+    const bend = cubic.y === 20 ? 120 : 60;
+    assert.ok(knots.length - 1 <= Math.ceil(Math.sqrt(bend / 0.008)));
     assert.deepEqual([knots[0], knots.at(-1)], [0, 1]);
     for (let i: number = 1; i < knots.length; ++i) {
       const low: number = knots[i - 1]!;

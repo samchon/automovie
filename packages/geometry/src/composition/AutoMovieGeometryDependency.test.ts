@@ -139,8 +139,17 @@ test("cycles in separate components survive malformed edges and a large declarat
   rows[3] = [4];
   rows[4] = [0.5, 3];
   rows[99999999] = [99999999];
+  let inspections = 0;
+  const sparse = new Proxy(rows, {
+    getOwnPropertyDescriptor(target, key) {
+      if (key !== "length") ++inspections;
+      return Reflect.getOwnPropertyDescriptor(target, key);
+    },
+  });
   const result: ReturnType<typeof AutoMovieGeometryDependency.prepare> =
-    AutoMovieGeometryDependency.prepare(rows);
+    AutoMovieGeometryDependency.prepare(sparse);
+  // Six declared rows and one probe at the start of the gap.
+  assert.ok(inspections <= 7, `inspected ${inspections} row descriptors`);
   assert.ok(!result.success);
   assert.deepEqual(result.errors.map((e: IAutoMovieDependencyError): string => e.path), [
     "$input.prerequisites[1][0]",

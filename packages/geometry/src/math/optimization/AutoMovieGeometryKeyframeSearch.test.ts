@@ -55,6 +55,26 @@ describe("interval ownership", () => {
   });
 
   test("prepareSegmentSweep and hinted prepareSegment agree across forward, reverse and random seeks", () => {
+    // With a hint, stepping ahead by one key inspects at most the old
+    // interval and the next boundary. The sweep also saves both endpoints.
+    const count = 1025;
+    for (const cached of [false, true]) {
+      let reads = 0;
+      const key = (i: number): number => { ++reads; return 2 * i; };
+      const seek = cached
+        ? Search.prepareSegmentSweep(count, key, "next")
+        : Search.prepareSegment(count, key, "next");
+      let previous = 0;
+      for (let i = 0; i < count - 1; ++i) {
+        previous = seek(2 * i + 0.25, previous);
+        assert.equal(previous, i);
+        const before = reads;
+        assert.equal(seek(2 * i + 1, previous), i);
+        if (cached) assert.equal(reads, before);
+      }
+      // One initial bisection and at most five reads per interval.
+      assert.ok(reads <= 10 + 5 * (count - 1), `read ${reads} keys`);
+    }
     const keys: readonly number[] = [-10, -2.5, 0, 1, 4.5, 100];
     const timeAt = (index: number): number => keys[index]!;
     const probes: readonly number[] = [-20, -10, -5, -2.5, 0, 0.5, 1, 3, 4.5, 50, 100, 150, 0, -15, 4.5];

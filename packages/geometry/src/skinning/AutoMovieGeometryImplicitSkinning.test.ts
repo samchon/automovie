@@ -275,6 +275,9 @@ describe("AutoMovieGeometryImplicitSkinning", (): void => {
       const front = 3 * 4 + 2;
       const back = 3 * (countA + 5) + 2;
       assert.ok(placedBuf[back]! - placedBuf[front]! > pushedPositions[back]! - pushedPositions[front]!);
+      // Neither pole belongs to an indexed face that can arrest the projection.
+      const gap = placedBuf[back]! - placedBuf[front]!;
+      assert.ok(gap >= 1e-3 * scale, `opposing poles leave only ${gap} metres`);
       assert.ok(placedBuf.every((v: number): boolean => Number.isFinite(v)));
     }
 
