@@ -3,6 +3,8 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 import type { AutoMovieArchetypeCarryBasket } from "../../models/props/container/AutoMovieArchetypeCarryBasket";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
+import { roundedBox } from "../detail-forms/roundedBox";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { barHandle } from "../object-parts/barHandle";
@@ -10,6 +12,7 @@ import { boxSites } from "../object-parts/boxSites";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { openBoxPieces } from "../object-parts/openBoxPieces";
 import { ownSizes } from "../object-parts/ownSizes";
+import { dressPieces } from "../stage-prop-parts/dressPieces";
 import { BASKET_MODELS } from "../tableware-geometry/BASKET_MODELS";
 
 /** An open basket under one handle that turns down to its side. */
@@ -41,10 +44,18 @@ export function declareCarryBasketPart(
   });
   return declareObjectPart({
     kg,
-    pieces: {
-      ...openBoxPieces(box, { matter, ...(matter === "steel" ? { kgPerM3: MESH } : {}) }),
-      ...handle.pieces,
-    },
+    pieces: dressPieces(
+      {
+        ...openBoxPieces(box, { matter, ...(matter === "steel" ? { kgPerM3: MESH } : {}) }),
+        ...handle.pieces,
+      },
+      [
+        [/^bailBar$/, ROUND_DRESSES.contouredGrip],
+        [/^bailPost/, ROUND_DRESSES.bar],
+        [/^floor$/, roundedBox(0.3)],
+        [/^(?:front|back|left|right)$/, roundedBox(0.4)],
+      ],
+    ),
     moves: {
       fold: {
         type: "hinge",

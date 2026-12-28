@@ -10,6 +10,8 @@ import { boxSites } from "../object-parts/boxSites";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { openBoxPieces } from "../object-parts/openBoxPieces";
 import { ownSizes } from "../object-parts/ownSizes";
+import { PROP_DETAILS } from "../prop-detail/PROP_DETAILS";
+import { dressPieces } from "../stage-prop-parts/dressPieces";
 
 type Measure = IObjectPart.Measure;
 
@@ -41,7 +43,7 @@ export function declareMoldedCratePart(
   });
   return declareObjectPart({
     kg,
-    pieces: openBoxPieces(box, { matter, kgPerM3: RIBBED }),
+    pieces: dressPieces(openBoxPieces(box, { matter, kgPerM3: RIBBED }), PROP_DETAILS.moldedCrate),
     sites: {
       ...boxSites(box, matter),
       ...(params.handHolds !== false

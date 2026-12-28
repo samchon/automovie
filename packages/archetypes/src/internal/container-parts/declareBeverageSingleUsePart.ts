@@ -7,6 +7,10 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { BEVERAGE_SINGLE_USE_BUILD } from "../beverage-single-use/BEVERAGE_SINGLE_USE_BUILD";
 import { BEVERAGE_SINGLE_USE_REFERENCE } from "../beverage-single-use/BEVERAGE_SINGLE_USE_REFERENCE";
+import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
+import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
+import { turnedWall } from "../detail-forms/turnedWall";
+import { FIXTURE_DRESSES } from "../fixture-detail/FIXTURE_DRESSES";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { bodyGrip } from "../object-parts/bodyGrip";
@@ -18,6 +22,7 @@ import { rodPiece } from "../object-parts/rodPiece";
 import { roundVessel } from "../object-parts/roundVessel";
 import { turnedPiece } from "../object-parts/turnedPiece";
 import { vesselPiece } from "../object-parts/vesselPiece";
+import { PROP_DRESSES } from "../prop-detail/PROP_DRESSES";
 
 type Measure = IObjectPart.Measure;
 
@@ -82,13 +87,16 @@ function cupPart(
   return declareObjectPart({
     kg,
     pieces: {
-      ...vessel.pieces,
+      body: {
+        ...vessel.pieces.body,
+        drawing: turnedWall<string>({ foot, rim: upper, wall, height: size.height }),
+      },
       sleeve: turnedPiece(
         [
           sleeveAt(size.sleeveBase),
           sleeveAt(sum<string>(size.sleeveBase, size.sleeveHeight)),
         ],
-        { matter: "paper" },
+        { matter: "paper", drawing: ROUND_DRESSES.easedRing },
       ),
       ...lid?.pieces,
       ...(straw !== undefined
@@ -188,20 +196,21 @@ function lidOf(
       lidPlate: rodPiece(radius, wall, {
         matter: "plastic",
         at: [0, difference<string>(top, scaled<string>(0.5, wall)), 0],
+        drawing: FIXTURE_DRESSES.disc,
       }),
       lidSkirt: turnedPiece(
         [
           { y: difference<string>(seat, scaled<string>(build.skirt, size.lidHeight)), radius, bore },
           { y: difference<string>(top, wall), radius, bore },
         ],
-        { matter: "plastic" },
+        { matter: "plastic", drawing: ROUND_DRESSES.easedRing },
       ),
       lidSpout: turnedPiece(
         [
           { y: 0, radius: scaled<string>(build.spoutRoot, size.sipDiameter) },
           { y: spout, radius: scaled<string>(build.spoutTop, size.sipDiameter) },
         ],
-        { matter: "plastic", at: [0, top, out] },
+        { matter: "plastic", at: [0, top, out], drawing: ROUND_DRESSES.easedRing },
       ),
     },
     sites: {
@@ -254,16 +263,21 @@ function canPart(
       plate: rodPiece(inner, thin, {
         matter: "aluminium",
         at: [0, difference<string>(plate, scaled<string>(0.5, thin)), 0],
+        drawing: FIXTURE_DRESSES.disc,
       }),
       rivet: rodPiece(scaled<string>(rivet.radius, size.tabWidth), post, {
         matter: "aluminium",
         at: [0, sum<string>(plate, scaled<string>(0.5, post)), 0],
+        drawing: PROP_DRESSES.button,
       }),
-      tab: boxPiece([size.tabWidth, size.tabThickness, size.tabLength], {
-        matter: "aluminium",
-        on: "pullTab",
-        at: [0, tabMiddle, scaled<string>(-0.5, size.tabLength)],
-      }),
+      tab: {
+        ...boxPiece([size.tabWidth, size.tabThickness, size.tabLength], {
+          matter: "aluminium",
+          on: "pullTab",
+          at: [0, tabMiddle, scaled<string>(-0.5, size.tabLength)],
+        }),
+        drawing: JOINERY_DRESSES.board,
+      },
       // The plate is whole in the solid, and the flap shows on it where it opens.
       flap: boxPiece(
         [scaled<string>(2 * mouth.across, inner), thin, scaled<string>(2 * mouth.along, inner)],

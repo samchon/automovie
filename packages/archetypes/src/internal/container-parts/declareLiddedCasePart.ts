@@ -17,6 +17,8 @@ import { boxSites } from "../object-parts/boxSites";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { openBoxPieces } from "../object-parts/openBoxPieces";
 import { ownSizes } from "../object-parts/ownSizes";
+import { PROP_DETAILS } from "../prop-detail/PROP_DETAILS";
+import { dressPieces } from "../stage-prop-parts/dressPieces";
 
 type Measure = IObjectPart.Measure;
 
@@ -132,5 +134,12 @@ export function declareLiddedCasePart(
       free: { least: latch.release * latch.turn, most: latch.turn },
     });
   }
-  return declareObjectPart({ kg, pieces, moves, components, sites, rig: { couplings } });
+  return declareObjectPart({
+    kg,
+    pieces: dressPieces(pieces, PROP_DETAILS.liddedCase),
+    moves,
+    components,
+    sites,
+    rig: { couplings },
+  });
 }

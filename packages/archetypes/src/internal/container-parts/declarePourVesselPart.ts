@@ -6,6 +6,8 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { POUR_VESSEL_BUILDS } from "../container-geometry/POUR_VESSEL_BUILDS";
 import { POUR_VESSEL_MODELS } from "../container-geometry/POUR_VESSEL_MODELS";
+import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
+import { turnedWall } from "../detail-forms/turnedWall";
 import { BAR_LAYS } from "../object-parts/BAR_LAYS";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { barHandle } from "../object-parts/barHandle";
@@ -13,6 +15,7 @@ import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { roundVessel } from "../object-parts/roundVessel";
 import { turnedPiece } from "../object-parts/turnedPiece";
+import { dressPieces } from "../stage-prop-parts/dressPieces";
 
 type Measure = IObjectPart.Measure;
 
@@ -60,22 +63,36 @@ export function declarePourVesselPart(
       : undefined;
   return declareObjectPart({
     kg,
-    pieces: {
-      ...vessel.pieces,
-      ...bar?.pieces,
-      ...(spouted
-        ? {
-            // Its open half lies on the wall, so only the outer half stands out.
-            spout: turnedPiece(
-              [
-                { y: scaled<string>(-build.spout.shoulder, size.height), radius: wall },
-                { y: 0, radius: reach, bore: difference<string>(reach, wall) },
-              ],
-              { matter, at: [0, size.height, radius], arc: { from: 0, to: 180 } },
-            ),
-          }
-        : {}),
-    },
+    pieces: dressPieces(
+      {
+        body: {
+          ...vessel.pieces.body,
+          drawing: turnedWall<string>({
+            foot: scaled<string>(build.base, radius),
+            rim: radius,
+            wall,
+            height: size.height,
+          }),
+        },
+        ...bar?.pieces,
+        ...(spouted
+          ? {
+              // Its open half lies on the wall, so only the outer half stands out.
+              spout: turnedPiece(
+                [
+                  { y: scaled<string>(-build.spout.shoulder, size.height), radius: wall },
+                  { y: 0, radius: reach, bore: difference<string>(reach, wall) },
+                ],
+                { matter, at: [0, size.height, radius], arc: { from: 0, to: 180 } },
+              ),
+            }
+          : {}),
+      },
+      [
+        [/^handleBar$/, ROUND_DRESSES.contouredGrip],
+        [/^handlePost/, ROUND_DRESSES.bar],
+      ],
+    ),
     components:
       params.handle === undefined
         ? {}

@@ -5,6 +5,8 @@ import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { CARGO_POD_BUILD } from "../container-geometry/CARGO_POD_BUILD";
+import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
+import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { barHandle } from "../object-parts/barHandle";
@@ -13,6 +15,7 @@ import { boxSites } from "../object-parts/boxSites";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { openBoxPieces } from "../object-parts/openBoxPieces";
 import { ownSizes } from "../object-parts/ownSizes";
+import { dressPieces } from "../stage-prop-parts/dressPieces";
 
 type Measure = IObjectPart.Measure;
 
@@ -72,32 +75,39 @@ export function declareCargoPodPart(
   });
   return declareObjectPart({
     kg,
-    pieces: {
-      ...openBoxPieces(base, { matter }),
-      shellBack: boxPiece([width, shell, wall], {
-        matter,
-        at: [0, middle, scaled<string>(-1, shellZ)],
-      }),
-      shellLeft: boxPiece(side, { matter, at: [shellX, middle, 0] }),
-      shellRight: boxPiece(side, { matter, at: [scaled<string>(-1, shellX), middle, 0] }),
-      hatchPanel: boxPiece([width, shell, wall], {
-        matter,
-        on: "hatch",
-        at: [0, middle, shellZ],
-      }),
-      capFront: boxPiece([inner.width, capWall, wall], { matter, at: [0, capMiddle, capZ] }),
-      capBack: boxPiece([inner.width, capWall, wall], {
-        matter,
-        at: [0, capMiddle, scaled<string>(-1, capZ)],
-      }),
-      capLeft: boxPiece(capSide, { matter, at: [capX, capMiddle, 0] }),
-      capRight: boxPiece(capSide, { matter, at: [scaled<string>(-1, capX), capMiddle, 0] }),
-      roof: boxPiece([inner.width, roof, inner.depth], {
-        matter,
-        at: [0, difference<string>(height, scaled<string>(0.5, roof)), 0],
-      }),
-      ...handle.pieces,
-    },
+    pieces: dressPieces(
+      {
+        ...openBoxPieces(base, { matter }),
+        shellBack: boxPiece([width, shell, wall], {
+          matter,
+          at: [0, middle, scaled<string>(-1, shellZ)],
+        }),
+        shellLeft: boxPiece(side, { matter, at: [shellX, middle, 0] }),
+        shellRight: boxPiece(side, { matter, at: [scaled<string>(-1, shellX), middle, 0] }),
+        hatchPanel: boxPiece([width, shell, wall], {
+          matter,
+          on: "hatch",
+          at: [0, middle, shellZ],
+        }),
+        capFront: boxPiece([inner.width, capWall, wall], { matter, at: [0, capMiddle, capZ] }),
+        capBack: boxPiece([inner.width, capWall, wall], {
+          matter,
+          at: [0, capMiddle, scaled<string>(-1, capZ)],
+        }),
+        capLeft: boxPiece(capSide, { matter, at: [capX, capMiddle, 0] }),
+        capRight: boxPiece(capSide, { matter, at: [scaled<string>(-1, capX), capMiddle, 0] }),
+        roof: boxPiece([inner.width, roof, inner.depth], {
+          matter,
+          at: [0, difference<string>(height, scaled<string>(0.5, roof)), 0],
+        }),
+        ...handle.pieces,
+      },
+      [
+        [/^hatchHandleBar$/, APPARATUS_DRESSES.tubeY],
+        [/^hatchHandlePost/, APPARATUS_DRESSES.tubeZ],
+        [/./, JOINERY_DRESSES.board],
+      ],
+    ),
     moves: {
       hatch: {
         type: "hinge",

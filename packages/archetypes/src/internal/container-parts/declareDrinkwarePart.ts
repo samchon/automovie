@@ -1,9 +1,13 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDrinkware } from "../../models/props/container/AutoMovieArchetypeDrinkware";
+import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
+import { turnedWall } from "../detail-forms/turnedWall";
+import { FIXTURE_DRESSES } from "../fixture-detail/FIXTURE_DRESSES";
 import { BAR_LAYS } from "../object-parts/BAR_LAYS";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
@@ -14,6 +18,7 @@ import { ownSizes } from "../object-parts/ownSizes";
 import { product } from "../object-parts/product";
 import { rodPiece } from "../object-parts/rodPiece";
 import { roundVessel } from "../object-parts/roundVessel";
+import { dressPieces } from "../stage-prop-parts/dressPieces";
 import { DRINKWARE_FORMS } from "../tableware-geometry/DRINKWARE_FORMS";
 import { DRINKWARE_MODELS } from "../tableware-geometry/DRINKWARE_MODELS";
 
@@ -68,9 +73,30 @@ export function declareDrinkwarePart(
         })
       : undefined;
   const stem = form.stem ? stemOf(size, matter) : undefined;
+  const bodyDrawing =
+    outline.length === 2
+      ? turnedWall<string>({
+          foot: outline[0].radius,
+          rim: rim.radius,
+          wall,
+          height: rim.y,
+        })
+      : roundedOutlineDrawing(outline, wall);
   return declareObjectPart({
     kg,
-    pieces: { ...vessel.pieces, ...stem?.pieces, ...bar?.pieces },
+    pieces: dressPieces(
+      {
+        body: { ...vessel.pieces.body, drawing: bodyDrawing },
+        ...stem?.pieces,
+        ...bar?.pieces,
+      },
+      [
+        [/^handleBar$/, ROUND_DRESSES.contouredGrip],
+        [/^handlePost/, ROUND_DRESSES.bar],
+        [/^foot$/, FIXTURE_DRESSES.disc],
+        [/^stem$/, ROUND_DRESSES.bar],
+      ],
+    ),
     components:
       params.handle === undefined
         ? {}
@@ -204,4 +230,28 @@ function outlineOf(
       };
     }
   }
+}
+
+/** A revolved vessel wall following every station of `outline` and finishing in a rounded lip. */
+function roundedOutlineDrawing(
+  outline: Parameters<typeof roundVessel>[0]["outline"],
+  wall: Measure,
+): IObjectPart.IPiece["drawing"] {
+  const rim = outline[outline.length - 1]!;
+  const lip: Measure = scaled<string>(0.5, wall);
+  const up: Measure = difference<string>(rim.y, lip);
+  const cut: number = 1 - Math.SQRT1_2;
+  const high: Measure = difference<string>(rim.y, scaled<string>(cut, lip));
+  const inner: Measure = difference<string>(rim.radius, wall);
+  const side = outline.slice(0, -1).map(({ y, radius }) => ({ x: radius, y }));
+  return Sketch.revolve<string>([
+    ...side,
+    { x: rim.radius, y: up },
+    { x: difference<string>(rim.radius, scaled<string>(cut, lip)), y: high },
+    { x: difference<string>(rim.radius, lip), y: rim.y },
+    { x: sum<string>(inner, scaled<string>(cut, lip)), y: high },
+    { x: inner, y: up },
+    ...side.map(({ x, y }) => ({ x: difference<string>(x, wall), y })).reverse(),
+    side[0]!,
+  ]);
 }

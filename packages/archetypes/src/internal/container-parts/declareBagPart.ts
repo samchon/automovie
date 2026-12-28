@@ -10,6 +10,10 @@ import { BAG_HANDLE } from "../container-geometry/BAG_HANDLE";
 import { BAG_MODELS } from "../container-geometry/BAG_MODELS";
 import { BAG_PULLS } from "../container-geometry/BAG_PULLS";
 import { BAG_BANDS } from "../handheld-accessories/BAG_BANDS";
+import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
+import type { IDetailForm } from "../detail-forms/IDetailForm";
+import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
+import { FIXTURE_DRESSES } from "../fixture-detail/FIXTURE_DRESSES";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { barHandle } from "../object-parts/barHandle";
@@ -17,6 +21,8 @@ import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { joinObjects } from "../object-parts/joinObjects";
 import { ownSizes } from "../object-parts/ownSizes";
 import { rodPiece } from "../object-parts/rodPiece";
+import { PROP_DRESSES } from "../prop-detail/PROP_DRESSES";
+import { dressPieces } from "../stage-prop-parts/dressPieces";
 import type { IBagPartBuild } from "./IBagPartBuild";
 import { bagShell } from "./bagShell";
 import { bagStraps } from "./bagStraps";
@@ -69,9 +75,7 @@ export function declareBagPart(
       ? scaled<string>(0.5, difference<string>(size.depth, bag.build.wall))
       : 0;
   const strapDrop: Measure | undefined = params.strapDrop ?? reference[kind].strapDrop;
-  return declareObjectPart({
-    kg,
-    ...joinObjects(
+  const joined = joinObjects(
       bagShell(form, bag, params.lid),
       // A supplied top lid brings its own handle.
       ...(form.opening === "top" && params.lid !== undefined
@@ -110,9 +114,22 @@ export function declareBagPart(
       ...(params.hoist === true ? [hoist(bag, length, clearance)] : []),
       ...(params.wheels !== undefined ? [bagWheels(bag, params.wheels)] : []),
       ...(params.zip !== undefined ? [bagZip(form.opening, bag, params.zip)] : []),
-    ),
+    );
+  return declareObjectPart({
+    kg,
+    ...joined,
+    pieces: dressPieces(joined.pieces, BAG_DRESS),
   });
 }
+
+const BAG_DRESS: readonly IDetailForm.Row[] = [
+  [/^pullBar$/, APPARATUS_DRESSES.grip],
+  [/^pull(?:Left|Right)Post$/, ROUND_DRESSES.telescope],
+  [/Bar$/, ROUND_DRESSES.contouredGrip],
+  [/Post[AB]$/, ROUND_DRESSES.bar],
+  [/Wheel/, PROP_DRESSES.wheel],
+  [/^(?:floor|front|back|left|right|lid|top)$/, FIXTURE_DRESSES.housing],
+];
 
 /** A loop over the top with the places of its hold and its two feet. */
 function carry(

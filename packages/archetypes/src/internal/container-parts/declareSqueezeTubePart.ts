@@ -5,6 +5,8 @@ import { bandMiddle } from "../authored-measures/bandMiddle";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
+import { turnedForm } from "../detail-forms/turnedForm";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { bodyGrip } from "../object-parts/bodyGrip";
@@ -52,11 +54,19 @@ export function declareSqueezeTubePart(
         matter,
         turn,
         at: [0, 0, scaled<string>(0.5, shoulder)],
+        drawing: turnedForm([
+          [0.72, 0],
+          [0.94, 0.09],
+          [1, 0.25],
+          [1, 0.91],
+          [0.62, 1],
+        ]),
       }),
       nozzle: rodPiece(nozzle, reach, {
         matter: "plastic",
         turn,
         at: [0, 0, sum<string>(shoulder, scaled<string>(0.5, reach))],
+        drawing: ROUND_DRESSES.bar,
       }),
       cover: capPiece(
         {
@@ -66,7 +76,13 @@ export function declareSqueezeTubePart(
           wall: difference<string>(cap, nozzle),
           roof,
         },
-        { matter: "plastic", turn, on: "cap", at: [0, 0, shoulder] },
+        {
+          matter: "plastic",
+          turn,
+          on: "cap",
+          at: [0, 0, shoulder],
+          drawing: ROUND_DRESSES.knurled,
+        },
       ),
     },
     moves: {

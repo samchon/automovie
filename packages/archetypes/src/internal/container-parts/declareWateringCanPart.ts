@@ -5,6 +5,9 @@ import { difference } from "../authored-measures/difference";
 import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
+import { turnedWall } from "../detail-forms/turnedWall";
+import { FIXTURE_DRESSES } from "../fixture-detail/FIXTURE_DRESSES";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { barHandle } from "../object-parts/barHandle";
@@ -14,6 +17,7 @@ import { product } from "../object-parts/product";
 import { roundVessel } from "../object-parts/roundVessel";
 import { tilted } from "../object-parts/tilted";
 import { turnedPiece } from "../object-parts/turnedPiece";
+import { dressPieces } from "../stage-prop-parts/dressPieces";
 import { WATERING_CAN_REFERENCE } from "../watering-can/WATERING_CAN_REFERENCE";
 
 type Measure = IObjectPart.Measure;
@@ -93,47 +97,63 @@ export function declareWateringCanPart(
   });
   return declareObjectPart({
     kg,
-    pieces: {
-      ...pieces,
-      cover: turnedPiece(
-        [
-          { y: 0, radius: hollow, bore: fill },
-          { y: wall, radius: hollow, bore: fill },
-        ],
-        { matter, at: [0, difference<string>(size.bodyHeight, wall), 0] },
-      ),
-      spout: turnedPiece(
-        [
-          {
-            y: scaled<string>(-1, sunk),
-            radius: root,
-            bore: difference<string>(root, wall),
-          },
-          { y: length, radius: tip, bore: difference<string>(tip, wall) },
-        ],
-        { matter, turn, at: along(0) },
-      ),
-      rose: turnedPiece(
-        [
-          { y: 0, radius: tip, bore: difference<string>(tip, wall) },
-          {
-            y: difference<string>(size.roseLength, wall),
-            radius: rose,
-            bore: difference<string>(rose, wall),
-          },
-        ],
-        { matter, turn, at: along(length) },
-      ),
-      roseFace: turnedPiece(
-        [
-          { y: difference<string>(size.roseLength, wall), radius: rose },
-          { y: size.roseLength, radius: rose },
-        ],
-        { matter, turn, at: along(length) },
-      ),
-      ...rear.pieces,
-      ...top.pieces,
-    },
+    pieces: dressPieces(
+      {
+        body: {
+          ...pieces.body,
+          drawing: turnedWall<string>({
+            foot: radius,
+            rim: radius,
+            wall,
+            height: size.bodyHeight,
+          }),
+        },
+        cover: turnedPiece(
+          [
+            { y: 0, radius: hollow, bore: fill },
+            { y: wall, radius: hollow, bore: fill },
+          ],
+          { matter, at: [0, difference<string>(size.bodyHeight, wall), 0] },
+        ),
+        spout: turnedPiece(
+          [
+            {
+              y: scaled<string>(-1, sunk),
+              radius: root,
+              bore: difference<string>(root, wall),
+            },
+            { y: length, radius: tip, bore: difference<string>(tip, wall) },
+          ],
+          { matter, turn, at: along(0) },
+        ),
+        rose: turnedPiece(
+          [
+            { y: 0, radius: tip, bore: difference<string>(tip, wall) },
+            {
+              y: difference<string>(size.roseLength, wall),
+              radius: rose,
+              bore: difference<string>(rose, wall),
+            },
+          ],
+          { matter, turn, at: along(length) },
+        ),
+        roseFace: turnedPiece(
+          [
+            { y: difference<string>(size.roseLength, wall), radius: rose },
+            { y: size.roseLength, radius: rose },
+          ],
+          { matter, turn, at: along(length) },
+        ),
+        ...rear.pieces,
+        ...top.pieces,
+      },
+      [
+        [/^(?:cover|spout|rose)$/, ROUND_DRESSES.easedRing],
+        [/^roseFace$/, FIXTURE_DRESSES.disc],
+        [/Bar$/, ROUND_DRESSES.contouredGrip],
+        [/Post[AB]$/, ROUND_DRESSES.bar],
+      ],
+    ),
     sites: {
       rest: sites.rest,
       inside: sites.inside,

@@ -5,6 +5,8 @@ import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { PLANK_COFFER_BUILD } from "../container-geometry/PLANK_COFFER_BUILD";
+import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
+import { framed } from "../detail-forms/framed";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { boxPiece } from "../object-parts/boxPiece";
@@ -12,6 +14,7 @@ import { boxSites } from "../object-parts/boxSites";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { openBoxPieces } from "../object-parts/openBoxPieces";
 import { ownSizes } from "../object-parts/ownSizes";
+import { dressPieces } from "../stage-prop-parts/dressPieces";
 
 type Measure = IObjectPart.Measure;
 
@@ -50,27 +53,33 @@ export function declarePlankCofferPart(
   ];
   return declareObjectPart({
     kg,
-    pieces: {
-      ...openBoxPieces(box, { matter }),
-      ...(params.lid === undefined
-        ? {
-            lidTop: boxPiece([width, board, depth], {
-              ...carried,
-              at: [0, difference<string>(height, scaled<string>(0.5, board)), 0],
-            }),
-            lidFront: boxPiece(across, { ...carried, at: [0, skirtMiddle, z] }),
-            lidBack: boxPiece(across, {
-              ...carried,
-              at: [0, skirtMiddle, scaled<string>(-1, z)],
-            }),
-            lidLeft: boxPiece(along, { ...carried, at: [x, skirtMiddle, 0] }),
-            lidRight: boxPiece(along, {
-              ...carried,
-              at: [scaled<string>(-1, x), skirtMiddle, 0],
-            }),
-          }
-        : {}),
-    },
+    pieces: dressPieces(
+      {
+        ...openBoxPieces(box, { matter }),
+        ...(params.lid === undefined
+          ? {
+              lidTop: boxPiece([width, board, depth], {
+                ...carried,
+                at: [0, difference<string>(height, scaled<string>(0.5, board)), 0],
+              }),
+              lidFront: boxPiece(across, { ...carried, at: [0, skirtMiddle, z] }),
+              lidBack: boxPiece(across, {
+                ...carried,
+                at: [0, skirtMiddle, scaled<string>(-1, z)],
+              }),
+              lidLeft: boxPiece(along, { ...carried, at: [x, skirtMiddle, 0] }),
+              lidRight: boxPiece(along, {
+                ...carried,
+                at: [scaled<string>(-1, x), skirtMiddle, 0],
+              }),
+            }
+          : {}),
+      },
+      [
+        [/^lidTop$/, framed("y", 0.03, false, [1, 9])],
+        [/./, JOINERY_DRESSES.board],
+      ],
+    ),
     moves: {
       lid: {
         type: "hinge",

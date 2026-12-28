@@ -5,6 +5,7 @@ import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { bendingRod } from "../object-parts/bendingRod";
@@ -13,6 +14,7 @@ import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { fitHandle } from "../object-parts/fitHandle";
 import { ownSizes } from "../object-parts/ownSizes";
 import { rodPiece } from "../object-parts/rodPiece";
+import { dressPieces } from "../stage-prop-parts/dressPieces";
 
 /** An estimated blank and the hold that the CCOHS recommends, metres. */
 const DETAIL = { gripLength: 0.12, blankDiameter: 0.006 } as const;
@@ -62,7 +64,13 @@ export function declareFishingRodPart(
   );
   return declareObjectPart({
     kg,
-    pieces: { ...blank.pieces, ...handle.pieces },
+    pieces: dressPieces(
+      { ...blank.pieces, ...handle.pieces },
+      [
+        [/^handle$/, ROUND_DRESSES.contouredGrip],
+        [/./, ROUND_DRESSES.bar],
+      ],
+    ),
     components: handle.components,
     moves: blank.moves,
     sites: {

@@ -5,6 +5,7 @@ import { difference } from "../authored-measures/difference";
 import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { bodyGrip } from "../object-parts/bodyGrip";
@@ -14,6 +15,8 @@ import { ownSizes } from "../object-parts/ownSizes";
 import { product } from "../object-parts/product";
 import { rodBetween } from "../object-parts/rodBetween";
 import { rodPiece } from "../object-parts/rodPiece";
+import { PROP_DRESSES } from "../prop-detail/PROP_DRESSES";
+import { dressPieces } from "../stage-prop-parts/dressPieces";
 
 type Measure = IObjectPart.Measure;
 
@@ -64,18 +67,21 @@ function board(
         };
   return declareObjectPart({
     kg,
-    pieces: {
-      board: boxPiece([kept, thickness, width], { ...matter, at: [middle, half, 0] }),
-      ...(cut !== undefined
-        ? {
-            offcut: boxPiece([cut, thickness, width], {
-              ...matter,
-              ...offcut,
-              at: [difference<string>(end, scaled<string>(0.5, cut)), half, 0],
-            }),
-          }
-        : {}),
-    },
+    pieces: dressPieces(
+      {
+        board: boxPiece([kept, thickness, width], { ...matter, at: [middle, half, 0] }),
+        ...(cut !== undefined
+          ? {
+              offcut: boxPiece([cut, thickness, width], {
+                ...matter,
+                ...offcut,
+                at: [difference<string>(end, scaled<string>(0.5, cut)), half, 0],
+              }),
+            }
+          : {}),
+      },
+      [[/./, PROP_DRESSES.timberX]],
+    ),
     ...parting,
     sites: {
       top: {
@@ -164,7 +170,11 @@ function sawhorse(
   }
   return declareObjectPart({
     kg,
-    pieces,
+    pieces: dressPieces(pieces, [
+      [/^beam$/, PROP_DRESSES.timberX],
+      [/^leg/, ROUND_DRESSES.legFromFoot],
+      [/^rung/, ROUND_DRESSES.bar],
+    ]),
     sites: {
       top: {
         ...wood,

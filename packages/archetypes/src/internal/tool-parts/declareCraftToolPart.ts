@@ -9,6 +9,8 @@ import { sum } from "../authored-measures/sum";
 import { CRAFT_TOOL_FORMS } from "../hand-tool-geometry/CRAFT_TOOL_FORMS";
 import { CRAFT_TOOL_KNOBS } from "../hand-tool-geometry/CRAFT_TOOL_KNOBS";
 import { CRAFT_TOOL_SIZES } from "../hand-tool-geometry/CRAFT_TOOL_SIZES";
+import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
+import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { bodyGrip } from "../object-parts/bodyGrip";
@@ -18,6 +20,7 @@ import { fitHandle } from "../object-parts/fitHandle";
 import { ownSizes } from "../object-parts/ownSizes";
 import { rodPiece } from "../object-parts/rodPiece";
 import { turnedPiece } from "../object-parts/turnedPiece";
+import { dressPieces } from "../stage-prop-parts/dressPieces";
 
 type Measure = IObjectPart.Measure;
 type Sizes = Readonly<Record<Exclude<AutoMovieArchetypeCraftTool.Dimension, "mass">, Measure>>;
@@ -116,7 +119,15 @@ export function declareCraftToolPart(
   );
   return declareObjectPart({
     kg,
-    pieces: { ...head.pieces, ...handle.pieces },
+    pieces: dressPieces(
+      { ...head.pieces, ...handle.pieces },
+      [
+        [/^shaft$/, ROUND_DRESSES.bar],
+        [/^ferrule$/, ROUND_DRESSES.easedRing],
+        [/^knob$/, ROUND_DRESSES.contouredGrip],
+        [/^eye/, JOINERY_DRESSES.board],
+      ],
+    ),
     components: handle.components,
     moves:
       leans && params.give !== undefined

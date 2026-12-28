@@ -5,6 +5,8 @@ import { difference } from "../authored-measures/difference";
 import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
+import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { bodyGrip } from "../object-parts/bodyGrip";
@@ -15,6 +17,7 @@ import { ownSizes } from "../object-parts/ownSizes";
 import { product } from "../object-parts/product";
 import { rodPiece } from "../object-parts/rodPiece";
 import { turnedPiece } from "../object-parts/turnedPiece";
+import { dressPieces } from "../stage-prop-parts/dressPieces";
 import { shaftPiece } from "./shaftPiece";
 
 type Measure = IObjectPart.Measure;
@@ -97,28 +100,35 @@ export function declareShovelPart(
   );
   return declareObjectPart({
     kg,
-    pieces: {
-      blade: turnedPiece(
-        [
-          { y: 0, radius: bend, bore: difference<string>(bend, sheet) },
-          { y: bladeHeight, radius: bend, bore: difference<string>(bend, sheet) },
-        ],
-        {
+    pieces: dressPieces(
+      {
+        blade: turnedPiece(
+          [
+            { y: 0, radius: bend, bore: difference<string>(bend, sheet) },
+            { y: bladeHeight, radius: bend, bore: difference<string>(bend, sheet) },
+          ],
+          {
+            matter: "steel",
+            at: [0, 0, bend],
+            arc: { from: difference<string>(-90, side), to: sum<string>(-90, side) },
+          },
+        ),
+        tread: boxPiece([width, scaled<string>(2, sheet), tread], {
           matter: "steel",
-          at: [0, 0, bend],
-          arc: { from: difference<string>(-90, side), to: sum<string>(-90, side) },
-        },
-      ),
-      tread: boxPiece([width, scaled<string>(2, sheet), tread], {
-        matter: "steel",
-        at: [
-          0,
-          difference<string>(bladeHeight, sheet),
-          scaled<string>(0.5, difference<string>(dish, step)),
-        ],
-      }),
-      ...handle.pieces,
-    },
+          at: [
+            0,
+            difference<string>(bladeHeight, sheet),
+            scaled<string>(0.5, difference<string>(dish, step)),
+          ],
+        }),
+        ...handle.pieces,
+      },
+      [
+        [/^bar$/, ROUND_DRESSES.contouredGrip],
+        [/^shaft$/, ROUND_DRESSES.bar],
+        [/^(?:bridge|armLeft|armRight|tread)$/, JOINERY_DRESSES.board],
+      ],
+    ),
     components: handle.components,
     sites: {
       face: {

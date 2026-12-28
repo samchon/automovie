@@ -4,6 +4,8 @@ import type { AutoMovieArchetypeFeedingBottle } from "../../models/props/contain
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { FEEDING_BOTTLE_BUILD } from "../container-geometry/FEEDING_BOTTLE_BUILD";
+import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
+import { turnedForm } from "../detail-forms/turnedForm";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { bodyGrip } from "../object-parts/bodyGrip";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
@@ -39,7 +41,19 @@ export function declareFeedingBottlePart(
   return declareObjectPart({
     kg,
     pieces: {
-      ...vessel.pieces,
+      body: {
+        ...vessel.pieces.body,
+        drawing: turnedForm([
+          [0.9, 0],
+          [0.98, 0.02],
+          [1, 0.06],
+          [1, 0.8],
+          [0.95, 0.87],
+          [0.84, 0.94],
+          [0.72, 0.98],
+          [0.7, 1],
+        ]),
+      },
       nipple: turnedPiece(
         [
           { y: 0, radius: foot, bore: scaled<string>(teat.bore, foot) },
@@ -54,7 +68,12 @@ export function declareFeedingBottlePart(
             bore: scaled<string>(teat.hole, foot),
           },
         ],
-        { matter: "rubber", kg: size.teatMass, at: [0, barrel, 0] },
+        {
+          matter: "rubber",
+          kg: size.teatMass,
+          at: [0, barrel, 0],
+          drawing: ROUND_DRESSES.easedRing,
+        },
       ),
     },
     sites: {

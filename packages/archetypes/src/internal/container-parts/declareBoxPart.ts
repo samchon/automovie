@@ -5,6 +5,8 @@ import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { BOX_BUILD } from "../container-geometry/BOX_BUILD";
+import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
+import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import { BAR_LAYS } from "../object-parts/BAR_LAYS";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
@@ -14,6 +16,7 @@ import { boxSites } from "../object-parts/boxSites";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { openBoxPieces } from "../object-parts/openBoxPieces";
 import { ownSizes } from "../object-parts/ownSizes";
+import { dressPieces } from "../stage-prop-parts/dressPieces";
 
 type Measure = IObjectPart.Measure;
 
@@ -57,31 +60,38 @@ export function declareBoxPart(
   });
   return declareObjectPart({
     kg,
-    pieces: {
-      ...openBoxPieces(box, { matter }),
-      frontFlapBoard: boxPiece([width, board, major], {
-        matter,
-        on: "frontFlap",
-        at: [0, crown, scaled<string>(0.5, z)],
-      }),
-      backFlapBoard: boxPiece([width, board, major], {
-        matter,
-        on: "backFlap",
-        at: [0, crown, scaled<string>(-0.5, z)],
-      }),
-      leftFlapBoard: boxPiece([minor, board, depth], {
-        matter,
-        on: "leftFlap",
-        at: [difference<string>(x, scaled<string>(0.5, minor)), under, 0],
-      }),
-      rightFlapBoard: boxPiece([minor, board, depth], {
-        matter,
-        on: "rightFlap",
-        at: [difference<string>(scaled<string>(0.5, minor), x), under, 0],
-      }),
-      ...handles[0]!.bar?.pieces,
-      ...handles[1]!.bar?.pieces,
-    },
+    pieces: dressPieces(
+      {
+        ...openBoxPieces(box, { matter }),
+        frontFlapBoard: boxPiece([width, board, major], {
+          matter,
+          on: "frontFlap",
+          at: [0, crown, scaled<string>(0.5, z)],
+        }),
+        backFlapBoard: boxPiece([width, board, major], {
+          matter,
+          on: "backFlap",
+          at: [0, crown, scaled<string>(-0.5, z)],
+        }),
+        leftFlapBoard: boxPiece([minor, board, depth], {
+          matter,
+          on: "leftFlap",
+          at: [difference<string>(x, scaled<string>(0.5, minor)), under, 0],
+        }),
+        rightFlapBoard: boxPiece([minor, board, depth], {
+          matter,
+          on: "rightFlap",
+          at: [difference<string>(scaled<string>(0.5, minor), x), under, 0],
+        }),
+        ...handles[0]!.bar?.pieces,
+        ...handles[1]!.bar?.pieces,
+      },
+      [
+        [/Bar$/, ROUND_DRESSES.contouredGrip],
+        [/Post[AB]$/, ROUND_DRESSES.bar],
+        [/./, JOINERY_DRESSES.board],
+      ],
+    ),
     moves: {
       frontFlap: flap([0, upper, z], OBJECT_TURNS.Y_TO_POS_X),
       backFlap: flap([0, upper, scaled<string>(-1, z)], OBJECT_TURNS.Y_TO_NEG_X),

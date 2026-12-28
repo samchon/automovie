@@ -5,12 +5,16 @@ import type {
 
 import type { AutoMovieArchetypeZipperPouch } from "../../models/props/container/AutoMovieArchetypeZipperPouch";
 import { ZIPPER_POUCH_SIZE } from "../handheld-accessories/ZIPPER_POUCH_SIZE";
+import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
+import { framed } from "../detail-forms/framed";
+import { FIXTURE_DRESSES } from "../fixture-detail/FIXTURE_DRESSES";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { boxPiece } from "../object-parts/boxPiece";
 import { boxSites } from "../object-parts/boxSites";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { openBoxPieces } from "../object-parts/openBoxPieces";
+import { dressPieces } from "../stage-prop-parts/dressPieces";
 
 /** The lips along each side of the mouth. */
 const LIPS = 4;
@@ -110,7 +114,11 @@ export function declareZipperPouchPart(
   return declareObjectPart({
     // The mass was measured on the pouch of the reference sizes.
     kg: kg ?? (Object.keys(stated).length === 0 ? size.mass : undefined),
-    pieces,
+    pieces: dressPieces(pieces, [
+      [/^tab$/, framed("y", 0.16)],
+      [/^(?:slider|leftStop|rightStop)$/, FIXTURE_DRESSES.housing],
+      [/./, JOINERY_DRESSES.board],
+    ]),
     moves,
     rig: { couplings },
     sites: {

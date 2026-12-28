@@ -5,6 +5,8 @@ import { difference } from "../authored-measures/difference";
 import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
+import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { boxPiece } from "../object-parts/boxPiece";
@@ -13,6 +15,7 @@ import { fitHandle } from "../object-parts/fitHandle";
 import { ownSizes } from "../object-parts/ownSizes";
 import { product } from "../object-parts/product";
 import { tilted } from "../object-parts/tilted";
+import { dressPieces } from "../stage-prop-parts/dressPieces";
 import { shaftPiece } from "./shaftPiece";
 
 type Measure = IObjectPart.Measure;
@@ -52,14 +55,20 @@ export function declareRakePart(
   );
   return declareObjectPart({
     kg,
-    pieces: {
-      head: boxPiece([width, headSize, headSize], {
-        matter: "steel",
-        at: [0, difference<string>(top, front), 0],
-      }),
-      ...(bladed ? { blade: bladeOf(size) } : tinesOf(size)),
-      ...handle.pieces,
-    },
+    pieces: dressPieces(
+      {
+        head: boxPiece([width, headSize, headSize], {
+          matter: "steel",
+          at: [0, difference<string>(top, front), 0],
+        }),
+        ...(bladed ? { blade: bladeOf(size) } : tinesOf(size)),
+        ...handle.pieces,
+      },
+      [
+        [/^handle$/, ROUND_DRESSES.bar],
+        [/./, JOINERY_DRESSES.board],
+      ],
+    ),
     components: handle.components,
     sites: {
       face: {
