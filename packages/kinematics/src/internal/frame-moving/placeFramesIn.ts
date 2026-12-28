@@ -74,9 +74,8 @@ export function placeFramesIn(props: {
   const sweep = (
     pose: IAutoMovieResolvedPose,
   ): IAutoMovieStagingResult<readonly (AutoMovieKinematicsTreeSweep.ISweep | null)[]> => {
-    const links: (AutoMovieKinematicsTreeSweep.ISweep | null)[] = props.staging.bodies.map(
-      () => null,
-    );
+    const links: (AutoMovieKinematicsTreeSweep.ISweep | null)[] = [];
+    for (const body of named) links[body] = null;
     for (const one of pose.bodies) {
       if (!named.has(one.body)) continue;
       const { rig } = props.staging.bodies[one.body]!;

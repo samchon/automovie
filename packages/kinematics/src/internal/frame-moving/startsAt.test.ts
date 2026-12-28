@@ -16,6 +16,45 @@ import { keptFrames } from "./keptFrames";
 import { placeStarts } from "./placeStarts";
 import { startsAt } from "./startsAt";
 
+test("reverse chains settle each start once and place only the links named by it", () => {
+  const rig = createBlockRig({ id: "block", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] });
+  const work = [];
+  for (const size of [8, 16]) {
+    const timed = timeStaging({
+      ...TRIAL_SETTING, id: "starts", end: atMoment("end"), statements: [momentAt("end", 1)],
+      bodies: Array.from({ length: size }, (_, i) => placeBody("box" + i, rig, {
+        ...(i + 1 === size ? {} : { in: onBody("box" + (i + 1)) }),
+        place: { ...TRIAL_ORIGIN, position: { x: 1, y: 0, z: 0 } },
+      })),
+    });
+    let reads = 0;
+    let slots = 0;
+    const bodies = timed.staging.bodies.map((body) => ({
+      ...body, get start() { ++reads; return body.start; },
+    }));
+    const answer = acceptStaged(placeStarts({
+      staging: { ...timed.staging, bodies },
+      passes: {
+        sweepTree: timed.passes.sweepTree,
+        placeFrames: (props) => {
+          slots += Object.keys(props.links).length;
+          return timed.passes.placeFrames(props);
+        },
+      },
+    }));
+    assert.deepEqual(answer.bodies.map(({ root }) => root.position.x), bodies.map((_, i) => size - i));
+    work.push({ size, reads, slots });
+    const ring = timed.staging.bodies.map((body, i) => i + 1 < size ? body : {
+      ...body, start: { ...body.start!, in: { ...timed.staging.bodies[0]!.start!.in, body: 0 } },
+    });
+    assert.deepEqual(acceptStaged(placeStarts({
+      staging: { ...timed.staging, bodies: ring },
+      passes: { sweepTree: timed.passes.sweepTree, placeFrames: timed.passes.placeFrames },
+    })).bodies, []);
+  }
+  assert.ok(work.every(({ size, reads, slots }) => reads <= 2 * size && slots <= size - 1), JSON.stringify(work));
+});
+
 test("one start per shared ancestor even when both halves of each frame read it", () => {
   for (const size of [1, 16, 32]) {
     const rig = createBlockRig({ id: "block", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] });

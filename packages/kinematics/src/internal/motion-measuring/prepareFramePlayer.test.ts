@@ -20,6 +20,7 @@ import { playStated } from "../test/playStated";
 import { createContext } from "./createContext";
 import { laidFrame } from "./laidFrame";
 import { prepareFramePlayer } from "./prepareFramePlayer";
+import { prepareFrameReaders } from "./prepareFrameReaders";
 
 const BLOCK: IAutoMovieRig = {
   type: "rig",
@@ -30,6 +31,26 @@ const BLOCK: IAutoMovieRig = {
 };
 
 describe("prepareFramePlayer caching and bounded heldCache guards", (): void => {
+  test("a report emits sweeps only for the selected body with and without mass", () => {
+    for (const size of [8, 16]) {
+      const { motion } = playStated({
+        end: 1,
+        bodies: Array.from({ length: size }, (_, i) => ({ id: "box" + i, rig: BLOCK, place: [i, 0, 0] })),
+        statements: [],
+      });
+      const select = prepareFrameReaders(motion, null);
+      const last = size - 1;
+      for (const roots of [null, Int32Array.of(last)]) {
+        const read = select(motion, new Set([last]), roots);
+        for (const side of ["right", "left"] as const) {
+          const { sweeps } = read(0.5, side);
+          assert.equal(sweeps[last]!.frames[0], last);
+          assert.deepEqual(Object.keys(sweeps), [String(last)]);
+        }
+      }
+    }
+  });
+
   test("prepares once, reuses canonical held frame across N reads, skips out-of-range sweeps, and never caches non-canonical frames", (): void => {
     const played = playStated({
       end: 2,

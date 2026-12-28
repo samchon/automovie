@@ -14,6 +14,40 @@ import { spanOf } from "../test/trial/spanOf";
 import { timeStaging } from "../test/trial/timeStaging";
 import { readPose } from "./readPose";
 
+test("one bearer sweep serves riders on different moving links", () => {
+  const { staging, passes } = timeStaging({
+    ...TRIAL_SETTING, id: "riders", end: atMoment("end"),
+    bodies: ["rail", "one", "two"].map((id) => placeBody(id, createRowRig(id, ["a", "b"]))),
+    statements: [
+      momentAt("begin", 0), momentAt("end", 1),
+      ...["one", "two"].map((id, index) => ({
+        type: "relation" as const, id: "carry" + id, during: spanOf(atMoment("begin"), atMoment("end")),
+        a: onBody("rail", index === 0 ? "aLink" : "bLink"), b: onBody(id), meet: "frames" as const, hold: {},
+      })),
+    ],
+  });
+  const interval = { start: 0, end: 1 };
+  const pieces: readonly IAutoMovieResolvedPieces[] = staging.bodies.map(({ id }, body) => ({
+    body, interval, holder: staging.statements.findIndex(({ statement }) => statement.id === "carry" + id),
+    still: new Float64Array(2), place: standCurve("place", [0, 0, 1], interval),
+    attitude: standCurve("attitude", [0, 0, 0, 1], interval),
+    coordinates: [10, 30].map((rate) => ({
+      kind: "scalar", width: 1, times: Float64Array.of(0, 1), coefficients: Float64Array.of(0, rate, 0, 0),
+    })),
+  }));
+  let sweeps = 0;
+  const ask = (bodies: number[]) => acceptStaged(readPose({
+    staging, pieces, bodies, second: 0.5, side: "right",
+    passes: { sweepTree: (props) => { ++sweeps; return passes.sweepTree(props); } },
+  })).bodies;
+  const expected = [...ask([2]), ...ask([1])];
+  assert.notDeepEqual(expected[0]!.velocity, expected[1]!.velocity);
+  assert.equal(sweeps, 2);
+  sweeps = 0;
+  assert.deepEqual(ask([2, 1]), expected);
+  assert.ok(sweeps <= 1, String(sweeps));
+});
+
 test("only the joints above the links that are asked, or that bear something asked, are read", (): void => {
   const { passes, staging } = timeStaging({
     ...TRIAL_SETTING, id: "rows", end: atMoment("end"),
