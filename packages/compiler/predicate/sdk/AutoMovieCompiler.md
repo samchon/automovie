@@ -202,19 +202,19 @@ It builds only when the identity changed, digests only what was built, copies th
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-`statelessFilm` delegates directly to `AutoMovieFilmOperations.transport()` (`src/internal/session/statelessFilm.ts`). It reads no declarations, opens no session, and names no subject.
+`statelessFilm` delegates directly to `AutoMovieFilmOperations.stateless()` (`src/internal/session/statelessFilm.ts`). It reads no declarations, opens no session, and names no subject.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#isolation-demand-and-boundaries
 
-The call constructs no compiler database, registers no queries, and retains no module-level cache. Domain clock, transport, audio scheduling, loudness and delivery planning belong to `@automovie/film`.
+The call constructs no compiler database, registers no queries, and retains no module-level cache. Domain clock, camera/inspection, lighting, buildup, attention, transport, retained-production `sound`/`schedule`/`events`, loudness and delivery planning belong to `@automovie/film`.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#honest-findings-and-public-verification
 
-`src/AutoMovieCompilerFacade.test.ts` verifies that `AutoMovieCompiler.statelessFilm()` exposes the pure transport operations and matches the corresponding `compiler.film` members without opening a session.
+`src/AutoMovieCompilerFacade.test.ts` verifies that `AutoMovieCompiler.statelessFilm()` exposes the complete stateless film surface (`clock`, `crop`, `pinhole`, `keypoints`, `occlusion`, `boundary`, `lighting`, `buildup`, `attention`, `playback`, `audioStarts`, `sound`, `schedule`, `events`, loudness and delivery planners) and matches the corresponding `compiler.film` members without opening a session.
 
 - satisfied: true
 

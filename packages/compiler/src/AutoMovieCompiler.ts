@@ -151,10 +151,13 @@ export class AutoMovieCompiler extends AutoMovieCompilerModule {
   }
 
   /**
-   * Return the operations of film that read their input alone: the clock, the playback with its
-   * audio, the measures of sound (`createLoudnessMeter`, `lipSyncLimits`), and the plans of a
-   * delivery (`simplifySurfaceMotion`, `placeSurfaceSwitch`, `holdDeliveryClip`,
-   * `shareSurfaceTolerance`). No compiler session is created and no film query is registered.
+   * Return the operations of film that read their input alone: the clock, camera and
+   * inspection helpers (`crop`, `pinhole`, `keypoints`, `occlusion`, `boundary`), lighting,
+   * buildup and attention measures, playback with its audio, sound/schedule/events on a
+   * retained production reader, loudness/lip-sync measures (`createLoudnessMeter`,
+   * `lipSyncLimits`), and delivery plans (`simplifySurfaceMotion`, `placeSurfaceSwitch`,
+   * `holdDeliveryClip`, `shareSurfaceTolerance`). No compiler session is created and no
+   * film query is registered.
    */
   public static statelessFilm(): ReturnType<typeof statelessFilm> {
     return statelessFilm();

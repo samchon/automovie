@@ -845,8 +845,19 @@ describe("AutoMovieCompiler session lifetime and identity isolation", (): void =
     assert.ok(Object.isFrozen(motion.audit.inspection));
     assert.equal(typeof motion.audit.inspection.continuity, "function");
     assert.equal(typeof film.clock.rate, "function");
+    assert.equal(typeof film.crop, "function");
+    assert.equal(typeof film.pinhole, "function");
+    assert.equal(typeof film.keypoints, "function");
+    assert.equal(typeof film.occlusion, "function");
+    assert.equal(typeof film.boundary, "function");
+    assert.equal(typeof film.lighting, "function");
+    assert.equal(typeof film.buildup, "function");
+    assert.equal(typeof film.attention, "function");
     assert.equal(typeof film.playback, "function");
     assert.equal(typeof film.audioStarts, "function");
+    assert.equal(typeof film.sound, "function");
+    assert.equal(typeof film.schedule, "function");
+    assert.equal(typeof film.events, "function");
 
     const compiler = new AutoMovieCompiler({ capacity: 0 });
     try {
