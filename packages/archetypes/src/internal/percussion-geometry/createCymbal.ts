@@ -1,13 +1,10 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeCymbal } from "../../models/music/AutoMovieArchetypeCymbal";
 import { larger } from "../authored-measures/larger";
 import { touching } from "../contact-surfaces/touching";
 import { CYMBAL_COLORS } from "./CYMBAL_COLORS";
-
-/** Diameter of a cymbal whose author states none: the crash of lesson 11. */
-const DIAMETER: number = 16 * AutoMovieArchetypeUnits.INCH;
+import { CYMBAL_DEFAULTS } from "./CYMBAL_DEFAULTS";
 
 /**
  * A suspended cymbal on a straight tripod stand, rocking on the felt that lies
@@ -22,9 +19,8 @@ const DIAMETER: number = 16 * AutoMovieArchetypeUnits.INCH;
 export function createCymbal(
   params: AutoMovieArchetypeCymbal.IParams,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeCymbal.Affordance, never> {
-  const { height, thickness, joint, leg } = params;
-  const felt: number = params.felt ?? FELT;
-  const tilt: number = params.tilt ?? TILT;
+  const { height, thickness, joint, leg, felt = CYMBAL_DEFAULTS.felt, tilt = CYMBAL_DEFAULTS.tilt } =
+    params;
   const paint = { ...CYMBAL_COLORS, ...params.colors };
   return {
     type: "model",
@@ -37,7 +33,7 @@ export function createCymbal(
         id: "plate",
         shape: {
           type: "strut",
-          radius: (params.diameter ?? DIAMETER) / 2,
+          radius: (params.diameter ?? CYMBAL_DEFAULTS.diameter) / 2,
           from: { part: null, offset: { y: height - thickness } },
           to: { part: null, offset: { y: height } },
         },
@@ -123,9 +119,3 @@ export function createCymbal(
     physics: { mass: params.mass, material: "composite", acoustic: "metal" },
   };
 }
-
-/** Estimated thickness of the felt under a cymbal whose author states none, metres. */
-const FELT: number = 0.008;
-
-/** Estimated rock of a cymbal either way whose author states none, degrees. */
-const TILT: number = 12;

@@ -1,8 +1,8 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeDrumstick } from "../../models/music/AutoMovieArchetypeDrumstick";
 import { touching } from "../contact-surfaces/touching";
+import { DRUMSTICK_5A } from "./DRUMSTICK_5A";
 import { DRUMSTICK_COLOR } from "./DRUMSTICK_COLOR";
 
 /**
@@ -12,17 +12,11 @@ import { DRUMSTICK_COLOR } from "./DRUMSTICK_COLOR";
  * may state the length, the diameter and the colour of another stick than the
  * 5A. The shoulder tapers from the shaft to the bead. `face` is the bead's
  * tangent point on +Z. The hand closes round the shaft itself.
- *
- * @reference [Vic Firth, American Classic 5A](https://vicfirth.com/products/american-classicr-5a-doubleglaze-double-coat-of-lacquer-finish):
- *   the overall length, 16 in, and the shaft's diameter, 0.565 in.
  */
 export function createDrumstick(
   params: AutoMovieArchetypeDrumstick.IParams,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeDrumstick.Affordance, never> {
-  const length: number = params.length ?? 16 * AutoMovieArchetypeUnits.INCH;
-  const diameter: number = params.diameter ??
-    0.565 * AutoMovieArchetypeUnits.INCH;
-  const { bead } = params;
+  const { bead, length = DRUMSTICK_5A.length, diameter = DRUMSTICK_5A.diameter } = params;
   const shaft: number = params.shaftFraction * length;
   const color: string = params.color ?? DRUMSTICK_COLOR;
   return {
