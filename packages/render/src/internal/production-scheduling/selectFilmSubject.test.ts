@@ -1016,7 +1016,7 @@ describe("selectFilmSubject", (): void => {
       const built: IAutoMovieModel = {
         ...base,
         id,
-        materials: [{ ...base.materials[0]!, baseColor: { ...rgb, a: 1, hex: null } }],
+        materials: [{ ...base.materials[0]!, roughness: 1, metallic: 0, baseColor: { ...rgb, a: 1, hex: null } }],
         parts: [
           {
             ...base.parts[0]!,
@@ -1079,6 +1079,16 @@ describe("selectFilmSubject", (): void => {
     };
 
     // N/2N (8 and 16) repeated planted panels + 1 unique draw (one-use refusal) + 1 distant dense statue (proxy).
+    const measuredByCount: Map<
+      number,
+      {
+        readonly reductionAttempts: number;
+        readonly lodRetainedBytes: number;
+        readonly beautyPanelTris: number;
+        readonly depthPanelTris: number;
+      }
+    > = new Map();
+
     for (const count of [8, 16]) {
       const panelInstances: IAutoMovieCompilerEnvironment.IInstances = {
         path: ["set", "panels"],
@@ -1120,6 +1130,8 @@ describe("selectFilmSubject", (): void => {
         Object.create(base) as IAutoMovieProductionReader,
         {
           layer(entryId: string, productionSecond: number) {
+            // Dynamic lighting change mid-shot after 0.6 s to prove automatic proxy invalidation.
+            const relit: boolean = productionSecond >= 0.6;
             return {
               success: true as const,
               value: {
@@ -1129,7 +1141,12 @@ describe("selectFilmSubject", (): void => {
                 view: {
                   shotId: "steady",
                   shotSecond: productionSecond,
-                  lighting: { emitters: [], image: null },
+                  lighting: {
+                    emitters: relit
+                      ? [{ id: "flash", intensity: 4 }]
+                      : [],
+                    image: null,
+                  },
                   draws: [{ placement: "set/unique-one", model: singleUseModel }],
                   instances: [panelInstances, statueInstances],
                 },
@@ -1160,6 +1177,7 @@ describe("selectFilmSubject", (): void => {
 
       const { film: source } = film({ playback: { production } });
       const mounted: IAutoMovieRenderDrawScene = await AutoMovieRenderFilm.subject("auto-lod-proxy", source).create();
+      mounted.scene.add(new THREE.AmbientLight(0xffffff, 1));
       let attachedLod: ICertifiedModelLod | undefined;
       let attachedProxy: IImageProxy | undefined;
       try {
@@ -1201,9 +1219,11 @@ describe("selectFilmSubject", (): void => {
         assert.ok(uniqueMesh !== undefined);
 
         // 2. Verify #8764 automatic cost-bounded proxy on the 2048-tri distant statue:
-        //    admitted automatically with 0 bakes before first beauty draw!
+        //    admitted automatically with 0 bakes before first beauty draw and strictly
+        //    cheaper total cost than both full and reduced meshes!
         assert.ok(attachedProxy !== undefined);
         assert.equal(attachedProxy.admitted, true);
+        assert.ok(attachedProxy.plan.proxyTotalWork < attachedProxy.plan.bestMeshWork);
         assert.equal(attachedProxy.bakeCount, 0);
         assert.equal(attachedProxy.retainedBytes, 0);
 
@@ -1262,16 +1282,25 @@ describe("selectFilmSubject", (): void => {
         assert.equal(sawStatueOriginal, false);
         assert.equal(attachedProxy.bakeCount, 1);
         assert.equal(attachedProxy.retainedBytes, 64 * 64 * 4);
-        // Genuine non-uniform RGBA silhouette baked from statue mesh (not uniform fill):
+        // Genuine non-uniform RGBA silhouette baked from statue mesh matching its
+        // blue-dominant material { r: 0.3, g: 0.4, b: 0.8 } (not uniform synthetic fill):
         const bakedData = ((attachedProxy.proxyMesh!.material as THREE.MeshBasicMaterial)
           .map as THREE.DataTexture).image.data as Uint8Array;
         let opaquePixels: number = 0;
         let transparentPixels: number = 0;
-        for (let a: number = 3; a < bakedData.length; a += 4) {
-          if (bakedData[a]! > 0) ++opaquePixels;
-          else ++transparentPixels;
+        let blueDominantOpaque: number = 0;
+        for (let i: number = 0; i < bakedData.length; i += 4) {
+          if (bakedData[i + 3]! > 0) {
+            ++opaquePixels;
+            if (bakedData[i + 2]! > bakedData[i + 1]! && bakedData[i + 1]! > bakedData[i]!) {
+              ++blueDominantOpaque;
+            }
+          } else {
+            ++transparentPixels;
+          }
         }
         assert.ok(opaquePixels > 0 && transparentPixels > 0);
+        assert.equal(blueDominantOpaque, opaquePixels);
 
         // Second beauty draw reuses bake (bakeCount stays 1).
         AutoMovieRenderScenePass.render(
@@ -1298,7 +1327,68 @@ describe("selectFilmSubject", (): void => {
         assert.equal(sawStatueOriginal, true);
         assert.equal(sawStatueProxy, false);
 
-        // 4. Full picking round trip preserves exact authored shot address on original geometry!
+        // Shadow-enabled beauty pass preserves exact full geometry for shadow casters!
+        for (const m of panelMeshes) m.castShadow = true;
+        attachedProxy.original.traverse((o: THREE.Object3D): void => {
+          if (o instanceof THREE.Mesh) o.castShadow = true;
+        });
+        let shadowBeautyPanelTris: number = 0;
+        const shadowRenderer = {
+          shadowMap: { enabled: true, type: THREE.PCFSoftShadowMap, needsUpdate: false },
+          outputColorSpace: THREE.SRGBColorSpace,
+          toneMapping: THREE.NoToneMapping,
+          toneMappingExposure: 1,
+          getRenderTarget: () => null,
+          setRenderTarget: () => {},
+          getCurrentViewport(target: THREE.Vector4): THREE.Vector4 {
+            return target.set(0, 0, 1280, 720);
+          },
+          render(renderedScene: THREE.Scene): void {
+            shadowBeautyPanelTris = measurePass(renderedScene);
+          },
+        } as unknown as Parameters<typeof AutoMovieRenderScenePass.render>[0];
+        const shadowEnv = {
+          image: null,
+          background: null,
+          intensity: 1,
+          rotationDeg: 0,
+          exposure: 1,
+          toneMapping: "none" as const,
+          shadows: { enabled: true, type: "soft" as const },
+        };
+        AutoMovieRenderScenePass.render(shadowRenderer, mounted.scene, viewCam, shadowEnv, "beauty");
+        assert.equal(shadowBeautyPanelTris, count * 128);
+        assert.equal(sawStatueOriginal, true);
+        assert.equal(sawStatueProxy, false);
+        for (const m of panelMeshes) m.castShadow = false;
+        attachedProxy.original.traverse((o: THREE.Object3D): void => {
+          if (o instanceof THREE.Mesh) o.castShadow = false;
+        });
+
+        measuredByCount.set(count, {
+          reductionAttempts: attachedLod.reductionAttempts,
+          lodRetainedBytes: attachedLod.retainedBytes,
+          beautyPanelTris,
+          depthPanelTris,
+        });
+
+        // 4. Dynamic Film lighting invalidation: seeking past 0.6 s changes view.lighting,
+        //    which MUST immediately invalidate the baked proxy, drop retainedBytes to 0,
+        //    and draw exact original statue on the next beauty pass!
+        await mounted.seek(0.75);
+        assert.equal(attachedProxy.valid, false);
+        assert.equal(attachedProxy.retainedBytes, 0);
+        AutoMovieRenderScenePass.render(
+          makePassRenderer((s) => void measurePass(s)),
+          mounted.scene,
+          viewCam,
+          null,
+          "beauty",
+        );
+        assert.equal(sawStatueOriginal, true);
+        assert.equal(sawStatueProxy, false);
+
+        // 5. Full picking round trip preserves exact authored shot address on original geometry!
         mounted.scene.updateMatrixWorld(true);
         const picked = AutoMovieRenderInspection.pick({
           scene: mounted.scene,
@@ -1316,6 +1406,158 @@ describe("selectFilmSubject", (): void => {
       // Disposal releases all LOD buffers and proxy atlas bytes to 0!
       assert.equal(attachedLod!.retainedBytes, 0);
       assert.equal(attachedProxy!.retainedBytes, 0);
+    }
+
+    // N/2N preparation work proof: 1 shared template & LOD reduction regardless of N=8 vs N=16,
+    // while beauty drawn triangles stay strictly below full and double linearly with N.
+    const m8 = measuredByCount.get(8)!;
+    const m16 = measuredByCount.get(16)!;
+    assert.equal(m8.reductionAttempts, m16.reductionAttempts);
+    assert.equal(m8.lodRetainedBytes, m16.lodRetainedBytes);
+    assert.equal(m16.beautyPanelTris, m8.beautyPanelTris * 2);
+    assert.equal(m8.depthPanelTris, 8 * 128);
+    assert.equal(m16.depthPanelTris, 16 * 128);
+
+    // 6. Live scene THREE.Light mutation invalidation + full fallback controls (wide orbit,
+    //    1-frame shot, and dynamic practical surface) without manual hooks:
+    const makeControlMounted = async (opts: {
+      readonly duration: number;
+      readonly orbitRadPerSec?: number;
+      readonly practicalOnStatue?: boolean;
+    }): Promise<IAutoMovieRenderDrawScene> => {
+      const statueSet: IAutoMovieCompilerEnvironment.IInstances = {
+        path: ["set", "landmark"],
+        frame: { position: { x: 0, y: 0, z: -35 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        prototypes: [{ id: "statue", model: statuePub }],
+        transforms: [
+          {
+            id: "statue-0",
+            prototype: "statue",
+            translation: { x: 0, y: 0, z: 0 },
+            rotation: { x: 0, y: 0, z: 0, w: 1 },
+            scale: { x: 1, y: 1, z: 1 },
+          },
+        ],
+      };
+      const base = createTestProduction([
+        { shot: "ctrl", start: 0, rate: 1, duration: opts.duration },
+      ]);
+      const prod: IAutoMovieProductionReader = Object.assign(
+        Object.create(base) as IAutoMovieProductionReader,
+        {
+          layer(entryId: string, productionSecond: number) {
+            return {
+              success: true as const,
+              value: {
+                type: "play" as const,
+                entry: entryId,
+                shot: "ctrl",
+                view: {
+                  shotId: "ctrl",
+                  shotSecond: productionSecond,
+                  lighting: { emitters: [], image: null },
+                  practicalSurfaces: opts.practicalOnStatue
+                    ? [{ node: "set/landmark/statue-0", part: "statue-part", material: "lit" }]
+                    : [],
+                  draws: [],
+                  instances: [statueSet],
+                },
+              },
+            };
+          },
+          layerCamera(_entryId: string, t: number) {
+            const angle: number = (opts.orbitRadPerSec ?? 0) * t;
+            const radius: number = 35;
+            return {
+              success: true as const,
+              value: {
+                camera: {
+                  position: {
+                    x: Math.sin(angle) * radius,
+                    y: 0,
+                    z: -35 + Math.cos(angle) * radius,
+                  },
+                  rotation: { x: 0, y: 0, z: 0, w: 1 },
+                },
+                projection: { left: -0.5, right: 0.5, bottom: -0.5, top: 0.5, near: 0.5, far: 200 },
+              },
+            };
+          },
+        },
+      );
+      const { film: src } = film({ playback: { production: prod } });
+      return AutoMovieRenderFilm.subject("ctrl-subject", src).create();
+    };
+
+    const findStatueProxy = (s: THREE.Scene): IImageProxy | undefined => {
+      let found: IImageProxy | undefined;
+      s.traverse((o: THREE.Object3D): void => {
+        if (o.name === "set/landmark/statue-0" && o.userData.automovieImageProxy !== undefined) {
+          found = o.userData.automovieImageProxy as IImageProxy;
+        }
+      });
+      return found;
+    };
+
+    // 6a. Live THREE.DirectionalLight edit immediately invalidates baked proxy during beauty pass!
+    const liveLightMounted = await makeControlMounted({ duration: 1 });
+    try {
+      const keyLight: THREE.DirectionalLight = new THREE.DirectionalLight(0xffffff, 1);
+      keyLight.position.set(0, 0, 10);
+      liveLightMounted.scene.add(keyLight);
+      await liveLightMounted.seek(0.25);
+      const liveProxy = findStatueProxy(liveLightMounted.scene);
+      assert.ok(liveProxy !== undefined && liveProxy.admitted);
+      const cam = new THREE.PerspectiveCamera(45, 16 / 9, 0.5, 200);
+      cam.position.set(0, 0, 0);
+      cam.lookAt(0, 0, -35);
+      let sawOrig: boolean = false;
+      let sawPrx: boolean = false;
+      const r = {
+        shadowMap: { enabled: false, type: THREE.PCFShadowMap, needsUpdate: false },
+        outputColorSpace: THREE.SRGBColorSpace,
+        toneMapping: THREE.NoToneMapping,
+        toneMappingExposure: 1,
+        render(s: THREE.Scene): void {
+          sawOrig = false;
+          sawPrx = false;
+          s.traverseVisible((o: THREE.Object3D): void => {
+            if (o === liveProxy.original) sawOrig = true;
+            if (o === liveProxy.proxyMesh) sawPrx = true;
+          });
+        },
+      } as unknown as Parameters<typeof AutoMovieRenderScenePass.render>[0];
+      AutoMovieRenderScenePass.render(r, liveLightMounted.scene, cam, null, "beauty");
+      assert.equal(sawPrx, true);
+      assert.equal(liveProxy.bakeCount, 1);
+      assert.equal(liveProxy.retainedBytes, 64 * 64 * 4);
+      // Mutate scene light intensity -> immediate invalidation & full fallback!
+      keyLight.intensity = 3.5;
+      AutoMovieRenderScenePass.render(r, liveLightMounted.scene, cam, null, "beauty");
+      assert.equal(liveProxy.valid, false);
+      assert.equal(liveProxy.retainedBytes, 0);
+      assert.equal(sawOrig, true);
+      assert.equal(sawPrx, false);
+    } finally {
+      liveLightMounted.dispose();
+    }
+
+    // 6b. Wide camera orbit (> 0.5 deg), 1-frame shot, and practical-surface statue ALL refuse proxy!
+    for (const ctrlOpts of [
+      { duration: 1, orbitRadPerSec: 0.4 },
+      { duration: 0.02 },
+      { duration: 1, practicalOnStatue: true },
+    ]) {
+      const m = await makeControlMounted(ctrlOpts);
+      try {
+        await m.seek(0.01);
+        const prx = findStatueProxy(m.scene);
+        assert.ok(prx === undefined || prx.admitted === false);
+        assert.equal(prx?.bakeCount ?? 0, 0);
+        assert.equal(prx?.retainedBytes ?? 0, 0);
+      } finally {
+        m.dispose();
+      }
     }
   });
 });

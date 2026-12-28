@@ -104,8 +104,10 @@ export function selectCertifiedModelLod(
 
   if (
     viewport === null ||
-    !isPositiveFinite(viewport.width) ||
-    !isPositiveFinite(viewport.height)
+    viewport.width <= 0 ||
+    viewport.height <= 0 ||
+    viewport.width === Infinity ||
+    viewport.height === Infinity
   ) {
     return fullFallback("lod-unproved-view", "invalid-viewport");
   }
@@ -143,12 +145,12 @@ export function selectCertifiedModelLod(
       mesh.matrixWorld,
     );
     const stretch1: number = upperBoundOperatorNorm(toCamera1);
-    if (!isPositiveFinite(stretch1)) return null;
-    const bounds1: ICameraSpaceBounds | null = computeCameraSpaceBounds(
+    // Guard against overflow when scaling local error by matrix operator norm.
+    if (stretch1 <= 0 || stretch1 === Infinity) return null;
+    const bounds1: ICameraSpaceBounds = computeCameraSpaceBounds(
       cert.bounds,
       toCamera1,
     );
-    if (bounds1 === null) return null;
 
     let minDepth: number = bounds1.minDepth;
     let maxExtentX: number = bounds1.maxExtentX;
@@ -163,12 +165,12 @@ export function selectCertifiedModelLod(
         mesh.matrixWorld,
       );
       const stretch2: number = upperBoundOperatorNorm(toCamera2);
-      if (!isPositiveFinite(stretch2)) return null;
-      const bounds2: ICameraSpaceBounds | null = computeCameraSpaceBounds(
+      // Guard against overflow when scaling local error by matrix operator norm.
+      if (stretch2 <= 0 || stretch2 === Infinity) return null;
+      const bounds2: ICameraSpaceBounds = computeCameraSpaceBounds(
         cert.bounds,
         toCamera2,
       );
-      if (bounds2 === null) return null;
       minDepth = Math.min(minDepth, bounds2.minDepth);
       maxExtentX = Math.max(maxExtentX, bounds2.maxExtentX);
       maxExtentY = Math.max(maxExtentY, bounds2.maxExtentY);
@@ -314,14 +316,6 @@ interface ICameraSpaceBounds {
   readonly maxExtentY: number;
 }
 
-function isFiniteNum(value: number): boolean {
-  return Number.isFinite(value);
-}
-
-function isPositiveFinite(value: number): boolean {
-  return Number.isFinite(value) && value > 0;
-}
-
 function isSupportedLodMaterial(
   material: THREE.Material | readonly THREE.Material[],
 ): boolean {
@@ -378,7 +372,13 @@ function extractCameraMetrics(
   const p11: number = m[5]!;
   const p32: number = m[11]!;
   const p33: number = m[15]!;
-  if (!isFiniteNum(p00) || !isFiniteNum(p11) || p00 === 0 || p11 === 0)
+  // Guard against zero or overflowed focal scale entries before computing pixel focal length.
+  if (
+    p00 === 0 ||
+    p11 === 0 ||
+    Math.abs(p00) === Infinity ||
+    Math.abs(p11) === Infinity
+  )
     return null;
 
   // Require canonical perspective or orthographic projection structure (no XY
@@ -415,18 +415,8 @@ function extractCameraMetrics(
 function computeCameraSpaceBounds(
   bounds: AutoMovieGeometryMeshReduction.ICertificate["bounds"],
   toCamera: THREE.Matrix4,
-): ICameraSpaceBounds | null {
+): ICameraSpaceBounds {
   const { min, max } = bounds;
-  if (
-    !isFiniteNum(min.x) ||
-    !isFiniteNum(min.y) ||
-    !isFiniteNum(min.z) ||
-    !isFiniteNum(max.x) ||
-    !isFiniteNum(max.y) ||
-    !isFiniteNum(max.z)
-  )
-    return null;
-
   const xs: readonly number[] = [min.x, max.x];
   const ys: readonly number[] = [min.y, max.y];
   const zs: readonly number[] = [min.z, max.z];

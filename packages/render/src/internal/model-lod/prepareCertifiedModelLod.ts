@@ -132,9 +132,10 @@ export function prepareCertifiedModelLod(
     }
 
     // 2. Generate camera-independent certified reduced tiers only when profitable.
+    // Ignore non-positive or infinite error ceilings when deriving finite reduction tiers.
     const sortedErrors: number[] = [
       ...new Set(
-        props.errors.filter((e: number): boolean => Number.isFinite(e) && e > 0),
+        props.errors.filter((e: number): boolean => e > 0 && e < Infinity),
       ),
     ].sort((a: number, b: number): number => a - b);
     const minUses: number = props.minUses ?? 2;

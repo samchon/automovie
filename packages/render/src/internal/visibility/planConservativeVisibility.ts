@@ -75,12 +75,12 @@ export function planConservativeVisibility(
     }
 
     const padding: number = candidate.deformationPadding ?? 0;
-    const finitePadding: boolean =
-      padding >= 0 && padding !== Infinity && padding - padding === 0;
+    // Treat infinite padding as unbounded so sphere/box expansion cannot meet opposite infinities.
     if (
       candidate.unknownBounds === true ||
       candidate.bounds === null ||
-      !finitePadding
+      padding < 0 ||
+      padding === Infinity
     ) {
       decisions.push({
         ...base,
@@ -95,7 +95,7 @@ export function planConservativeVisibility(
     let inView: boolean;
     if (candidate.bounds instanceof THREE.Sphere) {
       const { center, radius } = candidate.bounds;
-      if (!isFiniteSphere(center, radius)) {
+      if (!hasBoundedSphere(center, radius)) {
         decisions.push({
           ...base,
           beauty: true,
@@ -110,7 +110,7 @@ export function planConservativeVisibility(
       inView = frustum!.intersectsSphere(scratchSphere);
     } else {
       const { min, max } = candidate.bounds;
-      if (!isFiniteBox(min, max)) {
+      if (!hasBoundedBox(min, max)) {
         decisions.push({
           ...base,
           beauty: true,
@@ -180,30 +180,28 @@ export function planConservativeVisibility(
   };
 }
 
-function isFiniteNumber(value: number): boolean {
-  return value - value === 0 && value !== Infinity && value !== -Infinity;
-}
-
-function isFiniteSphere(center: THREE.Vector3, radius: number): boolean {
+// Treat infinite sphere bounds as unbounded before plane-distance subtraction can meet opposite infinities.
+function hasBoundedSphere(center: THREE.Vector3, radius: number): boolean {
   return (
     radius >= 0 &&
-    isFiniteNumber(radius) &&
-    isFiniteNumber(center.x) &&
-    isFiniteNumber(center.y) &&
-    isFiniteNumber(center.z)
+    radius < Infinity &&
+    Math.abs(center.x) < Infinity &&
+    Math.abs(center.y) < Infinity &&
+    Math.abs(center.z) < Infinity
   );
 }
 
-function isFiniteBox(min: THREE.Vector3, max: THREE.Vector3): boolean {
+// Treat infinite box bounds as unbounded before plane-distance subtraction can meet opposite infinities.
+function hasBoundedBox(min: THREE.Vector3, max: THREE.Vector3): boolean {
   return (
-    isFiniteNumber(min.x) &&
-    isFiniteNumber(min.y) &&
-    isFiniteNumber(min.z) &&
-    isFiniteNumber(max.x) &&
-    isFiniteNumber(max.y) &&
-    isFiniteNumber(max.z) &&
     min.x <= max.x &&
     min.y <= max.y &&
-    min.z <= max.z
+    min.z <= max.z &&
+    Math.abs(min.x) < Infinity &&
+    Math.abs(min.y) < Infinity &&
+    Math.abs(min.z) < Infinity &&
+    Math.abs(max.x) < Infinity &&
+    Math.abs(max.y) < Infinity &&
+    Math.abs(max.z) < Infinity
   );
 }

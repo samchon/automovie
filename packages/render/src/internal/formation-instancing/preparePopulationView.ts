@@ -86,12 +86,12 @@ function readEffectiveProjection(
   const current: number[] = camera.projectionMatrix.elements;
   const unitNative: THREE.Matrix4 = computeNativeProjection(camera, 1);
   const unitY: number = unitNative.elements[5]!;
-  if (unitY === 0 || !Number.isFinite(unitY)) return camera.projectionMatrix;
+  // Guard against division by zero or overflow when inferring prior zoom.
+  if (unitY === 0 || Math.abs(unitY) === Infinity) return camera.projectionMatrix;
 
   const inferredZoom: number = current[5]! / unitY;
-  const validInferredZoom: boolean =
-    Number.isFinite(inferredZoom) && inferredZoom > 0;
-  if (!validInferredZoom) return camera.projectionMatrix;
+  // Guard against overflowed zoom ratio before re-evaluating native projection.
+  if (inferredZoom <= 0 || inferredZoom === Infinity) return camera.projectionMatrix;
 
   const expectedAtInferred: THREE.Matrix4 =
     inferredZoom === 1

@@ -702,6 +702,127 @@ describe("AutoMovieRenderSceneLayout.planImageProxy and prepareImageProxy (#8764
         null,
       );
       coloredGeo.dispose();
+
+      // 10. Audit 95: perspective billboard frustum (R/d vs R/sqrt(d^2-R^2)) and pixel-center UV
+      //     extent proof at close d = 2R AND far d = 40R, plus quad-clipping fail-closed and
+      //     actual static scene lighting (no synthetic headlight).
+      const quadR: number = 1.0;
+      const featureSize: number = 1.0; // spans [-0.5, +0.5] on 2R=2 quad -> exact UV [0.25, 0.75]
+      const featureGeo: THREE.PlaneGeometry = new THREE.PlaneGeometry(featureSize, featureSize);
+      const featureMesh: THREE.Mesh = new THREE.Mesh(featureGeo, topMat);
+      const unitSphere: THREE.Sphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), quadR);
+      try {
+        for (const dist of [2 * quadR, 40 * quadR]) {
+          const w: number = 64;
+          const buf = bakeObjectProxyRgba(
+            featureMesh,
+            unitSphere,
+            { x: 0, y: 0, z: 1 },
+            { x: 0, y: 1, z: 0 },
+            w,
+            w,
+            dist,
+          );
+          assert.ok(buf !== null);
+          let minCol: number = w;
+          let maxCol: number = -1;
+          let minRow: number = w;
+          let maxRow: number = -1;
+          for (let y: number = 0; y < w; ++y) {
+            for (let x: number = 0; x < w; ++x) {
+              if (buf[(y * w + x) * 4 + 3]! > 0) {
+                if (x < minCol) minCol = x;
+                if (x > maxCol) maxCol = x;
+                if (y < minRow) minRow = y;
+                if (y > maxRow) maxRow = y;
+              }
+            }
+          }
+          // UV [0.25, 0.75] on 64px texel centers ((i+0.5)/64) spans exactly cols 16..47 (32 texels = 0.50).
+          const coveredU: number = (maxCol - minCol + 1) / w;
+          const coveredV: number = (maxRow - minRow + 1) / w;
+          assert.ok(Math.abs(coveredU - 0.5) <= 1 / w, `d=${dist} U extent ${coveredU}`);
+          assert.ok(Math.abs(coveredV - 0.5) <= 1 / w, `d=${dist} V extent ${coveredV}`);
+        }
+
+        // Front-protruding child vertex that clips past the 2R billboard quad at close distance fails closed!
+        const protrudingGroup: THREE.Group = new THREE.Group();
+        const protrudingMesh: THREE.Mesh = new THREE.Mesh(featureGeo, topMat);
+        protrudingMesh.position.set(0.5, 0, 0.5);
+        protrudingGroup.add(protrudingMesh);
+        assert.equal(
+          bakeObjectProxyRgba(
+            protrudingGroup,
+            unitSphere,
+            { x: 0, y: 0, z: 1 },
+            { x: 0, y: 1, z: 0 },
+            32,
+            32,
+            1.2,
+          ),
+          null,
+        );
+
+        // Actual static scene lighting proof (no synthetic headlight):
+        // A matte MeshStandardMaterial (roughness=1, metalness=0) in a scene with NO lights fails closed;
+        // with a real DirectionalLight from +X, a +Z-facing plane receives 0 directional irradiance (not fake 0.35+0.65*|N.V|),
+        // while a real +Z DirectionalLight lights it cleanly; glossy (roughness=0.2) under DirectionalLight fails closed!
+        const litScene: THREE.Scene = new THREE.Scene();
+        const matteMat: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial({
+          color: 0xffffff,
+          roughness: 1,
+          metalness: 0,
+        });
+        const matteMesh: THREE.Mesh = new THREE.Mesh(featureGeo, matteMat);
+        litScene.add(matteMesh);
+        // Zero lights in scene -> fail closed (no synthetic headlight!).
+        assert.equal(
+          bakeObjectProxyRgba(matteMesh, unitSphere, { x: 0, y: 0, z: 1 }, { x: 0, y: 1, z: 0 }, 16, 16, 30, litScene),
+          null,
+        );
+        // DirectionalLight from +Z -> exact bright bake matching light intensity.
+        const frontDirLight: THREE.DirectionalLight = new THREE.DirectionalLight(0xffffff, 1);
+        frontDirLight.position.set(0, 0, 10);
+        litScene.add(frontDirLight);
+        const litBuf = bakeObjectProxyRgba(
+          matteMesh,
+          unitSphere,
+          { x: 0, y: 0, z: 1 },
+          { x: 0, y: 1, z: 0 },
+          16,
+          16,
+          30,
+          litScene,
+        );
+        assert.ok(litBuf !== null);
+        const centerIdx: number = (8 * 16 + 8) * 4;
+        assert.equal(litBuf[centerIdx], 255);
+        assert.equal(litBuf[centerIdx + 3], 255);
+        // Move light to grazing +X (N.L = 0 on +Z plane) -> real Lambertian pixel is 0, NOT synthetic 255!
+        frontDirLight.position.set(10, 0, 0);
+        const darkBuf = bakeObjectProxyRgba(
+          matteMesh,
+          unitSphere,
+          { x: 0, y: 0, z: 1 },
+          { x: 0, y: 1, z: 0 },
+          16,
+          16,
+          30,
+          litScene,
+        );
+        assert.ok(darkBuf !== null);
+        assert.equal(darkBuf[centerIdx], 0);
+        assert.equal(darkBuf[centerIdx + 3], 255);
+        // Glossy material (roughness=0.2) under DirectionalLight fails closed (specular unmodeled).
+        matteMat.roughness = 0.2;
+        assert.equal(
+          bakeObjectProxyRgba(matteMesh, unitSphere, { x: 0, y: 0, z: 1 }, { x: 0, y: 1, z: 0 }, 16, 16, 30, litScene),
+          null,
+        );
+        matteMat.dispose();
+      } finally {
+        featureGeo.dispose();
+      }
     } finally {
       halfGeo.dispose();
       topMat.dispose();

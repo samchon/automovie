@@ -337,6 +337,7 @@ export function prepareEnvironmentDrawGroups(props: {
     templates,
     occurrences,
     sets,
+    proxies: ownedProxies,
     dispose(): void {
       if (disposed) return;
       disposed = true;

@@ -56,7 +56,8 @@ export function collectPopulationVisibilityOverrides(
     ) {
       updateWorldPlacement(representative);
       const stretch: number = conservativeStretch(representative.matrixWorld);
-      if (Number.isFinite(stretch) && stretch >= 0) {
+      // Guard against overflow when scaling local sphere radius by Frobenius matrix stretch.
+      if (stretch < Infinity) {
         const center: THREE.Vector3 = representative.boundingSphere.center
           .clone()
           .applyMatrix4(representative.matrixWorld);

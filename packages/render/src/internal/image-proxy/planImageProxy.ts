@@ -32,9 +32,7 @@ export function planImageProxy(props: IImageProxy.IPlanProps): IImageProxy.IPlan
     reason,
     eligibleUses: 0,
     rejectedUses: uses.length,
-    fullWork: Number.isFinite(source.fullTriangles)
-      ? uses.length * Math.max(0, source.fullTriangles)
-      : Infinity,
+    fullWork: source.fullTriangles >= 0 ? uses.length * source.fullTriangles : Infinity,
     reducedWork: Infinity,
     bestMeshWork: Infinity,
     bakeWork: 0,
@@ -55,40 +53,35 @@ export function planImageProxy(props: IImageProxy.IPlanProps): IImageProxy.IPlan
     })),
   });
 
-  if (
-    !Number.isFinite(source.fullTriangles) ||
-    source.fullTriangles < 0 ||
-    (source.reducedTriangles !== undefined &&
-      (!Number.isFinite(source.reducedTriangles) || source.reducedTriangles < 0)) ||
-    !Number.isFinite(source.bounds.radius) ||
-    source.bounds.radius < 0 ||
-    !Number.isFinite(atlas.width) ||
-    atlas.width <= 0 ||
-    !Number.isFinite(atlas.height) ||
-    atlas.height <= 0 ||
-    !Number.isFinite(atlas.maxParallaxAngleDegrees) ||
-    atlas.maxParallaxAngleDegrees < 0 ||
-    !Number.isFinite(atlas.maxScaleRatio) ||
-    atlas.maxScaleRatio < 1 ||
-    (atlas.bytesPerPixel !== undefined &&
-      (!Number.isFinite(atlas.bytesPerPixel) || atlas.bytesPerPixel <= 0)) ||
-    (atlas.bakeWork !== undefined &&
-      (!Number.isFinite(atlas.bakeWork) || atlas.bakeWork < 0)) ||
-    (atlas.uploadWork !== undefined &&
-      (!Number.isFinite(atlas.uploadWork) || atlas.uploadWork < 0)) ||
-    (atlas.proxyQuadTriangles !== undefined &&
-      (!Number.isFinite(atlas.proxyQuadTriangles) || atlas.proxyQuadTriangles < 0)) ||
-    (atlas.maxRollDegrees !== undefined &&
-      (!Number.isFinite(atlas.maxRollDegrees) || atlas.maxRollDegrees < 0)) ||
-    (atlas.maxRadialParallaxRatio !== undefined &&
-      (!Number.isFinite(atlas.maxRadialParallaxRatio) ||
-        atlas.maxRadialParallaxRatio < 0)) ||
-    (atlas.maxTemporalAngleStepDegrees !== undefined &&
-      (!Number.isFinite(atlas.maxTemporalAngleStepDegrees) ||
-        atlas.maxTemporalAngleStepDegrees < 0)) ||
-    (atlas.maxAtlasBytes !== undefined &&
-      (!Number.isFinite(atlas.maxAtlasBytes) || atlas.maxAtlasBytes < 0))
-  ) {
+  // Positive domain acceptance so invalid or overflowed bounds fail cleanly.
+  const validDomain: boolean =
+    source.fullTriangles >= 0 &&
+    source.fullTriangles < Infinity &&
+    (source.reducedTriangles === undefined ||
+      (source.reducedTriangles >= 0 && source.reducedTriangles < Infinity)) &&
+    source.bounds.radius >= 0 &&
+    source.bounds.radius < Infinity &&
+    atlas.width > 0 &&
+    atlas.width < Infinity &&
+    atlas.height > 0 &&
+    atlas.height < Infinity &&
+    atlas.maxParallaxAngleDegrees >= 0 &&
+    atlas.maxScaleRatio >= 1 &&
+    (atlas.bytesPerPixel === undefined ||
+      (atlas.bytesPerPixel > 0 && atlas.bytesPerPixel < Infinity)) &&
+    (atlas.bakeWork === undefined ||
+      (atlas.bakeWork >= 0 && atlas.bakeWork < Infinity)) &&
+    (atlas.uploadWork === undefined ||
+      (atlas.uploadWork >= 0 && atlas.uploadWork < Infinity)) &&
+    (atlas.proxyQuadTriangles === undefined ||
+      (atlas.proxyQuadTriangles >= 0 && atlas.proxyQuadTriangles < Infinity)) &&
+    (atlas.maxRollDegrees === undefined || atlas.maxRollDegrees >= 0) &&
+    (atlas.maxRadialParallaxRatio === undefined ||
+      atlas.maxRadialParallaxRatio >= 0) &&
+    (atlas.maxTemporalAngleStepDegrees === undefined ||
+      atlas.maxTemporalAngleStepDegrees >= 0) &&
+    (atlas.maxAtlasBytes === undefined || atlas.maxAtlasBytes >= 0);
+  if (!validDomain) {
     return invalidCost("unprofitable-vs-mesh");
   }
 
@@ -146,8 +139,8 @@ export function planImageProxy(props: IImageProxy.IPlanProps): IImageProxy.IPlan
 
     if (
       sample.projection === "panorama" ||
-      !isPositiveFinite(sample.distance) ||
-      sample.distance <= radius
+      sample.distance <= radius ||
+      sample.distance === Infinity
     ) {
       decisions.push({
         id: sample.id,
@@ -262,10 +255,10 @@ export function planImageProxy(props: IImageProxy.IPlanProps): IImageProxy.IPlan
       refDistance,
       sample.distance,
     );
-    if (
-      scaleRatio > atlas.maxScaleRatio ||
-      radialParallax > maxRadialParallaxRatio
-    ) {
+    const withinDepthAndParallax: boolean =
+      scaleRatio <= atlas.maxScaleRatio &&
+      radialParallax <= maxRadialParallaxRatio;
+    if (!withinDepthAndParallax) {
       decisions.push({
         id: sample.id,
         useProxy: false,
@@ -279,19 +272,18 @@ export function planImageProxy(props: IImageProxy.IPlanProps): IImageProxy.IPlan
       prevQuat!,
       viewQuat,
     );
-    if (!(stepDeg <= maxStepDeg)) {
+    if (stepDeg <= maxStepDeg) {
+      prevQuat = viewQuat;
+      decisions.push({ id: sample.id, useProxy: true, reason: "admitted" });
+      ++eligibleUses;
+    } else {
       decisions.push({
         id: sample.id,
         useProxy: false,
         reason: "temporal-continuity-exceeded",
       });
       ++rejectedUses;
-      continue;
     }
-
-    prevQuat = viewQuat;
-    decisions.push({ id: sample.id, useProxy: true, reason: "admitted" });
-    ++eligibleUses;
   }
 
   const fullWork: number = uses.length * fullTriangles;
@@ -302,36 +294,30 @@ export function planImageProxy(props: IImageProxy.IPlanProps): IImageProxy.IPlan
   const proxyTotalWork: number =
     bakeWork + uploadWork + proxyDrawWork + fallbackWork;
 
-  let admitted: boolean = true;
-  let reason: IImageProxy.IPlan["reason"] = "admitted";
+  let admitted: boolean = false;
+  let reason: IImageProxy.IPlan["reason"] = "unprofitable-vs-mesh";
   if (
-    !Number.isFinite(proxyTotalWork) ||
-    !Number.isFinite(bestMeshWork) ||
-    !Number.isFinite(rawAtlasBytes)
-  ) {
-    admitted = false;
-    reason = "unprofitable-vs-mesh";
-  } else if (
     source.deforming === true ||
     source.hasAlphaHoles === true ||
     source.transparent === true ||
     source.dynamicRelighting === true ||
     eligibleUses === 0
   ) {
-    admitted = false;
     reason = "observation-unpreserved";
   } else if (eligibleUses < 2) {
-    admitted = false;
     reason = "one-use-unprofitable";
   } else if (
     atlas.maxAtlasBytes !== undefined &&
     rawAtlasBytes > atlas.maxAtlasBytes
   ) {
-    admitted = false;
     reason = "atlas-budget-exceeded";
-  } else if (proxyTotalWork >= bestMeshWork) {
-    admitted = false;
-    reason = "unprofitable-vs-mesh";
+  } else if (
+    proxyTotalWork < bestMeshWork &&
+    rawAtlasBytes < Infinity &&
+    bestMeshWork < Infinity
+  ) {
+    admitted = true;
+    reason = "admitted";
   }
 
   return {
@@ -357,20 +343,17 @@ export function planImageProxy(props: IImageProxy.IPlanProps): IImageProxy.IPlan
   };
 }
 
-function isPositiveFinite(value: number): boolean {
-  return Number.isFinite(value) && value > 0;
-}
-
 function normalizeDir(v: {
   readonly x: number;
   readonly y: number;
   readonly z: number;
 }): { readonly x: number; readonly y: number; readonly z: number } | null {
-  if (!Number.isFinite(v.x) || !Number.isFinite(v.y) || !Number.isFinite(v.z))
-    return null;
   const len: number = AutoMovieGeometryMath.hypot(v.x, v.y, v.z);
-  if (!isPositiveFinite(len)) return null;
-  return { x: v.x / len, y: v.y / len, z: v.z / len };
+  // Guard against zero vector or hypot overflow before normalization division.
+  if (len > 0 && len < Infinity) {
+    return { x: v.x / len, y: v.y / len, z: v.z / len };
+  }
+  return null;
 }
 
 function projectRollUp(

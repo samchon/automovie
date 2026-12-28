@@ -58,6 +58,8 @@ export function prepareFilmEnvironmentDrawGroups(
     prepared ?? preparePlacedPlay(production, layout);
   const mountedByEntry: Map<string, IEnvironmentDrawGroups | null> = new Map();
   const managedRoots: Set<THREE.Object3D> = new Set();
+  const entryLightingDigests: Map<string, string> = new Map();
+  const entryLastSeconds: Map<string, number> = new Map();
   const entryDiagnostics: Map<
     string,
     Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage">
@@ -95,7 +97,8 @@ export function prepareFilmEnvironmentDrawGroups(
       );
     if (span === undefined) return [];
     const duration: number = span.activeEnd - span.activeStart;
-    if (!(duration > 0) || !Number.isFinite(duration)) return [];
+    // Guard against empty or unbounded entry duration before dividing into frame samples.
+    if (duration <= 0 || duration === Infinity) return [];
     const fps: number =
       production.rate.denominator > 0
         ? production.rate.numerator / production.rate.denominator
@@ -117,8 +120,10 @@ export function prepareFilmEnvironmentDrawGroups(
     occurrence: IEnvironmentDrawGroups.IOccurrence,
     cameras: readonly Pick<IAutoMovieFilmView, "camera" | "projection">[],
     lightingDigest: string,
+    dynamicNodes: ReadonlySet<string>,
   ): Omit<IImageProxy.IPrepareProps, "original"> | undefined {
-    if (cameras.length < 2) return undefined;
+    if (cameras.length < 2 || dynamicNodes.has(occurrence.path))
+      return undefined;
 
     let fullTriangles: number = 0;
     let reducedTriangles: number = 0;
@@ -152,7 +157,12 @@ export function prepareFilmEnvironmentDrawGroups(
           if (
             mat.transparent ||
             mat.alphaTest > 0 ||
-            (mat instanceof THREE.MeshPhysicalMaterial && mat.transmission > 0) ||
+            mat.metalness > 0 ||
+            (mat instanceof THREE.MeshPhysicalMaterial &&
+              (mat.transmission > 0 ||
+                mat.clearcoat > 0 ||
+                mat.sheen > 0 ||
+                mat.iridescence > 0)) ||
             mat.map !== null ||
             mat.normalMap !== null ||
             mat.roughnessMap !== null ||
@@ -209,8 +219,8 @@ export function prepareFilmEnvironmentDrawGroups(
       return undefined;
 
     const bounds: THREE.Sphere = localBox.getBoundingSphere(new THREE.Sphere());
-    if (!(bounds.radius > 0) || !Number.isFinite(bounds.radius))
-      return undefined;
+    // Guard against degenerate or overflowed local bounding sphere before proxy projection.
+    if (bounds.radius <= 0 || bounds.radius === Infinity) return undefined;
 
     updateWorldPlacement(occurrence.group);
     const invWorld: THREE.Matrix4 = new THREE.Matrix4()
@@ -245,7 +255,7 @@ export function prepareFilmEnvironmentDrawGroups(
       );
       const offset: THREE.Vector3 = camPos.sub(centerWorld);
       const dist: number = offset.length();
-      if (!(dist > bounds.radius * objScale)) continue;
+      if (dist <= bounds.radius * objScale) continue;
       const worldDir: THREE.Vector3 = offset.clone().divideScalar(dist);
       const camQuat: THREE.Quaternion = new THREE.Quaternion(
         sample.camera.rotation.x,
@@ -329,8 +339,69 @@ export function prepareFilmEnvironmentDrawGroups(
           width,
           height,
           bakeDistance,
+          scene,
         ) ?? new Uint8Array(0),
     };
+  }
+
+  function viewLightingDigest(view: IAutoMovieFilmView): string {
+    return JSON.stringify({
+      lighting: view.lighting ?? null,
+      flames: view.flames ?? null,
+    });
+  }
+
+  function collectDynamicNodes(view: IAutoMovieFilmView): Set<string> {
+    const nodes: Set<string> = new Set();
+    for (const flame of view.flames ?? []) nodes.add(flame.node);
+    for (const surface of view.practicalSurfaces ?? []) nodes.add(surface.node);
+    for (const graphic of view.surfaceGraphics ?? []) nodes.add(graphic.node);
+    return nodes;
+  }
+
+  function invalidateEntryProxiesIfRelit(
+    entryId: string,
+    seconds: number,
+    groups: IEnvironmentDrawGroups,
+  ): void {
+    if (
+      entryLastSeconds.get(entryId) === seconds ||
+      typeof production.layer !== "function"
+    )
+      return;
+    const hasLiveProxy: boolean = groups.proxies.some(
+      (proxy: IImageProxy): boolean => proxy.valid,
+    );
+    if (!hasLiveProxy) return;
+    entryLastSeconds.set(entryId, seconds);
+    const layerResult = production.layer(entryId, seconds);
+    if (!layerResult.success || layerResult.value === null) return;
+    const view: IAutoMovieFilmView = layerResult.value.view;
+    const nextDigest: string = viewLightingDigest(view);
+    const priorDigest: string | undefined = entryLightingDigests.get(entryId);
+    const dynamicNodes: Set<string> = collectDynamicNodes(view);
+    if (nextDigest !== priorDigest) {
+      entryLightingDigests.set(entryId, nextDigest);
+      for (const proxy of groups.proxies) {
+        if (!proxy.valid) continue;
+        proxy.invalidate({
+          sourceDigest: proxy.id,
+          materialDigest: "film-dynamic",
+          lightingDigest: nextDigest,
+        });
+      }
+      return;
+    }
+    if (dynamicNodes.size > 0) {
+      for (const proxy of groups.proxies) {
+        if (!proxy.valid || !dynamicNodes.has(proxy.id)) continue;
+        proxy.invalidate({
+          sourceDigest: proxy.id,
+          materialDigest: `film-dynamic-node:${seconds}`,
+          lightingDigest: nextDigest,
+        });
+      }
+    }
   }
 
   function ensureEntry(
@@ -342,7 +413,12 @@ export function prepareFilmEnvironmentDrawGroups(
         findings: [],
         coverage: [],
       };
-      return mountedByEntry.get(entryId) ?? null;
+      const existing: IEnvironmentDrawGroups | null =
+        mountedByEntry.get(entryId) ?? null;
+      if (existing !== null) {
+        invalidateEntryProxiesIfRelit(entryId, seconds, existing);
+      }
+      return existing;
     }
     if (typeof production.layer !== "function") {
       mountedByEntry.set(entryId, null);
@@ -380,7 +456,8 @@ export function prepareFilmEnvironmentDrawGroups(
       return null;
     }
     const sampledCameras = sampleEntryCameras(entryId);
-    const lightingDigest: string = JSON.stringify(view.lighting ?? null);
+    const lightingDigest: string = viewLightingDigest(view);
+    const dynamicNodes: Set<string> = collectDynamicNodes(view);
 
     const groups: IEnvironmentDrawGroups = prepareEnvironmentDrawGroups({
       draws: unmountedDraws,
@@ -414,6 +491,7 @@ export function prepareFilmEnvironmentDrawGroups(
                 occurrence,
                 sampledCameras,
                 lightingDigest,
+                dynamicNodes,
               ),
           }),
     });
@@ -425,6 +503,8 @@ export function prepareFilmEnvironmentDrawGroups(
     groups.root.name = `environment:draw-groups:${entryId}`;
     managedRoots.add(groups.root);
     scene.add(groups.root);
+    entryLightingDigests.set(entryId, lightingDigest);
+    entryLastSeconds.set(entryId, seconds);
     mountedByEntry.set(entryId, groups);
     return groups;
   }
@@ -464,6 +544,8 @@ export function prepareFilmEnvironmentDrawGroups(
         groups.dispose();
       }
       mountedByEntry.clear();
+      entryLightingDigests.clear();
+      entryLastSeconds.clear();
       entryDiagnostics.clear();
       managedRoots.clear();
       lastDiagnostics = { findings: [], coverage: [] };

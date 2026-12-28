@@ -149,7 +149,10 @@ export function renderScenePass(
         scene,
         view,
         passKind,
-        passFlags,
+        {
+          ...passFlags,
+          ...(environment === undefined ? {} : { environment }),
+        },
       );
       const lodOverrides = hasCertifiedLod
         ? collectModelLodOverrides(

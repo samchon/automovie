@@ -42,6 +42,7 @@ export interface IImageProxy {
     options?: {
       readonly shadowsActive?: boolean;
       readonly panorama?: boolean;
+      readonly sceneLightingDigest?: string;
     },
   ): IImageProxy.IRuntimeDecision;
   /**
@@ -192,7 +193,7 @@ export namespace IImageProxy {
   /** Input to prepare a mounted image proxy owner. */
   export interface IPrepareProps extends IPlanProps {
     readonly original: THREE.Object3D;
-    /** Optional custom bake callback producing RGBA bytes; defaults to deterministic solid fill. */
+    /** Source-derived RGBA bake callback producing width * height * 4 bytes; required to admit live proxy draws. */
     readonly bakePixels?: (width: number, height: number) => Uint8Array;
   }
 

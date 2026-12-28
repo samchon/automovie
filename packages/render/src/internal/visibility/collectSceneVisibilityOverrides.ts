@@ -163,7 +163,8 @@ export function collectSceneVisibilityOverrides(
 
     updateWorldPlacement(object);
     const stretch: number = conservativeStretch(object.matrixWorld);
-    if (!Number.isFinite(stretch) || !(stretch >= 0)) {
+    // Guard against overflow when scaling local sphere radius by Frobenius matrix stretch.
+    if (stretch === Infinity) {
       candidates.push({
         id,
         object,

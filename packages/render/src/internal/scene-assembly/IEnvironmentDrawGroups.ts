@@ -2,6 +2,7 @@ import type * as THREE from "three";
 
 import type { IAutoMovieRenderModelInstance } from "../../scene/mesh/IAutoMovieRenderModelInstance";
 import type { IAutoMovieRenderPreparedModel } from "../../scene/mesh/IAutoMovieRenderPreparedModel";
+import type { IImageProxy } from "../image-proxy/IImageProxy";
 
 /**
  * Prepared draw groups mounted from environment prototype instance sets and
@@ -23,6 +24,9 @@ export interface IEnvironmentDrawGroups {
 
   /** Parent set groups keyed by canonical set path. */
   readonly sets: ReadonlyMap<string, THREE.Group>;
+
+  /** Cost-bounded image proxies prepared for occurrences in this group. */
+  readonly proxies: readonly IImageProxy[];
 
   /** Release every occurrence and every shared template cleanly. */
   dispose(): void;

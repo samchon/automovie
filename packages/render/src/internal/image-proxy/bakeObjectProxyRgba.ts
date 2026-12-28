@@ -1,18 +1,21 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import * as THREE from "three";
 
 import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 
 /**
  * Rasterize an object's visible opaque triangle meshes from `(viewDir, viewUp)`
- * into a genuine source-derived RGBA pixel buffer with depth testing,
- * DataTexture (`flipY = false`, `v = 0` at row 0, `v = 1` at row `height - 1`)
- * UV orientation, and non-uniform silhouette alpha coverage (#8764).
+ * into a genuine source-derived RGBA pixel buffer with depth testing, exact
+ * billboard-plane perspective or orthographic projection matching the `2 * R`
+ * displayed quad, pixel-center DataTexture (`flipY = false`, `v = 0` at row 0,
+ * `v = 1` at row `height - 1`) UV mapping, and real static scene lighting
+ * (never synthetic headlight shading) (#8764).
  *
- * - Supports perspective projection (when `perspectiveDistance` is supplied) as
- *   well as orthographic projection.
- * - Fails closed (returns `null`) if zero pixels are covered or if any mesh
- *   carries unsupported vertex colors or textured/non-stock materials that this
- *   rasterizer does not sample.
+ * - Fails closed (returns `null`) if zero pixels are covered, if any visible
+ *   vertex projects outside the `2 * R` billboard quad, if any mesh carries
+ *   unsupported vertex colors or textured/metallic/specular/non-stock
+ *   materials, or if the scene contains IBL/point/spot/shadowed lights that
+ *   this software rasterizer does not evaluate.
  */
 export function bakeObjectProxyRgba(
   original: THREE.Object3D,
@@ -22,12 +25,9 @@ export function bakeObjectProxyRgba(
   width: number,
   height: number,
   perspectiveDistance?: number,
+  scene?: THREE.Object3D,
 ): Uint8Array | null {
-  if (
-    !(width > 0 && height > 0) ||
-    !Number.isFinite(width) ||
-    !Number.isFinite(height)
-  )
+  if (width <= 0 || height <= 0 || width === Infinity || height === Infinity)
     return null;
 
   updateWorldPlacement(original);
@@ -36,17 +36,18 @@ export function bakeObjectProxyRgba(
     .applyMatrix4(original.matrixWorld);
   const scale: number = Math.max(
     1e-6,
-    new THREE.Vector3(
+    AutoMovieGeometryMath.hypot(
       original.matrixWorld.elements[0]!,
       original.matrixWorld.elements[1]!,
       original.matrixWorld.elements[2]!,
-    ).length(),
+    ),
   );
   const halfExtent: number = Math.max(1e-4, bounds.radius * scale);
+  // Guard against infinite distance sentinel before perspective division.
   const usePerspective: boolean =
     perspectiveDistance !== undefined &&
-    Number.isFinite(perspectiveDistance) &&
-    perspectiveDistance > halfExtent;
+    perspectiveDistance > halfExtent &&
+    perspectiveDistance < Infinity;
 
   const zAxis: THREE.Vector3 = new THREE.Vector3(
     viewDir.x,
@@ -62,6 +63,11 @@ export function bakeObjectProxyRgba(
     .crossVectors(yAxis, zAxis)
     .normalize();
   yAxis.crossVectors(zAxis, xAxis).normalize();
+
+  const lightRoot: THREE.Object3D = scene ?? findRootObject(original);
+  const staticLights: IStaticSceneLights | null = collectStaticSceneLights(
+    lightRoot,
+  );
 
   const pixels: Uint8Array = new Uint8Array(width * height * 4);
   const depthBuf: Float32Array = new Float32Array(width * height).fill(-Infinity);
@@ -79,11 +85,9 @@ export function bakeObjectProxyRgba(
   let coveredPixels: number = 0;
   let unsupported: boolean = false;
 
-  // Perspective angular half-span covering the bounding sphere at perspectiveDistance.
+  // Perspective slope matching the displayed 2 * halfExtent billboard quad at rz = 0.
   const perspHalfSlope: number = usePerspective
-    ? halfExtent / Math.sqrt(
-        perspectiveDistance! * perspectiveDistance! - halfExtent * halfExtent,
-      )
+    ? halfExtent / perspectiveDistance!
     : 1;
 
   function projectVertex(worldPos: THREE.Vector3, out: THREE.Vector3): boolean {
@@ -95,17 +99,22 @@ export function bakeObjectProxyRgba(
     let ny: number;
     if (usePerspective) {
       const depth: number = perspectiveDistance! - rz;
-      if (!(depth > 1e-6)) return false;
+      if (depth <= 1e-6) return false;
       nx = rx / (depth * perspHalfSlope);
       ny = ry / (depth * perspHalfSlope);
     } else {
       nx = rx / halfExtent;
       ny = ry / halfExtent;
     }
-    // Three DataTexture has flipY = false: row 0 corresponds to PlaneGeometry v = 0 (bottom, -Y)
-    // and row (height - 1) corresponds to PlaneGeometry v = 1 (top, +Y).
-    const px: number = (nx * 0.5 + 0.5) * (width - 1);
-    const py: number = (ny * 0.5 + 0.5) * (height - 1);
+    // Fail closed if any projected vertex overflows the displayed 2R billboard quad.
+    if (Math.abs(nx) > 1 + 1e-4 || Math.abs(ny) > 1 + 1e-4) {
+      unsupported = true;
+      return false;
+    }
+    // Three DataTexture has flipY = false and texel centers at ((x + 0.5) / width, (y + 0.5) / height):
+    // u = nx * 0.5 + 0.5 maps directly to [0, width], v = ny * 0.5 + 0.5 maps directly to [0, height].
+    const px: number = (nx * 0.5 + 0.5) * width;
+    const py: number = (ny * 0.5 + 0.5) * height;
     out.set(px, py, rz);
     return true;
   }
@@ -130,22 +139,59 @@ export function bakeObjectProxyRgba(
       return;
     }
 
+    const unlit: boolean = mat instanceof THREE.MeshBasicMaterial;
+    if (!unlit) {
+      if (staticLights === null) {
+        unsupported = true;
+        return;
+      }
+      const stdMat: THREE.MeshStandardMaterial = mat as THREE.MeshStandardMaterial;
+      // Non-matte standard materials require directional specular evaluation when directional/hemi lights exist.
+      if (
+        (staticLights.directional.length > 0 || staticLights.hemisphere.length > 0) &&
+        stdMat.roughness < 0.99
+      ) {
+        unsupported = true;
+        return;
+      }
+      // Reject unlit scenes with zero lights and zero emissive on lit materials rather than synthesizing a headlight.
+      const hasEmissive: boolean =
+        stdMat.emissiveIntensity > 0 &&
+        (stdMat.emissive.r > 0 || stdMat.emissive.g > 0 || stdMat.emissive.b > 0);
+      if (
+        !hasEmissive &&
+        !staticLights.hasAnyLight
+      ) {
+        unsupported = true;
+        return;
+      }
+    }
+
     updateWorldPlacement(node);
     const color: THREE.Color =
       mat instanceof THREE.MeshStandardMaterial ||
       mat instanceof THREE.MeshBasicMaterial
         ? mat.color
         : new THREE.Color(0xffffff);
-    const baseR: number = Math.max(0, Math.min(255, Math.round(color.r * 255)));
-    const baseG: number = Math.max(0, Math.min(255, Math.round(color.g * 255)));
-    const baseB: number = Math.max(0, Math.min(255, Math.round(color.b * 255)));
-    const unlit: boolean = mat instanceof THREE.MeshBasicMaterial;
+    const emissiveR: number =
+      mat instanceof THREE.MeshStandardMaterial
+        ? mat.emissive.r * mat.emissiveIntensity
+        : 0;
+    const emissiveG: number =
+      mat instanceof THREE.MeshStandardMaterial
+        ? mat.emissive.g * mat.emissiveIntensity
+        : 0;
+    const emissiveB: number =
+      mat instanceof THREE.MeshStandardMaterial
+        ? mat.emissive.b * mat.emissiveIntensity
+        : 0;
 
     const index = node.geometry.getIndex();
     const triCount: number =
       index !== null ? Math.floor(index.count / 3) : Math.floor(pos.count / 3);
 
     for (let t: number = 0; t < triCount; ++t) {
+      if (unsupported) return;
       const i0: number = index !== null ? index.getX(t * 3) : t * 3;
       const i1: number = index !== null ? index.getX(t * 3 + 1) : t * 3 + 1;
       const i2: number = index !== null ? index.getX(t * 3 + 2) : t * 3 + 2;
@@ -158,22 +204,47 @@ export function bakeObjectProxyRgba(
       e2.subVectors(v2, v0);
       faceNormal.crossVectors(e1, e2);
       const nLen: number = faceNormal.length();
-      if (!(nLen > 0)) continue;
+      if (nLen <= 0) continue;
       faceNormal.divideScalar(nLen);
-      const shade: number = unlit
-        ? 1
-        : 0.35 + 0.65 * Math.abs(faceNormal.dot(zAxis));
-      const r: number = Math.min(255, Math.round(baseR * shade));
-      const g: number = Math.min(255, Math.round(baseG * shade));
-      const b: number = Math.min(255, Math.round(baseB * shade));
+
+      let litR: number;
+      let litG: number;
+      let litB: number;
+      if (unlit) {
+        litR = color.r;
+        litG = color.g;
+        litB = color.b;
+      } else {
+        let irrR: number = staticLights!.ambientR;
+        let irrG: number = staticLights!.ambientG;
+        let irrB: number = staticLights!.ambientB;
+        for (const hemi of staticLights!.hemisphere) {
+          const factor: number = 0.5 * faceNormal.dot(hemi.up) + 0.5;
+          irrR += hemi.groundR + (hemi.skyR - hemi.groundR) * factor;
+          irrG += hemi.groundG + (hemi.skyG - hemi.groundG) * factor;
+          irrB += hemi.groundB + (hemi.skyB - hemi.groundB) * factor;
+        }
+        for (const dir of staticLights!.directional) {
+          const ndotl: number = Math.max(0, faceNormal.dot(dir.toLight));
+          irrR += dir.r * ndotl;
+          irrG += dir.g * ndotl;
+          irrB += dir.b * ndotl;
+        }
+        litR = color.r * irrR + emissiveR;
+        litG = color.g * irrG + emissiveG;
+        litB = color.b * irrB + emissiveB;
+      }
+      const r: number = Math.max(0, Math.min(255, Math.round(litR * 255)));
+      const g: number = Math.max(0, Math.min(255, Math.round(litG * 255)));
+      const b: number = Math.max(0, Math.min(255, Math.round(litB * 255)));
 
       if (!projectVertex(v0, p0) || !projectVertex(v1, p1) || !projectVertex(v2, p2))
         continue;
 
       const minX: number = Math.max(0, Math.floor(Math.min(p0.x, p1.x, p2.x)));
-      const maxX: number = Math.min(width - 1, Math.ceil(Math.max(p0.x, p1.x, p2.x)));
+      const maxX: number = Math.min(width - 1, Math.ceil(Math.max(p0.x, p1.x, p2.x)) - 1);
       const minY: number = Math.max(0, Math.floor(Math.min(p0.y, p1.y, p2.y)));
-      const maxY: number = Math.min(height - 1, Math.ceil(Math.max(p0.y, p1.y, p2.y)));
+      const maxY: number = Math.min(height - 1, Math.ceil(Math.max(p0.y, p1.y, p2.y)) - 1);
       const area: number =
         (p1.x - p0.x) * (p2.y - p0.y) - (p2.x - p0.x) * (p1.y - p0.y);
       if (Math.abs(area) < 1e-8) continue;
@@ -209,13 +280,137 @@ export function bakeObjectProxyRgba(
   return pixels;
 }
 
+interface IStaticSceneLights {
+  readonly hasAnyLight: boolean;
+  readonly ambientR: number;
+  readonly ambientG: number;
+  readonly ambientB: number;
+  readonly hemisphere: readonly {
+    readonly up: THREE.Vector3;
+    readonly skyR: number;
+    readonly skyG: number;
+    readonly skyB: number;
+    readonly groundR: number;
+    readonly groundG: number;
+    readonly groundB: number;
+  }[];
+  readonly directional: readonly {
+    readonly toLight: THREE.Vector3;
+    readonly r: number;
+    readonly g: number;
+    readonly b: number;
+  }[];
+}
+
+function findRootObject(object: THREE.Object3D): THREE.Object3D {
+  let cursor: THREE.Object3D = object;
+  while (cursor.parent !== null) cursor = cursor.parent;
+  return cursor;
+}
+
+function collectStaticSceneLights(
+  root: THREE.Object3D,
+): IStaticSceneLights | null {
+  if (root instanceof THREE.Scene && root.environment !== null) return null;
+  let ambientR: number = 0;
+  let ambientG: number = 0;
+  let ambientB: number = 0;
+  const hemisphere: {
+    readonly up: THREE.Vector3;
+    readonly skyR: number;
+    readonly skyG: number;
+    readonly skyB: number;
+    readonly groundR: number;
+    readonly groundG: number;
+    readonly groundB: number;
+  }[] = [];
+  const directional: {
+    readonly toLight: THREE.Vector3;
+    readonly r: number;
+    readonly g: number;
+    readonly b: number;
+  }[] = [];
+  let hasAnyLight: boolean = false;
+  let unsupportedLight: boolean = false;
+  const lightPos: THREE.Vector3 = new THREE.Vector3();
+  const targetPos: THREE.Vector3 = new THREE.Vector3();
+
+  root.traverseVisible((node: THREE.Object3D): void => {
+    if (unsupportedLight || !(node instanceof THREE.Light)) return;
+    if (node instanceof THREE.AmbientLight) {
+      hasAnyLight = true;
+      ambientR += node.color.r * node.intensity;
+      ambientG += node.color.g * node.intensity;
+      ambientB += node.color.b * node.intensity;
+      return;
+    }
+    if (node instanceof THREE.HemisphereLight) {
+      hasAnyLight = true;
+      updateWorldPlacement(node);
+      const up: THREE.Vector3 = new THREE.Vector3()
+        .setFromMatrixPosition(node.matrixWorld)
+        .normalize();
+      if (up.lengthSq() === 0) up.set(0, 1, 0);
+      hemisphere.push({
+        up,
+        skyR: node.color.r * node.intensity,
+        skyG: node.color.g * node.intensity,
+        skyB: node.color.b * node.intensity,
+        groundR: node.groundColor.r * node.intensity,
+        groundG: node.groundColor.g * node.intensity,
+        groundB: node.groundColor.b * node.intensity,
+      });
+      return;
+    }
+    if (node instanceof THREE.DirectionalLight) {
+      if (node.castShadow) {
+        unsupportedLight = true;
+        return;
+      }
+      hasAnyLight = true;
+      updateWorldPlacement(node);
+      updateWorldPlacement(node.target);
+      lightPos.setFromMatrixPosition(node.matrixWorld);
+      targetPos.setFromMatrixPosition(node.target.matrixWorld);
+      const toLight: THREE.Vector3 = lightPos.clone().sub(targetPos).normalize();
+      if (toLight.lengthSq() === 0) toLight.set(0, 1, 0);
+      directional.push({
+        toLight,
+        r: node.color.r * node.intensity,
+        g: node.color.g * node.intensity,
+        b: node.color.b * node.intensity,
+      });
+      return;
+    }
+    // PointLight, SpotLight, RectAreaLight or custom lights require GPU shading.
+    unsupportedLight = true;
+  });
+
+  if (unsupportedLight) return null;
+  return {
+    hasAnyLight,
+    ambientR,
+    ambientG,
+    ambientB,
+    hemisphere,
+    directional,
+  };
+}
+
 function isSupportedBakeMaterial(mat: THREE.Material): boolean {
   if (mat.transparent || mat.alphaTest > 0) return false;
   if (mat instanceof THREE.MeshBasicMaterial) {
     return mat.map === null && mat.alphaMap === null;
   }
   if (mat instanceof THREE.MeshStandardMaterial) {
-    if (mat instanceof THREE.MeshPhysicalMaterial && mat.transmission > 0)
+    if (mat.metalness > 0) return false;
+    if (
+      mat instanceof THREE.MeshPhysicalMaterial &&
+      (mat.transmission > 0 ||
+        mat.clearcoat > 0 ||
+        mat.sheen > 0 ||
+        mat.iridescence > 0)
+    )
       return false;
     return (
       mat.map === null &&

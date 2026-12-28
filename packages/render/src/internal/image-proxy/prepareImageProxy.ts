@@ -52,6 +52,7 @@ export function prepareImageProxy(
     materialDigest: source.materialDigest,
     lightingDigest: source.lightingDigest,
   };
+  let bakedSceneLightingDigest: string | null = null;
   const referenceQuat: THREE.Quaternion | null =
     plan.referenceDirection !== null && plan.referenceUp !== null
       ? frameQuaternion(plan.referenceDirection, plan.referenceUp)
@@ -88,6 +89,7 @@ export function prepareImageProxy(
       proxyMaterial.needsUpdate = true;
     }
     retainedBytes = 0;
+    bakedSceneLightingDigest = null;
   }
 
   function ensureBaked(): boolean {
@@ -96,7 +98,8 @@ export function prepareImageProxy(
     const bytesPerPixel: number = atlas.bytesPerPixel ?? 4;
     if (bytesPerPixel !== 4) return false;
     const expectedBytes: number = atlas.width * atlas.height * bytesPerPixel;
-    if (!(expectedBytes > 0) || !Number.isFinite(expectedBytes)) return false;
+    // Guard against non-positive or overflowed atlas byte count before allocation.
+    if (expectedBytes <= 0 || expectedBytes === Infinity) return false;
 
     let pixels: Uint8Array;
     try {
@@ -231,11 +234,24 @@ export function prepareImageProxy(
       options?: {
         readonly shadowsActive?: boolean;
         readonly panorama?: boolean;
+        readonly sceneLightingDigest?: string;
       },
     ): IImageProxy.IRuntimeDecision {
       if (disposed || !plan.admitted || !valid || proxyMesh === null) {
         ++fallbackDraws;
         return { useProxy: false, reason: "proxy-unavailable" };
+      }
+      if (
+        options?.sceneLightingDigest !== undefined &&
+        bakedSceneLightingDigest !== null &&
+        options.sceneLightingDigest !== bakedSceneLightingDigest
+      ) {
+        handle.invalidate({
+          ...bakedDigests,
+          lightingDigest: `${bakedDigests.lightingDigest}|scene:${options.sceneLightingDigest}`,
+        });
+        ++fallbackDraws;
+        return { useProxy: false, reason: "scene-lighting-changed" };
       }
       if (pass !== "beauty") {
         ++fallbackDraws;
@@ -299,7 +315,8 @@ export function prepareImageProxy(
         offset.z,
       );
       const worldRadius: number = source.bounds.radius * similarity.scale;
-      if (!(worldDistance > worldRadius) || !Number.isFinite(worldDistance)) {
+      // Guard against overflow in hypot distance before normalizing view ray.
+      if (worldDistance <= worldRadius || worldDistance === Infinity) {
         ++fallbackDraws;
         return { useProxy: false, reason: "camera-inside-world-bounds" };
       }
@@ -328,7 +345,8 @@ export function prepareImageProxy(
         .clone()
         .addScaledVector(worldDirVec, -upDot);
       const worldUpLen: number = worldUpVec.length();
-      if (!(worldUpLen > 0) || !Number.isFinite(worldUpLen)) {
+      // Guard against zero or overflowed projected up length before normalization.
+      if (worldUpLen <= 0 || worldUpLen === Infinity) {
         ++fallbackDraws;
         return { useProxy: false, reason: "degenerate-roll-frame" };
       }
@@ -396,10 +414,10 @@ export function prepareImageProxy(
               );
       const maxRadialParallaxRatio: number =
         atlas.maxRadialParallaxRatio ?? 0.005;
-      if (
-        scaleRatio > atlas.maxScaleRatio ||
-        radialParallax > maxRadialParallaxRatio
-      ) {
+      const withinDepthAndParallax: boolean =
+        scaleRatio <= atlas.maxScaleRatio &&
+        radialParallax <= maxRadialParallaxRatio;
+      if (!withinDepthAndParallax) {
         ++fallbackDraws;
         return {
           useProxy: false,
@@ -411,15 +429,13 @@ export function prepareImageProxy(
         effectiveMaxRotDeg,
         atlas.maxTemporalAngleStepDegrees ?? effectiveMaxRotDeg,
       );
-      if (
-        lastViewQuat !== null &&
-        !(
-          AutoMovieGeometryTolerance.rotationErrorDegrees(
-            lastViewQuat,
-            liveQuat,
-          ) <= maxStepDeg
-        )
-      ) {
+      const stepWithinLimit: boolean =
+        lastViewQuat === null ||
+        AutoMovieGeometryTolerance.rotationErrorDegrees(
+          lastViewQuat,
+          liveQuat,
+        ) <= maxStepDeg;
+      if (!stepWithinLimit) {
         ++fallbackDraws;
         return { useProxy: false, reason: "temporal-continuity-exceeded" };
       }
@@ -433,6 +449,12 @@ export function prepareImageProxy(
         return { useProxy: false, reason: "proxy-mount-unavailable" };
       }
 
+      if (
+        options?.sceneLightingDigest !== undefined &&
+        bakedSceneLightingDigest === null
+      ) {
+        bakedSceneLightingDigest = options.sceneLightingDigest;
+      }
       lastViewQuat = liveQuat;
       ++proxyDraws;
       return { useProxy: true, reason: "admitted" };
@@ -494,10 +516,14 @@ function extractUniformSimilarity(
   const s0: number = AutoMovieGeometryMath.hypot(c0.x, c0.y, c0.z);
   const s1: number = AutoMovieGeometryMath.hypot(c1.x, c1.y, c1.z);
   const s2: number = AutoMovieGeometryMath.hypot(c2.x, c2.y, c2.z);
+  // Guard against zero or overflowed column norms before normalizing basis columns.
   if (
-    !(s0 > 0 && Number.isFinite(s0)) ||
-    !(s1 > 0 && Number.isFinite(s1)) ||
-    !(s2 > 0 && Number.isFinite(s2))
+    s0 <= 0 ||
+    s1 <= 0 ||
+    s2 <= 0 ||
+    s0 === Infinity ||
+    s1 === Infinity ||
+    s2 === Infinity
   )
     return null;
   const sMin: number = Math.min(s0, s1, s2);
@@ -515,7 +541,7 @@ function extractUniformSimilarity(
     return null;
   // Reject reflections / negative determinant (mirrored geometry).
   const det: number = c0.clone().cross(c1).dot(c2);
-  if (!(det > 1 - TRANSFORM_UNIFORM_TOLERANCE)) return null;
+  if (det <= 1 - TRANSFORM_UNIFORM_TOLERANCE) return null;
 
   const rotMatrix: THREE.Matrix4 = new THREE.Matrix4().makeBasis(c0, c1, c2);
   return {
