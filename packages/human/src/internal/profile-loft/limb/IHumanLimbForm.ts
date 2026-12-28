@@ -86,6 +86,8 @@ export namespace IHumanLimbForm {
     readonly alone?: "front" | "side" | "behind";
     /** Slope with which the line of the half breadths passes the station, in millimetres for a bone. The search for the tapes sets it where the section is the least one, for the marks beside it lean on it. */
     readonly lean?: number;
+    /** The breadth can keep falling past this tape to a hollow before the next station. */
+    readonly through?: true;
     /**
      * The person's own breadth and depth, where they are stated, set the section
      * here. `ratio` and `square` then only start the search. The depth of the chest is

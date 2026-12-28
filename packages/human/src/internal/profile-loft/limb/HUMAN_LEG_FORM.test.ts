@@ -7,8 +7,43 @@ import { HUMAN_TEST_LEGS as PEOPLE } from "../../test/skin-rig/HUMAN_TEST_LEGS";
 import { drawHumanTestBody } from "../../test/skin-rig/drawHumanTestBody";
 import { readHumanTestLeg } from "../../test/skin-rig/readHumanTestLeg";
 import { standHumanTestLeg } from "../../test/skin-rig/standHumanTestLeg";
+import { HUMAN_LEG_FORM } from "./HUMAN_LEG_FORM";
+import type { IHumanLimbForm } from "./IHumanLimbForm";
+import type { IHumanLimbSkin } from "./IHumanLimbSkin";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
+import { shapeHumanLimb } from "./shapeHumanLimb";
 import { tapeHumanPoints } from "./tapeHumanPoints";
+
+test.each([false, true])("the knee tape lets the sides descend to the hollow with reflection %s", (even): void => {
+  // Isolate the knee landmark on circular sections. A half breadth
+  // falling by 20 and recovering by 4 on equal spans has a natural
+  // tangent of -8 at the tape. A breadth minimum there would be level.
+  const knee: IHumanLimbForm.IStation | undefined = HUMAN_LEG_FORM.stations.find(({ girth }) => girth.kneeCircumference === 1);
+  assert.ok(knee);
+  const radii: number[] = [80, 60, 64];
+  const draw = (marked: boolean): IHumanLimbSkin => {
+    const stations: IHumanLimbForm.IStation[] = radii.map((_, place) => ({
+      girth: {}, ...(place === 1 && marked && knee), place, ratio: 1, square: 0, side: 0, front: 0,
+    }));
+    return shapeHumanLimb({
+      stations, swellings: {},
+      reach: { from: 0, root: 0, to: 2, depth: 0, ...(even && { even: true as const }) },
+    }, radii, {});
+  };
+  const joint: IHumanLimbSkin = draw(true);
+  const plain: IHumanLimbSkin = draw(false);
+  for (const turn of [0, 180]) {
+    for (const [place, width] of radii.entries())
+      assert.ok(Math.abs(joint.radius(place, turn) - width) < 1e-9);
+    assert.ok(plain.radius(1.25, turn) > 60);
+    assert.ok(joint.radius(1.25, turn) < 60);
+    if (!even) {
+      // The cubic on the second span has no curvature at its far end.
+      // Its departure of -8 and change of +4 give 60 - 8t + 18t² - 6t³.
+      assert.ok(Math.abs(joint.radius(1.25, turn) - 59.03125) < 1e-9);
+    }
+  }
+});
 
 const legs = new Map<keyof typeof PEOPLE, IHumanLimbTube>();
 afterAll(() => legs.clear());

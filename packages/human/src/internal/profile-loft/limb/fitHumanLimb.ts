@@ -697,6 +697,7 @@ interface ILineSlot {
   readonly lean: readonly [number, number] | undefined;
   readonly shoulder: number | undefined;
   readonly acromion: number | undefined;
+  readonly through: number | undefined;
   readonly slots: ReadonlyMap<number, readonly number[]>;
   readonly read: (station: IHumanLimbForm.IStation, radius: number) => number | null;
 }
@@ -715,6 +716,7 @@ function prepareLineSlot(
   let corner: number | undefined;
   let shoulder: number | undefined;
   let acromion: number | undefined;
+  let through: number | undefined;
   let lean: readonly [number, number] | undefined;
   stations.forEach((station, i) => {
     const own: number | null = read(station, radii[i]!);
@@ -723,6 +725,7 @@ function prepareLineSlot(
     if ((leans || on === "shoulder") && station.corner === "front" && station.beside !== undefined)
       shoulder = places.length;
     if (leans && lineHumanStations.isAcromion(station)) acromion = places.length;
+    if (leans && station.through) through = places.length;
     if (leans && station.lean !== undefined)
       lean = [places.length, station.lean];
     places.push(station.place);
@@ -732,7 +735,7 @@ function prepareLineSlot(
   const slots: Map<number, number[]> = new Map();
   if (!even) {
     indices.forEach((stationIndex, k) => slots.set(stationIndex, [k]));
-    return { places, values, corner, lean, shoulder, acromion, slots, read };
+    return { places, values, corner, lean, shoulder, acromion, through, slots, read };
   }
   const split = shoulder ?? corner;
   const [first, ...rest]: number[] = split === undefined
@@ -759,6 +762,7 @@ function prepareLineSlot(
     lean: lean && [lean[0] + offset, lean[1]],
     shoulder: shoulder === undefined ? undefined : shoulder + offset,
     acromion: acromion === undefined ? undefined : acromion + offset,
+    through: through === undefined ? undefined : through + offset,
     slots,
     read,
   };
@@ -777,7 +781,9 @@ function buildLineSlot(
     for (const k of targets) slot.values[k] = next;
     slot.line = undefined;
   }
-  slot.line ??= lineHumanStations(slot.places, slot.values, slot.corner, slot.lean, slot.shoulder, slot.acromion);
+  slot.line ??= lineHumanStations(
+    slot.places, slot.values, slot.corner, slot.lean, slot.shoulder, slot.acromion, slot.through,
+  );
   return slot.line;
 }
 

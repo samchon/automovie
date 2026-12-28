@@ -46,7 +46,8 @@ export const HUMAN_LEG_FORM: IHumanLimbForm = {
     // sides, so the section under them fills its corners. As an ellipse it took the girth into its depth and stood out behind the calf.
     // ESTIMATE across builds and ages. The marked section was fitted to both spans at fixed girth over depth ratios 1.13–1.19
     // and corner fullness 0.08–0.105. Both centres sit 3.6% of a radius behind the bone.
-    { place: 1.015, girth: { kneeCircumference: 1 }, usual: 0.2222, ratio: 1.175, square: 0.09, side: -0.01, front: -0.036 },
+    // The tape crosses the kneecap. The narrowest part can lie below it, before the calf widens.
+    { place: 1.015, through: true, girth: { kneeCircumference: 1 }, usual: 0.2222, ratio: 1.175, square: 0.09, side: -0.01, front: -0.036 },
     // ESTIMATE across builds and ages. Between the knee and calf, 94% of maximum calf girth gives one hollow.
     // Its usual girth is 0.94 × 0.2159 of stature. The ratio lies between the knee and the calf belly.
     // The front follows the shin, so extra depth here stands out behind both heads of the gastrocnemius.
