@@ -12,7 +12,7 @@ A definition states what a thing or place is. An occurrence is one use of it at 
 ## Repetition
 
 - State repetition once by its keys, or by a count or spacing along a line or path, and leave the expansion to the compiler. State the spacing when the length determines the number.
-- Accept a count of zero as an empty row.
+- Accept a count of zero as an empty row where the place can lack the row. Give the count a least value above zero only where the place needs a member.
 - When the contract cannot repeat a subject, name each occurrence by its own key and report the [missing capability](principle.md#when-a-capability-is-missing).
 - Declare a surface pattern whose members no shot addresses, such as brickwork, as a finish. A brick that an actor pulls out is a separate occurrence.
 

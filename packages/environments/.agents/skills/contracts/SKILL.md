@@ -13,7 +13,7 @@ Test the promised use through the public SDK on the smallest place that exercise
 
 - Fill the place with plain parts written in the test. Include two that share no size, inner name or shape.
 - Derive each expected distance, area, count or route by hand, from a closed form or from an invariant. Never copy a declared value or an earlier output.
-- Compare numbers within the tolerance that the case states, and findings in their order with the path they name.
+- Compare numbers within the tolerance that the case states, and findings in their order by kind and path.
 - Include a wrong declaration that the test must reject, such as a coordinate in place of the promised relation.
 - For an impossible request, check the nearest result beside the finding that names its cause.
 

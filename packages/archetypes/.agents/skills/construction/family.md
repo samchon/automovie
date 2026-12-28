@@ -7,6 +7,8 @@ Keep unrelated objects and coverings in separate families even when they use the
 Declare [dimensions](#dimensions), parts, connections, joints with limits and couplings, and [contact sites](#contact-sites).
 
 - Give total mass and each part's share only for uses that read them, such as carrying, impact, falling, balancing or pressing on a yielding surface.
+- State a measured mass or the real density of the material. Never change a density or a volume to reach a mass.
+- Distinguish a mass of zero, which weighs nothing, from an unknown mass, which no source gives, and from an unrequested mass, which no use reads. Never write one for another. When the contract cannot state an unknown mass, report the [missing capability](principle.md#missing-capabilities).
 - State friction, restitution, damping and stiffness with sources only for materials that slide, bounce or bend in use. Leave unsourced values unknown.
 - Compose a thing with `AutoMovieArchetypePart` from solids, frames, supplied models and other parts. Publish on each assembly the ports, controls and sites its users need. Name only what a child publishes, never what it holds inside.
 - Declare each connection once, between two named ports in the frames of their own parts. A hinge turns about the port's `+Y`, and a slide runs along it. A turn in the model's frame becomes wrong when the part turns.
@@ -15,7 +17,8 @@ Declare [dimensions](#dimensions), parts, connections, joints with limits and co
 - Let an option for the state at rest change only the `home` of a joint. Its axis, range and coordinate must keep their meaning, so that one motion plays from either state.
 - For a repeated part, declare one use. For individual placements, declare `copies` with `AutoMovieArchetypePart.repeat`. Specify the count, spacing or positions. Give each copy a key and name the copy by it in connections and couplings. For repetition along a path, declare a `course` instead. Without either field the use stands once without a key. Empty `copies` places nothing.
 - When a drawn or symbolic size determines a count, state the spacing on a `course` and leave the count to the compiler. Never count from the size's default.
-- When a variant lacks an optional part, remove or redeclare its mass, constraints and usable sites together.
+- Accept zero for a count where the thing can lack the piece. Give the count a least value above zero only where the thing cannot exist without it.
+- When a size or variant removes a part or a joint, remove or redeclare together everything that rests on it: its mass, constraints, controls, couplings, mirrored pairs and usable sites, and every public name that forwards them.
 - State a facet count only where the thing has that many sides or pieces. Leave the facets of a round shape to the compiler.
 
 ## Dimensions
@@ -25,6 +28,8 @@ Define each measure by its landmarks, path, units and reference pose, with expli
 - Publish the range for seeded draws when the author omits a size. Never cap a stated positive size by that range, a norm or a maker's limits.
 - Declare every shape limit, such as keeping a bore inside its wall, as a constraint on the options that require it. The seed must draw coupled dimensions together. Fixing one must leave unrelated draws unchanged.
 - Declare a dependent dimension by reference to its inputs and an evidence-backed relation that holds across the family. Until then, expose the ratio as a parameter and keep the specimen's value in a preset, never in a hardcoded constant.
+- Give the same joints, controls, sites, solids, mass and findings for a number and for a named dimension of the same value. Never test in the source whether an input is a number.
+- State a member that exists only at some sizes as a declared choice that the size decides. When the contract cannot state the choice for that member, report the [missing capability](principle.md#missing-capabilities).
 - Keep symbolic measures flat and bounded in size. Use closed forms for dependent geometry. Nested iterations can expand the expression tree exponentially.
 
 ## Visual detail
@@ -45,7 +50,7 @@ A body-specific position, such as where to kneel or grip, is optional. Offer it 
 
 ### Site names and frames
 
-Name each site as `<side><Part><Role>` in camelCase, such as `leftGrip`, `doorGrip` or `frontLeftWheelRest`. When a model has one site of a role, name the role alone. Name a joint and the control that publishes it after what they move, such as `door`, `lid` or `trigger`, with no role.
+Name each site as `<side><Part><Role>` in camelCase, such as `leftGrip`, `doorGrip` or `frontLeftWheelRest`. When a model has one site of a role, name the role alone. Name a joint and the control that publishes it after what they move, such as `door`, `lid` or `trigger`, with no role. Give a joint and a site of one part different names, such as `trigger` and `triggerFace`, and never write a suffix that only the compiler adds.
 
 | Role | Meaning | `+Y` |
 | --- | --- | --- |
@@ -80,7 +85,7 @@ Compose the space with `AutoMovieArchetypeSpace`. Place each part by a named use
 
 In this package, put public declarations and their parameter types under `src/models/` or `src/environments/` by subject, and private helpers and data under `src/internal/`. In a production, keep them in the production's source.
 
-In this repository, `src/environments/` ships each place function until that function moves to `@automovie/environments`.
+In this repository, `src/environments/` ships the place functions until they move to `@automovie/environments`.
 
-- Repair a place function there under the [environment contract](../contracts/environments.md), and add no new one. Compose a new place in the production that needs it.
+- Repair a place function there under the [environment contract](../contracts/environments.md), and add no new one. Write a new primitive or template of places in `@automovie/environments`, and compose a finished place in the production that needs it.
 - Never name `@automovie/environments` in a manifest, type, test or example of this package. The caller binds things to places through the types of `@automovie/interface`.

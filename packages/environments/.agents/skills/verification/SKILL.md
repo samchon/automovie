@@ -11,9 +11,10 @@ Trace every helper against [what a primitive or template never holds](../place-d
 | --- | --- |
 | Rename the place, a room or a supplied part | Only paths and values drawn from them change |
 | Move the whole place or turn it about the vertical | Distances, facings and routes inside it stay equal |
-| Change one dimension | Only what depends on that dimension changes |
+| Raise one input | The result changes where it depends on that input and nowhere else |
 | Supply a thing of another size with other inner names | The names of the place stay equal, its neighbors follow the new size, and a misfit is reported |
-| Repeat zero, one, two and many times | Each count works without a special declaration |
+| Leave out an optional thing | Everything that refers to it goes, and the rest stays |
+| Repeat one, two and many times, and zero times where the row may be empty | Each count works without a special declaration |
 | Add, remove or reorder a key | The other occurrences keep their names, contents and draws |
 | Close one opening | Routes through it stop, and the others remain |
 | Open the same door in one of two occurrences | The other door stays closed |

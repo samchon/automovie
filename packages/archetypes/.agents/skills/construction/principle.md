@@ -13,6 +13,7 @@ Give general capability in this package. Finished content stays in productions. 
 | --- | --- |
 | `@automovie/motions` | Actions and their timing |
 | `@automovie/human` | People |
+| `@automovie/environments` | Primitives and templates of places, such as rooms, routes and ride tracks |
 | `@automovie/interface` | The authoring types and shared data contracts |
 | `@automovie/compiler` and its engine packages | Geometry, placement, fit, mass, physics, checks and optimization |
 
@@ -30,11 +31,11 @@ Judge a doubtful expression by what it decides. Declare arithmetic between autho
 
 Keep solved placements, overlap depths, verdicts, float tolerances, singularity offsets, heuristics, fallbacks and stores out of the entire declaration path, including shared helpers, callbacks and data tables. Delete a bypass whole and declare the relation it computed.
 
-Pass each authored value unchanged to the limit that checks it. A count raised to the least legal one beforehand leaves nothing to report. State one fact once. Where a frame and a relation could both place a piece, give only one of them.
+Pass each authored value, including a count, unchanged to the limit that checks it, and leave the finding and the nearest valid value to the compiler. A count raised or an angle clamped beforehand leaves nothing to report. State one fact once. Where a frame and a relation could both place a piece, give only one of them.
 
 ## No motion
 
-Declare what the object or space permits: rest frames, axes, limits, coupling relations and fixed paths such as ride tracks. Keep action names, timing, playback functions and sampled poses out.
+Declare what the object or space permits: rest frames, axes, limits, coupling relations and the fixed path of a part within it, such as a curtain rail. A track or route that the whole thing travels on belongs to the place. Keep action names, timing, playback functions and sampled poses out.
 
 ## Missing capabilities
 
