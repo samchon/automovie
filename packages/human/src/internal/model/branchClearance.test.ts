@@ -72,18 +72,35 @@ test("the side of a point is read without preparing a winding number", (): void 
   const { mesh, take } = counted(drum());
   const point: readonly number[] = (layer.positions as number[]).slice(0, 3);
 
-  const found: string[] = branchClearance([{ id: "tail", closed: true, mesh }])(layer, bounds(layer.positions), { maximum: 0 });
+  const check = branchClearance([{ id: "tail", closed: true, mesh }]);
+  const found: string[] = check(layer, bounds(layer.positions), { maximum: 0 });
   const whole: number = take();
   assert.deepEqual(found, ["The layer enters tail."]);
 
   bounds(mesh.positions);
   assert.equal(Crossing.prepare(mesh).crosses(layer), false);
   const before: number = take();
-  assert.equal(Inspection.createMeshWindingQuery(mesh, true)(point).inside, true);
+  const classify = Inspection.createMeshWindingQuery(mesh, true);
+  assert.equal(classify(point).inside, true);
   const side: number = take();
   assert.equal(whole, before + side);
 
-  // The control: a winding number packs every vertex once more for its tree.
-  assert.equal(Inspection.createMeshWindingQuery(mesh)(point).inside, true);
-  assert.equal(take(), side + mesh.positions.length);
+  // Only the first corner touches the cap. A side query needs no winding
+  // number even there, where the full reader must prepare the tree.
+  const cap: number[] = [0, 1, 0];
+  const touch: IAutoMovieMesh = meshOf([...cap, 0, 2, 0, 1, 2, 0], [0, 1, 2]);
+  assert.deepEqual(check(touch, bounds(touch.positions), { maximum: 0 }), []);
+  assert.equal(take(), 0);
+  assert.equal(classify(cap).surface, true);
+  assert.equal(classify(cap).inside, false);
+  assert.equal(take(), 0);
+
+  const full = Inspection.createMeshWindingQuery(mesh);
+  assert.equal(full(point).inside, true);
+  const interior: number = take();
+  assert.equal(interior, side);
+  assert.equal(full(cap).surface, true);
+  assert.equal(interior + take(), side + mesh.positions.length);
+  assert.equal(full(cap).surface, true);
+  assert.equal(take(), 0);
 });
