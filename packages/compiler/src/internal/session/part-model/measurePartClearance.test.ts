@@ -392,6 +392,49 @@ describe("parts.scene AC26 openings and clearance", () => {
     }
   });
 
+  test("replaces only the keyed obstacle in the opening and restores it after reordering", () => {
+    using compiler = session();
+    using fresh = session({ capacity: 0 });
+    const copies = ["near/one", "far"].map((key, i) => ({
+      key, frame: { xyz: [0, 0, i * 2], xyzw: [0, 0, 0, 1] } as const,
+    }));
+    const check = (source: AutoMovieCompiler, key: string | undefined, reversed: boolean) => {
+      const space = saloonRooms({ places: [{
+        name: "boxes", frame: { xyz: [4, 1, 2.2], xyzw: [0, 0, 0, 1] },
+        use: {
+          part: { type: "reference", target: "part-model", id: "cup" },
+          copies: reversed ? [...copies].reverse() : copies,
+        },
+      }] });
+      const { bodies, statements } = scene();
+      const moved = play(source, scene({
+        space,
+        ...(key && {
+          bodies: [...bodies, {
+            id: "box", fixed: true, rig: { type: "reference", target: "part-model", id: "cup" },
+            replaces: { path: ["r1", "boxes", key], iterations: [] },
+          }],
+          statements: [...statements, cross("box", 30)],
+        }),
+      }));
+      try {
+        return moved.clearance({ ...ALL, gap: 0.05 });
+      } finally {
+        moved.close();
+      }
+    };
+    for (const [key, reversed] of [[undefined, false], ["far", true], ["near/one", true], [undefined, false]] as const) {
+      const answer = check(compiler, key, reversed);
+      assert.deepEqual(answer, check(fresh, key, reversed));
+      assert.ok(answer.success);
+      if (key === "near/one") assert.equal(answer.value.type, "clear");
+      else {
+        assert.equal(answer.value.type, "blocked");
+        assert.deepEqual(answer.value.pair, ["crate", "r1/boxes/near/one"]);
+      }
+    }
+  });
+
   test("what rests in the opening is in the way until a body stands for it", () => {
     const compiler: AutoMovieCompiler = session();
     try {

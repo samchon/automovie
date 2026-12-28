@@ -1,10 +1,12 @@
 import type {
+  IAutoMoviePartScene,
   IAutoMoviePartSpace,
   IAutoMoviePartUse,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieCompiler } from "../../../AutoMovieCompiler";
 import { cubeModel, saloonRooms } from "../../test/saloonRooms";
 import type { IPartModelSource } from "./IPartModelSource";
 import { bindPartSpace } from "./bindPartSpace";
@@ -24,6 +26,87 @@ function cube(name: string, use: Partial<IAutoMoviePartUse> = {}): IAutoMoviePar
 }
 
 describe("bindPartSpace AC26", () => {
+  test.each([8, 16])("binds %i keyed root copies before resolving references or drawing", (count) => {
+    const copies = Array.from({ length: count }, (_, i) => ({
+      key: "key/" + i, frame: cube("").frame, values: { size: i + 1 }, seed: 10 + i,
+    }));
+    const seen: string[] = [];
+    const bound = bindPartSpace({
+      type: "space", id: "room",
+      places: [
+        cube("row", { copies, values: { size: 90 } }),
+        cube("empty", { copies: [] }),
+        cube("bad", { copies: [{ key: "x", frame: cube("").frame, seed: 0.5 }] }),
+      ],
+    }, {
+      resolve(id) { seen.push(id); return CUBE; },
+      outline: () => ({ cyclic: false, draws: true }),
+    });
+    assert.equal(seen.length, count + 1);
+    assert.deepEqual(bound.errors.map(({ segments }) => segments), [["places", 2, "use", "copies", 0, "seed"]]);
+    assert.equal(bound.referenceAt([JSON.stringify(["row"])]), undefined);
+    for (const [i, { key, seed }] of copies.entries()) {
+      const path = [JSON.stringify(["row", key])];
+      assert.ok(bound.copyAt(path));
+      assert.equal(bound.copyAt(path)?.copies, undefined);
+      assert.deepEqual(bound.referenceAt(path)?.given, { values: { size: i + 1 }, seed, units: {} });
+      assert.equal(bound.referenceAt([JSON.stringify(["row/" + key])]), undefined);
+    }
+  });
+
+  test.each([8, 16])("replaces one of %i keyed places and keeps its assembly through frame edits", (count) => {
+    const runs: string[] = [];
+    using live = new AutoMovieCompiler({
+      observe({ name, type }) { if (type === "execute") runs.push(name); },
+    });
+    using cold = new AutoMovieCompiler({ capacity: 0 });
+    for (const compiler of [live, cold]) assert.ok(compiler.parts.replace([cubeModel("cube", 0.1)]).success);
+    const frame = (x: number) => ({ xyz: [x, 0, 0], xyzw: [0, 0, 0, 1] }) as const;
+    const scene = (x: number, index: number): IAutoMoviePartScene => ({
+      space: { type: "space", id: "house", places: [], children: [{
+        name: "wing", frame: frame(x), space: {
+          type: "space", id: "inner", places: [{
+            name: "row", frame: frame(2), use: {
+              ...CUBE, copies: Array.from({ length: count }, (_, i) => ({ key: "key/" + i, frame: frame(i) })),
+            },
+          }],
+        },
+      }] },
+      bodies: [{
+        id: "box", fixed: true, rig: { type: "reference", target: "part-model", id: "cube" },
+        replaces: { path: ["wing", "row", "key/" + index], iterations: [] },
+      }],
+      bindings: [], attachments: [], statements: [], seconds: 1, body: "box",
+      request: { ports: ["middle"], controls: [] },
+    });
+    const first = live.parts.scene(scene(0, 0));
+    assert.ok(first.success, JSON.stringify(first.success ? [] : first.errors));
+    try {
+      const held = first.value.world("box", 0);
+      assert.ok(held.success);
+      assert.deepEqual(held.value.frame.xyz, [2, 0, 0]);
+      for (const [x, i] of [[10, 0], [10, count - 1], [0, 0]] as const) {
+        const next = live.parts.scene(scene(x, i));
+        const fresh = cold.parts.scene(scene(x, i));
+        assert.ok(next.success && fresh.success);
+        try {
+          const world = next.value.world("box", 1);
+          assert.deepEqual(world, fresh.value.world("box", 1));
+          assert.ok(world.success);
+          assert.deepEqual(world.value.frame.xyz, [x + 2 + i, 0, 0]);
+          assert.deepEqual(first.value.world("box", 0), held);
+        } finally {
+          next.value.close();
+          fresh.value.close();
+        }
+      }
+      assert.equal(runs.filter((name) => name === "partModel.assembleUse").length, 1);
+      assert.equal(runs.filter((name) => name === "partModel.space").length, 3);
+    } finally {
+      first.value.close();
+    }
+  });
+
   test.each([2, 4])("keeps slash names distinct from %i child paths in both binding tables", (count) => {
     const placed = (name: string, size: number) => cube(name, {
       part: {

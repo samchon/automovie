@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCompilerRegistry,
   IAutoMovieModelReader,
+  IAutoMoviePartCopy,
   IAutoMoviePartSpace,
   IAutoMoviePartUse,
 } from "@automovie/interface";
@@ -39,6 +40,7 @@ export function bindPartSpace(
     },
     copyAt: ([place, ...inside]) => {
       const own: IPlaced | undefined = placed.get(place!);
+      if (own?.keyed && !inside.length) return own.tree.root;
       return own?.tree.copyAt([own.root, ...inside]);
     },
     referenceAt: ([place, ...inside]) => {
@@ -58,10 +60,11 @@ export function bindPartSpace(
       path: readonly string[],
       declared: IAutoMoviePartUse,
       at: Path,
+      copy?: { readonly value: IAutoMoviePartCopy; readonly at: Path },
     ): IAutoMoviePartUse => {
       // The name in brackets is no id of a model, which a reference below could mean.
-      const root: string = JSON.stringify([path.join("/")]);
-      const tree: IBoundPartTree = bindPartTree(root, declared, models);
+      const root: string = JSON.stringify(copy ? path : [path.join("/")]);
+      const tree: IBoundPartTree = bindPartTree(root, declared, models, undefined, copy);
       const place = (segments: Path): Path => [...at, "use", ...segments.slice(1)];
       const from = (finding: Finding): Finding => ({
         ...finding,
@@ -69,15 +72,22 @@ export function bindPartSpace(
       });
       errors.push(...tree.errors.map(from));
       warnings.push(...tree.warnings.map(from));
-      uses.push({ path, root, tree, place });
+      uses.push({ path, root, tree, place, keyed: copy !== undefined });
       return tree.root;
     };
     const made: IAutoMoviePartSpace = {
       ...one,
-      places: one.places.map((place, i) => ({
-        ...place,
-        use: use([place.name], place.use, [...source, "places", i]),
-      })),
+      places: one.places.map((place, i) => {
+        const { name, use: declared } = place;
+        const at = [...source, "places", i];
+        if (declared.copies === undefined) return { ...place, use: use([name], declared, at) };
+        // Geometry places each key and validates its frame. Resolve each copy's inputs here
+        // so that its nested references and draws keep the same path when siblings move.
+        const { copies, ...base } = declared;
+        for (const [index, value] of copies.entries())
+          use([name, value.key], base, at, { value, at: ["root", "copies", index] });
+        return place;
+      }),
       ...(one.openings && {
         openings: one.openings.map((opening, i) => ({
           ...opening,
@@ -114,6 +124,7 @@ export function bindPartSpace(
 
 /** One use of a space with all that stands below it. */
 interface IPlaced {
+  readonly keyed: boolean;
   readonly path: readonly string[];
   /** First segment of the paths in its tree. */
   readonly root: string;

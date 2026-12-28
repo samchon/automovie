@@ -34,12 +34,14 @@ type Units = Readonly<Record<string, AutoMovieModelUnit>>;
  * and the model binds itself under that, so equal occurrences are one model.
  *
  * @param given What an occurrence of this tree gives to its root.
+ * @param copy The keyed root placement with its source in the declared use.
  */
 export function bindPartTree(
   id: string,
   root: IAutoMoviePartUse,
   models: IPartModelSource,
   given?: IPartGiven,
+  copy?: IOccurrence["copy"],
 ): IBoundPartTree {
   const errors: Finding[] = [];
   const warnings: Finding[] = [];
@@ -53,6 +55,7 @@ export function bindPartTree(
     at: ["root"],
     around: { values: given?.values ?? {}, units: given?.units ?? {}, choices: {}, seed: () => undefined },
     given,
+    ...(copy && { copy }),
   });
   const normalizeCoursePath = (path: readonly string[]): string | null => {
     if (coursePaths.size === 0) return null;
