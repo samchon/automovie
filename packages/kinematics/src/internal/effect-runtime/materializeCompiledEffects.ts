@@ -16,7 +16,7 @@ import type {
 
 import { motionFinding } from "../motion/motionFinding";
 import { DEFAULT_EFFECT_STEP } from "./DEFAULT_EFFECT_STEP";
-import { admitEffectTransport } from "./admitEffectTransport";
+import { admitEffectTransport, cloneEffectRecipe } from "./admitEffectTransport";
 
 /** Bind each cue on its own, so that one without a stream leaves the others theirs. */
 export function materializeCompiledEffects(
@@ -55,6 +55,7 @@ export function materializeCompiledEffects(
     );
   const zones = index(props.world.effectZones);
   const recipes = index(props.world.effectRecipes);
+  const admittedRecipes = new Map<string, admitEffectTransport.IResult>();
   const seen = new Set<string>();
   const effects: IAutoMovieCompiledEffect[] = props.cues
     .flatMap((cue, i) => bind(cue, i) ?? [])
@@ -79,12 +80,19 @@ export function materializeCompiledEffects(
     // Subtracting opposite cue bounds can overflow before the intensity is interpolated.
     if (cue.end <= cue.start || cue.end - cue.start === Infinity)
       return tell(["cues", i, "end"], cue.end <= cue.start ? cue.end : null, "a positive cue duration in seconds", `Cue "${cue.id}" has no usable duration from ${cue.start} to ${cue.end}.`);
-    const admitted: admitEffectTransport.IResult = admitEffectTransport(
-      recipe,
-      "motion.effects",
-      ["cues", i, "recipe"],
-    );
-    errors.push(...admitted.findings);
+    // Admit each unique recipe once per materialization call and re-prefix its findings per cue.
+    let admitted: admitEffectTransport.IResult | undefined = admittedRecipes.get(recipe.id);
+    if (admitted === undefined) {
+      admitted = admitEffectTransport(recipe, "motion.effects", []);
+      admittedRecipes.set(recipe.id, admitted);
+    }
+    for (let k: number = 0; k < admitted.findings.length; ++k) {
+      const finding: IAutoMovieCompilerFinding = admitted.findings[k]!;
+      errors.push({
+        ...finding,
+        segments: ["cues", i, "recipe", ...finding.segments],
+      });
+    }
     return streamOf(props, cue, zone, admitted.recipe, stepSeconds);
   }
 }
@@ -97,6 +105,21 @@ function index<T extends { id: string }>(
   for (const item of rows)
     result.set(item.id, result.has(item.id) ? null : item);
   return result;
+}
+
+function cloneBounds(
+  bounds: IAutoMovieWorldEffectZone["bounds"],
+): IAutoMovieWorldEffectZone["bounds"] {
+  return {
+    min: { x: bounds.min.x, y: bounds.min.y, z: bounds.min.z },
+    max: { x: bounds.max.x, y: bounds.max.y, z: bounds.max.z },
+  };
+}
+
+function cloneIntensity(
+  intensity: IAutoMovieShotEffectCue["intensity"],
+): IAutoMovieShotEffectCue["intensity"] {
+  return { from: intensity.from, to: intensity.to };
 }
 
 function streamOf(
@@ -130,12 +153,12 @@ function streamOf(
     id: cue.id,
     zone: zone.id,
     kind: recipe.kind,
-    bounds: structuredClone(zone.bounds),
+    bounds: cloneBounds(zone.bounds),
     seed: Number.parseInt(seedDigest.slice(7, 20), 16),
-    recipe: structuredClone(recipe),
+    recipe: cloneEffectRecipe(recipe),
     start: cue.start,
     end: cue.end,
-    intensity: structuredClone(cue.intensity),
+    intensity: cloneIntensity(cue.intensity),
     ...(cue.event === undefined ? {} : { event: cue.event }),
     fixedStepDuration,
   };

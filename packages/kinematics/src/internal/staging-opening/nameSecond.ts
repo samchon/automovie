@@ -35,27 +35,70 @@ export function nameSecond(
     }
     return between(second, before, after);
   }
-  const first = new Map<number, number>();
-  for (let i: number = 0; i < moments.length; ++i)
-    if (!first.has(seconds[i]!)) first.set(seconds[i]!, i);
-  const ordered = [...first.keys()].filter((at) => at < Infinity).sort(
-    (a, b) => a - b,
-  );
-  if (replay) replay.clock = { moments, durations, seconds, name };
+  // Build parallel sorted arrays of unique finite seconds and their first declaration index.
+  // Fast single-pass path when `seconds` is already non-decreasing avoids Map/filter/sort.
+  let monotonic: boolean = true;
+  let uniqueFinite: number = 0;
+  let prevFinite: number = -Infinity;
+  for (let i: number = 0; i < moments.length; ++i) {
+    const at: number = seconds[i]!;
+    if (at === Infinity) continue;
+    if (at < prevFinite) {
+      monotonic = false;
+      break;
+    }
+    if (at > prevFinite) {
+      ++uniqueFinite;
+      prevFinite = at;
+    }
+  }
+  let orderedSeconds: Float64Array;
+  let orderedIndices: Int32Array;
+  if (monotonic) {
+    orderedSeconds = new Float64Array(uniqueFinite);
+    orderedIndices = new Int32Array(uniqueFinite);
+    let cursor: number = 0;
+    let last: number = -Infinity;
+    for (let i: number = 0; i < moments.length; ++i) {
+      const at: number = seconds[i]!;
+      if (at === Infinity || at === last) continue;
+      orderedSeconds[cursor] = at;
+      orderedIndices[cursor] = i;
+      ++cursor;
+      last = at;
+    }
+  } else {
+    const first = new Map<number, number>();
+    for (let i: number = 0; i < moments.length; ++i) {
+      const at: number = seconds[i]!;
+      if (at < Infinity && !first.has(at)) first.set(at, i);
+    }
+    const entries: [number, number][] = [...first.entries()].sort(
+      (a, b) => a[0] - b[0],
+    );
+    orderedSeconds = new Float64Array(entries.length);
+    orderedIndices = new Int32Array(entries.length);
+    for (let i: number = 0; i < entries.length; ++i) {
+      orderedSeconds[i] = entries[i]![0];
+      orderedIndices[i] = entries[i]![1];
+    }
+  }
+  const orderedCount: number = orderedSeconds.length;
+  replay.clock = { moments, durations, seconds, name };
   return name(second);
 
   function name(second: number): string {
-    const own = first.get(second);
-    if (own !== undefined) return keyOf(own);
     let low: number = 0;
-    let high: number = ordered.length;
+    let high: number = orderedCount;
     while (low < high) {
       const mid: number = (low + high) >>> 1;
-      if (ordered[mid]! < second) low = mid + 1;
+      if (orderedSeconds[mid]! < second) low = mid + 1;
       else high = mid;
     }
-    const before: number = low ? first.get(ordered[low - 1]!)! : -1;
-    const after: number = low < ordered.length ? first.get(ordered[low]!)! : -1;
+    if (low < orderedCount && orderedSeconds[low] === second)
+      return keyOf(orderedIndices[low]!);
+    const before: number = low > 0 ? orderedIndices[low - 1]! : -1;
+    const after: number = low < orderedCount ? orderedIndices[low]! : -1;
     return between(second, before, after);
   }
 

@@ -78,5 +78,14 @@ describe("Cut normal draw", (): void => {
     assert.deepEqual(prepared.value, uncached.value);
     assert.ok(prepared.words.length >= draws.length);
     assert.equal(uncached.words.length - prepared.words.length, draws.length);
+    // Acklam rational approximation + 1 Halley step uses ~1 exp per central draw (old place=0 Newton used ~90+ words).
+    assert.ok(
+      prepared.words.length <= draws.length + 4,
+      `expected <= ${draws.length + 4} word reads for 20 draws, got ${prepared.words.length}`,
+    );
+    // Deep-tail positive control: draw = 0 (x ≈ -8.22) uses <= 3 word reads (1 log + 1 exp) instead of ~16 Newton exp calls.
+    const deep = readWords(() => drawCutNormal(0));
+    assert.ok(deep.value > -9 && deep.value < -8);
+    assert.ok(deep.words.length <= 3, `expected <= 3 word reads for deep tail, got ${deep.words.length}`);
   });
 });

@@ -10,7 +10,7 @@ import type {
 import type { IEffectParticleBlock } from "./IEffectParticleBlock";
 import type { IEffectParticleState } from "./IEffectParticleState";
 import { effectParticleBlock } from "./effectParticleBlock";
-import { effectValue } from "./effectValue";
+import { effectValueFromDomain, prepareEffectDomain } from "./effectValue";
 
 const prepareLerp = AutoMovieGeometryKeyframesOperations.prepareLerp;
 
@@ -29,27 +29,38 @@ export function prepareEffectParticleState(
   const invRate: number = 1 / recipe.emission.rate;
   const seed: number = effect.seed;
   const start: number = effect.start;
-  const lifetimeAt: (u: number) => number = prepareLerp(
-    recipe.particle.lifetime.min,
-    recipe.particle.lifetime.max,
-  );
-  const xAt: (u: number) => number = prepareLerp(
-    effect.bounds.min.x,
-    effect.bounds.max.x,
-  );
-  const yAt: (u: number) => number = prepareLerp(
-    effect.bounds.min.y,
-    effect.bounds.max.y,
-  );
-  const zAt: (u: number) => number = prepareLerp(
-    effect.bounds.min.z,
-    effect.bounds.max.z,
-  );
+  const minLife: number = recipe.particle.lifetime.min;
+  const maxLife: number = recipe.particle.lifetime.max;
+  const constantLife: boolean = minLife === maxLife;
+  const lifetimeAt: (u: number) => number = prepareLerp(minLife, maxLife);
+  const minX: number = effect.bounds.min.x;
+  const maxX: number = effect.bounds.max.x;
+  const constantX: boolean = minX === maxX;
+  const xAt: (u: number) => number = prepareLerp(minX, maxX);
+  const minY: number = effect.bounds.min.y;
+  const maxY: number = effect.bounds.max.y;
+  const constantY: boolean = minY === maxY;
+  const yAt: (u: number) => number = prepareLerp(minY, maxY);
+  const minZ: number = effect.bounds.min.z;
+  const maxZ: number = effect.bounds.max.z;
+  const constantZ: boolean = minZ === maxZ;
+  const zAt: (u: number) => number = prepareLerp(minZ, maxZ);
   const spread = ballistic?.velocitySpread;
   const windX: number = recipe.motion.wind.x;
   const windY: number = recipe.motion.wind.y + recipe.motion.rise;
   const windZ: number = recipe.motion.wind.z;
   const turbulence: number = recipe.motion.turbulence;
+
+  // Pre-mix per-domain seed states once per stream instead of repeating mixSeed(seed, domain) per particle.
+  const lifeDomain: number = prepareEffectDomain(seed, 0x6c696665);
+  const posXDomain: number = prepareEffectDomain(seed, 0x706f7358);
+  const posYDomain: number = prepareEffectDomain(seed, 0x706f7359);
+  const posZDomain: number = prepareEffectDomain(seed, 0x706f735a);
+  const turbDomain: number = prepareEffectDomain(seed, 0x74757262);
+  const speedDomain: number = prepareEffectDomain(seed, 0x73706565);
+  const spreadXDomain: number = prepareEffectDomain(seed, 0x76737078);
+  const spreadYDomain: number = prepareEffectDomain(seed, 0x76737079);
+  const spreadZDomain: number = prepareEffectDomain(seed, 0x7673707a);
 
   const blocks: Map<number, IEffectParticleBlock> = new Map();
   return (index, time) => {
@@ -67,7 +78,9 @@ export function prepareEffectParticleState(
     } else {
       const regular: number = index - burst;
       spawnTime = regular < 0 ? start : start + (regular + 1) * invRate;
-      lifetime = lifetimeAt(effectValue(seed, index, 0x6c696665));
+      lifetime = constantLife
+        ? minLife
+        : lifetimeAt(effectValueFromDomain(lifeDomain, index));
       if (block !== undefined) {
         block.spawns[slot] = spawnTime;
         block.lifetimes[slot] = lifetime;
@@ -95,14 +108,14 @@ export function prepareEffectParticleState(
       vz = block.velZ[slot]!;
       landing = block.landings[slot]!;
     } else {
-      ix = xAt(effectValue(seed, index, 0x706f7358));
-      iy = yAt(effectValue(seed, index, 0x706f7359));
-      iz = zAt(effectValue(seed, index, 0x706f735a));
+      ix = constantX ? minX : xAt(effectValueFromDomain(posXDomain, index));
+      iy = constantY ? minY : yAt(effectValueFromDomain(posYDomain, index));
+      iz = constantZ ? minZ : zAt(effectValueFromDomain(posZDomain, index));
       if (turbulence !== 0) {
         const turbulenceAngle: number =
-          effectValue(seed, index, 0x74757262) * Math.PI * 2;
+          effectValueFromDomain(turbDomain, index) * Math.PI * 2;
         const turbulenceSpeed: number =
-          turbulence * effectValue(seed, index, 0x73706565);
+          turbulence * effectValueFromDomain(speedDomain, index);
         vx = windX + AutoMovieGeometryMath.cos(turbulenceAngle) * turbulenceSpeed;
         vz = windZ + AutoMovieGeometryMath.sin(turbulenceAngle) * turbulenceSpeed;
       } else {
@@ -111,9 +124,12 @@ export function prepareEffectParticleState(
       }
       vy = windY;
       if (spread) {
-        vx += (effectValue(seed, index, 0x76737078) * 2 - 1) * spread.x;
-        vy += (effectValue(seed, index, 0x76737079) * 2 - 1) * spread.y;
-        vz += (effectValue(seed, index, 0x7673707a) * 2 - 1) * spread.z;
+        if (spread.x !== 0)
+          vx += (effectValueFromDomain(spreadXDomain, index) * 2 - 1) * spread.x;
+        if (spread.y !== 0)
+          vy += (effectValueFromDomain(spreadYDomain, index) * 2 - 1) * spread.y;
+        if (spread.z !== 0)
+          vz += (effectValueFromDomain(spreadZDomain, index) * 2 - 1) * spread.z;
       }
       landing = ballistic === undefined
         ? Infinity

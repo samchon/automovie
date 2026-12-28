@@ -174,4 +174,43 @@ describe("Effect compiled streams", (): void => {
     assert.equal(invalid.value.length, 1);
     assert.equal(invalid.value[0]!.fixedStepDuration, 1 / 30);
   });
+
+  test("admits each shared recipe once across many cues while preserving per-cue finding segments (D4)", (): void => {
+    const baseWorld = filmEffectWorld();
+    const rawRecipe = baseWorld.effectRecipes[0]!;
+    let emissionReads: number = 0;
+    const countedRecipe = {
+      ...rawRecipe,
+      emission: { ...rawRecipe.emission, rate: -1 },
+    };
+    const proxiedRecipe = new Proxy(countedRecipe, {
+      get: (target, prop) => {
+        if (prop === "emission") ++emissionReads;
+        return Reflect.get(target, prop, target);
+      },
+    });
+    const cueCount: number = 12;
+    const cues: IAutoMovieShotEffectCue[] = Array.from({ length: cueCount }, (_, i) => ({
+      id: `cue-${String(i).padStart(2, "0")}`,
+      zone: "yard",
+      start: i,
+      end: i + 1,
+      intensity: { from: 1, to: 1 },
+    }));
+    const result = materializeCompiledEffects({
+      type: "shot",
+      world: { ...baseWorld, effectRecipes: [proxiedRecipe] },
+      shot: "shot-shared",
+      fixedStepSeconds: 1 / 30,
+      cues,
+    });
+    assert.equal(result.success, false);
+    assert.equal(result.value.length, cueCount);
+    assert.equal(result.errors.length, cueCount);
+    for (let i: number = 0; i < cueCount; ++i)
+      assert.deepEqual(result.errors[i]!.segments, ["cues", i, "recipe", "emission", "rate"]);
+    // Without per-recipe caching, admitEffectTransport reads `recipe.emission` for every cue (12+ reads
+    // from admission alone); caching admits the invalid recipe once and clones the mended recipe cleanly.
+    assert.ok(emissionReads <= 4, `expected <= 4 emission reads on input recipe, got ${emissionReads}`);
+  });
 });
