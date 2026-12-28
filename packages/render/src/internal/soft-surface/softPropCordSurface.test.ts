@@ -19,6 +19,55 @@ function built(surface: IAutoMovieSoftBodySurface, radius: number | number[]): I
 }
 
 describe("softPropCordSurface", (): void => {
+  test("stops at the first overflowing coordinate after radius and twist admission", (): void => {
+    const costs: number[] = [];
+    for (const n of [8, 16]) {
+      const raw = new Array<number>(3 * n).fill(0);
+      let reads = 0;
+      const input = cord(new Proxy(raw, {
+        get(target, key, receiver) {
+          if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+          return Reflect.get(target, key, receiver);
+        },
+      }));
+      const sizes = new Array<number>(n).fill(0);
+      sizes[n - 1] = 0.1;
+      for (const at of [0, raw.length - 1]) {
+        raw[at] = 1e39;
+        reads = 0;
+        assert.match(findSoftPropCordFault(input, sizes)!, /beyond the range/u);
+        costs.push(reads);
+        reads = 0;
+        assert.match(findSoftPropCordFault(input, sizes, [0])!, /one angle/u);
+        sizes[0] = -0.1;
+        assert.match(findSoftPropCordFault(input, sizes, [0])!, /unindexed cord/u);
+        assert.equal(reads, 0);
+        sizes[0] = 0;
+        raw[at] = 0;
+      }
+      assert.equal(findSoftPropCordFault(input, sizes), null);
+    }
+    assert.deepEqual(costs, [1, 24, 1, 48]);
+  });
+
+  test("preserves the first radius and twist of a run of coincident particles", (): void => {
+    const source = cord([0, 0, 0, 1, 0, 0, 1, 0, 0, 2, 0, 0]);
+    const compact = cord([0, 0, 0, 1, 0, 0, 2, 0, 0]);
+    const actual = softPropCordSurface(source, { radius: [0.1, 0.2, 0.05, 0.15], twist: [0, 1, 2, 3] }, undefined);
+    const expected = softPropCordSurface(compact, { radius: [0.1, 0.2, 0.15], twist: [0, 1, 3] }, undefined);
+    assert.ok(actual && expected);
+    assert.deepEqual(actual, expected);
+  });
+
+  test("accepts a radius vector longer than the argument stack even for collapsed lines", (): void => {
+    const size = 150000;
+    const input = cord(new Array<number>(3 * size).fill(0));
+    const radii = new Array<number>(size).fill(0);
+    radii[size - 1] = 0.1;
+    assert.equal(findSoftPropCordFault(input, radii), null);
+    assert.equal(softPropCordSurface(input, { radius: radii }, undefined), null);
+  });
+
   test("draws a straight cord round to half a pixel of 200, with flat ends", (): void => {
     // The repeated middle particle collapses to one ring.
     const result: ISoftPropCordSurface = built(cord([0, 0, 0, 1, 0, 0, 1, 0, 0, 2, 0, 0]), 0.25);
