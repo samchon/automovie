@@ -5,6 +5,7 @@ import { test } from "vitest";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { readPart } from "../../internal/test/archetypes/readPart";
 import { refusePart } from "../../internal/test/archetypes/refusePart";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { assertTurnsAlone } from "../../internal/test/parts/assertTurnsAlone";
 import { readObjects } from "../../internal/test/parts/readObjects";
@@ -97,6 +98,49 @@ test("allocates only the actual remaining load", () =>
       near(weigh("ownReplaced").centre[0], (25 * 0.7) / weigh("ownReplaced").mass, "own centre");
     },
   ));
+
+test("retains known link masses when a drawing decorates the carriage", () => {
+  readObjects({
+    bare: carriageOf({ kg: 200 }),
+    decorated: carriageOf({
+      kg: 200,
+      displayTrim: blockOf([0.16, 0.08, 0.01], { type: "drawing" }),
+    }),
+  }, ({ compiler }) => {
+    const inspect = (id: string) => {
+      const rig = { type: "reference", target: "part-model", id } as const;
+      const { motion } = requireArchetypeFixture(compiler.staging.compile({
+        staging: {
+          type: "staging",
+          id: `parked-${id}`,
+          end: { type: "instant", id: "end" },
+          tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+          gravity: { x: 0, y: -9.80665, z: 0 },
+          clearance: null,
+          bodies: [{
+            id: "carriage",
+            fixed: true,
+            rig,
+            start: {
+              in: { type: "world" },
+              place: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+            },
+          }],
+          statements: [{ type: "instant", id: "end", at: { type: "second", second: 1 } }],
+        },
+      }));
+      return {
+        links: motion.bodies[0]!.rig.rig.links.map(({ id, mass }) => ({ id, mass })),
+        unweighed: requireArchetypeFixture(compiler.model.product(rig, { type: "unweighed" })),
+      };
+    };
+    const bare = inspect("bare");
+    const decorated = inspect("decorated");
+    assert.ok(bare.links.length > 0 && bare.links.every(({ mass }) => mass !== null));
+    assert.deepEqual(bare.unweighed, []);
+    assert.deepEqual(decorated, bare);
+  });
+});
 
 test("weighs a mounted prop once", () => {
   const prop = blockOf([0.1, 0.1, 0.6], { type: "measured", kg: 30 });
