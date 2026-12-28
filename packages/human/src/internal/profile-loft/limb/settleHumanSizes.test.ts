@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { settleHumanSizes } from "./settleHumanSizes";
+import { tightenHumanRib } from "./tightenHumanRib";
 
 const near = (actual: readonly number[], expected: readonly number[]): void =>
   assert.ok(actual.every((one, i) => Math.abs(one - expected[i]!) < 1e-3), `${actual.join(", ")} for ${expected.join(", ")}`);
@@ -10,6 +11,69 @@ const near = (actual: readonly number[], expected: readonly number[]): void =>
 const box = ([wide, deep]: readonly number[]): readonly [round: number, across: number] => [4 * (wide! + deep!), 2 * Math.sqrt(wide! * wide! + deep! * deep!)];
 
 describe("sizes that are found together", (): void => {
+  test("only a rib with both a free corner and a lateral target probes its squareness", () => {
+    const costs = [16, 32].map((n) => {
+      let idle = 0;
+      let active = 0;
+      let reads = 0;
+      for (let i = 0; i < n; ++i) {
+        const goal = 80 + i;
+        for (const room of [0, 0.2, 0]) {
+          const held = room / 2;
+          const [radius, corners] = tightenHumanRib((size, relief) => {
+            ++reads;
+            if (relief !== held) ++idle;
+            return [2 * (size - goal) + 100 * (relief - held), room ? -Infinity : size - goal];
+          }, goal + 1, held, room, 0.001, 0.01);
+          assert.equal(corners, held);
+          assert.ok(Math.abs(radius - goal) < 1e-9);
+        }
+        // The side fixes the radius, then the remaining tape fixes
+        // a corner inside an interval narrower than the usual probe.
+        const start = i % 2 ? 0.00005 : 0;
+        const [radius, corners] = tightenHumanRib((size, relief) => {
+          assert.ok(relief >= 0 && relief <= 0.00005);
+          if (size === goal + 1 && relief !== start) ++active;
+          return [2 * (size - goal) + 100 * (relief - 0.00003), size - goal];
+        }, goal + 1, start, 0.00005, 0.001, 0.01);
+        assert.ok(Math.abs(radius - goal) < 1e-9 && Math.abs(corners - 0.00003) < 1e-12);
+      }
+      // Each radius alone needs the original, the derivative and the result.
+      return [idle, active, reads];
+    });
+    assert.deepEqual(costs, [[0, 16, 144], [0, 32, 288]]);
+  });
+
+  test("Keep size probes feasible and skip unchanged zero descent trials", () => {
+    const counts = [16, 32].map((n) => {
+      let outside = 0;
+      let stationary = 0;
+      let missed = 0;
+      for (let i = 0; i < n; ++i) {
+        const from = [0, 0.005, 0.0025, 0][i % 4]!;
+        const [fit] = settleHumanSizes(([x]) => {
+          if (!(x! >= 0 && x! <= 0.005)) {
+            ++outside;
+            return [Infinity];
+          }
+          return [x! - 0.003];
+        }, [from], [[0, 0.005]]);
+        if (!(Math.abs(fit! - 0.003) < 1e-8)) ++missed;
+        const rest = settleHumanSizes(([x]) => {
+          ++stationary;
+          return [x!, 1];
+        }, [0], [[-1, 1]]);
+        assert.deepEqual(rest, [0]);
+        // At the origin the two x derivatives cancel in the gradient.
+        // The mixed product still carries x to -1 when y moves to 2.
+        near(settleHumanSizes(([x, y]) => [x! + y! - 1, x! + 1],
+          [0, 0], [[-2, 2], [-3, 3]]), [-1, 2]);
+      }
+      return [outside, missed, stationary];
+    });
+    assert.deepEqual(counts, [[0, 0, 32], [0, 0, 64]]);
+  });
+
   test("checks settleHumanSizes against an independent control with fixed and released coordinates", () => {
     const counts = [4, 8].map((n) => {
       let reads = 0;

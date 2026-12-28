@@ -1,5 +1,7 @@
 import { AutoMovieGeometryDenseLinearAlgebraOperations as Dense } from "@automovie/geometry";
 
+import { probeHumanSize } from "./probeHumanSize";
+
 /**
  * The sizes with the least squares of their misses, all found together by the method of Levenberg and Marquardt.
  *
@@ -33,9 +35,11 @@ export function settleHumanSizes(
   let scratch: Float64Array | undefined;
   for (let round: number = 0; round < rounds; ++round) {
     const gains: (readonly number[])[] = sizes.map((size, i) => {
-      if (bounds[i]![0] === bounds[i]![1]) return [];
-      const step: number = size + TRIAL > bounds[i]![1] ? -TRIAL : TRIAL;
-      return read(sizes.map((one, k) => (k === i ? one + step : one))).map(
+      const [low, high] = bounds[i]!;
+      if (low === high) return [];
+      const probe: number = probeHumanSize(size, low, high, TRIAL);
+      const step: number = probe - size;
+      return read(sizes.map((one, k) => (k === i ? probe : one))).map(
         (miss, k) => (miss - misses[k]!) / step,
       );
     });
@@ -50,7 +54,9 @@ export function settleHumanSizes(
         ? [i]
         : []),
     );
-    if (free.length === 0) return sizes;
+    // A single zero component can still move through a mixed product.
+    // Only a zero gradient on the entire free set has no descent.
+    if (!free.some((i) => falls[i] !== 0)) return sizes;
     // Cholesky reads each diagonal and the entries to its left. Form
     // those products in their original order, once per unordered pair.
     const rows: number[][] = free.map((i, row) =>

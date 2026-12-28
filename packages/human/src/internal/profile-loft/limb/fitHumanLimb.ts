@@ -21,6 +21,7 @@ import { spanHumanSkin } from "./spanHumanSkin";
 import { stepHumanSection } from "./stepHumanSection";
 import { tapeHumanPoints } from "./tapeHumanPoints";
 import { tapeHumanSkin } from "./tapeHumanSkin";
+import { tightenHumanRib } from "./tightenHumanRib";
 
 /** Tapes that agree this closely, in millimetres, are the same to a tailor. */
 const TOLERANCE: number = 0.01;
@@ -64,13 +65,6 @@ const SHALLOW: number = 0.45;
  */
 const HOLLOW: number = 10;
 const ROUNDS: number = 60;
-/** Steps of Newton's method for a rib between the waist and the chest. The next round goes on from where they end. */
-const TIGHTENED: number = 3;
-/** Millimetres and squareness by which that rib is moved to read what each of the two changes. */
-const STEP: { readonly radius: number; readonly corners: number } = {
-  radius: 0.01,
-  corners: 1e-4,
-};
 /** Shares of the way of a least tape at which it is read, beside its own level. */
 const TIGHTEST: readonly number[] = [0.25, 0.5, 0.75, 1];
 /** Degrees beside an axis at which the farthest point of a section is looked for. Between two of them a round of 90 mm hides 0.03 mm at most. */
@@ -599,23 +593,7 @@ export function fitHumanLimb(
         };
       }
       const last: number = relief[i] ?? 0;
-      let [radius, corners]: [number, number] = [next.radii[i]!, Math.min(room, last)];
-      for (let trial: number = 0; trial < TIGHTENED; ++trial) {
-        const [tape, past] = read(radius, corners);
-        const rested: boolean = corners === 0 && past <= 0 || corners === room && past >= 0 || past === -Infinity;
-        if (Math.abs(tape) <= TOLERANCE / 10 && (rested || Math.abs(past) <= CALLIPER / 10)) break;
-        const [tapeByRadius, pastByRadius] = read(radius + STEP.radius, corners).map((one, k) => (one - [tape, past][k]!) / STEP.radius) as [number, number];
-        const turned: number = corners + STEP.corners > room ? -STEP.corners : STEP.corners;
-        const [tapeByCorners, pastByCorners] = read(radius, corners + turned).map((one, k) => (one - [tape, past][k]!) / turned) as [number, number];
-        const whole: number = tapeByRadius * pastByCorners - pastByRadius * tapeByCorners;
-        // A longer radius lengthens both, and squarer corners the tape alone.
-        const target: number = past === -Infinity || room === 0 || !(whole < 0)
-          ? corners
-          : corners + (pastByRadius * tape - tapeByRadius * past) / whole;
-        const to: number = Math.min(room, Math.max(0, target));
-        radius -= (tape + tapeByCorners * (to - corners)) / tapeByRadius;
-        corners = to;
-      }
+      const [radius, corners] = tightenHumanRib(read, next.radii[i]!, last, room, TOLERANCE / 10, CALLIPER / 10);
       next.radii[i] = radius;
       relief[i] = corners;
       next.stations[i] = lay(radius, corners).stations[i]!;
