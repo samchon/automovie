@@ -725,7 +725,18 @@ describe("compiler.model incremental compilation and cache guards", (): void => 
       submit(cartPart("b", 2.4));
       look("b");
       assert.equal(compiled(), 1);
+      executes.splice(0);
       assert.deepEqual(look("a"), a);
+      // Warm prepare + pose + properties on untouched cart "a" do zero compile/form/drawing/appearance work.
+      assert.deepEqual(
+        executes.filter((name) =>
+          name === "partModel.compile" ||
+          name === "partModel.forms" ||
+          name === "partModel.drawing" ||
+          name === "partModel.appearance",
+        ),
+        [],
+      );
       assert.equal(compiled(), 0);
 
       // Both frames coincide while the tray rests, and only one of them goes with it.
@@ -1284,6 +1295,27 @@ describe("compiler.model incremental compilation and cache guards", (): void => 
       assert.ok(session.database.submit("", { update: [wider] }).success);
       assert.ok(fresh.update(wider).success);
       assert.deepEqual(view.model.product("painted", { type: "scene" }), fresh.model.product("painted", { type: "scene" }));
+      // Invalid edit followed by repair matches fresh (capacity: 0) including ordered findings.
+      const brokenTank: IAutoMoviePartModel = {
+        ...tank,
+        root: {
+          part: {
+            ...tankAssembly,
+            outputs: [{ channel: "level", factor: 1, to: { type: "fill", part: "vessel", share: 0.5, density: -10 } }],
+          },
+        },
+      };
+      assert.ok(session.database.submit("", { update: [brokenTank] }).success);
+      assert.ok(fresh.update(brokenTank).success);
+      const brokenFills = view.model.product({ target: "part-model", id: "water-tank" }, { type: "fills" });
+      assert.equal(brokenFills.success, false);
+      assert.deepEqual(brokenFills, fresh.model.product({ target: "part-model", id: "water-tank" }, { type: "fills" }));
+      assert.ok(session.database.submit("", { update: [tank] }).success);
+      assert.ok(fresh.update(tank).success);
+      assert.deepEqual(
+        view.model.product({ target: "part-model", id: "water-tank" }, { type: "fills" }),
+        fresh.model.product({ target: "part-model", id: "water-tank" }, { type: "fills" }),
+      );
       // The corner and edge tables of a hull are computed at their first read, and an edit changes none of them.
       assert.ok(computed.length > 0);
       for (const { holder, name, value, path } of computed)
