@@ -1,6 +1,7 @@
 import type { IEdge } from "./IEdge";
 import type { IRecord } from "./IRecord";
 import type { IRequest } from "./IRequest";
+import { NO_OWNERS } from "./NO_OWNERS";
 import { charge } from "./charge";
 import { measureEdges } from "./measureEdges";
 
@@ -14,11 +15,12 @@ export function linkEdges(
   for (const edge of edges) if (edge.type === "record") ++edge.record.readers;
   record.edges = edges;
   ++record.trace;
+  const edgeBytes: number = measureEdges(edges, record.scope, record.lent.length);
   charge(
     request.store,
     record,
     "edges",
-    new Map([[record, measureEdges(edges, record.scope)]]),
+    edgeBytes > 0 ? new Map([[record, edgeBytes]]) : NO_OWNERS,
   );
   for (const edge of before)
     if (edge.type === "record" && --edge.record.readers === 0)

@@ -2,11 +2,16 @@ import type { IRecord } from "./IRecord";
 import type { IStore } from "./IStore";
 import { NO_OWNERS } from "./NO_OWNERS";
 import { charge } from "./charge";
+import { measureEdges } from "./measureEdges";
 import { releaseAnswer } from "./releaseAnswer";
+
+/** Frozen empty key placeholder so released records never retain input payloads. */
+const RELEASED_KEY: IRecord["key"] = Object.freeze({ input: undefined });
 
 /**
  * Give up a record that nobody reads, and with it each record that only it read
- * and that holds no answer or has no address.
+ * and that holds no answer or has no address. Clears its retained key and prunes
+ * incoming `lent` links from any surviving parents so released keys cannot leak.
  */
 export function releaseRecord(store: IStore, record: IRecord): void {
   const left: IRecord[] = [record];
@@ -34,7 +39,38 @@ export function releaseRecord(store: IStore, record: IRecord): void {
       )
         left.push(edge.record);
     next.edges = [];
+    for (let i: number = 0; i < next.lent.length; ++i) {
+      const child: IRecord = next.lent[i]!;
+      child.lenders?.delete(next);
+      if (child.lenders?.size === 0) child.lenders = undefined;
+    }
     next.lent = [];
+    if (next.lenders !== undefined) {
+      for (const [parent, slot] of next.lenders) {
+        if (parent.released) continue;
+        const idx: number =
+          parent.lent[slot] === next ? slot : parent.lent.indexOf(next);
+        if (idx === -1) continue;
+        const last: IRecord = parent.lent.pop()!;
+        if (idx < parent.lent.length) {
+          parent.lent[idx] = last;
+          last.lenders?.set(parent, idx);
+        }
+        const edgeBytes: number = measureEdges(
+          parent.edges,
+          parent.scope,
+          parent.lent.length,
+        );
+        charge(
+          store,
+          parent,
+          "edges",
+          edgeBytes > 0 ? new Map([[parent, edgeBytes]]) : NO_OWNERS,
+        );
+      }
+      next.lenders = undefined;
+    }
+    next.key = RELEASED_KEY;
     next.scope = null;
     next.inputObjects = undefined;
     charge(store, next, "input", NO_OWNERS);

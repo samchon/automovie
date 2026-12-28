@@ -24,6 +24,7 @@ import { noteAsked } from "./noteAsked";
 import { placeOf } from "./placeOf";
 import { readInput } from "./readInput";
 import { refreshInputCharge } from "./refreshInputCharge";
+import { releasePlanned } from "./releasePlanned";
 import { runRecord } from "./runRecord";
 import { testRecord } from "./testRecord";
 import { workOf } from "./workOf";
@@ -54,8 +55,16 @@ export function register<Key, Value, Kind extends string, Fallback>(
     if (frame.admissions !== undefined && record.edges.length > 0)
       frame.admissions.records.add(record);
     if (frame.edges)
-      if (record.edges.length) note(frame, record, borrowed);
-      else frame.lent.add(record);
+      if (record.edges.length) {
+        note(frame, record, borrowed);
+        if (request.plan !== undefined) {
+          request.inFlightEdges ??= new Set();
+          request.inFlightEdges.add(record);
+        }
+      } else frame.lent.add(record);
+    if (request.plan !== undefined)
+      return releasePlanned(request, frame, record, answer) as
+        IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, Fallback>;
     return (frame.edges || query.opaque
       ? answer
       : record.spine

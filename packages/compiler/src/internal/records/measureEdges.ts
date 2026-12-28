@@ -9,6 +9,7 @@ import type { IReadScope } from "./IReadScope";
 export function measureEdges(
   edges: readonly IEdge[],
   scope: IReadScope | null = null,
+  lentCount: number = 0,
 ): number {
   let bytes: number = 0;
   for (const edge of edges)
@@ -41,6 +42,7 @@ export function measureEdges(
       bytes += 8 * 4 + 2 * version.length;
     }
   }
+  if (lentCount > 0) bytes += 8 * lentCount;
   return bytes;
 }
 

@@ -60,17 +60,27 @@ export function keepAnswer(request: IRequest, record: IRecord, place: IPlace, pr
   record.scope = place.chain.length === 0
     ? scopeOfEdges(store, edges, place.forest)
     : null;
-  linkEdges(request, record, edges);
-  record.lent = lent;
   const ownScope: string = record.query.installation ?? store.installation;
   let mixedScope: boolean = Boolean(usedRequest);
-  for (let i: number = 0; i < lent.length; ++i) {
-    const childScope: string = lent[i]!.installation;
-    if (childScope !== "" && childScope !== ownScope) {
-      mixedScope = true;
-      break;
-    }
+  for (let i: number = 0; i < record.lent.length; ++i) {
+    const child: IRecord = record.lent[i]!;
+    child.lenders?.delete(record);
+    if (child.lenders?.size === 0) child.lenders = undefined;
   }
+  const liveLent: IRecord[] = [];
+  for (let i: number = 0; i < lent.length; ++i) {
+    const child: IRecord = lent[i]!;
+    const childScope: string = child.installation;
+    if (!mixedScope && childScope !== "" && childScope !== ownScope)
+      mixedScope = true;
+    if (child.released) continue;
+    const slot: number = liveLent.length;
+    liveLent.push(child);
+    child.lenders ??= new Map();
+    child.lenders.set(record, slot);
+  }
+  record.lent = liveLent;
+  linkEdges(request, record, edges);
   record.installation = mixedScope ? "\0" : ownScope;
   record.verified = place.forest.stamp;
   record.used = request.number;

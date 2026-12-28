@@ -31,8 +31,11 @@ export interface IRecord {
   /** What was read, in order. Empty: right for every state of the declarations. */
   edges: readonly IEdge[];
 
-  /** The answers that read nothing and that its computation asked for. They are never tested, and stay as long as it. */
-  lent: readonly IRecord[];
+  /** The live invariant answers that read nothing and that its computation asked for. */
+  lent: IRecord[];
+
+  /** Surviving parent records retaining this invariant record in `parent.lent`, mapped to its slot index. */
+  lenders?: Map<IRecord, number>;
 
   /** Null before the first run and after it was dropped. */
   answer: IAnswer | null;

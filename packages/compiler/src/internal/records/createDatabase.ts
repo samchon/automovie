@@ -20,6 +20,7 @@ import type { IMemory } from "./IMemory";
 import type { IPlace } from "./IPlace";
 import type { IRecord } from "./IRecord";
 import type { IRequest } from "./IRequest";
+import type { IRequestPlan } from "./IRequestPlan";
 import type { ISourcePin } from "./ISourcePin";
 import type { IStore } from "./IStore";
 import { collectAdmissions } from "./collectAdmissions";
@@ -188,6 +189,7 @@ export function createDatabase(
     bound: readonly IRoot[],
     admission: IAdmission,
     entryOwner?: IAutoMovieCompilerRequest,
+    plan?: IRequestPlan,
   ): IBinding {
     const entry: string = typeof source === "string" ? source : source.entry;
     let owner: IAutoMovieCompilerRequest | undefined;
@@ -243,6 +245,7 @@ export function createDatabase(
       const request: IRequest = outer ?? {
         store, number: ++store.requests, base, bases: new Set(), running: new Map(),
         aside: new Map(), units: new Set(), admitted: new Set(), loose: new Set(),
+        ...(plan !== undefined && { plan }),
       };
       if (!outer) {
         active = request;
@@ -293,7 +296,10 @@ export function createDatabase(
           told: [...admission.told],
         };
         const root = take(source, bound, local, next);
-        return bindRoots(source, root ? [...bound, root] : bound, next, entryOwner ?? owner);
+        return bindRoots(source, root ? [...bound, root] : bound, next, entryOwner ?? owner, plan);
+      },
+      withPlan(nextPlan: IRequestPlan | undefined): IBinding {
+        return bindRoots(source, bound, admission, entryOwner ?? owner, nextPlan);
       },
       setOwner(next: IAutoMovieCompilerRequest): void {
         owner = next;

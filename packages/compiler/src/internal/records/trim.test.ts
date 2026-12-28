@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { createStorage } from "../test/createStorage";
 import { query } from "../test/query";
 import { read } from "../test/read";
 import { sequence } from "../test/sequence";
@@ -9,8 +10,10 @@ import type { IRecord } from "./IRecord";
 import type { IStore } from "./IStore";
 import { createDatabase } from "./createDatabase";
 import { createSharedStore } from "./createSharedStore";
+import { createUsePlan } from "./createUsePlan";
 import type { IRoot } from "./inputs/IRoot";
 import { emptyForest } from "./inputs/emptyForest";
+import { keepResult } from "./keepResult";
 import { ownerForests } from "./ownerForests";
 import { releaseRecord } from "./releaseRecord";
 
@@ -729,5 +732,719 @@ test("current owners cost no pin visits and all older owners cost one pass", () 
     assert.equal(visits, size);
     pins.clear();
     assert.deepEqual([...ownerForests(entries, pins)("A")], [current]);
+  }
+});
+
+test("Release oversized invariant child keys after eviction", (): void => {
+  const payloadBytes: number = 65536;
+  const capacity: number = 4096;
+
+  // Walk the reachable object graph from a parent record's `lent` links directly
+  // without relying on GC or the store charge ledger.
+  const reachableLentPayloadBytes = (lent: Iterable<IRecord>): number => {
+    let total: number = 0;
+    const seen: Set<object> = new Set();
+    const visit = (item: unknown): void => {
+      if (item === null || typeof item !== "object" || seen.has(item)) return;
+      seen.add(item);
+      if (ArrayBuffer.isView(item)) {
+        if (!seen.has(item.buffer)) {
+          seen.add(item.buffer);
+          total += item.byteLength;
+        }
+        return;
+      }
+      if (item instanceof ArrayBuffer) {
+        total += item.byteLength;
+        return;
+      }
+      if (Array.isArray(item)) {
+        for (let i: number = 0; i < item.length; ++i) visit(item[i]);
+        return;
+      }
+      if (item instanceof Map) {
+        for (const [k, v] of item) {
+          visit(k);
+          visit(v);
+        }
+        return;
+      }
+      for (const v of Object.values(item as Readonly<Record<string, unknown>>))
+        visit(v);
+    };
+    for (const child of lent) {
+      visit(child.key);
+      visit(child.answer);
+    }
+    return total;
+  };
+
+  for (const count of [8, 16]) {
+    const buildSession = (cap: number) => {
+      const db: IDatabase = createDatabase({ capacity: cap });
+      let childRuns: number = 0;
+      let parentRuns: number = 0;
+      const measure = db.register<Uint8Array, number, never>({
+        name: "oversized.invariant",
+        execute: (_context, { input }) => {
+          ++childRuns;
+          return { success: true, value: input[0]! + input[input.length - 1]! };
+        },
+      });
+      const small = db.register<number, number, never>({
+        name: "small.invariant",
+        execute: (_context, { input }) => ({ success: true, value: input * 2 }),
+      });
+      const parent = db.register<string, number, "note", number>({
+        name: "oversized.parent",
+        execute: (context, { input }) => {
+          ++parentRuns;
+          const seed: number = Number(context.member("sequence", "seed")?.field("name")?.value ?? "0");
+          const warnTag: string = context.member("sequence", "warn")?.field("name")?.value ?? "";
+          let sum: number = small(context, { input: 3 }).value ?? 0;
+          for (let i: number = 0; i < count; ++i) {
+            const bytes = new Uint8Array(payloadBytes);
+            bytes[0] = (seed + i) & 0xff;
+            bytes[payloadBytes - 1] = (i * 3 + 1) & 0xff;
+            const res = measure(context, { input: bytes });
+            sum += res.value ?? 0;
+          }
+          const warnings = warnTag.length > 0
+            ? [{
+                domain: "compiler" as const,
+                producer: "oversized.parent",
+                kind: "note" as const,
+                severity: "warning" as const,
+                path: "" as const,
+                segments: [] as const,
+                sources: [] as const,
+                iterations: [] as const,
+                value: null,
+                expected: "clean",
+                reason: `warn:${warnTag}:${input}`,
+                fix: "none",
+              }]
+            : undefined;
+          if (seed < 0) {
+            return {
+              success: false,
+              value: sum,
+              errors: [{
+                domain: "compiler" as const,
+                producer: "oversized.parent",
+                kind: "note" as const,
+                severity: "error" as const,
+                path: "" as const,
+                segments: [] as const,
+                sources: [] as const,
+                iterations: [] as const,
+                value: seed,
+                expected: "non-negative",
+                reason: "negative seed",
+                fix: "use >= 0",
+              }],
+              ...(warnings ? { warnings } : {}),
+            };
+          }
+          return { success: true, value: sum, ...(warnings ? { warnings } : {}) };
+        },
+      });
+      return {
+        db,
+        parent,
+        small,
+        counts: () => ({ childRuns, parentRuns }),
+        reset: () => {
+          childRuns = 0;
+          parentRuns = 0;
+        },
+      };
+    };
+
+    const s = buildSession(capacity);
+    const oracle = buildSession(0);
+    let pin: ReturnType<IDatabase["pin"]> | undefined;
+    try {
+      const docs = (seed: number, warn: string) => [
+        sequence("seed", String(seed)),
+        sequence("warn", warn),
+      ];
+      assert.ok(s.db.submit("", docs(5, "w1")).success);
+      assert.ok(oracle.db.submit("", docs(5, "w1")).success);
+
+      // Compare values and ordered findings against capacity-0 oracle first.
+      const first = s.db.bind("", [])<number, "note", number | null>({}, (c) =>
+        s.parent(c, { input: "run" }),
+      );
+      const expectedFirst = oracle.db.bind("", [])<number, "note", number | null>({}, (c) =>
+        oracle.parent(c, { input: "run" }),
+      );
+      assert.deepEqual(first, expectedFirst);
+      assert.ok(first.success);
+      assert.deepEqual(s.counts(), { childRuns: count, parentRuns: 1 });
+      assert.ok(s.db.store.bytes <= capacity);
+      auditStore(s.db.store);
+
+      // Surviving parent must reach ZERO released payload bytes and hold ZERO released lent links.
+      const parentRec = [...s.db.store.records.values()].find(
+        (r) => r.query.name === "oversized.parent",
+      )!;
+      assert.ok(parentRec !== undefined);
+      assert.equal(reachableLentPayloadBytes(parentRec.lent), 0);
+      const lentList: readonly IRecord[] = [...parentRec.lent];
+      assert.equal(lentList.filter((r) => r.released).length, 0);
+      // Only the single non-oversized invariant child (`small.invariant`) remains live in `parentRec.lent`.
+      assert.equal(lentList.length, 1);
+      assert.equal(lentList[0]!.query.name, "small.invariant");
+
+      // Releasing the surviving small lent child drops parent's edge charge by exact 8 bytes (reference convention).
+      const edgesBefore: number = parentRec.owners.edges.get(parentRec) ?? 0;
+      releaseRecord(s.db.store, lentList[0]!);
+      const edgesAfter: number = parentRec.owners.edges.get(parentRec) ?? 0;
+      assert.equal(edgesBefore - edgesAfter, 8);
+      assert.equal([...parentRec.lent].length, 0);
+      auditStore(s.db.store);
+
+      // Warm repeat executes ZERO times.
+      s.reset();
+      const warm = s.db.bind("", [])<number, "note", number | null>({}, (c) =>
+        s.parent(c, { input: "run" }),
+      );
+      assert.deepEqual(warm, expectedFirst);
+      assert.deepEqual(s.counts(), { childRuns: 0, parentRuns: 0 });
+
+      // Pin before warning-only edit + partial failure control.
+      pin = s.db.pin("");
+      assert.ok(s.db.submit("", docs(5, "w2")).success);
+      assert.ok(oracle.db.submit("", docs(5, "w2")).success);
+      s.reset();
+      const warnChanged = s.db.bind("", [])<number, "note", number | null>({}, (c) =>
+        s.parent(c, { input: "run" }),
+      );
+      const expectedWarn = oracle.db.bind("", [])<number, "note", number | null>({}, (c) =>
+        oracle.parent(c, { input: "run" }),
+      );
+      assert.deepEqual(warnChanged, expectedWarn);
+      assert.equal(reachableLentPayloadBytes(parentRec.lent), 0);
+      assert.equal([...parentRec.lent].filter((r) => r.released).length, 0);
+      assert.ok(s.db.store.bytes <= capacity);
+      auditStore(s.db.store);
+
+      // Partial failure control preserves value, ordered errors and warnings, and zero leaked bytes.
+      assert.ok(s.db.submit("", docs(-2, "w3")).success);
+      assert.ok(oracle.db.submit("", docs(-2, "w3")).success);
+      const partial = s.db.bind("", [])<number, "note", number | null>({}, (c) =>
+        s.parent(c, { input: "run" }),
+      );
+      const expectedPartial = oracle.db.bind("", [])<number, "note", number | null>({}, (c) =>
+        oracle.parent(c, { input: "run" }),
+      );
+      assert.ok(!partial.success && partial.value !== null);
+      assert.deepEqual(partial, expectedPartial);
+      assert.equal(reachableLentPayloadBytes(parentRec.lent), 0);
+      assert.ok(s.db.store.bytes <= capacity);
+      auditStore(s.db.store);
+
+      // Pinned reader remains readable with original answer across edits and evictions.
+      const pinnedRead = s.db.bind(pin, [])<number, "note", number | null>({}, (c) =>
+        s.parent(c, { input: "run" }),
+      );
+      assert.deepEqual(pinnedRead, expectedFirst);
+      auditStore(s.db.store);
+
+      // Shared owner control: a kept buffer shared by an evicted child and a surviving record stays alive until its last reader releases it.
+      const sharedDb = createDatabase({ capacity: Infinity });
+      try {
+        const makeBuf = sharedDb.register<number, Uint8Array, never>({
+          name: "shared.buf",
+          frozen: true,
+          execute: () => ({ success: true, value: new Uint8Array(1024).fill(7) }),
+        });
+        const consumer = sharedDb.register<Uint8Array, number, never>({
+          name: "shared.consumer",
+          execute: (_c, { input }) => ({ success: true, value: input[0]! }),
+        });
+        const holder = sharedDb.register<number, Uint8Array, never>({
+          name: "shared.holder",
+          execute: (c, { input }) => {
+            const buf = makeBuf(c, { input }).value!;
+            assert.equal(consumer(c, { input: buf }).value, 7);
+            return { success: true, value: buf };
+          },
+        });
+        const held = read(sharedDb, (c) => holder(c, { input: 1 }).value!);
+        assert.equal(held[0], 7);
+        const consumerRec = [...sharedDb.store.records.values()].find(
+          (r) => r.query.name === "shared.consumer",
+        )!;
+        const bufRec = [...sharedDb.store.records.values()].find(
+          (r) => r.query.name === "shared.buf",
+        )!;
+        const rawBuf = (bufRec.answer!.value as Uint8Array).buffer;
+        assert.ok((sharedDb.store.charges.get(rawBuf)?.references ?? 0) >= 2);
+        releaseRecord(sharedDb.store, consumerRec);
+        // Evicting `consumerRec` leaves `rawBuf` charged and alive for `bufRec`/`holder`.
+        assert.ok((sharedDb.store.charges.get(rawBuf)?.references ?? 0) >= 1);
+        assert.equal((bufRec.answer!.value as Uint8Array)[0], 7);
+        auditStore(sharedDb.store);
+      } finally {
+        sharedDb.close();
+      }
+    } finally {
+      pin?.release();
+      s.db.close();
+      oracle.db.close();
+    }
+    assert.equal(s.db.store.bytes, 0);
+    assert.equal(s.db.store.records.size, 0);
+    assert.equal(s.db.store.charges.size, 0);
+  }
+});
+
+test("Release planned intermediates after their final consumer", async (): Promise<void> => {
+  const chunkBytes: number = 16384;
+
+  // Measure live answer payload bytes directly across `store.records` (separate from metadata/keying).
+  const liveAnswerPayloadBytes = (store: IStore): number => {
+    let total: number = 0;
+    const seen: Set<object> = new Set();
+    for (const record of store.records.values()) {
+      const value: unknown = record.answer?.value;
+      if (ArrayBuffer.isView(value) && !seen.has(value.buffer)) {
+        seen.add(value.buffer);
+        total += value.byteLength;
+      }
+    }
+    return total;
+  };
+
+  for (const count of [8, 16]) {
+    // 1. Single-use chain: compare unplanned (old >= N*B) vs planned (<= B live payload, 1 exec/child, 0 digests, 0 isolation copies).
+    const runChain = (
+      planned: boolean,
+      options?: {
+        readonly capacity?: number;
+        readonly failAt?: number;
+        readonly throwAt?: number;
+        readonly retainKey?: number;
+        readonly dynamicReaders?: boolean;
+      },
+    ) => {
+      const db: IDatabase = createDatabase({ capacity: options?.capacity ?? 0 });
+      const execs: Map<number, number> = new Map();
+      let maxLivePayload: number = 0;
+      let digestCount: number = 0;
+      const producedBuffers: Set<ArrayBufferLike> = new Set();
+      let isolationCopies: number = 0;
+      const step = db.register<number, Uint8Array, "range", Uint8Array>({
+        name: "plan.step",
+        execute: (context, { input }) => {
+          execs.set(input, (execs.get(input) ?? 0) + 1);
+          const seed: number = Number(context.member("sequence", "seed")?.field("name")?.value ?? "1");
+          const buf = new Uint8Array(chunkBytes);
+          buf[0] = (seed + input) & 0xff;
+          buf[chunkBytes - 1] = (input * 5 + 3) & 0xff;
+          producedBuffers.add(buf.buffer);
+          if (options?.failAt === input) {
+            return {
+              success: false,
+              value: buf,
+              errors: [{
+                domain: "compiler",
+                producer: "plan.step",
+                kind: "range",
+                severity: "error",
+                path: "",
+                segments: [],
+                sources: [],
+                iterations: [],
+                value: input,
+                expected: "in-range",
+                reason: `partial:${input}`,
+                fix: "adjust",
+              }],
+            };
+          }
+          return { success: true, value: buf };
+        },
+      });
+      assert.ok(db.submit("", [sequence("seed", "7")]).success);
+      const usePlan = planned
+        ? createUsePlan({
+            entries: [
+              { query: "plan.step", uses: 1 },
+              ...(options?.retainKey !== undefined
+                ? [{ query: "plan.step", input: options.retainKey, hasInput: true, uses: 1, retained: true }]
+                : []),
+            ],
+            ...(options?.dynamicReaders !== undefined && { dynamicReaders: options.dynamicReaders }),
+          })
+        : undefined;
+      const binding = db.bind("", []).withPlan(usePlan);
+      let retainedLiveDuringRequest: boolean = false;
+      try {
+        const result = binding<number, "range", number | null>({}, (context) => {
+          let sum: number = 0;
+          const errs: {
+            readonly domain: "compiler";
+            readonly producer: string;
+            readonly kind: "range";
+            readonly severity: "error";
+            readonly path: "";
+            readonly segments: readonly [];
+            readonly sources: readonly [];
+            readonly iterations: readonly [];
+            readonly value: number;
+            readonly expected: string;
+            readonly reason: string;
+            readonly fix: string;
+          }[] = [];
+          for (let i: number = 0; i < count; ++i) {
+            if (options?.throwAt === i) throw new Error(`abort-at-${i}`);
+            const ans = step(context, { input: i });
+            if (ans.value !== null && !producedBuffers.has(ans.value.buffer))
+              ++isolationCopies;
+            maxLivePayload = Math.max(maxLivePayload, liveAnswerPayloadBytes(db.store));
+            if (options?.retainKey !== undefined && i === count - 1) {
+              retainedLiveDuringRequest = [...db.store.records.values()].some(
+                (r) => r.query.name === "plan.step" && r.version === `number:${options.retainKey}` && r.answer !== null,
+              );
+            }
+            sum += (ans.value?.[0] ?? 0) + (ans.value?.[chunkBytes - 1] ?? 0);
+            if (!ans.success)
+              errs.push(...(ans.errors as unknown as typeof errs));
+          }
+          for (const rec of db.store.records.values())
+            if (rec.digest !== null) ++digestCount;
+          return errs.length > 0
+            ? { success: false, value: sum, errors: errs }
+            : { success: true, value: sum };
+        });
+        const peak: number = db.memory().peak;
+        const retainedAfter: number = db.store.bytes;
+        const recordsAfter: number = db.store.records.size;
+        const chargesAfter: number = db.store.charges.size;
+        const keptAfter: number = db.store.kept.size;
+        return {
+          result,
+          peak,
+          maxLivePayload,
+          digestCount,
+          isolationCopies,
+          retainedLiveDuringRequest,
+          execs,
+          retainedAfter,
+          recordsAfter,
+          chargesAfter,
+          keptAfter,
+        };
+      } finally {
+        db.close();
+      }
+    };
+
+    // Baseline unplanned chain keeps >= N * B bytes through the final child.
+    const oldChain = runChain(false);
+    const plannedChain = runChain(true);
+    assert.deepEqual(plannedChain.result, oldChain.result);
+    assert.ok(oldChain.result.success);
+    assert.ok(oldChain.peak >= count * chunkBytes, `expected old peak >= ${count * chunkBytes}, got ${oldChain.peak}`);
+    // Planned chain drops each child immediately at last use: live payload <= B, peak <= B + metadata, 0 digests, 0 copies.
+    assert.ok(plannedChain.maxLivePayload <= chunkBytes, `maxLivePayload=${plannedChain.maxLivePayload}`);
+    assert.ok(plannedChain.peak < 2 * chunkBytes, `planned peak=${plannedChain.peak}`);
+    assert.equal(plannedChain.digestCount, 0);
+    assert.equal(plannedChain.isolationCopies, 0);
+    for (let i: number = 0; i < count; ++i)
+      assert.equal(plannedChain.execs.get(i), 1);
+    assert.deepEqual(
+      [plannedChain.retainedAfter, plannedChain.recordsAfter, plannedChain.chargesAfter, plannedChain.keptAfter],
+      [0, 0, 0, 0],
+    );
+
+    // Partial refusal preserves exact fallback value and ordered errors, with zero owners left at exit.
+    const oldPartial = runChain(false, { failAt: 2 });
+    const plannedPartial = runChain(true, { failAt: 2 });
+    assert.ok(!plannedPartial.result.success && plannedPartial.result.value !== null);
+    assert.deepEqual(plannedPartial.result, oldPartial.result);
+    assert.ok(plannedPartial.peak < 2 * chunkBytes);
+    assert.deepEqual(
+      [plannedPartial.retainedAfter, plannedPartial.recordsAfter, plannedPartial.chargesAfter],
+      [0, 0, 0],
+    );
+
+    // Retained/aliased override keeps key 0 alive during request while releasing keys 1..N-1.
+    const retainedRun = runChain(true, { retainKey: 0 });
+    assert.deepEqual(retainedRun.result, oldChain.result);
+    assert.equal(retainedRun.retainedLiveDuringRequest, true);
+    assert.ok(retainedRun.peak < 3 * chunkBytes);
+    assert.equal(retainedRun.retainedAfter, 0);
+
+    // Dynamic readers flag stays conservative (returns undefined plan -> behaves like unplanned).
+    const dynamicRun = runChain(true, { dynamicReaders: true });
+    assert.deepEqual(dynamicRun.result, oldChain.result);
+    assert.ok(dynamicRun.peak >= count * chunkBytes);
+
+    // Early throw cleans up all owners cleanly at zero capacity.
+    assert.throws(() => runChain(true, { throwAt: Math.floor(count / 2) }), /abort-at-/);
+    {
+      const throwDb: IDatabase = createDatabase({ capacity: 0 });
+      try {
+        const s = throwDb.register<number, Uint8Array, never>({
+          name: "throw.step",
+          execute: (_c, { input }) => ({ success: true, value: new Uint8Array(chunkBytes).fill(input & 0xff) }),
+        });
+        const p = createUsePlan({ entries: [{ query: "throw.step", uses: 1 }] });
+        assert.throws(() => {
+          throwDb.bind("", []).withPlan(p)({}, (ctx) => {
+            for (let i: number = 0; i < count; ++i) {
+              s(ctx, { input: i });
+              if (i === 3) throw new Error("mid-chain-throw");
+            }
+            return { success: true, value: 0 };
+          });
+        }, /mid-chain-throw/);
+        assert.equal(throwDb.store.bytes, 0);
+        assert.equal(throwDb.store.records.size, 0);
+        assert.equal(throwDb.store.charges.size, 0);
+        assert.equal(throwDb.store.kept.size, 0);
+      } finally {
+        throwDb.close();
+      }
+      assert.equal(throwDb.store.bytes, 0);
+    }
+
+    // 2. Diamond chain (N diamonds: root -> left(shared(i)) + right(shared(i)) + optional report):
+    // Planned peak <= 2B + metadata (vs >= 3*N*B unplanned) and EXACTLY ONE execution per distinct child.
+    const runDiamonds = (planned: boolean, withReport: boolean) => {
+      const db: IDatabase = createDatabase({ capacity: 0 });
+      const sharedExecs: Map<number, number> = new Map();
+      const leftExecs: Map<number, number> = new Map();
+      const rightExecs: Map<number, number> = new Map();
+      let maxLivePayload: number = 0;
+
+      const shared = db.register<number, Uint8Array, never>({
+        name: "diamond.shared",
+        execute: (_c, { input }) => {
+          sharedExecs.set(input, (sharedExecs.get(input) ?? 0) + 1);
+          const buf = new Uint8Array(chunkBytes);
+          buf[0] = (input + 11) & 0xff;
+          return { success: true, value: buf };
+        },
+      });
+      const left = db.register<number, Uint8Array, never>({
+        name: "diamond.left",
+        execute: (c, { input }) => {
+          leftExecs.set(input, (leftExecs.get(input) ?? 0) + 1);
+          const base = shared(c, { input }).value!;
+          maxLivePayload = Math.max(maxLivePayload, liveAnswerPayloadBytes(db.store));
+          const out = new Uint8Array(chunkBytes);
+          out[0] = (base[0]! + 1) & 0xff;
+          return { success: true, value: out };
+        },
+      });
+      const right = db.register<number, Uint8Array, never>({
+        name: "diamond.right",
+        execute: (c, { input }) => {
+          rightExecs.set(input, (rightExecs.get(input) ?? 0) + 1);
+          const base = shared(c, { input }).value!;
+          maxLivePayload = Math.max(maxLivePayload, liveAnswerPayloadBytes(db.store));
+          const out = new Uint8Array(chunkBytes);
+          out[0] = (base[0]! + 2) & 0xff;
+          return { success: true, value: out };
+        },
+      });
+      const usePlan = planned
+        ? createUsePlan({
+            entries: [
+              { query: "diamond.shared", uses: 2, extraReaders: withReport ? 1 : 0 },
+              { query: "diamond.left", uses: 1 },
+              { query: "diamond.right", uses: 1 },
+            ],
+          })
+        : undefined;
+      try {
+        const res = db.bind("", []).withPlan(usePlan)<number, never, number | null>({}, (ctx) => {
+          let total: number = 0;
+          for (let i: number = 0; i < count; ++i) {
+            const a = left(ctx, { input: i }).value!;
+            maxLivePayload = Math.max(maxLivePayload, liveAnswerPayloadBytes(db.store));
+            const b = right(ctx, { input: i }).value!;
+            maxLivePayload = Math.max(maxLivePayload, liveAnswerPayloadBytes(db.store));
+            total += a[0]! + b[0]!;
+            if (withReport) {
+              const r = shared(ctx, { input: i }).value!;
+              total += r[0]!;
+            }
+          }
+          return { success: true, value: total };
+        });
+        return {
+          res,
+          peak: db.memory().peak,
+          maxLivePayload,
+          sharedExecs,
+          leftExecs,
+          rightExecs,
+          after: [db.store.bytes, db.store.records.size, db.store.charges.size] as const,
+        };
+      } finally {
+        db.close();
+      }
+    };
+
+    const oldDiamond = runDiamonds(false, false);
+    const plannedDiamond = runDiamonds(true, false);
+    assert.deepEqual(plannedDiamond.res, oldDiamond.res);
+    assert.ok(oldDiamond.peak >= 3 * count * chunkBytes, `old diamond peak=${oldDiamond.peak}`);
+    assert.ok(plannedDiamond.maxLivePayload <= 2 * chunkBytes, `diamond live=${plannedDiamond.maxLivePayload}`);
+    assert.ok(plannedDiamond.peak < 3 * chunkBytes, `diamond peak=${plannedDiamond.peak}`);
+    for (let i: number = 0; i < count; ++i) {
+      assert.equal(plannedDiamond.sharedExecs.get(i), 1);
+      assert.equal(plannedDiamond.leftExecs.get(i), 1);
+      assert.equal(plannedDiamond.rightExecs.get(i), 1);
+    }
+    assert.deepEqual(plannedDiamond.after, [0, 0, 0]);
+
+    // Diamond + report observer (`extraReaders: 1`): shared executes ONCE across left, right, AND report.
+    const oldDiamondReport = runDiamonds(false, true);
+    const plannedDiamondReport = runDiamonds(true, true);
+    assert.deepEqual(plannedDiamondReport.res, oldDiamondReport.res);
+    assert.ok(plannedDiamondReport.peak < 3 * chunkBytes);
+    for (let i: number = 0; i < count; ++i)
+      assert.equal(plannedDiamondReport.sharedExecs.get(i), 1);
+    assert.deepEqual(plannedDiamondReport.after, [0, 0, 0]);
+
+    // 3. Archive writer (`keepResult`) stays conservative and restores cleanly on a cold process with zero executions.
+    const storage = createStorage();
+    const identity = () => ({
+      productionDigest: "p",
+      compilerDigest: `plan-archive-${count}`,
+      runtime: "r",
+      platform: "p",
+      architecture: "a",
+    });
+    const makeArchProc = () => {
+      const db: IDatabase = createDatabase({ capacity: 0 });
+      let runs: number = 0;
+      assert.ok(db.submit("", [sequence("seed", "3")]).success);
+      const item = db.register<number, Uint8Array, never>({
+        name: "arch.item",
+        execute: (c, { input }) => {
+          ++runs;
+          const seed = Number(c.member("sequence", "seed")?.field("name")?.value ?? "0");
+          const buf = new Uint8Array(chunkBytes);
+          buf[0] = (seed + input) & 0xff;
+          return { success: true, value: buf };
+        },
+      });
+      const plan = createUsePlan({ entries: [{ query: "arch.item", uses: 1 }] });
+      return {
+        db,
+        runs: () => runs,
+        keep: () =>
+          keepResult({
+            store: db.store,
+            entry: "",
+            segments: [],
+            look: () => db.snapshot("") ?? null,
+            storage,
+            identity,
+            request: {
+              key: "arch-sum",
+              run: () =>
+                db.bind("", []).withPlan(plan)<number, never, number | null>({}, (ctx) => {
+                  let sum: number = 0;
+                  for (let i: number = 0; i < 4; ++i) sum += item(ctx, { input: i }).value![0]!;
+                  return { success: true, value: sum };
+                }),
+            },
+          }),
+      };
+    };
+    const p1 = makeArchProc();
+    const p2 = makeArchProc();
+    try {
+      const k1 = await p1.keep();
+      assert.ok(k1.success && k1.value.type === "rebuilt");
+      assert.equal(p1.runs(), 4);
+      const k2 = await p2.keep();
+      assert.ok(k2.success && k2.value.type === "restored" && k2.value.value === k1.value.value);
+      assert.equal(p2.runs(), 0);
+    } finally {
+      p1.db.close();
+      p2.db.close();
+    }
+
+    // 4. Tight non-zero capacity (`B - 1` < `B` = 16 KiB: no child payload fits, yet scalar parent + N digest shells fit):
+    // equal edit backdates via retained digest (0 parent runs), changed edit recomputes, undo restores.
+    const tightCap: number = chunkBytes - 1;
+    const editDb: IDatabase = createDatabase({ capacity: tightCap });
+    try {
+      let childExecs: number = 0;
+      let parentExecs: number = 0;
+      const chunk = editDb.register<number, Uint8Array, never>({
+        name: "edit.chunk",
+        execute: (c, { input }) => {
+          ++childExecs;
+          const raw: string = c.member("sequence", "val")?.field("name")?.value ?? "0";
+          const normalized: number = Number(raw); // "5" and "05" produce equal answers!
+          const buf = new Uint8Array(chunkBytes);
+          buf[0] = (normalized + input) & 0xff;
+          return { success: true, value: buf };
+        },
+      });
+      const parent = editDb.register<string, number, never>({
+        name: "edit.parent",
+        execute: (c) => {
+          ++parentExecs;
+          let sum: number = 0;
+          for (let i: number = 0; i < count; ++i) sum += chunk(c, { input: i }).value![0]!;
+          return { success: true, value: sum };
+        },
+      });
+      const plan = createUsePlan({ entries: [{ query: "edit.chunk", uses: 1 }] });
+      const ask = () =>
+        editDb.bind("", []).withPlan(plan)<number, never, number | null>({}, (c) =>
+          parent(c, { input: "top" }),
+        );
+
+      assert.ok(editDb.submit("", [sequence("val", "5")]).success);
+      const v1 = ask();
+      assert.ok(v1.success);
+      assert.equal(childExecs, count);
+      assert.equal(parentExecs, 1);
+      assert.ok(editDb.memory().peak < 2 * chunkBytes, `tight cap peak=${editDb.memory().peak}`);
+      assert.ok(editDb.store.bytes <= tightCap);
+      auditStore(editDb.store);
+
+      // Equal edit ("5" -> "05"): child recomputes, backdates via retained digest, parent runs 0 times!
+      childExecs = 0;
+      parentExecs = 0;
+      assert.ok(editDb.submit("", [sequence("val", "05")]).success);
+      const vEq = ask();
+      assert.deepEqual(vEq, v1);
+      assert.equal(childExecs, count);
+      assert.equal(parentExecs, 0);
+      assert.ok(editDb.store.bytes <= tightCap);
+      auditStore(editDb.store);
+
+      // Changed edit ("05" -> "9"): both child and parent recompute cleanly.
+      childExecs = 0;
+      parentExecs = 0;
+      assert.ok(editDb.submit("", [sequence("val", "9")]).success);
+      const vChanged = ask();
+      assert.ok(vChanged.success && vChanged.value !== v1.value);
+      assert.equal(childExecs, count);
+      assert.equal(parentExecs, 1);
+      assert.ok(editDb.store.bytes <= tightCap);
+      auditStore(editDb.store);
+
+      // Undo ("9" -> "5"): exact original value restored.
+      assert.ok(editDb.submit("", [sequence("val", "5")]).success);
+      assert.deepEqual(ask(), v1);
+      auditStore(editDb.store);
+    } finally {
+      editDb.close();
+    }
   }
 });

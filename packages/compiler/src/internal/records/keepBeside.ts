@@ -11,7 +11,7 @@ import { releaseRecord } from "./releaseRecord";
  */
 export function keepBeside({ store, number, aside, units }: IRequest): void {
   for (const { unit, record } of aside.values())
-    if (record.address === null) moveBeside(store, unit, record);
+    if (!record.released && record.address === null) moveBeside(store, unit, record);
   // A new identity has no previous versions to rank or release.
   for (const unit of units) {
     const versions = store.beside.get(unit);

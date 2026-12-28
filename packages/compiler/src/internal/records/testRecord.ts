@@ -2,6 +2,7 @@ import type { IEdge } from "./IEdge";
 import type { IPlace } from "./IPlace";
 import type { IRecord } from "./IRecord";
 import type { IRequest } from "./IRequest";
+import { NO_OWNERS } from "./NO_OWNERS";
 import { canBorrow } from "./canBorrow";
 import { charge } from "./charge";
 import { durabilityOfEdges } from "./durabilityOfEdges";
@@ -57,11 +58,12 @@ export function testRecord(
     record.scope = place.chain.length === 0
       ? scopeOfEdges(request.store, record.edges, place.forest)
       : null;
+    const edgeBytes: number = measureEdges(record.edges, record.scope, record.lent.length);
     charge(
       request.store,
       record,
       "edges",
-      new Map([[record, measureEdges(record.edges, record.scope)]]),
+      edgeBytes > 0 ? new Map([[record, edgeBytes]]) : NO_OWNERS,
     );
   }
   record.verified = place.forest.stamp;

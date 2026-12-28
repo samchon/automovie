@@ -24,13 +24,15 @@ export function trim(
   forestsOf: (entry: string) => Iterable<IForest>,
 ): void {
   const { store, base, number, admitted, loose }: IRequest = request;
-  const events: IAutoMovieCompilerExecution[] = [];
+  const events: IAutoMovieCompilerExecution[] = request.evicted
+    ? [...request.evicted]
+    : [];
   const tell = (record: IRecord): void => {
     if (store.observe) events.push(workOf(record, "evict", base.revision));
   };
   keepBeside(request);
   for (const record of [...loose, ...admitted])
-    if (record.readers === 0 && (!record.answer ||
+    if (!record.released && record.readers === 0 && (!record.answer ||
       record.address === null))
       releaseRecord(store, record);
   if (store.isEdited) {

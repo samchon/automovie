@@ -3,8 +3,10 @@ import type {
   IAutoMovieCompilerQueryContext,
 } from "@automovie/interface";
 
+import type { IAutoMovieCompilerExecution } from "../../session";
 import type { IFrame } from "./IFrame";
 import type { IRecord } from "./IRecord";
+import type { IRequestPlan } from "./IRequestPlan";
 import type { IStore } from "./IStore";
 import type { IForest } from "./inputs/IForest";
 import type { ISelection } from "./inputs/ISelection";
@@ -33,6 +35,21 @@ export interface IRequest extends ISelection {
   /** Records that ran in this request, and those that lost their last reader. */
   readonly admitted: Set<IRecord>;
   readonly loose: Set<IRecord>;
+
+  /** Trustworthy planner-proven intermediate use counts for this outermost request, if any. */
+  readonly plan?: IRequestPlan;
+
+  /** Remaining planned consumer counts per record within this request. */
+  planUses?: Map<IRecord, number>;
+
+  /** Planned records whose remaining use count reached zero in this request. */
+  exhausted?: Set<IRecord>;
+
+  /** Records currently referenced by an in-flight parent frame's `edges` before `linkEdges`. */
+  inFlightEdges?: Set<IRecord>;
+
+  /** Eviction events deferred from mid-request planned releases until `trim` finishes. */
+  evicted?: IAutoMovieCompilerExecution[];
 
   /** Where reads are written now, and the only context that is valid. */
   frame?: IFrame;
