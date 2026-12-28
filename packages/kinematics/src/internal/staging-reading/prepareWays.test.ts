@@ -53,3 +53,27 @@ for (const [name, rig] of Object.entries({ EXCAVATOR_RIG, FOUR_LEGGED_RIG })) {
     assert.equal(walks, links[last]!.parent === 0 ? 2 : 3);
   });
 }
+
+test("RD13: prepareWays indexes moved.ends once instead of scanning moved.ends per compared end", (): void => {
+  const { staging }: relateBodies.IRelated = relateBodies({ end: 1, bodies: [{ rig: FOUR_LEGGED_RIG }], relations: [] });
+  const ways = prepareWays(staging, numberUnknowns(staging), []);
+  const linkCount: number = staging.bodies[0]!.rig.links.length;
+  const ends = Array.from({ length: linkCount }, (_, link) => ({ body: 0, link, target: false }));
+  let movedEndReads: number = 0;
+  const movedEnds = Array.from({ length: linkCount }, (_, link) => ({
+    get body(): number {
+      ++movedEndReads;
+      return 0;
+    },
+    link,
+    target: false,
+  }));
+  const result = ways({
+    compared: [{ ends, unknowns: [], world: true }],
+    moved: { ends: movedEnds, unknowns: [], world: false },
+    lets: "moved",
+  });
+  assert.ok(result.reads.size > 0);
+  assert.deepEqual(result.may, result.reads);
+  assert.equal(movedEndReads, linkCount);
+});

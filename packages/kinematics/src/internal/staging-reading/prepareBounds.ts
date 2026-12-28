@@ -15,6 +15,7 @@ export function prepareBounds(
   let next: number = 0;
   // Keep two alternating bounds without retaining one distance table per stop.
   const known = new Map<number, Float64Array>();
+  let solver: ((from: number) => Float64Array) | null = null;
   return (until) => {
     if (doubtful.length !== moments.length || next !== durations.length) {
       for (let i = doubtful.length; i < moments.length; ++i)
@@ -29,10 +30,12 @@ export function prepareBounds(
           fixed.push(duration);
       }
       known.clear();
+      solver = null;
     }
     const previous = known.get(until);
     if (previous) return previous;
-    const distances = leastDistances(moments, fixed, until);
+    if (solver === null) solver = leastDistances.prepare(moments, fixed);
+    const distances = solver(until);
     if (known.size === 2) known.delete(known.keys().next().value!);
     known.set(until, distances);
     return distances;

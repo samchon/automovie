@@ -14,8 +14,13 @@ import { momentAt } from "../test/trial/momentAt";
 import { checkRigMass } from "./checkRigMass";
 import { createReading } from "./createReading";
 import { drawGroup } from "./drawGroup";
+import { approachKeys } from "./approachKeys";
 import { leastDistances } from "./leastDistances";
+import { limitUnknowns } from "./limitUnknowns";
 import { listStatements } from "./listStatements";
+import { locateDeclared } from "./locateDeclared";
+import { mendText } from "./mendText";
+import { prepareBounds } from "./prepareBounds";
 import { readDecisions } from "./readDecisions";
 
 test("seeded equal weights keep their draw at both extremes and after exclusion", () => {
@@ -125,4 +130,165 @@ test("RD2: leastDistances solves DAGs, fixed-second SCCs, and between shares in 
     { from: 5, to: 0, least: 2, most: Infinity, prefers: null, statement: null, limit: null },
   ], 0);
   assert.ok(cyclic[0]! > 0);
+});
+
+test("RD13: mendText groups remedies once per level instead of scanning all remedies per slot", (): void => {
+  const items: readonly number[] = Array.from({ length: 64 }, (_, i) => i);
+  let atReads: number = 0;
+  const remedies: readonly Reading.IReadingRemedy[] = Array.from({ length: 16 }, (_, i) => {
+    const path: Reading.ReadingPath = ["items", i * 4];
+    return {
+      get at(): Reading.ReadingPath {
+        ++atReads;
+        return path;
+      },
+      to: -1,
+    };
+  });
+  const mended = mendText({ items }, remedies);
+  assert.equal(mended.items.length, 64);
+  for (let i: number = 0; i < 64; ++i)
+    assert.equal(mended.items[i], i % 4 === 0 ? -1 : i);
+  // Old code scanned 16 remedies for each of 64 indices (1024+ reads); grouped pass reads `at` <= 120 times.
+  assert.ok(atReads <= 120, `expected O(R) remedy reads, got ${atReads}`);
+});
+
+test("RD13: approachKeys pre-indexes own parts instead of scanning parts per coordinate query", (): void => {
+  const own = Array.from({ length: 24 }, (_, i) => ({
+    coordinate: { body: "b", of: `c${i}` },
+    later: i * 0.1,
+  }));
+  let coordReads: number = 0;
+  const atoms = own.map((entry, i) => ({
+    type: "coordinate" as const,
+    path: ["approach", "own", i] as Reading.ReadingPath,
+    owner: entry as unknown as Readonly<Record<string, unknown>>,
+    use: {
+      body: 0,
+      get coordinates(): Int32Array {
+        ++coordReads;
+        return Int32Array.of(i);
+      },
+      shares: null,
+    },
+  }));
+  const keyOf = approachKeys({ own } as Parameters<typeof approachKeys>[0], ["approach"], atoms);
+  const keys: string[] = [];
+  for (let c: number = 0; c < 48; ++c) keys.push(keyOf(0, c));
+  // Coordinates 0..23 have distinct own entries; 24..47 share the default common key.
+  assert.notEqual(keys[0], keys[1]);
+  assert.equal(keys[24], keys[47]);
+  // Indexing once reads each atom's `coordinates` once (24), not 24 * 48 = 1152 times.
+  assert.ok(coordReads <= 48, `expected O(|own|) coordinate reads, got ${coordReads}`);
+});
+
+test("RD13: limitUnknowns checks root membership in O(1) instead of scanning roots per unknown", (): void => {
+  const bodyCount: number = 64;
+  const roots: Int32Array = Int32Array.from({ length: bodyCount + 1 }, (_, i) => i * 2);
+  let includesCalls: number = 0;
+  Object.defineProperty(roots, "includes", {
+    configurable: true,
+    value(value: number): boolean {
+      ++includesCalls;
+      return Int32Array.prototype.includes.call(this, value);
+    },
+  });
+  const may: ReadonlySet<number> = new Set(Array.from({ length: bodyCount }, (_, i) => i * 2 + 1));
+  const resolved = {
+    statement: { type: "goal", by: [] },
+  } as unknown as Parameters<typeof limitUnknowns>[2];
+  const kept = limitUnknowns(
+    {} as Parameters<typeof limitUnknowns>[0],
+    roots,
+    resolved,
+    [],
+    may,
+  );
+  // `by` is restricted (empty -> no coordinates) and `roots` is undefined -> non-root unknowns excluded.
+  assert.equal(kept.size, 0);
+  // Must not call O(B) `roots.includes` per unknown in `may` (old code: 64 calls).
+  assert.equal(includesCalls, 0);
+  // Verify root unknown is still kept when `roots` is undefined and `by` is restricted.
+  const keptWithRoot = limitUnknowns(
+    {} as Parameters<typeof limitUnknowns>[0],
+    roots,
+    resolved,
+    [],
+    new Set([0, 1, 4, 5]),
+  );
+  assert.deepEqual([...keptWithRoot].sort((a, b) => a - b), [0, 4]);
+});
+
+test("RD13: prepareBounds reuses prepared leastDistances solver across alternating stops", (): void => {
+  const n: number = 24;
+  const moments: IAutoMovieResolvedMoment[] = Array.from({ length: n }, (_, i) => ({
+    statement: null,
+    side: i === 0 ? "begin" : "at",
+    second: null,
+    between: null,
+    shift: 0,
+  }));
+  let leastReads: number = 0;
+  const durations: IAutoMovieResolvedDuration[] = Array.from({ length: n - 1 }, (_, i) => ({
+    from: i,
+    to: i + 1,
+    get least(): number {
+      ++leastReads;
+      return 1;
+    },
+    most: Infinity,
+    prefers: null,
+    statement: null,
+    limit: null,
+  }));
+  const reading = { entries: [], moments, durations } as unknown as Parameters<typeof prepareBounds>[0];
+  const bounds = prepareBounds(reading);
+  // Query 4 distinct stops (exceeds the 2-entry result cache).
+  for (const stop of [0, 5, 10, 15]) {
+    const dist = bounds(stop);
+    assert.equal(dist[n - 1], n - 1 - stop);
+  }
+  // Solver builds SCC graph once (23 duration reads) instead of 4 * 23 = 92 reads.
+  assert.equal(leastReads, n - 1);
+});
+
+test("RD13: locateDeclared.prepare indexes leftOut once and matches oracle with gaps", (): void => {
+  const leftOut: readonly Reading.ReadingPath[] = [
+    ["statements", 1],
+    ["statements", 4],
+    ["statements", 7],
+    ["bodies", 0],
+  ];
+  assert.deepEqual(locateDeclared([], ["statements", 5, "when"]), ["statements", 5, "when"]);
+  const prepared = locateDeclared.prepare(leftOut);
+  for (const query of [
+    ["statements", 0],
+    ["statements", 1],
+    ["statements", 4],
+    ["statements", 5],
+    ["bodies", 0],
+    ["bodies", 2],
+  ] as const) {
+    assert.deepEqual(prepared(query), locateDeclared(leftOut, query));
+  }
+  assert.deepEqual(prepared(["statements", 0]), ["statements", 0]);
+  assert.deepEqual(prepared(["statements", 1]), ["statements", 2]);
+  assert.deepEqual(prepared(["statements", 4]), ["statements", 6]);
+  assert.deepEqual(prepared(["statements", 5]), ["statements", 8]);
+
+  // Counted-work guard: indexing 32 left-out paths once reads each entry once across 32 queries.
+  let entryReads: number = 0;
+  const countedLeftOut: readonly Reading.ReadingPath[] = Array.from({ length: 32 }, (_, i) => {
+    const row: Reading.ReadingPath = ["statements", i * 2];
+    return new Proxy(row, {
+      get(target, prop, receiver) {
+        if (prop === "0") ++entryReads;
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+  });
+  const fast = locateDeclared.prepare(countedLeftOut);
+  for (let i: number = 0; i < 32; ++i)
+    assert.deepEqual(fast(["statements", i]), ["statements", i * 2 + 1]);
+  assert.equal(entryReads, 32);
 });

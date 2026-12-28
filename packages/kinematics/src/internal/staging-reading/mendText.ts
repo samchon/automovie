@@ -20,38 +20,57 @@ function rebuild(
   remedies: readonly Reading.IReadingRemedy[],
   depth: number,
 ): unknown {
-  if (
-    Array.isArray(value) ||
-    (value === undefined &&
-    remedies.some((
-    { at },
-  ): boolean => typeof at[depth] === "number"))
-  ) {
-    const entries: readonly unknown[] = value as readonly unknown[] ?? [];
-    const last: number = Math.max(
-      entries.length - 1,
-      ...remedies.map(({ at }): number => at[depth] as number),
-    );
-    return Array.from({ length: last + 1 }, (
-      _,
-      index: number,
-    ): readonly unknown[] => {
-      const own: readonly Reading.IReadingRemedy[] = remedies.filter((
-        { at },
-      ): boolean => at[depth] === index);
-      if (own.length === 0) return entries.slice(index, index + 1);
-      return isLeftOut(own, depth + 1) ? [] : [change(entries[index], own, depth + 1)];
-    }).flat(1);
+  let isArray: boolean = Array.isArray(value);
+  if (isArray === false && value === undefined) {
+    for (let i: number = 0; i < remedies.length; ++i)
+      if (typeof remedies[i]!.at[depth] === "number") {
+        isArray = true;
+        break;
+      }
+  }
+  if (isArray) {
+    const entries: readonly unknown[] = (value as readonly unknown[] | undefined) ?? [];
+    const byIndex: Map<number, Reading.IReadingRemedy[]> = new Map<number, Reading.IReadingRemedy[]>();
+    let last: number = entries.length - 1;
+    for (let i: number = 0; i < remedies.length; ++i) {
+      const remedy: Reading.IReadingRemedy = remedies[i]!;
+      const index: number = remedy.at[depth] as number;
+      if (index > last) last = index;
+      let group: Reading.IReadingRemedy[] | undefined = byIndex.get(index);
+      if (group === undefined) {
+        group = [remedy];
+        byIndex.set(index, group);
+      } else {
+        group.push(remedy);
+      }
+    }
+    const next: unknown[] = [];
+    for (let index: number = 0; index <= last; ++index) {
+      const own: readonly Reading.IReadingRemedy[] | undefined = byIndex.get(index);
+      if (own === undefined) {
+        if (index < entries.length) next.push(entries[index]);
+      } else if (isLeftOut(own, depth + 1) === false) {
+        next.push(change(entries[index], own, depth + 1));
+      }
+    }
+    return next;
   }
   const fields: Record<string, unknown> = {
-    ...value as Record<string, unknown>,
+    ...(value as Record<string, unknown>),
   };
-  for (const name of new Set(
-    remedies.map(({ at }): string => `${at[depth]}`),
-  )) {
-    const own: readonly Reading.IReadingRemedy[] = remedies.filter(
-      ({ at }): boolean => at[depth] === name,
-    );
+  const byName: Map<string, Reading.IReadingRemedy[]> = new Map<string, Reading.IReadingRemedy[]>();
+  for (let i: number = 0; i < remedies.length; ++i) {
+    const remedy: Reading.IReadingRemedy = remedies[i]!;
+    const name: string = `${remedy.at[depth]}`;
+    let group: Reading.IReadingRemedy[] | undefined = byName.get(name);
+    if (group === undefined) {
+      group = [remedy];
+      byName.set(name, group);
+    } else {
+      group.push(remedy);
+    }
+  }
+  for (const [name, own] of byName) {
     if (isLeftOut(own, depth + 1)) delete fields[name];
     else fields[name] = change(fields[name], own, depth + 1);
   }

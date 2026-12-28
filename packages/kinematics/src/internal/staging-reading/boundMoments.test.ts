@@ -259,4 +259,99 @@ describe("boundMoments open-cycle trie complexity guard", (): void => {
     );
     assert.equal(arrivalGaps.length, 0);
   });
+
+  test("RD13: boundMoments indexes limited bodies by id instead of scanning all limited bodies per entry", (): void => {
+    const emptyScope: IReadingScope = {
+      parent: null,
+      holder: null,
+      label: null,
+      entries: new Map(),
+      cycle: null,
+      pass: 0,
+    };
+    const count: number = 32;
+    const moments: IAutoMovieResolvedMoment[] = [
+      { statement: null, side: "begin", second: 0, between: null, shift: 0 },
+      { statement: null, side: "end", second: 10, between: null, shift: 0 },
+      { statement: null, side: "at", second: 1, between: null, shift: 0 },
+      { statement: null, side: "at", second: 9, between: null, shift: 0 },
+      { statement: null, side: "at", second: 2, between: null, shift: 0 },
+      { statement: null, side: "at", second: 8, between: null, shift: 0 },
+    ];
+    let limitedIdReads: number = 0;
+    const bodies: readonly IAutoMovieResolvedBody[] = Array.from({ length: count }, (_, i) => ({
+      get id(): string {
+        ++limitedIdReads;
+        return `body_${i}`;
+      },
+      from: 2,
+      to: 3,
+    } as unknown as IAutoMovieResolvedBody));
+    const entries: IReadingEntry[] = Array.from({ length: count }, (_, i) => ({
+      node: {
+        type: "goal",
+        id: `g_${i}`,
+        when: { type: "moment", at: { type: "instant", id: "end" } },
+        approach: { from: { type: "instant", id: "start" } },
+        aim: {
+          type: "frame",
+          frame: { type: "body", body: `body_${i}`, frame: null },
+          in: { type: "world" },
+        },
+      } as unknown as IReadingEntry["node"],
+      segments: ["statements", i],
+      address: { path: [`g_${i}`], passes: [] },
+      scope: emptyScope,
+      phase: 0,
+      symmetries: [],
+      number: i,
+      moment: -1,
+      inside: [],
+      open: false,
+      cycle: null,
+    }));
+    const statements: readonly IAutoMovieResolvedStatement[] = Array.from({ length: count }, () => ({
+      from: 4,
+      to: 5,
+    } as unknown as IAutoMovieResolvedStatement));
+    const reading: IReading = {
+      staging: {
+        type: "staging",
+        id: "limited-index",
+        end: { type: "instant", id: "end" },
+        tolerance: { distance: 1e-3, angle: 0.1, time: 1e-3 },
+        gravity: { x: 0, y: -9.81, z: 0 },
+        bodies: [],
+        statements: [],
+      } as unknown as IReading["staging"],
+      report: { findings: [], paths: new Map() } as unknown as IReading["report"],
+      bodies: new Map(),
+      rigs: [],
+      layouts: new Map(),
+      rests: new Map(),
+      ordinals: new Map(),
+      usedValues: new Set(),
+      top: emptyScope,
+      entries,
+      numbered: [],
+      manners: [],
+      moments,
+      durations: [],
+      tracks: [],
+      approaches: [],
+      derived: new Map(),
+      bases: new Map(),
+      named: new Map(),
+      decisions: { moments: new Map(), choices: new Map(), counts: new Map() } as unknown as IReading["decisions"],
+      order: null,
+      open: [],
+      closed: false,
+    };
+    boundMoments(reading, bodies, statements, 1);
+    // Each body id is indexed once (32 reads) instead of 32*32=1024 reads across entries.
+    assert.ok(limitedIdReads <= count * 2, `expected O(B) limited id reads, got ${limitedIdReads}`);
+    // Each of the 32 entries emits both body.from(2)->from(4) and to(5)->body.to(3) bounds.
+    const bodyBounds = reading.durations.filter((d) => (d.from === 2 && d.to === 4) || (d.from === 5 && d.to === 3));
+    assert.equal(bodyBounds.length, count * 2);
+  });
 });

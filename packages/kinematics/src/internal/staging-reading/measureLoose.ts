@@ -38,21 +38,21 @@ export function measureLoose(
     : ["tetrahedra", part.tetrahedra, 4] as const;
   if (list.length === 0 || list.length % corners !== 0)
     return refuse([field], list.length, `${corners} numbers for each element, and one element at least`, `The list has ${list.length} numbers.`, "State whole elements.");
-  const elements: readonly (readonly number[])[] = Array.from(
-    { length: list.length / corners },
-    (_, element: number): readonly number[] =>
-      Array.from(list.subarray(corners * element, corners * (element + 1))),
-  );
+  const elementCount: number = list.length / corners;
   const beyond: number = list.findIndex(
     (point: number): boolean => point >= count,
   );
   if (beyond >= 0)
     return refuse([field, beyond], list[beyond]!, `A number below ${count}`, `The part has ${count} points.`, "Name a point of the part.");
   if (part.type === "volume")
-    return density * sum(elements, field, (
-      points: readonly number[],
+    return density * sumIndexed(elementCount, corners, list, field, (
+      element: number,
     ): number => {
-      const [a, b, c, d] = points.map(pointAt) as [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3];
+      const base: number = 4 * element;
+      const a: IAutoMovieVector3 = pointAt(list[base]!);
+      const b: IAutoMovieVector3 = pointAt(list[base + 1]!);
+      const c: IAutoMovieVector3 = pointAt(list[base + 2]!);
+      const d: IAutoMovieVector3 = pointAt(list[base + 3]!);
       return Math.abs(V.dot(V.subtract(b, a), V.cross(V.subtract(c, a), V.subtract(d, a)))) / 6;
     });
   const { thread, flat } = part;
@@ -61,23 +61,46 @@ export function measureLoose(
   if (thread !== undefined && thread.length !== list.length)
     refuse(["thread"], thread.length, `${list.length} numbers, one direction for each triangle`, `The list has ${thread.length} numbers.`, "State a direction for each triangle.");
   else if (thread !== undefined)
-    elements.forEach((_, element: number): void => {
+    for (let element: number = 0; element < elementCount; ++element) {
       const way: IAutoMovieVector3 = { x: thread[3 * element]!, y: thread[3 * element + 1]!, z: thread[3 * element + 2]! };
       if (
         Reading.checkDirection(report, [...segments, "thread", 3 * element], way, false) && flat !== undefined
       )
         Reading.checkNumber(report, [...segments, "thread", 3 * element + 2], way.z, { least: -Reading.UNIT_TOLERANCE, most: Reading.UNIT_TOLERANCE });
-    });
-  return density * sum(elements, flat === undefined ? field : "flat", (
-    points: readonly number[],
+    }
+  let shares: Float64Array | null = null;
+  if (part.panels !== undefined && part.panels.length > 0) {
+    shares = new Float64Array(elementCount).fill(1);
+    for (let p: number = 0; p < part.panels.length; ++p) {
+      const panel = part.panels[p]!;
+      const from: number = panel.from;
+      const panelDensity: number | undefined = panel.density;
+      if (panelDensity === undefined) continue;
+      const ratio: number = panelDensity / density;
+      const end: number = Math.min(elementCount, from + panel.count);
+      for (let t: number = Math.max(0, from); t < end; ++t)
+        shares[t] = ratio;
+    }
+  }
+  return density * sumIndexed(elementCount, corners, list, flat === undefined ? field : "flat", (
     element: number,
   ): number => {
-    const [a, b, c] = (flat === undefined ? points.map(pointAt) : [0, 1, 2].map((
-      corner: number,
-    ): IAutoMovieVector3 =>
-      ({ x: flat[6 * element + 2 * corner]!, y: flat[6 * element + 2 * corner + 1]!, z: 0 }))) as [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3];
+    let a: IAutoMovieVector3;
+    let b: IAutoMovieVector3;
+    let c: IAutoMovieVector3;
+    if (flat === undefined) {
+      const base: number = 3 * element;
+      a = pointAt(list[base]!);
+      b = pointAt(list[base + 1]!);
+      c = pointAt(list[base + 2]!);
+    } else {
+      const base: number = 6 * element;
+      a = { x: flat[base]!, y: flat[base + 1]!, z: 0 };
+      b = { x: flat[base + 2]!, y: flat[base + 3]!, z: 0 };
+      c = { x: flat[base + 4]!, y: flat[base + 5]!, z: 0 };
+    }
     return V.length(V.cross(V.subtract(b, a), V.subtract(c, a))) / 2;
-  }, (element: number): number => (part.panels?.find(({ from, count: size }) => element >= from && element < from + size)?.density ?? density) / density);
+  }, shares);
 
   /** Test the direction out of the flat side of each piece of a cord. */
   function checkSides(
@@ -129,6 +152,35 @@ export function measureLoose(
       (total: number, size: number, element: number): number => total + share(element) * size,
       0,
     );
+  }
+
+  /** Add up sizes of indexed elements directly from `list` without per-element array allocation. */
+  function sumIndexed(
+    totalElements: number,
+    stride: number,
+    elements: Uint32Array,
+    name: string,
+    measure: (element: number) => number,
+    shares: Float64Array | null = null,
+  ): number {
+    let total: number = 0;
+    for (let element: number = 0; element < totalElements; ++element) {
+      const size: number = measure(element);
+      if ((size > 0) === false) {
+        const joined: string = Array.from(
+          elements.subarray(stride * element, stride * (element + 1)),
+        ).join(", ");
+        return refuse(
+          [name],
+          element,
+          "Elements with a size",
+          `Element ${element} joins the points ${joined}, which span nothing.`,
+          "Move one of its points, or remove it.",
+        );
+      }
+      total += shares === null ? size : shares[element]! * size;
+    }
+    return total;
   }
 
   function refuse(

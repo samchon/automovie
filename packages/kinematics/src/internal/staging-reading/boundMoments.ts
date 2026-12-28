@@ -9,7 +9,7 @@ import type { IReadingEntry } from "./IReadingEntry";
 import type { IReadingScope } from "./IReadingScope";
 import { addDuration } from "./addDuration";
 import { choiceMoment } from "./choiceMoment";
-import { isLaterPass } from "./isLaterPass";
+import { prepareUnsurePass } from "./prepareUnsurePass";
 import { statementBodyIds } from "./statementBodyIds";
 import { tieMoments } from "./tieMoments";
 
@@ -29,7 +29,7 @@ export function boundMoments(
   end: number,
 ): void {
   const { entries, moments } = reading;
-  const openTrie: IOpenPathTrie | null = buildOpenTrie(entries);
+  const isUnsure = prepareUnsurePass(entries);
   // The pass behind the last one of a cycle only measures the share of a member that is late.
   const beside: ReadonlySet<number> = new Set(
     entries.flatMap(({ cycle }): readonly number[] =>
@@ -47,14 +47,17 @@ export function boundMoments(
       addDuration(reading, null, moment, 1, 0);
   }
   // A body whose change nobody has taken yet begins at the end. It has no time that could bound anything.
-  const present: readonly IAutoMovieResolvedBody[] = bodies.filter(
-    ({ from }): boolean => from !== 1,
-  );
-  for (const { from, to } of present)
+  const presentById: Map<string, IAutoMovieResolvedBody> = new Map();
+  const limitedById: Map<string, IAutoMovieResolvedBody> = new Map();
+  for (let i: number = 0; i < bodies.length; ++i) {
+    const body: IAutoMovieResolvedBody = bodies[i]!;
+    if (body.from === 1) continue;
+    const { from, to } = body;
     addDuration(reading, null, from, to, from === 0 && to === 1 ? 0 : reading.staging.tolerance.time);
-  const limited: readonly IAutoMovieResolvedBody[] = present.filter(
-    ({ from, to }): boolean => from !== 0 || to !== 1,
-  );
+    const id: string = body.id;
+    presentById.set(id, body);
+    if (from !== 0 || to !== 1) limitedById.set(id, body);
+  }
   const isOneMoment = tieMoments(reading);
   for (const entry of entries) {
     const { node, number, address } = entry;
@@ -63,50 +66,33 @@ export function boundMoments(
       boundArrival(entry);
     if (
       number < 0 ||
-      limited.length === 0 ||
+      limitedById.size === 0 ||
       node.type === "replace" ||
       node.type === "manner"
     )
       continue;
     const { from, to } = statements[number]!;
     const ids: ReadonlySet<string> = statementBodyIds(entry);
-    const unsure: boolean = isUnsure(address);
-    for (const body of limited) {
-      if (ids.has(body.id) === false) continue;
+    let unsure: boolean | undefined;
+    for (const id of ids) {
+      const body: IAutoMovieResolvedBody | undefined = limitedById.get(id);
+      if (body === undefined) continue;
       if (body.from !== 0) addDuration(reading, null, body.from, from, 0);
-      if (body.to !== 1 && unsure === false)
-        addDuration(reading, null, to, body.to, 0);
-    }
-  }
-
-  function isUnsure(address: IAutoMovieStagingAddress | null): boolean {
-    if (openTrie === null || address === null) return false;
-    const { path, passes } = address;
-    let atPath: IOpenPathTrie | undefined = openTrie;
-    for (let i: number = 0;; ++i) {
-      if (atPath.passes !== null) {
-        let atPass: IOpenPassTrie | undefined = atPath.passes;
-        for (let j: number = 0; j < passes.length; ++j) {
-          if (atPass.open && isLaterPass(passes[j]!)) return true;
-          atPass = atPass.children.get(passes[j]!);
-          if (atPass === undefined) break;
-        }
+      if (body.to !== 1) {
+        if (unsure === undefined) unsure = isUnsure(address);
+        if (unsure === false) addDuration(reading, null, to, body.to, 0);
       }
-      if (i === path.length) break;
-      atPath = atPath.children.get(path[i]!);
-      if (atPath === undefined) break;
     }
-    return false;
   }
 
   function boundArrival(entry: IReadingEntry): void {
     const { from }: IAutoMovieResolvedStatement = statements[entry.number]!;
     const ids: ReadonlySet<string> = statementBodyIds(entry);
-    const begins: ReadonlySet<number> = new Set(
-      present.flatMap((body): readonly number[] => (ids.has(body.id)
-        ? [body.from]
-        : [])),
-    );
+    const begins: Set<number> = new Set<number>();
+    for (const id of ids) {
+      const body: IAutoMovieResolvedBody | undefined = presentById.get(id);
+      if (body !== undefined) begins.add(body.from);
+    }
     // What is there from the begin of the staging has moved to a body that comes later.
     for (const begin of begins.has(0) ? [0] : begins)
       if (isOneMoment(begin, from) === false)
@@ -141,50 +127,4 @@ export function boundMoments(
       }
     }
   }
-}
-
-interface IOpenPassTrie {
-  readonly children: Map<number, IOpenPassTrie>;
-  open: boolean;
-}
-
-interface IOpenPathTrie {
-  readonly children: Map<string, IOpenPathTrie>;
-  passes: IOpenPassTrie | null;
-}
-
-function buildOpenTrie(
-  entries: readonly IReadingEntry[],
-): IOpenPathTrie | null {
-  let root: IOpenPathTrie | null = null;
-  for (let i: number = 0; i < entries.length; ++i) {
-    const entry: IReadingEntry = entries[i]!;
-    if (entry.node.type !== "cycle" || entry.open === false) continue;
-    if (root === null) root = { children: new Map(), passes: null };
-    let atPath: IOpenPathTrie = root;
-    const { path, passes } = entry.address;
-    for (let p: number = 0; p < path.length; ++p) {
-      const segment: string = path[p]!;
-      let next: IOpenPathTrie | undefined = atPath.children.get(segment);
-      if (next === undefined) {
-        next = { children: new Map(), passes: null };
-        atPath.children.set(segment, next);
-      }
-      atPath = next;
-    }
-    if (atPath.passes === null)
-      atPath.passes = { children: new Map(), open: false };
-    let atPass: IOpenPassTrie = atPath.passes;
-    for (let k: number = 0; k < passes.length; ++k) {
-      const pass: number = passes[k]!;
-      let next: IOpenPassTrie | undefined = atPass.children.get(pass);
-      if (next === undefined) {
-        next = { children: new Map(), open: false };
-        atPass.children.set(pass, next);
-      }
-      atPass = next;
-    }
-    atPass.open = true;
-  }
-  return root;
 }

@@ -39,23 +39,49 @@ export function prepareWays(
       : new Set(between.flatMap((one) => [...one]));
     if (lets !== "moved" || moved === null)
       return { reads, may: lets === "none" ? new Set<number>() : reads };
-    const goes = ({ body, link }: IReadSource["ends"][number]): boolean => moved.ends.some(
-      (end) => end.body === body && end.link === link,
-    );
+    const goes: (end: IReadSource["ends"][number]) => boolean = indexMovedEnds(moved.ends);
     const named: ReadonlySet<number> = new Set(moved.unknowns);
     const may: Set<number> = new Set();
-    compared.forEach(({ ends, unknowns }, index) => {
-      for (const unknown of unknowns) if (named.has(unknown)) may.add(unknown);
-      const own: readonly ILinkWalk[] = ends.filter(goes).map(walk);
-      if (own.length === 0) return;
-      const others: readonly ILinkWalk[] = ends.filter((end) => !goes(end)).map(walk);
-      const joined: boolean = own.some(({ bodies }) =>
-        others.some((other) => [...bodies].some((body) => other.bodies.has(body))),
-      );
-      for (const unknown of between[index]!)
-        if (joined || own.some(({ unknowns }) => unknowns.has(unknown)))
-          may.add(unknown);
-    });
+    for (let index: number = 0; index < compared.length; ++index) {
+      const { ends, unknowns } = compared[index]!;
+      for (let i: number = 0; i < unknowns.length; ++i) {
+        const unknown: number = unknowns[i]!;
+        if (named.has(unknown)) may.add(unknown);
+      }
+      const own: ILinkWalk[] = [];
+      const others: ILinkWalk[] = [];
+      for (let i: number = 0; i < ends.length; ++i) {
+        const end = ends[i]!;
+        if (goes(end)) own.push(walk(end));
+        else others.push(walk(end));
+      }
+      if (own.length === 0) continue;
+      let joined: boolean = false;
+      outer: for (let i: number = 0; i < own.length; ++i) {
+        const bodies = own[i]!.bodies;
+        for (let j: number = 0; j < others.length; ++j) {
+          const otherBodies = others[j]!.bodies;
+          for (const body of bodies) {
+            if (otherBodies.has(body)) {
+              joined = true;
+              break outer;
+            }
+          }
+        }
+      }
+      const span: ReadonlySet<number> = between[index]!;
+      if (joined) {
+        for (const unknown of span) may.add(unknown);
+      } else if (own.length === 1) {
+        const ownUnknowns = own[0]!.unknowns;
+        for (const unknown of span)
+          if (ownUnknowns.has(unknown)) may.add(unknown);
+      } else {
+        for (let i: number = 0; i < own.length; ++i)
+          for (const unknown of own[i]!.unknowns)
+            if (span.has(unknown)) may.add(unknown);
+      }
+    }
     return { reads, may };
   };
 
@@ -84,4 +110,29 @@ export function prepareWays(
       walked[body]!.set(link, found = walkUp(staging, roots, holders, { body, link }));
     return found;
   }
+}
+
+function indexMovedEnds(
+  ends: readonly IReadSource["ends"][number][],
+): (end: IReadSource["ends"][number]) => boolean {
+  if (ends.length === 0) return (): boolean => false;
+  if (ends.length === 1) {
+    const only = ends[0]!;
+    const body: number = only.body;
+    const link: number = only.link;
+    return (end): boolean => end.body === body && end.link === link;
+  }
+  const byBody: Map<number, Set<number>> = new Map<number, Set<number>>();
+  for (let i: number = 0; i < ends.length; ++i) {
+    const end = ends[i]!;
+    const body: number = end.body;
+    const link: number = end.link;
+    let links: Set<number> | undefined = byBody.get(body);
+    if (links === undefined) {
+      links = new Set<number>();
+      byBody.set(body, links);
+    }
+    links.add(link);
+  }
+  return ({ body, link }): boolean => byBody.get(body)?.has(link) === true;
 }

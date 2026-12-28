@@ -65,3 +65,67 @@ test("a body weighs what its loose matter carries, and a wrong one of these is t
   );
   assert.deepEqual(faults(rig([{ part: "pendant", points: [{ index: 7, weight: 1 }] }])), [["range", "carries.0.points.0.index"]]);
 });
+
+test("RD13: measureLoose sweeps sheet panels once instead of scanning panels per triangle", (): void => {
+  const cols: number = 32;
+  const rest: Float64Array = new Float64Array((cols + 1) * 2 * 3);
+  for (let i: number = 0; i <= cols; ++i) {
+    rest[6 * i] = i;
+    rest[6 * i + 1] = 0;
+    rest[6 * i + 2] = 0;
+    rest[6 * i + 3] = i;
+    rest[6 * i + 4] = 0;
+    rest[6 * i + 5] = 1;
+  }
+  const triangles: Uint32Array = new Uint32Array(cols * 2 * 3);
+  for (let i: number = 0; i < cols; ++i) {
+    const a: number = 2 * i;
+    const b: number = 2 * i + 1;
+    const c: number = 2 * i + 2;
+    const d: number = 2 * i + 3;
+    triangles[6 * i] = a;
+    triangles[6 * i + 1] = c;
+    triangles[6 * i + 2] = d;
+    triangles[6 * i + 3] = a;
+    triangles[6 * i + 4] = d;
+    triangles[6 * i + 5] = b;
+  }
+  let panelFromReads: number = 0;
+  const panels = Array.from({ length: cols }, (_, i) => ({
+    get from(): number {
+      ++panelFromReads;
+      return 2 * i;
+    },
+    count: 2,
+    density: 0.5,
+  }));
+  const bare: IAutoMovieRig = drawRig([-1]);
+  const rig: IAutoMovieRig = {
+    ...bare,
+    materials: [{ id: "stuff" }],
+    links: bare.links.map((link) => ({
+      ...link,
+      mass: { mass: 0, centre: { x: 0, y: 0, z: 0 }, moments: { x: 0, y: 0, z: 0 }, products: { x: 0, y: 0, z: 0 } },
+    })),
+    loose: [{
+      type: "sheet",
+      id: "strip",
+      material: "stuff",
+      damping: 0.1,
+      fixed: [{ link: "l0", points: Uint32Array.of(0) }],
+      thickness: 0.001,
+      density: 0.25,
+      stretch: 100,
+      shear: 40,
+      bend: 0,
+      rest,
+      triangles,
+      panels,
+    }],
+  };
+  const admitted = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig }));
+  // Total area is cols * 1 m^2, panel density 0.5 -> mass = 0.5 * cols.
+  assert.ok(admitted.mass !== null && Math.abs(admitted.mass - 0.5 * cols) < 1e-9, `${admitted.mass}`);
+  // Sweeping panels once reads `from` at most 3 * cols times (checkRigLoose + measureLoose), never O(T * P) (~1000+).
+  assert.ok(panelFromReads <= cols * 4, `expected O(P) panel reads, got ${panelFromReads}`);
+});

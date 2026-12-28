@@ -59,4 +59,56 @@ describe("The friction of a relation", (): void => {
     assert.deepEqual(assumed(measured), [["missing", ["statements", 7, "friction"], 0.8]]);
     assert.deepEqual(assumed(readWith({ id: "wood" }, 0.3)), []);
   });
+
+  test("RD13: fillDefaults skips material scans when friction is stated and uses O(1) lookup otherwise", (): void => {
+    let idReads: number = 0;
+    const filler: IAutoMovieRigMaterial[] = Array.from({ length: 24 }, (_, i) => ({
+      get id(): string {
+        ++idReads;
+        return `m${i}`;
+      },
+      friction: 0.2,
+    }));
+    const wood: IAutoMovieRigMaterial = {
+      get id(): string {
+        ++idReads;
+        return "wood";
+      },
+      friction: 0.5,
+    };
+    const buildRig = (): IAutoMovieRig => {
+      const crateRig = PERSON_LIFTS_STAGING.bodies.find((b) => b.id === "crate")!.rig as IAutoMovieRig;
+      return { ...crateRig, materials: [...filler, wood] };
+    };
+    const admittedCrate = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: buildRig() }));
+    const staging: IAutoMovieStaging = {
+      ...PERSON_LIFTS_STAGING,
+      bodies: PERSON_LIFTS_STAGING.bodies.map((body) => (body.id === "crate" ? { ...body, rig: admittedCrate.rig } : body)),
+      statements: PERSON_LIFTS_STAGING.statements.map((one) => (one.type === "relation" ? { ...one, friction: 0.4 } : one)),
+    };
+    const rigs = Object.fromEntries(
+      staging.bodies.map(({ id, rig }) => [
+        id,
+        id === "crate" ? admittedCrate : acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: rig as IAutoMovieRig })),
+      ]),
+    );
+    // Reset counter after admission; reading relations with explicit friction must not scan rig.materials
+    // beyond baseline rig reading (leaveFollowers + bodyLayout = 50 reads; old code did 100 reads).
+    idReads = 0;
+    const explicitAnswer = readStaging({ staging, rigs });
+    assert.equal(frictionOf(explicitAnswer, "crate-rests"), 0.4);
+    const baselineReads: number = idReads;
+    assert.ok(baselineReads <= 50, `expected at most 50 baseline material id reads, got ${baselineReads}`);
+
+    // Without explicit friction, lookup uses layout.names.materials (0 extra scans beyond baseline,
+    // whereas old code scanned rig.materials per relation for +50 reads).
+    const openStaging: IAutoMovieStaging = {
+      ...staging,
+      statements: PERSON_LIFTS_STAGING.statements,
+    };
+    idReads = 0;
+    const inferredAnswer = readStaging({ staging: openStaging, rigs });
+    assert.equal(frictionOf(inferredAnswer, "crate-rests"), 0.7);
+    assert.equal(idReads, baselineReads);
+  });
 });

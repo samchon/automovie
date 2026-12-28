@@ -118,10 +118,15 @@ export function checkRigLoose(
         ): string => one.id));
       if (at !== undefined && at.length !== 3 * points.length)
         refuse("range", [...place, "at"], at.length, `${3 * points.length} numbers, a place for each point`, `The list has ${at.length} numbers.`, "State x, y and z for each of its points.");
-      const sound: readonly number[] = Array.from(points.keys()).filter((
-        number: number,
-      ): boolean =>
-        points[number]! < count && seen.has(points[number]!) === false && points.indexOf(points[number]!) === number);
+      const ownSeen: Set<number> = new Set<number>();
+      const sound: number[] = [];
+      for (let number: number = 0; number < points.length; ++number) {
+        const point: number = points[number]!;
+        if (point < count && seen.has(point) === false && ownSeen.has(point) === false) {
+          ownSeen.add(point);
+          sound.push(number);
+        }
+      }
       const remedy: Reading.IReadingRemedy = sound.length === 0 ? { at: place, note: "Nothing is fixed by this entry." } : {
         at: place,
         to: {

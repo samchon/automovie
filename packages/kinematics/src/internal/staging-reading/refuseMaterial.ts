@@ -10,18 +10,19 @@ export function refuseMaterial(
   segments: Reading.ReadingPath,
   name: string,
 ): void {
-  const added: string[] = [];
+  const added: Map<string, number> = new Map<string, number>();
   for (const { at, to } of report.remedies.values())
     if (
       at[0] === "materials" &&
       at.length === 2 &&
       typeof to === "object" &&
       to !== null &&
-      "id" in to &&
-      added.includes(`${to.id}`) === false
-    )
-      added.push(`${to.id}`);
-  const known: number = added.indexOf(name);
+      "id" in to
+    ) {
+      const id: string = `${to.id}`;
+      if (added.has(id) === false) added.set(id, added.size);
+    }
+  const known: number | undefined = added.get(name);
   Reading.addFinding(report, {
     kind: "reference",
     segments,
@@ -36,7 +37,7 @@ export function refuseMaterial(
     remedy: {
       at: [
         "materials",
-        (rig.materials?.length ?? 0) + (known < 0 ? added.length : known),
+        (rig.materials?.length ?? 0) + (known === undefined ? added.size : known),
       ],
       to: { id: name },
       note: `"${name}" is read as a material that states no number.`,
