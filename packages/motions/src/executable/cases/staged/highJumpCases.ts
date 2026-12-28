@@ -126,12 +126,17 @@ const RUN: readonly [runWay.IStep, ...runWay.IStep[]] = curved([
 ]);
 
 /** Footfalls of stated lengths, each in its own direction, in degrees to the left. */
-function curved(rows: readonly (readonly [length: number, turn: number, stands: number, flies: number])[]): readonly [runWay.IStep, ...runWay.IStep[]] {
-  const [first, ...others] = rows.map(([, turn, stands, flies], index): runWay.IStep => {
-    const gone = (part: (radians: number) => number): number => rows.slice(0, index + 1).reduce((sum, [length, degrees]) => sum + length * part((degrees * Math.PI) / 180), 0);
-    return { x: gone(AutoMovieGeometryMath.sin), z: gone(AutoMovieGeometryMath.cos), turn, stands, flies };
-  });
-  return [first!, ...others];
+export function curved(rows: readonly (readonly [length: number, turn: number, stands: number, flies: number])[]): readonly [runWay.IStep, ...runWay.IStep[]] {
+  let x = 0, z = 0;
+  const step = ([length, turn, stands, flies]: (typeof rows)[number]): runWay.IStep => {
+    const radians = turn * Math.PI / 180;
+    x += length * AutoMovieGeometryMath.sin(radians);
+    z += length * AutoMovieGeometryMath.cos(radians);
+    return { x, z, turn, stands, flies };
+  };
+  const steps: [runWay.IStep, ...runWay.IStep[]] = [step(rows[0]!)];
+  for (let i = 1; i < rows.length; ++i) steps.push(step(rows[i]!));
+  return steps;
 }
 
 /** The left foot beside the other knee, which lifts the own one. */
