@@ -80,10 +80,10 @@ export namespace AutoMovieGeometryEnvironment {
     ILoadedDeckReader | null
   > {
     const built = loadedDeckGround({ ...props, digest: digestPlainContent });
-    if (built.value === null) {
+    if (!built.success && built.value === null) {
       return { success: false, value: null, errors: built.errors };
     }
-    const { patches, shapes } = built.value;
+    const { patches, shapes } = built.value!;
     const sample = environmentGround(patches, new Set([props.spaceId]));
     const value: ILoadedDeckReader = {
       shapes,
