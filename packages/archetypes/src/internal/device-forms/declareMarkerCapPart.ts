@@ -8,6 +8,8 @@ import { bodyGrip } from "../object-parts/bodyGrip";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { rodPiece } from "../object-parts/rodPiece";
+import { PROP_DETAILS } from "../prop-detail/PROP_DETAILS";
+import { dressPieces } from "../stage-prop-parts/dressPieces";
 
 type Measure = IObjectPart.Measure;
 
@@ -31,17 +33,20 @@ export function declareMarkerCapPart(
   const seat: IObjectPart.IPort = place(times(-1, half));
   return declareObjectPart({
     kg,
-    pieces: {
-      wall: rodPiece(radius, capLength, {
-        matter: "plastic",
-        bore: times(build.bore, radius),
-        ...place(0),
-      }),
-      end: rodPiece(radius, closed, {
-        matter: "plastic",
-        ...place(plus(half, times(0.5, closed))),
-      }),
-    },
+    pieces: dressPieces(
+      {
+        wall: rodPiece(radius, capLength, {
+          matter: "plastic",
+          bore: times(build.bore, radius),
+          ...place(0),
+        }),
+        end: rodPiece(radius, closed, {
+          matter: "plastic",
+          ...place(plus(half, times(0.5, closed))),
+        }),
+      },
+      PROP_DETAILS.presentation,
+    ),
     ports: { seat },
     sites: {
       grip: bodyGrip([0, radius, 0], "x+y", capLength, radius, { matter: "plastic" }),

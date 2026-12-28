@@ -1026,26 +1026,75 @@ export namespace AutoMovieArchetypeCart {
   }
 
   /** A drawn carrier of a kind that has a name. */
-  export interface INamedPartParams extends PartSizes, IPartFittings {
-    readonly kind: Exclude<Kind, "trolley" | "wheelbarrow">;
+  export type INamedPartParams =
+    | IHorseCartPartParams
+    | IRickshawPartParams
+    | IChariotPartParams
+    | ICarriagePartParams
+    | IUnlistedPartParams;
+
+  /** A horse's two-wheeled cart as a part. */
+  export interface IHorseCartPartParams extends PartSizes, IPartFittings {
+    readonly kind: "cart";
 
     /**
-     * Which read model of the kind, or a `specimen`, whose sizes the author states. Absent, the
-     * middle one of the list.
+     * Which read cart, or a `specimen`, whose sizes the author states. Absent, the middle one of
+     * the list.
      */
-    readonly model?: Model | "specimen";
+    readonly model?: keyof typeof CART_MODELS.figures.cart | "specimen";
 
-    /** Which read shafts, for a cart whose model offers more than one. Absent, the shorter. */
+    /** Which read shafts, for a model that offers more than one. Absent, the shorter. */
     readonly shaft?: Shaft;
 
+    /** The animal that it is made to. Absent, that of the reference. */
+    readonly animal?: IAnimal;
+  }
+
+  /** A rickshaw as a part. */
+  export interface IRickshawPartParams extends PartSizes, IPartFittings {
+    readonly kind: "rickshaw";
+
     /**
-     * The animal that a `cart` or a `chariot` is made to. Absent, that of the reference. A chariot
-     * whose `tongueHeight` is stated needs none.
+     * Which read rickshaw, or a `specimen`, whose sizes the author states. Absent, the middle one
+     * of the list.
+     */
+    readonly model?: keyof typeof CART_MODELS.figures.rickshaw | "specimen";
+
+    /** A folding hood over its seat. */
+    readonly hood?: IHood;
+  }
+
+  /** A pair's chariot as a part. */
+  export interface IChariotPartParams extends PartSizes, IPartFittings {
+    readonly kind: "chariot";
+
+    /**
+     * Which read chariot, or a `specimen`, whose sizes the author states. Absent, the middle one
+     * of the list.
+     */
+    readonly model?: keyof typeof CART_MODELS.figures.chariot | "specimen";
+
+    /**
+     * The animal that it is made to. Absent, that of the reference. A chariot whose
+     * `tongueHeight` is stated needs none.
      */
     readonly animal?: IAnimal;
+  }
 
-    /** A folding hood over a rickshaw's seat. */
-    readonly hood?: IHood;
+  /** A closed carriage as a part. */
+  export interface ICarriagePartParams extends PartSizes, IPartFittings {
+    readonly kind: "carriage";
+
+    /**
+     * Which read carriage, or a `specimen`, whose sizes the author states. Absent, the middle one
+     * of the list.
+     */
+    readonly model?: keyof typeof CART_MODELS.figures.carriage | "specimen";
+  }
+
+  /** A limber or a wagon as a part. No model of either is read. */
+  export interface IUnlistedPartParams extends PartSizes, IPartFittings {
+    readonly kind: "limber" | "wagon";
   }
 
   /**

@@ -41,9 +41,11 @@ export namespace IArchetypeMigrationEntry {
 
     /**
      * Why `detail: "high"` draws the same surface as `detail: "low"`, when no
-     * finer geometric detail exists for this family.
+     * finer geometric detail exists for this family. Where that holds for some of
+     * its choices alone, the reason of each as `<input>=<value>`, and of the call
+     * that states no such input as `default`.
      */
-    readonly sameDetailReason?: string;
+    readonly sameDetailReason?: string | Readonly<Record<string, string>>;
   }
 
   /** A call whose variants and uses survive under a destination. */

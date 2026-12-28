@@ -40,17 +40,27 @@ test("Preserve clear gaps and pitch in repeated assemblies across a stack edit a
   }
 });
 
-for (const [name, unit, value, make] of [
-  ["cable stack", "kg", 90, (selected: BoundMeasure) => Cable.part({ selected })],
-  ["lever stack", "kg", 90, (selected: BoundMeasure) => Lever.part({
-    stack: {
-      mass: 90, selected, width: 0.3, depth: 0.12, height: 0.5,
-      rise: 0.3, behind: 0.95, top: 0.9906,
-    },
-  })],
+for (const [name, unit, value, make, worked] of [
+  [
+    "cable stack", "kg", 90,
+    (selected: BoundMeasure) => Cable.part({ selected }),
+    // The handle hangs 0.2 below a pulley at 0.25, which reaches 0.18 ahead of the post.
+    { mass: 180, sites: { grip: { at: [0, 0.05, -0.18], out: [0, 0, -1] } } },
+  ],
+  [
+    "lever stack", "kg", 90,
+    (selected: BoundMeasure) => Lever.part({
+      stack: {
+        mass: 90, selected, width: 0.3, depth: 0.12, height: 0.5,
+        rise: 0.3, behind: 0.95, top: 0.9906,
+      },
+    }),
+    // The front edge of the seat stands over the origin.
+    { mass: 160, sites: { seat: { at: [0, 0.55, 0], out: [0, 1, 0] } } },
+  ],
 ] as const)
   test(`Preserve clear gaps and pitch in repeated assemblies for a drawn ${name}`, () =>
-    assertBoundPart(unit, value, make));
+    assertBoundPart(unit, value, make, worked));
 
 test("Preserve clear gaps and pitch in repeated assemblies for drawn car steering", () => {
   const bound = Car.part({ kind: "sedan", steeringRatio: { dimension: "ratio" } });

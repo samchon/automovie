@@ -509,9 +509,18 @@ export namespace AutoMovieArchetypeBoat {
     extends Readonly<
       Partial<Record<PartDimension, IAutoMovieModelDeclaration.IBind<number, string>>>
     > {
+    /** High-detail forms in the frames of the solids, by `<member>-<solid>`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /** What the part of a boat that can be rowed takes. */
+  export interface IRowedPartParams extends ISharedPartParams {
     /** Whether a boat that is rowed has its oars and locks; `fitted` when absent. */
     readonly oars?: "fitted" | "none";
+  }
 
+  /** What the part of a boat that can have sweeps takes. */
+  export interface ISweptPartParams extends IRowedPartParams {
     /**
      * How many thwarts a boat with sweeps has; `LAUNCH.thwarts` when absent.
      *
@@ -519,13 +528,10 @@ export namespace AutoMovieArchetypeBoat {
      * @minimum 1
      */
     readonly thwarts?: number;
-
-    /** High-detail forms in the frames of the solids, by `<member>-<solid>`. */
-    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
   }
 
   /** The part of a rowboat. */
-  export interface IRowboatPartParams extends ISharedPartParams {
+  export interface IRowboatPartParams extends IRowedPartParams {
     readonly kind: "rowboat";
 
     /** The read hull whose sizes it takes; the Whitehall skiff when absent. */
@@ -544,7 +550,7 @@ export namespace AutoMovieArchetypeBoat {
   }
 
   /** The part of a pulling boat. */
-  export interface ILaunchPartParams extends ISharedPartParams {
+  export interface ILaunchPartParams extends ISweptPartParams {
     readonly kind: "launch";
   }
 
@@ -552,7 +558,7 @@ export namespace AutoMovieArchetypeBoat {
    * The part of a boat of the author's own form. A size that no reference gives and its author
    * leaves out stays a dimension of that name, which the use of the part binds.
    */
-  export interface IOwnPartParams extends ISharedPartParams {
+  export interface IOwnPartParams extends ISweptPartParams {
     readonly kind: "own";
 
     /** What the boat has. */

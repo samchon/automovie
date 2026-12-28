@@ -52,8 +52,11 @@ const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
 /** Declare an open boat on its waterline with its bow toward `+Z`, its seats and its oars. */
 export function declareBoatPart(params: Boat.IPartParams): IAutoMoviePartAssembly {
   const form: IBoatForm = params.kind === "own" ? params.form : BOAT_FORMS[params.kind];
-  const { drawings, oars = "fitted", thwarts = BOAT_RECIPE_LAUNCH.thwarts } = params;
-  const oared: boolean = form.rowing !== "paddles" && oars !== "none";
+  const { drawings } = params;
+  const thwarts: number =
+    ("thwarts" in params ? params.thwarts : undefined) ?? BOAT_RECIPE_LAUNCH.thwarts;
+  const oared: boolean =
+    form.rowing !== "paddles" && !("oars" in params && params.oars === "none");
   const stated: Partial<Record<Boat.PartDimension, PartMeasure>> = {};
   for (const name of NAMES) stated[name] = params[name];
   const sizes = sized<Boat.PartDimension>({ ...referBoat(form), ...published(params, form) }, stated);

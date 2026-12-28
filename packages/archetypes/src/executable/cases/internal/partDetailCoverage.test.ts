@@ -18,6 +18,12 @@ import { checkPartDetailCoverage } from "./checkPartDetailCoverage";
 import { collectCommittedPartFamilies } from "./collectCommittedPartFamilies";
 import { comparePartPhysics } from "./comparePartPhysics";
 import { partSurfaceDigest } from "./partSurfaceDigest";
+import { readArchetypeMigration } from "./readArchetypeMigration";
+
+const OWNERS = ["AC31", "AC32", "AC33", "AC34", "AC35", "AC36", "AC37", "AC38", "AC39"] as const;
+
+/** Choices of a group, unless one family alone has more. */
+const GROUP: number = 30;
 
 const BASE_PORT = {
   frame: { xyz: [0, 0, 0] as const, xyzw: [0, 0, 0, 1] as const },
@@ -37,16 +43,17 @@ function plainBox(): IAutoMoviePart {
 function detailedBox(): IAutoMoviePart {
   return A.leaf({
     element: {
-      shape: { type: "box", width: 0.2, height: 0.1, depth: 0.1 },
+      shape: { type: "box", width: 0.2, height: 0.1, depth: 0.2 },
       weight: { type: "density", kgPerM3: 500 },
     },
     ports: { base: BASE_PORT },
+    // It reaches every side of the box.
     drawing: {
       type: "revolve",
       profile: [
-        { x: 0.05, y: -0.05 },
-        { x: 0.08, y: 0 },
-        { x: 0.05, y: 0.05 },
+        { x: 0.08, y: -0.05 },
+        { x: 0.1, y: 0 },
+        { x: 0.08, y: 0.05 },
       ],
     },
   });
@@ -171,6 +178,52 @@ describe("part low-vs-high detail inventory coverage", (): void => {
       }
     });
   }
+
+  test("names the case of every public choice", () => {
+    const { inventory } = readArchetypeMigration();
+    const named = new Map<string, Set<string>>();
+    for (const { key, choice = "default" } of collectCommittedPartFamilies()) {
+      const names = named.get(key) ?? new Set();
+      named.set(key, names);
+      assert.ok(!names.has(choice), `${key} names ${choice} twice`);
+      names.add(choice);
+    }
+    const missing = inventory.flatMap(({ module, exportName, method, variants }) => {
+      const key = `${module}#${exportName}.${method}`;
+      const names = named.get(key);
+      if (names === undefined) return [];
+      const stated = new Set([...names].flatMap((name) => name.split(/ (?=\w+=)/)));
+      return variants
+        // A matter changes the weight and the color alone.
+        .filter((variant) => variant !== "default" && !variant.startsWith("matter="))
+        .filter((variant) => !stated.has(variant))
+        .map((variant) => `${exportName}.${method} ${variant}`);
+    });
+    // The parameters of these parts have no such input. Only `create` reads it.
+    assert.deepEqual(missing.sort(), [
+      "AutoMovieArchetypeBow.part sizes=published",
+      "AutoMovieArchetypeBow.part sizes=specimen",
+      "AutoMovieArchetypeCannon.part sizes=published",
+      "AutoMovieArchetypeCannon.part sizes=specimen",
+      "AutoMovieArchetypeHolster.part flap=true",
+      "AutoMovieArchetypeHolster.part sizes=published",
+      "AutoMovieArchetypeHolster.part sizes=specimen",
+      "AutoMovieArchetypeLongGun.part sizes=published",
+      "AutoMovieArchetypeLongGun.part sizes=specimen",
+      "AutoMovieArchetypeMagazine.part model=published",
+      "AutoMovieArchetypeMagazine.part model=specimen",
+      "AutoMovieArchetypePracticeBaton.part model=specimen",
+      "AutoMovieArchetypeStageCasing.part model=specimen",
+      "AutoMovieArchetypeStageCasing.part model=springfield",
+      "AutoMovieArchetypeWeaponRack.part model=specimen",
+      "AutoMovieArchetypeWeaponRack.part sizes=published",
+      "AutoMovieArchetypeWeaponRack.part sizes=specimen",
+    ]);
+    const chair = named.get(
+      "models/vehicles/land/AutoMovieArchetypeWheelchair.ts#AutoMovieArchetypeWheelchair.part",
+    );
+    assert.ok(chair?.has("kind=selfPropelled") && chair.has("kind=transport"), [...(chair ?? [])].join(", "));
+  });
 
   test("draws the loaded mount with its two independent loads", () => {
     const subject = collectCommittedPartFamilies().find((s) => s.target === "AC34:LoadMount.create");
@@ -444,31 +497,35 @@ describe("part low-vs-high detail inventory coverage", (): void => {
     ]);
     const subjects: readonly IPartDetailCheck.ISubject[] =
       collectCommittedPartFamilies().filter((s) => keys.has(s.key));
-    assert.equal(subjects.length, keys.size);
+    assert.deepEqual(new Set(subjects.map(({ key }) => key)), keys);
     const report: IPartDetailCheck.IReport = checkPartDetailCoverage(subjects);
     assert.deepEqual(report.findings, []);
   });
 
-  test.each([
-    "AC31",
-    "AC32",
-    "AC33",
-    "AC34",
-    "AC35",
-    "AC36",
-    "AC37",
-    "AC38",
-    "AC39",
-  ] as const)(
-    "verifies low and high detail surfaces and physical invariance for %s part families",
-    (owner): void => {
-      const subjects: readonly IPartDetailCheck.ISubject[] =
-        collectCommittedPartFamilies().filter((s) => s.owner === owner);
+  // All choices of a family stay in one group, because they are compared with each other.
+  const families = new Map<string, IPartDetailCheck.ISubject[]>();
+  for (const subject of collectCommittedPartFamilies()) {
+    const choices = families.get(subject.key) ?? [];
+    families.set(subject.key, choices);
+    choices.push(subject);
+  }
+  test.each(OWNERS.flatMap((owner) => {
+    const own = [...families.values()].filter(([first]) => first!.owner === owner);
+    const groups: IPartDetailCheck.ISubject[][] = [[]];
+    for (const choices of own) {
+      if (groups.at(-1)!.length > 0 && groups.at(-1)!.length + choices.length > GROUP) groups.push([]);
+      groups.at(-1)!.push(...choices);
+    }
+    return groups.map((subjects, index) => [owner, index + 1, subjects] as const);
+  }))(
+    "verifies low and high detail surfaces and physical invariance for %s part families, group %i",
+    (owner, _index, subjects): void => {
       assert.ok(subjects.length > 0, `Expected committed part families for ${owner}`);
 
       const report: IPartDetailCheck.IReport = checkPartDetailCoverage(subjects);
       assert.deepEqual(
-        report.findings,
+        report.findings.map(({ key, choice, kind, detail }) =>
+          `${key.slice(key.indexOf("#") + 1)} [${choice}] ${kind}: ${detail}`),
         [],
         `${owner}: checked=${report.checked} differing=${report.differing} justifiedEqual=${report.justifiedEqual} unjustifiedEqual=${report.unjustifiedEqual} findings=${report.findings.length}`,
       );

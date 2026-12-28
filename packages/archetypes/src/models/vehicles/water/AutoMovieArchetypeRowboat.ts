@@ -94,7 +94,7 @@ export namespace AutoMovieArchetypeRowboat {
 
   /** The read hull of a rowboat's part, its sizes and whether it has its oars. */
   export interface IPartParams
-    extends Omit<AutoMovieArchetypeBoat.IRowboatPartParams, "kind" | "thwarts"> {}
+    extends Omit<AutoMovieArchetypeBoat.IRowboatPartParams, "kind"> {}
 
   /** Declare a rowboat that floats at its waterline, with its bow toward local `+Z`. */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {

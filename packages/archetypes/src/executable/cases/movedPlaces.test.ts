@@ -1,5 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelPlace,
@@ -598,8 +598,27 @@ interface IChanged {
   /** The new name of a place that stays where it was. */
   readonly renamed?: Readonly<Record<string, string>>;
 
-  /** Why the part puts a place elsewhere. */
-  readonly corrected?: Readonly<Record<string, string>>;
+  /** Where the part puts a place that stood elsewhere. */
+  readonly corrected?: Readonly<Record<string, ICorrected>>;
+
+  /** Places that only the part has. */
+  readonly added?: readonly string[];
+}
+
+type Triple = readonly [x: number, y: number, z: number];
+
+/** The frame of a corrected place, worked out from the sizes of the thing. */
+interface ICorrected {
+  readonly why: string;
+
+  /** Metres. */
+  readonly at: Triple;
+
+  /** Unit direction of its `+X`. */
+  readonly along: Triple;
+
+  /** Unit direction of its `+Y`, out of the thing. */
+  readonly out: Triple;
 }
 
 type Moved = readonly [IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IChanged?];
@@ -610,20 +629,38 @@ const RIM ="the middle of the rim's thickness, not one edge of it";
 const SITS = "the handle stands on the front wall and the strap on the back wall, not over the mouth";
 const RING = "+X goes along +Z, as the site is documented";
 
+/** Places that a box of cardboard has like any other vessel, and those of its closed flaps. */
+const VESSEL = ["inside", "mouth", "rest"] as const;
+const FLAPS = ["backFlapEdge", "frontFlapEdge", "leftFlapEdge", "rightFlapEdge", "seamLine"] as const;
+
+const [X, Y, Z] = [[1, 0, 0], [0, 1, 0], [0, 0, 1]] as const satisfies readonly Triple[];
+
+function placed(why: string, at: Triple, along: Triple, out: Triple): ICorrected {
+  return { why, at, along, out };
+}
+
 /** Each thing whose users have gone from the old factory to the part, made both ways. */
 const MOVED: Readonly<Record<string, () => Moved>> = {
   phone: () => [
     Phone.create({ location, model: "iphone16" }),
     Phone.part({ model: "iphone16" }),
-    { corrected: { sideButtonPush: KEY } },
+    { corrected: { sideButtonPush: placed(KEY, [0.0358 + 0.08 * 0.0078, 0.68 * 0.1476, 0], Y, X) } },
   ],
   tablet: () => [
     Tablet.create({ location, model: "wifi" }),
     Tablet.part({ model: "wifi" }),
-    { corrected: { topButtonPush: KEY } },
+    { corrected: { topButtonPush: placed(KEY, [0.36 * 0.1795, 0.2486 + 0.08 * 0.007, 0], X, Y) } },
   ],
-  camera: () => [Camera.create({ location, model: "grIII" }), Camera.part({ model: "grIII" })],
-  laptop: () => [Laptop.create({ location, ...deck }), Laptop.part(deck)],
+  camera: () => [
+    Camera.create({ location, model: "grIII" }),
+    Camera.part({ model: "grIII" }),
+    { added: ["button"] },
+  ],
+  laptop: () => [
+    Laptop.create({ location, ...deck }),
+    Laptop.part(deck),
+    { added: ["powerButton"] },
+  ],
   keyboard: () => [
     DesktopKeyboard.create({ location, model: "touchId", margin: 0.008 }),
     DesktopKeyboard.part({ model: "touchId", margin: 0.008 }),
@@ -631,7 +668,10 @@ const MOVED: Readonly<Record<string, () => Moved>> = {
   mouse: () => [
     ComputerMouse.create({ location, kind: "mouse", ...ComputerMouse.REFERENCE.mouse }),
     ComputerMouse.part({ kind: "mouse" }),
-    { corrected: { grip: AXIS } },
+    {
+      corrected: { grip: placed(AXIS, [0, 0.036 / 2, -0.1 * 0.11], Z, Y) },
+      added: ["leftButton", "rightButton", "scrollWheel"],
+    },
   ],
   stylus: () => [Stylus.create({ location, ...Stylus.REFERENCE }, 1), Stylus.part()],
   eraser: () => [
@@ -657,7 +697,12 @@ const MOVED: Readonly<Record<string, () => Moved>> = {
       ...PaymentHardware.REFERENCE.cardTerminal,
     }),
     PaymentHardware.part({ kind: "cardTerminal" }),
-    { corrected: { grip: AXIS } },
+    {
+      corrected: { grip: placed(AXIS, [0, 0.035 / 2, 0], Z, [0, -1, 0]) },
+      added: [
+        ...Array.from({ length: 10 }, (_, digit) => `pin${digit}`), "pinCancel", "pinEnter",
+      ],
+    },
   ],
   card: () => [
     PaymentHardware.create({
@@ -682,7 +727,13 @@ const MOVED: Readonly<Record<string, () => Moved>> = {
   headphones: () => [
     Headphones.create({ location, kind: "overEar", ...Headphones.REFERENCE.overEar }),
     Headphones.part({ kind: "overEar" }),
-    { corrected: { leftCup: AXIS, rightCup: AXIS } },
+    {
+      corrected: {
+        // Half the width, a pad of a quarter of the cup's 0.09 and half its depth.
+        leftCup: placed(AXIS, [0.075 + 0.0225 + 0.015, 0.045, 0], Y, X),
+        rightCup: placed(AXIS, [-(0.075 + 0.0225 + 0.015), 0.045, 0], Y, [-1, 0, 0]),
+      },
+    },
   ],
   watch: () => [Watch.create({ location, ...wrist }, 1), Watch.part(wrist)],
   selfieStick: () => [
@@ -692,7 +743,13 @@ const MOVED: Readonly<Record<string, () => Moved>> = {
   clapperboard: () => [
     Gear.create({ location, kind: "clapperboard", ...Gear.REFERENCE.clapperboard }),
     Gear.part({ kind: "clapperboard" }),
-    { corrected: { slateGrip: AXIS, stickGrip: AXIS } },
+    {
+      corrected: {
+        // Half the thickness of 0.008 inside the edge of the slate and of the upper stick.
+        slateGrip: placed(AXIS, [-0.14 + 0.004, 0.11, 0], Y, [-1, 0, 0]),
+        stickGrip: placed(AXIS, [0.7 * 0.14, 0.22 + 2 * 0.035 - 0.004, 0], X, Y),
+      },
+    },
   ],
   boomPole: () => [
     Gear.create({ location, kind: "boomPole", ...Gear.REFERENCE.boomPole }),
@@ -706,9 +763,24 @@ const MOVED: Readonly<Record<string, () => Moved>> = {
       ...filmed,
     }),
     Gear.part({ kind: "tripodCameraRig", ...filmed }),
-    { corrected: { panGrip: "+X runs up the handle to the camera, as on the boom pole" } },
+    {
+      corrected: {
+        // The handle falls by 0.12 over its 0.25, and its sleeve has its middle at 0.811 of it.
+        panGrip: placed(
+          "+X runs up the handle to the camera, as on the boom pole",
+          [0.08 - 0.015, 1.25 + 0.06 * 1.85 - 0.811 * 0.12, -(0.1 + 0.811 * 0.25)],
+          [0, 0.12 / Math.hypot(0.12, 0.25), 0.25 / Math.hypot(0.12, 0.25)],
+          [0, 0.25 / Math.hypot(0.12, 0.25), -0.12 / Math.hypot(0.12, 0.25)],
+        ),
+      },
+      added: ["foot0", "foot1", "foot2"],
+    },
   ],
-  carton: () => [Box.create({ location, mass: 6, ...carton }, 1), Box.part(carton)],
+  carton: () => [
+    Box.create({ location, mass: 6, ...carton }, 1),
+    Box.part(carton),
+    { added: [...VESSEL, ...FLAPS] },
+  ],
   openCarton: () => {
     const [sizes, flaps] = [
       { width: 0.36, height: 0.2, depth: 0.26 },
@@ -717,25 +789,35 @@ const MOVED: Readonly<Record<string, () => Moved>> = {
     return [
       Box.create({ location, mass: 0.35, ...sizes, flaps }),
       Box.part({ kg: 0.35, ...sizes, ...flaps }),
+      { added: VESSEL },
     ];
   },
   plainCarton: () => {
     const sizes = { width: 0.3, height: 0.22, depth: 0.26 };
-    return [Box.create({ location, mass: 2, ...sizes }, 1), Box.part({ kg: 2, ...sizes })];
+    return [
+      Box.create({ location, mass: 2, ...sizes }, 1),
+      Box.part({ kg: 2, ...sizes }),
+      { added: [...VESSEL, ...FLAPS] },
+    ];
   },
   tote: () => [
     Bag.create({ location, mass: 0.6, ...tote }, 1),
     Bag.part(tote),
     {
       corrected: {
-        grip: SITS,
-        strapGrip: SITS,
-        leftHandleFoot: SITS,
-        rightHandleFoot: SITS,
-        leftStrapFoot: SITS,
-        rightStrapFoot: SITS,
-        mouth: "it looks out of the bag, as the mouth of any other vessel",
+        // Each wall has its middle 0.077 from that of the bag, and each bar lies half its
+        // thickness of 0.025 under its drop.
+        grip: placed(SITS, [0, 0.32 + 0.18 - 0.0125, 0.077], X, Y),
+        strapGrip: placed(SITS, [0, 0.32 + 0.58 - 0.0125, -0.077], X, Y),
+        leftHandleFoot: placed(SITS, [0.2 * 0.34, 0.32, 0.077], X, Y),
+        rightHandleFoot: placed(SITS, [-0.2 * 0.34, 0.32, 0.077], X, Y),
+        leftStrapFoot: placed(SITS, [0.15 * 0.34, 0.32, -0.077], X, Y),
+        rightStrapFoot: placed(SITS, [-0.15 * 0.34, 0.32, -0.077], X, Y),
+        mouth: placed(
+          "it looks out of the bag, as the mouth of any other vessel", [0, 0.32, 0], X, Y,
+        ),
       },
+      added: ["rest"],
     },
   ],
   chest: () => [
@@ -769,16 +851,27 @@ const MOVED: Readonly<Record<string, () => Moved>> = {
     Drinkware.part({ kind: "cup" }),
     {
       corrected: {
-        body: "the middle of the outside that a hand closes on, floor included",
-        grip: "the opening of the handle is measured from the wall at its height, not from the rim",
-        lip: RIM,
+        body: placed(
+          "the middle of the outside that a hand closes on, floor included",
+          [0, 0.055 / 2, 0], Y, [-1, 0, 0],
+        ),
+        // The wall leans from 0.03 to 0.045, so it stands at 0.0375 halfway up.
+        grip: placed(
+          "the opening of the handle is measured from the wall at its height, not from the rim",
+          [0.0375 + 0.026 + 0.0045, 0.055 / 2, 0], Y, X,
+        ),
+        lip: placed(RIM, [0, 0.055, 0.045 - 0.003 / 2], X, Y),
       },
+      added: ["edge", "inside", "leftGrip", "mouth", "rest", "rightGrip"],
     },
   ],
   pouringCup: () => [
     PourVessel.create({ location, kind: "cup", model: "smartCoffee" }, 1),
     PourVessel.part({ kind: "cup", model: "smartCoffee" }),
-    { corrected: { lip: RIM } },
+    {
+      corrected: { lip: placed(RIM, [0, 0.055, 0.045 - 0.0045 / 2], X, Y) },
+      added: ["edge", "inside", "leftGrip", "rest", "rightGrip"],
+    },
   ],
   diningTable: () => [Table.create({ location, ...dining }, 1), Table.part(dining)],
   workbench: () => [
@@ -802,7 +895,13 @@ const MOVED: Readonly<Record<string, () => Moved>> = {
   sawhorse: () => [
     WoodStock.create({ location, kind: "sawhorse", ...WoodStock.REFERENCE.sawhorse }),
     WoodStock.part({ kind: "sawhorse" }),
-    { corrected: { beamGrip: "on the axis of the beam, as the grip of any other bar" } },
+    {
+      corrected: {
+        beamGrip: placed(
+          "on the axis of the beam, as the grip of any other bar", [0, 0.62 - 0.045 / 2, 0], X, Y,
+        ),
+      },
+    },
   ],
   handSaw: () => [HandSaw.create({ location, mass: 0.45, ...saw }), HandSaw.part(saw)],
   sandingBlock: () => [
@@ -831,28 +930,34 @@ const MOVED: Readonly<Record<string, () => Moved>> = {
     ];
   },
   sideDrum: () => [SideDrum.create({ location }, 1), SideDrum.part()],
-  drumKit: () => [DrumKit.create({ location, ...DrumKit.REFERENCE }), DrumKit.part()],
+  drumKit: () => [
+    DrumKit.create({ location, ...DrumKit.REFERENCE }),
+    DrumKit.part(),
+    { added: ["beaterFace"] },
+  ],
   cymbal: () => [Cymbal.create({ location, ...Cymbal.REFERENCE, height: 1 }), Cymbal.part({ height: 1 })],
   drumstick: () => [Drumstick.create({ location, ...Drumstick.REFERENCE }), Drumstick.part()],
   vase: () => [
     Vase.create({ location, diameter: 0.155, height: 0.3, mass: 1.2 }, 1),
     Vase.part({ diameter: 0.155, height: 0.3 }),
+    { added: ["leftGrip", "mouth", "rest", "rightGrip"] },
   ],
   discus: () => [Discus.create({ location, ...disc }), Discus.part(disc)],
   golfTee: () => [
     GolfTee.create({ location, height: 0.0214, density: 600 }, 1),
     GolfTee.part({ height: 0.0214, densityKgPerM3: 600 }),
-    { renamed: { seat: "mount" } },
+    { renamed: { seat: "mount" }, added: ["seat"] },
   ],
   hammerThrow: () => [
     HammerThrow.create({ location, ...thrown }, 1),
     HammerThrow.part(thrown),
+    { added: ["tip"] },
   ],
   javelin: () => [Javelin.create({ location, ...spear }, 1), Javelin.part(spear)],
   relayBaton: () => [
     RelayBaton.create({ location, mass: 0.05 }, 1),
     RelayBaton.part(),
-    { renamed: { front: "frontTip", back: "backTip" } },
+    { renamed: { front: "frontTip", back: "backTip" }, added: ["front", "back"] },
   ],
   razor: () => [ShavingRazor.create({ location, ...shaver }), ShavingRazor.part(shaver)],
   tableKnife: () => [
@@ -873,10 +978,24 @@ const MOVED: Readonly<Record<string, () => Moved>> = {
   scissors: () => [
     Scissors.create({ location }),
     Scissors.part(),
-    { corrected: { fingerRing: RING, thumbRing: RING } },
+    {
+      corrected: {
+        // Shut, a ring of radius 0.015 ends 0.2032 behind the tips of blades of 0.1.
+        fingerRing: placed(RING, [0.015, -0.001, 0.1 - 0.2032 + 0.015], Z, Y),
+        thumbRing: placed(RING, [-0.015, 0.001, 0.1 - 0.2032 + 0.015], Z, Y),
+      },
+    },
   ],
-  backpack: () => [Bag.create({ location, mass: 0.8, ...pack }, 1), Bag.part(pack)],
-  suitcase: () => [Bag.create({ location, mass: 2.5, ...trolley }, 1), Bag.part(trolley)],
+  backpack: () => [
+    Bag.create({ location, mass: 0.8, ...pack }, 1),
+    Bag.part(pack),
+    { added: ["mouth", "rest"] },
+  ],
+  suitcase: () => [
+    Bag.create({ location, mass: 2.5, ...trolley }, 1),
+    Bag.part(trolley),
+    { added: ["leftWheel", "mouth", "rest", "rightWheel"] },
+  ],
 };
 
 /** A size that the rule leaves open is stated, for a seed draws the old one. */
@@ -893,31 +1012,107 @@ function craftTool(kind: CraftTool.Kind): Moved {
 
 // A user that goes over to the part reaches for the same place, so a name alone is not enough.
 test.each(Object.keys(MOVED))("the part keeps the places of the old %s", (name): void => {
-  const [old, part, { renamed = {}, corrected = {} } = {}] = MOVED[name]!();
-  const differing: string[] = [];
-  const kept = new Map(places(Part.model(name, Part.use(part))).map((place) => [place.id, place]));
-  const strays = places(old).flatMap((place): string[] => {
-    // A joint is a control of a part, and no place.
-    if ("kind" in place) return [];
-    const found = kept.get(renamed[place.id] ?? place.id);
-    if (found === undefined) return [`${place.id} is missing`];
-    const [from, to] = [place.frame, found.frame];
-    const off: number = AutoMovieGeometryMath.hypot(
-      to.translation.x - from.translation.x,
-      to.translation.y - from.translation.y,
-      to.translation.z - from.translation.z,
-    );
-    const turned: number = angle(from.rotation, to.rotation);
-    if (off <= DISTANCE && turned <= ANGLE) return [];
-    differing.push(place.id);
-    return place.id in corrected
-      ? []
-      : [`${place.id} is ${(off * 1000).toFixed(2)} mm off and turned by ${turned.toFixed(1)}`];
-  });
-  assert.deepEqual(strays, []);
-  // A recorded correction that no longer shows is a stale record.
-  assert.deepEqual(Object.keys(corrected).filter((id) => !differing.includes(id)), []);
+  const [old, part, changed] = MOVED[name]!();
+  assert.deepEqual(
+    comparePlaces(places(old), places(Part.model(name, Part.use(part))), changed),
+    [],
+  );
 });
+
+test("reports an extra, doubled or misplaced site", (): void => {
+  const [old, part, changed] = MOVED["mouse"]!();
+  const before = places(old);
+  const after = places(Part.model("mouse", Part.use(part)));
+  assert.deepEqual(comparePlaces(before, after, changed), []);
+  const grip = after.find(({ id }) => id === "grip")!;
+  const moved: IAutoMovieModelPlace = {
+    ...grip,
+    frame: {
+      ...grip.frame,
+      translation: { ...grip.frame.translation, x: grip.frame.translation.x + 1 },
+    },
+  };
+  // The old place differs from the corrected one too, but not by a metre.
+  assert.match(
+    comparePlaces(before, after.map((place) => (place === grip ? moved : place)), changed).join(),
+    /^grip is 1000\.00 mm off and turned by 0\.0, at \[1,/,
+  );
+  assert.deepEqual(comparePlaces(before, [...after, grip], changed), ["grip stands 2 times and not 1"]);
+  assert.deepEqual(
+    comparePlaces(before, [...after, { ...grip, id: "spare" }], changed),
+    ["spare stands 1 times and not 0"],
+  );
+  assert.deepEqual(
+    comparePlaces(before, after.filter((place) => place !== grip), changed),
+    ["grip stands 0 times and not 1"],
+  );
+});
+
+/** List each place that does not stand as often or not where the old thing and its changes put it. */
+function comparePlaces(
+  old: readonly IAutoMovieModelPlace[],
+  part: readonly IAutoMovieModelPlace[],
+  { renamed = {}, corrected = {}, added = [] }: IChanged = {},
+): readonly string[] {
+  // A joint is a control of a part, and no place.
+  const [before, after] = [old, part].map((list) => list.filter((place) => !("kind" in place)));
+  const nameOf = (id: string): string => renamed[id] ?? id;
+  const expected: readonly string[] = [...before!.map(({ id }) => nameOf(id)), ...added];
+  const actual: readonly string[] = after!.map(({ id }) => id);
+  const often = (names: readonly string[], id: string): number =>
+    names.filter((name) => name === id).length;
+  const found: string[] = [...new Set([...expected, ...actual])]
+    .filter((id) => often(actual, id) !== often(expected, id))
+    .map((id) => `${id} stands ${often(actual, id)} times and not ${often(expected, id)}`);
+
+  for (const id of Object.keys(corrected))
+    if (!before!.some((place) => place.id === id)) found.push(`${id} is corrected and no old place`);
+  for (const place of before!) {
+    const kept = after!.find(({ id }) => id === nameOf(place.id));
+    if (kept === undefined) continue;
+    const change = corrected[place.id];
+    const miss = missed(change === undefined ? place.frame : frameOf(change), kept.frame);
+    if (miss !== null) found.push(`${place.id} is ${miss}`);
+    // A recorded correction that no longer shows is a stale record.
+    if (change !== undefined && missed(place.frame, kept.frame) === null)
+      found.push(`${place.id} stands where the old one stood`);
+  }
+  return found;
+}
+
+type Frame = IAutoMovieModelPlace["frame"];
+
+/** How far a frame is from another one, or `null` where both are one. */
+function missed(from: Frame, to: Frame): string | null {
+  const off: number = AutoMovieGeometryMath.hypot(
+    to.translation.x - from.translation.x,
+    to.translation.y - from.translation.y,
+    to.translation.z - from.translation.z,
+  );
+  const turned: number = angle(from.rotation, to.rotation);
+  if (off <= DISTANCE && turned <= ANGLE) return null;
+  const axis = (x: number, y: number) =>
+    Object.values(AutoMovieGeometryQuaternion.rotateVector(to.rotation, { x, y, z: 0 }))
+      .map((n) => Number(n.toFixed(6)));
+  const at = Object.values(to.translation).map((n) => Number(n.toFixed(7)));
+  return (
+    `${(off * 1000).toFixed(2)} mm off and turned by ${turned.toFixed(1)}, ` +
+    `at [${at.join(", ")}] along [${axis(1, 0).join(", ")}] out [${axis(0, 1).join(", ")}]`
+  );
+}
+
+function frameOf({ at: [x, y, z], along, out }: ICorrected): Frame {
+  const vector = ([vx, vy, vz]: Triple) => ({ x: vx, y: vy, z: vz });
+  const [a, b] = [vector(along), vector(out)];
+  return {
+    translation: { x, y, z },
+    rotation: AutoMovieGeometryMath.quaternionFromBasis(a, b, {
+      x: a.y * b.z - a.z * b.y,
+      y: a.z * b.x - a.x * b.z,
+      z: a.x * b.y - a.y * b.x,
+    }),
+  };
+}
 
 test("hammerThrow part preserves both head at sphere centre and tip on the floor", (): void => {
   const byId = new Map(

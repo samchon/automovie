@@ -9,6 +9,8 @@ import { bodyGrip } from "../object-parts/bodyGrip";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { rodPiece } from "../object-parts/rodPiece";
+import { PROP_DETAILS } from "../prop-detail/PROP_DETAILS";
+import { dressPieces } from "../stage-prop-parts/dressPieces";
 
 type Measure = IObjectPart.Measure;
 
@@ -48,26 +50,29 @@ export function declareEarbudPart(
   ];
   return declareObjectPart({
     kg,
-    pieces: {
-      stem: rodPiece(stem, size.stemLength, {
-        matter: "plastic",
-        kgPerM3: HOUSING,
-        at: [0, times(0.5, size.stemLength), 0],
-      }),
-      head: {
-        shape: { type: "sphere", radius: head },
-        matter: "plastic",
-        kgPerM3: HOUSING,
-        at: [0, centre, 0],
+    pieces: dressPieces(
+      {
+        stem: rodPiece(stem, size.stemLength, {
+          matter: "plastic",
+          kgPerM3: HOUSING,
+          at: [0, times(0.5, size.stemLength), 0],
+        }),
+        head: {
+          shape: { type: "sphere", radius: head },
+          matter: "plastic",
+          kgPerM3: HOUSING,
+          at: [0, centre, 0],
+        },
+        tip: {
+          shape: { type: "ellipsoid", radii: { x: tip, y: times(depth, tip), z: tip } },
+          matter: "rubber",
+          kgPerM3: density * MATTER_DENSITIES.rubber,
+          at: out(seat),
+          turn: inward,
+        },
       },
-      tip: {
-        shape: { type: "ellipsoid", radii: { x: tip, y: times(depth, tip), z: tip } },
-        matter: "rubber",
-        kgPerM3: density * MATTER_DENSITIES.rubber,
-        at: out(seat),
-        turn: inward,
-      },
-    },
+      PROP_DETAILS.earbuds,
+    ),
     sites: {
       stemGrip: bodyGrip(
         [0, times(0.5, size.stemLength), 0],

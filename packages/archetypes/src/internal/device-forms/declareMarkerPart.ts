@@ -9,6 +9,8 @@ import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { rodPiece } from "../object-parts/rodPiece";
 import { turnedPiece } from "../object-parts/turnedPiece";
+import { PROP_DETAILS } from "../prop-detail/PROP_DETAILS";
+import { dressPieces } from "../stage-prop-parts/dressPieces";
 
 type Measure = IObjectPart.Measure;
 
@@ -47,28 +49,31 @@ export function declareMarkerPart(
   };
   return declareObjectPart({
     kg,
-    pieces: {
-      barrel: rodPiece(radius, less(length, tipLength), {
-        matter: "plastic",
-        kgPerM3: FILLED,
-        ...place(times(0.5, tipLength)),
-      }),
-      plug: rodPiece(narrow, tipLength, {
-        matter: "plastic",
-        ...place(less(times(0.5, tipLength), front)),
-      }),
-      neck: rodPiece(narrow, neck, {
-        matter: "plastic",
-        ...place(plus(front, times(0.5, neck))),
-      }),
-      tip: turnedPiece(
-        [
-          { y: 0, radius: times(build.nibBase, radius) },
-          { y: times(1 - build.neck, tipLength), radius: times(build.nibEnd, radius) },
-        ],
-        { matter: "fabric", ...place(nib) },
-      ),
-    },
+    pieces: dressPieces(
+      {
+        barrel: rodPiece(radius, less(length, tipLength), {
+          matter: "plastic",
+          kgPerM3: FILLED,
+          ...place(times(0.5, tipLength)),
+        }),
+        plug: rodPiece(narrow, tipLength, {
+          matter: "plastic",
+          ...place(less(times(0.5, tipLength), front)),
+        }),
+        neck: rodPiece(narrow, neck, {
+          matter: "plastic",
+          ...place(plus(front, times(0.5, neck))),
+        }),
+        tip: turnedPiece(
+          [
+            { y: 0, radius: times(build.nibBase, radius) },
+            { y: times(1 - build.neck, tipLength), radius: times(build.nibEnd, radius) },
+          ],
+          { matter: "fabric", ...place(nib) },
+        ),
+      },
+      PROP_DETAILS.presentation,
+    ),
     ports: seats,
     sites: {
       grip: bodyGrip(

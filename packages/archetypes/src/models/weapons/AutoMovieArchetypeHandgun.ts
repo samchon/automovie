@@ -461,7 +461,15 @@ export namespace AutoMovieArchetypeHandgun {
   /** Scalar measurement or symbolic expression bound to an enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
 
-  /** One frame's pistol as a part, with only the models that this frame reads. */
+  /** The sights that each frame offers: `never` for one that is aimed over its barrel. */
+  export interface IKindSights {
+    fullSize: Sights;
+    compact: Sights;
+    revolver: never;
+    flintlock: never;
+  }
+
+  /** One frame's pistol as a part, with only the models and the sights that this frame reads. */
   export interface IFramePartParams<K extends Frame>
     extends Readonly<Partial<Record<Exclude<Dimension, "mass" | "triggerTravel">, PartMeasure>>> {
     /**
@@ -471,7 +479,7 @@ export namespace AutoMovieArchetypeHandgun {
     readonly model?: IKindModels[K];
 
     /** A GLOCK's sights, which set its sight radius; polymer when absent. */
-    readonly sights?: Sights;
+    readonly sights?: IKindSights[K];
 
     /** The trigger's pull, metres, a plain number because the sear lets go after a share of it. */
     readonly triggerTravel?: number;

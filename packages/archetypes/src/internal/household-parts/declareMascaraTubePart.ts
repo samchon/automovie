@@ -5,6 +5,7 @@ import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { MAKEUP_ITEM_COLORS } from "../makeup-item/MAKEUP_ITEM_COLORS";
+import { MAKEUP_ITEM_DRESSES } from "../makeup-item/MAKEUP_ITEM_DRESSES";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { bodyGrip } from "../object-parts/bodyGrip";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
@@ -12,6 +13,7 @@ import { heldContents } from "../object-parts/heldContents";
 import { ownSizes } from "../object-parts/ownSizes";
 import { rodPiece } from "../object-parts/rodPiece";
 import { turnedPiece } from "../object-parts/turnedPiece";
+import { dressPieces } from "../stage-prop-parts/dressPieces";
 
 type Measure = IObjectPart.Measure;
 
@@ -54,7 +56,7 @@ export function declareMascaraTubePart(
       : undefined;
   return declareObjectPart({
     kg,
-    pieces: {
+    pieces: dressPieces({
       tubeBottom: turnedPiece(
         [
           { y: 0, radius: cut },
@@ -78,7 +80,7 @@ export function declareMascaraTubePart(
         at: [0, sum<string>(tubeLength, scaled<string>(0.5, rise)), 0],
       }),
       ...paste?.pieces,
-    },
+    }, MAKEUP_ITEM_DRESSES.mascaraTube),
     sites: {
       tubeBody: bodyGrip([0, middle, 0], "y+z", tubeLength, radius, { matter: "plastic" }),
       wandSeat: {

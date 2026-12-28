@@ -1,5 +1,6 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
+  IAutoMovieModel,
   IAutoMovieModelDeclaration,
   IAutoMoviePart,
   IAutoMoviePartAssembly,
@@ -19,7 +20,9 @@ import type { IArchetypeMigrationEntry } from "./IArchetypeMigrationEntry";
 import type { IArchetypePublishedExport } from "./IArchetypePublishedExport";
 import type { IArchetypePublishedGraph } from "./IArchetypePublishedGraph";
 import type { IArchetypeSources } from "./IArchetypeSources";
+import { checkPartDetailCoverage } from "./checkPartDetailCoverage";
 import { compareArchetypeCatalogCoverage } from "./compareArchetypeCatalogCoverage";
+import { compareDrawnDetail } from "./compareDrawnDetail";
 import { createArchetypeReach } from "./createArchetypeReach";
 import { createSourceLoader } from "./createSourceLoader";
 import { discoverPublishedArchetypes } from "./discoverPublishedArchetypes";
@@ -108,7 +111,79 @@ function assertFixtureBindings(
   }
 }
 
+/** A box whose high detail is one turned piece that reaches every side of it. */
+function turnedBox(): IAutoMoviePart {
+  return Part.leaf({
+    element: {
+      shape: { type: "box", width: 0.2, height: 0.1, depth: 0.2 },
+      weight: { type: "density", kgPerM3: 500 },
+      color: "#997733",
+    },
+    ports: { base: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "base" } },
+    drawing: {
+      type: "revolve",
+      profile: [
+        { x: 0.08, y: -0.05 },
+        { x: 0.1, y: 0 },
+        { x: 0.08, y: 0.05 },
+      ],
+    },
+  });
+}
+
 describe("archetype catalog migration coverage", (): void => {
+  test("Isolate failed registrations and compare physical detail by keyed membership", () => {
+    // One session holds all hundred.
+    const report = checkPartDetailCoverage(Array.from({ length: 100 }, (_, index) => ({
+      key: `case${index}`,
+      owner: "AC36" as const,
+      target: "AC36:Box",
+      // A Date cannot be a field of a registered plain declaration.
+      build: () => index === 41 ? { ...turnedBox(), stamp: new Date(0) } : turnedBox(),
+    })));
+    assert.equal(report.checked, 100);
+    assert.deepEqual(report.findings.map(({ kind, key }) => ({ kind, key })), [
+      { kind: "compile-error", key: "case41" },
+    ]);
+    assert.equal(report.differing, 99);
+
+    const compiler = new AutoMovieCompiler();
+    try {
+      const read = (detail: "low" | "high"): IAutoMovieModel => {
+        requireArchetypeFixture(
+          compiler.parts.replace([Part.model("box", Part.use(turnedBox(), { detail }))]),
+        );
+        return requireArchetypeFixture(compiler.parts.appearance("box"));
+      };
+      const [low, high] = [read("low"), read("high")];
+      const plain = requireArchetypeFixture(compiler.model.product(
+        { type: "reference", target: "part-model", id: "box" }, { type: "restExtent" },
+      ));
+      const judge = (drawn: IAutoMovieModel): readonly string[] => [...new Set(
+        compareDrawnDetail({ plain, low, high: drawn, joined: () => false }).map(({ kind }) => kind),
+      )];
+      assert.deepEqual(judge(high), []);
+
+      assert.ok(high.materials.length > 0);
+      const invisible = high.materials.map((material) => ({ ...material, opacity: 0 }));
+      assert.deepEqual(judge({ ...high, materials: invisible }), ["extent-mismatch"]);
+
+      const renamed = high.parts.map((piece) => ({ ...piece, id: `${piece.id}-other` }));
+      assert.deepEqual(judge({ ...high, parts: renamed }), ["pieces-mismatch"]);
+
+      // Each side lies 10 mm too far along X, where 6 mm are allowed.
+      const distorted = high.parts.map((piece) => {
+        assert.ok(piece.geometry.type === "mesh");
+        const { mesh } = piece.geometry;
+        const positions = Float32Array.from(mesh.positions, (n, i) => (i % 3 === 0 ? 1.1 * n : n));
+        return { ...piece, geometry: { ...piece.geometry, mesh: { ...mesh, positions } } };
+      });
+      assert.deepEqual(judge({ ...high, parts: distorted }), ["extent-mismatch"]);
+    } finally {
+      compiler.close();
+    }
+  });
+
   test("rejects a lost alias, a wrong child target and an unexposed physical joint", () => {
     const wheel = archetypeMigrationFixtures.find((fixture) => fixture.id === "wheel-module-composed");
     assert.ok(wheel);

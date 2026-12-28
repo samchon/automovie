@@ -357,14 +357,14 @@ export namespace AutoMovieArchetypeShield {
       drawing:
         params.edge === "plain"
           ? turnedForm([
-              [0, 0.1],
-              [0.85, 0.1],
-              [0.96, 0.18],
-              [1, 0.35],
-              [1, 0.65],
-              [0.96, 0.82],
-              [0.85, 0.9],
-              [0, 0.9],
+              [0, 0],
+              [0.85, 0],
+              [0.96, 0.1],
+              [1, 0.31],
+              [1, 0.69],
+              [0.96, 0.9],
+              [0.85, 1],
+              [0, 1],
             ])
           : ROUND_DRESSES.rimmedDisc,
     });

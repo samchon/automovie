@@ -60,8 +60,8 @@ test("converts catalogue pound-force bow draw weights to exact SI newtons", () =
   assert.ok(Math.abs(BOW_WEIGHTS.horseBow.lb30.draw - 30 * expectedLbf) <= 1e-9);
 
   const fixture = openPartFixture({
-    longbow: AutoMovieArchetypeBow.part({ kind: "longbow", weight: "108lb" }),
-    horseBow: AutoMovieArchetypeBow.part({ kind: "horseBow", weight: "lb30" }),
+    longbow: AutoMovieArchetypeBow.part({ kind: "longbow" }),
+    horseBow: AutoMovieArchetypeBow.part({ kind: "horseBow" }),
   });
   try {
     assert.ok(fixture.weigh("longbow").mass > 0);

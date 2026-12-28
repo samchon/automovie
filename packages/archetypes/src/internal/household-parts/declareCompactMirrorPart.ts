@@ -11,6 +11,8 @@ import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { rodPiece } from "../object-parts/rodPiece";
 import { turnedPiece } from "../object-parts/turnedPiece";
+import { PROP_DETAILS } from "../prop-detail/PROP_DETAILS";
+import { dressPieces } from "../stage-prop-parts/dressPieces";
 import { clamshellPieces } from "./clamshellPieces";
 
 type Measure = IObjectPart.Measure;
@@ -70,7 +72,7 @@ function handMirror(
   const tip: Measure = difference<string>(sum<string>(radius, handleLength), axis);
   return declareObjectPart({
     kg,
-    pieces: {
+    pieces: dressPieces({
       frame: turnedPiece(
         [
           { y: 0, radius: cut, bore: inner },
@@ -99,7 +101,7 @@ function handMirror(
           end: axis,
         },
       },
-    },
+    }, PROP_DETAILS.mirror),
     sites: {
       grip: bodyGrip(
         [0, axis, sum<string>(radius, scaled<string>(0.5, handleLength))],

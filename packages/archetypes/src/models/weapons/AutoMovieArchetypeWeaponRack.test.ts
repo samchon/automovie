@@ -62,7 +62,6 @@ describe("AutoMovieArchetypeWeaponRack", (): void => {
 
   test("stands as many slots as its author states", (): void => {
     const rack = AutoMovieArchetypeWeaponRack.part({
-      model: "specimen",
       width: 1.08,
       depth: 0.25,
       height: 0.9,
@@ -87,7 +86,7 @@ describe("AutoMovieArchetypeWeaponRack", (): void => {
       assert.equal(changes(make()), false);
       for (const next of [
         () => make({ model: "gladney", slots: 6 }),
-        () => make({ model: "specimen", slots: 4, width: 0.5 }),
+        () => make({ slots: 4, width: 0.5 }),
       ]) {
         assert.equal(changes(next()), true);
         assert.equal(changes(next()), false);

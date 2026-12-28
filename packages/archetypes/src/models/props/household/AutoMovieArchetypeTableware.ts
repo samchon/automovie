@@ -258,20 +258,38 @@ export namespace AutoMovieArchetypeTableware {
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
 
   /** Kind, model, sizes, matter and mass of a flat piece. A size that its outline lacks is not read. */
-  export interface IPartParams
+  export type IPartParams = IPlatePartParams | IPlatterPartParams | ISaucerPartParams;
+
+  /** A round plate as a part. */
+  export interface IPlatePartParams extends IPartSizes {
+    /** Selects the plate, also when absent. */
+    readonly kind?: "plate";
+
+    /** The recorded plate that gives the sizes its author leaves out; `dinnerPlate` when absent. */
+    readonly model?: Exclude<IKindModels["plate"], "specimen">;
+  }
+
+  /** A rectangular serving platter as a part. */
+  export interface IPlatterPartParams extends IPartSizes {
+    /** Selects the platter. */
+    readonly kind: "platter";
+
+    /** The recorded platter that gives the sizes its author leaves out; `serving27` when absent. */
+    readonly model?: Exclude<IKindModels["platter"], "specimen">;
+  }
+
+  /** A round saucer as a part. No saucer is recorded. */
+  export interface ISaucerPartParams extends IPartSizes {
+    /** Selects the saucer. */
+    readonly kind: "saucer";
+
+    /** Never present: no saucer is recorded. */
+    readonly model?: never;
+  }
+
+  /** Sizes, matter and mass of any flat piece. */
+  export interface IPartSizes
     extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
-    /**
-     * The outline, and the piece whose sizes its author leaves out: a round `plate` or
-     * `saucer`, or a rectangular `platter`. A plate when absent.
-     */
-    readonly kind?: Kind;
-
-    /**
-     * The recorded plate or platter that gives the sizes its author leaves out; `dinnerPlate`
-     * and `serving27` when absent.
-     */
-    readonly model?: Exclude<Model, "specimen">;
-
     /** What it is made of; ceramic when absent. */
     readonly matter?: IObjectPart.Matter;
 

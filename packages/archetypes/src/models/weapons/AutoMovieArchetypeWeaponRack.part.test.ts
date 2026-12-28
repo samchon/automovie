@@ -9,7 +9,7 @@ test.each([
   ["medievalExtreme", WeaponRack.part({ model: "medievalExtreme" }), 14, [0.66, 0.89, 0.23]],
   ["gladney", WeaponRack.part({ model: "gladney" }), 14, [0.695, 0.71, 0.22]],
   ["gladney with a deeper base", WeaponRack.part({ model: "gladney", depth: 0.23 }), 14, [0.695, 0.71, 0.23]],
-  ["specimen", WeaponRack.part({ model: "specimen", slots: 4, width: 0.5, kg: 10 }), 10, [0.5, 0.89, 0.23]],
+  ["an own width", WeaponRack.part({ slots: 4, width: 0.5, kg: 10 }), 10, [0.5, 0.89, 0.23]],
 ] as const)(
   "compiles %s at both low and high detail with equal mass and dressed base/rail",
   (label, part, kg, size) => {

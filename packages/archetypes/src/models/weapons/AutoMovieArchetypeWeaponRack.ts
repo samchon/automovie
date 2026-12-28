@@ -183,10 +183,7 @@ export namespace AutoMovieArchetypeWeaponRack {
   /** Pure declarative part parameters for a floor weapon rack with detachable prop slots. */
   export interface IPartParams {
     /** Rack model preset; defaults to `"medievalExtreme"`. */
-    readonly model?: Model | "specimen";
-
-    /** Published or specimen sizing tag. */
-    readonly sizes?: "published" | "specimen";
+    readonly model?: Model;
 
     /** Overall width along X in metres, from the selected stand by default. */
     readonly width?: PartMeasure;
@@ -212,9 +209,7 @@ export namespace AutoMovieArchetypeWeaponRack {
 
   /** Declare a pure reusable weapon rack assembly exposing `slot1..N` and `rail1..N` sites and ports. */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    const model = params.model === undefined || params.model === "specimen"
-      ? WEAPON_RACK_MODELS.medievalExtreme
-      : WEAPON_RACK_MODELS[params.model];
+    const model = WEAPON_RACK_MODELS[params.model ?? "medievalExtreme"];
     const width: PartMeasure = params.width ?? model.width;
     const depth: PartMeasure = params.depth ?? model.depth;
     const height: PartMeasure = params.height ?? model.height;

@@ -38,7 +38,8 @@ type Rows = Readonly<Record<string, ICartFigures>>;
 
 /** The parts and the published sizes of a kind of carrier, with those of its model. */
 export function planNamedCart(params: Cart.INamedPartParams, paint: CartPaint): ICartPlan {
-  const { kind, model } = params;
+  const { kind } = params;
+  const model: Cart.Model | "specimen" | undefined = "model" in params ? params.model : undefined;
   const catalogue: Readonly<ICartModels> = CART_MODELS;
   const rows: Rows = measured(kind, (catalogue.figures[kind] ?? {}) as Rows);
   const listed: ICartFigures =
@@ -64,7 +65,7 @@ function build(
   listed: ICartFigures,
   paint: CartPaint,
 ): Pick<ICartPlan, "outfits"> & Partial<Pick<ICartPlan, "sizes">> {
-  const { spokes, hood } = params;
+  const { spokes } = params;
   const stock = (own: ICartWheelStock = CART_STOCK): ICartWheelStock => ({
     ...own,
     ...params.materials,
@@ -112,7 +113,7 @@ function build(
           front: { seatAhead: 1, footRoom: 1 },
           dash: false,
           back: true,
-          ...(hood === undefined ? {} : { hood }),
+          ...(params.hood === undefined ? {} : { hood: params.hood }),
         },
         paint,
       );

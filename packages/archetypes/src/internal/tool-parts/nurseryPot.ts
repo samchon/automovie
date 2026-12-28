@@ -2,10 +2,12 @@ import type { AutoMovieArchetypeGardenTool } from "../../models/props/tool/AutoM
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { GARDEN_TOOL_DRESS } from "../garden-tools/GARDEN_TOOL_DRESS";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { bodyGrip } from "../object-parts/bodyGrip";
 import { rodPiece } from "../object-parts/rodPiece";
 import { vesselPiece } from "../object-parts/vesselPiece";
+import { dressPieces } from "../stage-prop-parts/dressPieces";
 
 type Measure = IObjectPart.Measure;
 
@@ -32,7 +34,7 @@ export function nurseryPot(
   const bandHeight: Measure = scaled<string>(1 - rim, potHeight);
   const matter = { matter: "plastic" } as const;
   return {
-    pieces: {
+    pieces: dressPieces({
       pot: vesselPiece(
         [
           { y: 0, radius: foot },
@@ -48,7 +50,7 @@ export function nurseryPot(
         bore: wall,
         at: [0, sum<string>(band, scaled<string>(0.5, bandHeight)), 0],
       }),
-    },
+    }, GARDEN_TOOL_DRESS),
     sites: {
       pot: bodyGrip(
         [0, scaled<string>(0.5, sum<string>(potWall, band)), 0],

@@ -482,12 +482,6 @@ export namespace AutoMovieArchetypeBow {
     /** Crossbow spanning mechanism; defaults to `"cranequin"`. */
     readonly spanning?: "cranequin" | "stirrup";
 
-    /** Published or specimen sizing tag. */
-    readonly sizes?: "published" | "specimen";
-
-    /** Optional draw-weight preset label. */
-    readonly weight?: string;
-
     /** Overall bow or stock length in metres; defaults to `1.8`. */
     readonly length?: PartMeasure;
 

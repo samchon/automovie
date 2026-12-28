@@ -106,7 +106,7 @@ export namespace AutoMovieArchetypeCanoe {
 
   /** The read hull and layup of a canoe's part, and its sizes. */
   export interface IPartParams
-    extends Omit<AutoMovieArchetypeBoat.ICanoePartParams, "kind" | "oars" | "thwarts"> {}
+    extends Omit<AutoMovieArchetypeBoat.ICanoePartParams, "kind"> {}
 
   /** Declare a tandem canoe that floats at its waterline, with its bow toward local `+Z`. */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {

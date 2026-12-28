@@ -2,7 +2,10 @@ import type { IAutoMoviePart } from "@automovie/interface";
 
 import * as Archetypes from "../../../index";
 import type { IArchetypeMigrationEntry } from "./IArchetypeMigrationEntry";
+import type { IPartChoice } from "./IPartChoice";
 import type { IPartDetailCheck } from "./IPartDetailCheck";
+import { PART_CHOICE_INPUTS } from "./PART_CHOICE_INPUTS";
+import { createPartChoices } from "./createPartChoices";
 import { readArchetypeMigration } from "./readArchetypeMigration";
 
 /** Standalone composable part builders whose method name is not `"part"`. */
@@ -24,7 +27,7 @@ const EXTRA_PART_KEYS: ReadonlySet<string> = new Set([
 ]);
 
 /** Minimal explicit inputs for part builders that require parameters beyond a single discriminant. */
-const REQUIRED_PART_INPUTS: Readonly<Record<string, () => unknown>> = {
+const REQUIRED_PART_INPUTS: Readonly<Record<string, () => object>> = {
   "models/animals/domestic/AutoMovieArchetypeQuadrupedBody.ts#AutoMovieArchetypeQuadrupedBody.part":
     () => ({ withersHeight: 1.5, girth: 1.8, massKg: 450 }),
   "models/animals/equid/AutoMovieArchetypeLoadMount.ts#AutoMovieArchetypeLoadMount.part":
@@ -91,14 +94,16 @@ const REQUIRED_PART_INPUTS: Readonly<Record<string, () => unknown>> = {
 };
 
 /**
- * Collect every committed part family recorded in `archetypeInventory.json`
- * through the package's public root exports.
+ * Collect every choice of each committed part family recorded in
+ * `archetypeInventory.json` through the package's public root exports.
  *
- * Missing exports or methods emit a failing subject rather than being skipped,
- * and a selected variant build is never retried with `fn()` on exception.
+ * The choices of a family follow its public type, one input at a time. Missing
+ * exports or methods emit a failing subject rather than being skipped, and a
+ * selected choice is never retried with `fn()` on exception.
  */
 export function collectCommittedPartFamilies(): readonly IPartDetailCheck.ISubject[] {
   const { inventory } = readArchetypeMigration();
+  const choicesOf = createPartChoices();
   const root: Readonly<Record<string, unknown>> = Archetypes as Readonly<
     Record<string, unknown>
   >;
@@ -119,14 +124,14 @@ export function collectCommittedPartFamilies(): readonly IPartDetailCheck.ISubje
         ? (ownerNs as Readonly<Record<string, unknown>>)[entry.method]
         : undefined;
 
+    const family = {
+      key,
+      owner: entry.owner,
+      target: entry.target,
+    };
     if (typeof fn !== "function") {
       subjects.push({
-        key,
-        owner: entry.owner,
-        target: entry.target,
-        ...(entry.sameDetailReason === undefined
-          ? {}
-          : { sameDetailReason: entry.sameDetailReason }),
+        ...family,
         build: (): IAutoMoviePart => {
           throw new Error(
             `Missing public export ${entry.exportName}.${entry.method} for ${key}`,
@@ -136,58 +141,57 @@ export function collectCommittedPartFamilies(): readonly IPartDetailCheck.ISubje
       continue;
     }
 
-    subjects.push({
-      key,
-      owner: entry.owner,
-      target: entry.target,
-      ...(entry.sameDetailReason === undefined
-        ? {}
-        : { sameDetailReason: entry.sameDetailReason }),
-      build: (): IAutoMoviePart =>
-        invokePart(
-          key,
-          fn as (input?: unknown) => IAutoMoviePart,
-          entry,
-        ),
-    });
+    for (const { name, input, varies } of choicesOf({
+      module: entry.module,
+      exportName: entry.exportName,
+      method: entry.method,
+    })) {
+      const reason: string | undefined = sameDetailReasonOf(entry.sameDetailReason, input);
+      subjects.push({
+        ...family,
+        ...(reason === undefined ? {} : { sameDetailReason: reason }),
+        choice: name,
+        ...(varies === undefined ? {} : { varies }),
+        build: (): IAutoMoviePart => {
+          const beside = PART_CHOICE_INPUTS[entry.exportName] ?? {};
+          const stated = {
+            ...REQUIRED_PART_INPUTS[key]?.(),
+            ...Object.assign(
+              {},
+              ...Object.entries(input).flatMap(([axis, value]) =>
+                [beside[axis], beside[`${axis}=${value}`]]),
+              beside[name],
+            ) as object,
+            ...input,
+          };
+          return assertPart(
+            key,
+            Object.keys(stated).length > 0
+              ? (fn as (input: unknown) => unknown)(stated)
+              : (fn as () => unknown)(),
+          );
+        },
+      });
+    }
   }
   return subjects;
 }
 
-function invokePart(
-  key: string,
-  fn: (input?: unknown) => IAutoMoviePart,
-  entry: IArchetypeMigrationEntry,
-): IAutoMoviePart {
-  const explicit: (() => unknown) | undefined = REQUIRED_PART_INPUTS[key];
-  if (explicit !== undefined) return assertPart(key, fn(explicit()));
-
-  const discriminant: Record<string, string | boolean> =
-    pickDiscriminant(entry.variants);
-  if (Object.keys(discriminant).length > 0)
-    return assertPart(key, fn(discriminant));
-  return assertPart(key, fn());
+/** The reason that holds for a call: that of an input it states, or that of the default. */
+function sameDetailReasonOf(
+  stated: IArchetypeMigrationEntry["sameDetailReason"],
+  input: IPartChoice["input"],
+): string | undefined {
+  if (stated === undefined || typeof stated === "string") return stated;
+  const axes: ReadonlySet<string> = new Set(Object.keys(stated).map((name) => name.split("=")[0]!));
+  for (const [axis, value] of Object.entries(input))
+    if (axes.has(axis)) return stated[`${axis}=${value}`];
+  return stated["default"];
 }
 
 function assertPart(key: string, value: unknown): IAutoMoviePart {
   if (isPart(value)) return value;
   throw new Error(`Expected IAutoMoviePart from ${key}, got ${typeof value}`);
-}
-
-function pickDiscriminant(
-  variants: readonly string[],
-): Record<string, string | boolean> {
-  const keys: readonly string[] = ["kind", "variant", "model", "form", "shape"];
-  for (const preferred of keys) {
-    const hit: string | undefined = variants.find((v) =>
-      v.startsWith(`${preferred}=`),
-    );
-    if (hit !== undefined) {
-      const val: string = hit.slice(preferred.length + 1);
-      if (val !== "specimen") return { [preferred]: val };
-    }
-  }
-  return {};
 }
 
 function isPart(value: unknown): value is IAutoMoviePart {

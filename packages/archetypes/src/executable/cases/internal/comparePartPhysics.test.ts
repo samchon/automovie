@@ -22,7 +22,7 @@ const frame = {
   scale: { x: 1, y: 1, z: 1 },
 };
 
-test("detects a doubled coin inertia without losing the absolute ceiling for heavy parts", () => {
+test("detects a doubled coin inertia and a small change of a heavy one", () => {
   const mass = 0.00567;
   const radius = 0.01213;
   const polar = mass * radius * radius / 2;
@@ -38,6 +38,36 @@ test("detects a doubled coin inertia without losing the absolute ceiling for hea
     assert.deepEqual(findings.map(({ kind }) => kind), ["mass-mismatch"]);
     assert.match(findings[0]!.detail, /inertia\.zz/);
   }
+});
+
+test("reports a small change of mass or site", () => {
+  const props = {
+    mass: 2, centerOfMass: frame.translation,
+    inertia: { xx: 1, yy: 1, zz: 1, xy: 0, xz: 0, yz: 0 },
+  };
+  const site = { id: "grip", frame, extent: null };
+  const compare = (change: Partial<typeof empty>) => comparePartPhysics({
+    ...empty, lowProps: props, highProps: props, lowSites: [site], highSites: [site], ...change,
+  }).map(({ kind }) => kind);
+  assert.deepEqual(compare({}), []);
+  assert.deepEqual(compare({ highProps: { ...props, mass: 2 + 5e-7 } }), ["mass-mismatch"]);
+  assert.deepEqual(compare({
+    highSites: [{ ...site, frame: { ...frame, translation: { x: 5e-7, y: 0, z: 0 } } }],
+  }), ["sites-mismatch"]);
+  // A zero has no sign.
+  assert.deepEqual(compare({
+    highSites: [{ ...site, frame: { ...frame, translation: { x: -0, y: 0, z: 0 } } }],
+  }), []);
+});
+
+test("reports findings that one detail lacks or tells in another order", () => {
+  const [loose, thin] = ["loose", "thin"].map((reason) =>
+    ({ severity: "warning", kind: "range", path: "$.root", value: 1, reason }) as const);
+  const compare = (highFindings: (typeof empty)["highFindings"]) =>
+    comparePartPhysics({ ...empty, lowFindings: [loose!, thin!], highFindings }).map(({ detail }) => detail);
+  assert.deepEqual(compare([loose!, thin!]), []);
+  assert.match(compare([thin!, loose!])[0]!, /^finding\[0\] /);
+  assert.match(compare([loose!])[0]!, /^finding\[1\] .* vs high=none$/);
 });
 
 test("detects joint attachment and motion changes with identical axes and rest frames", () => {
