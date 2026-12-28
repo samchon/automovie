@@ -30,18 +30,17 @@ export function ratedPose(
     passes,
     staging,
     pieces,
-    bodies: staging.bodies.keys(),
+    bodies: knot.pose.bodies.map(({ body }) => body),
     second,
     side: second === schedule.seconds[0] ? "right" : "left",
   });
   if (!there.success) return there;
+  const current = new Map(there.value.bodies.map((one) => [one.body, one]));
   return {
     success: true,
     value: {
       bodies: knot.pose.bodies.map((body): IAutoMovieResolvedPose.IBody => {
-        const now: IAutoMovieResolvedPose.IBody | undefined = there.value.bodies.find((
-          one,
-        ) => one.body === body.body);
+        const now = current.get(body.body);
         let velocity: IAutoMovieResolvedPose.IBody["velocity"] = now?.velocity ?? {
           linear: { x: 0, y: 0, z: 0 },
           angular: { x: 0, y: 0, z: 0 },

@@ -9,6 +9,7 @@ import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinem
 import { holdOf } from "../contact-resting/holdOf";
 import { sumAdded } from "../frame-adding/sumAdded";
 import { activeAt } from "../frame-moving/activeAt";
+import { readPose } from "../frame-moving/readPose";
 import type { IStated } from "../joint-keeping/IStated";
 import { statedBy } from "../joint-keeping/statedBy";
 import { statedUntil } from "../joint-keeping/statedUntil";
@@ -31,6 +32,7 @@ import { nearTarget } from "./nearTarget";
 import { overTarget } from "./overTarget";
 import { partLeaders } from "./partLeaders";
 import { prepareMovement } from "./prepareMovement";
+import { preparePostures } from "./preparePostures";
 import { repeatAnswer } from "./repeatAnswer";
 import { solveSecond } from "./solveSecond";
 import { turnGoals } from "./turnGoals";
@@ -71,6 +73,7 @@ import { wishesAt } from "./wishesAt";
  * @param prepared What the solves read of `movement`, for all targets that are posed on the same pieces.
  * @param moved Bodies whose root stands in `movement` where the mass has moved it.
  * @param earlier What the steps before this one have solved, for a hold that goes on from them.
+ * @param postures The lookup shared by this rank, including answers appended as it advances.
  */
 export function poseTarget(
   timed: ITimed,
@@ -87,9 +90,24 @@ export function poseTarget(
   ),
   moved: ReadonlySet<number> = new Set(),
   earlier: readonly ISolvedKnot[] = [],
+  postures: ReturnType<typeof preparePostures> = preparePostures(timed.staging, posed, earlier, solved),
 ): IAutoMovieStagingResult<IPosedTarget | null> {
   const { staging, schedule } = timed;
   const { second, statements, open } = target;
+  const history = postures(second);
+  // The standing trial and each retry start from the same curves, with separate joint vectors.
+  let departure: ReturnType<typeof readPose> | undefined;
+  const read = () => {
+    departure ??= readPose({
+      passes: timed.passes,
+      staging,
+      pieces: present,
+      bodies: staging.bodies.keys(),
+      second,
+      side: second === schedule.seconds[0] ? "right" : "left",
+    });
+    return departure;
+  };
   const unit: string = `${staging.staging.id}/${nameSecond(timed, second)}/target`;
   const stated: IStated = statedBy(
     staging,
@@ -109,7 +127,8 @@ export function poseTarget(
     wishes,
     answered,
     solved,
-    [...earlier, ...solved],
+    history,
+    read,
   );
   const starts: IStartOf = (body, freedom) => (written(body, freedom)
     ? "given"
@@ -119,7 +138,7 @@ export function poseTarget(
     second,
     open,
     (body, coordinate) => known(body, coordinate) || wishes.value(body, coordinate) !== null,
-    [...earlier, ...solved],
+    history.previous(open),
     (body, coordinate, at) => sumAdded(added, body, at, "left")?.values[coordinate] ?? 0,
   );
   // The start of these comes from the movement as it is played, so what is added there is in it.
@@ -129,37 +148,15 @@ export function poseTarget(
     starts(body, freedom) === "movement" ||
     (written(body, freedom) &&
       wishes.value(body, freedom) === null);
-  const isLaid = (
-    one: IPosedTarget,
-    body: number,
-    coordinate: number,
-  ): boolean =>
-    one.laid.some(
-      (unknown) => unknown.body === body && unknown.coordinates.includes(coordinate),
-    );
-  const isKeyedBefore = (body: number, coordinate: number): boolean =>
-    posed.some(
-      (one) =>
-        one.second < second &&
-        isLaid(one, body, coordinate) &&
-        one.statements.some(
-          (st) => staging.statements[st]!.statement.type === "keys",
-        ),
-    );
   const free: readonly IAutoMovieResolvedPart.IUnknown[] = open.map((unknown) => ({
     ...unknown,
-    coordinates: unknown.coordinates.filter(
-      (coordinate) =>
-        !isKeyedBefore(unknown.body, coordinate) &&
-        (!posed.some((one) => one.second < second && isLaid(one, unknown.body, coordinate)) ||
-          !posed.some((one) => one.second > second && isLaid(one, unknown.body, coordinate))),
-    ),
+    coordinates: unknown.coordinates.filter((coordinate) => history.free(unknown.body, coordinate)),
   }));
 
   const adjacent = adjoiningPosture(timed, target);
   const there: ISolvedKnot | undefined = adjacent === null
     ? undefined
-    : solved.find((one) => one.second === adjacent.second);
+    : history.solvedAt(adjacent.second);
   let reference: ISolvedKnot | undefined = there;
   if (adjacent !== null && reference === undefined) {
     const begins: ReturnType<typeof nearTarget> = nearTarget(
@@ -169,6 +166,8 @@ export function poseTarget(
       stated,
       written,
       solved,
+      pieces,
+      history,
     );
     if (!begins.success) return begins;
     const preview: ReturnType<typeof solveSecond> = solveSecond(timed, {
@@ -179,6 +178,7 @@ export function poseTarget(
       open: free,
       stated: written,
       solved,
+      solvedAt: history.solvedAt,
       needed: statements,
       near: begins.value,
       masses,
@@ -217,6 +217,7 @@ export function poseTarget(
       known,
       solved,
       present,
+      { before: history.before, read },
     );
     if (!near.success) return near;
     // nearTarget owns a fresh vector for each body. Leave joints already laid by other targets alone.
@@ -256,6 +257,7 @@ export function poseTarget(
       open: unknowns,
       stated: adjacent === null ? known : (body, freedom) => adjacent.bodies.includes(body) || known(body, freedom),
       solved,
+      solvedAt: history.solvedAt,
       needed,
       near: seed,
       masses,
@@ -286,6 +288,7 @@ export function poseTarget(
       open: unknowns,
       stated: () => true,
       solved,
+      solvedAt: history.solvedAt,
       needed: statements,
       near,
       masses,
@@ -545,7 +548,8 @@ function heldPosture(
   here: ReturnType<typeof wishesAt>,
   answered: readonly IPosedTarget[],
   solved: readonly ISolvedKnot[],
-  known: readonly ISolvedKnot[],
+  known: ReturnType<ReturnType<typeof preparePostures>>,
+  read: () => ReturnType<typeof readPose>,
 ): ReadonlyMap<number, ReadonlyMap<number, IBegin>> {
   const { staging, schedule: { seconds }, reads } = timed;
   const { second, open } = target;
@@ -574,9 +578,7 @@ function heldPosture(
         return part.statements.includes(index)
           ? start > second || second > end
           : start < second && second <= end && sharesUnknown(reads.statements[index]!.unknowns, part.unknowns) &&
-            !known.some((one) => knot.second < one.second && one.second < second && one.asked.some((
-              { statements },
-            ) => statements.includes(index)));
+            !known.metSince(index, knot.second);
       });
       shares.set(part, shared);
     }
@@ -624,23 +626,9 @@ function heldPosture(
         else if (!continuing && led.some((one) => one.body === body &&
           one.interval.start <= second && second <= one.interval.end)) continuing =
             true;
-        for (const knot of known) {
-          if (
-            knot.second < start ||
-            knot.second >= second ||
-            (prior &&
-            knot.second <= prior.knot.second)
-          )
-            continue;
-          const part: IAutoMovieResolvedPart | undefined = knot.asked.find((
-            one: IAutoMovieResolvedPart,
-          ): boolean =>
-            one.statements.includes(index) && one.unknowns.some(
-              (unknown: IAutoMovieResolvedPart.IUnknown): boolean => unknown.body === body && unknown.coordinates.includes(coordinate),
-            ));
-          // The latest solve counts even where contacts shared it. An older one of this hold alone is out of date.
-          if (part !== undefined) prior = { knot, part };
-        }
+        const last = known.latest(body, coordinate, index);
+        if (last && last.knot.second >= start && (!prior || last.knot.second > prior.knot.second))
+          prior = last;
         for (const at of [start, end]) {
           if (at === second) continue;
           let wishes: ReturnType<typeof wishesAt> | undefined = ends.get(
@@ -670,8 +658,7 @@ function heldPosture(
       // A fold decided by a different, finished hold must never stand in for this one.
       const first: boolean = hint === null && prior === undefined && (entering ||
         continuing) &&
-        !known.some((knot) => knot.second < second && knot.asked.some((part) =>
-          part.unknowns.some((one) => one.body === body && one.coordinates.includes(coordinate))));
+        !known.latest(body, coordinate);
       if (first && entering && initial && initial.values[coordinate] !== rest)
         hint = initial.values[coordinate]!;
       const stands: number | null = hint === null
@@ -708,7 +695,8 @@ function heldPosture(
   ): number | null {
     // With nothing open it is the pose that the movement and the targets before this one have led to.
     there ??=
-      nearTarget(timed, pieces, { ...target, open: [], roots: [] }, written, written, solved, present);
+      nearTarget(timed, pieces, { ...target, open: [], roots: [] }, written, written, solved, present,
+        { before: known.before, read });
     if (!there.success) return null;
     const value: number | undefined = there.value.bodies.find(
       (one) => one.body === body,

@@ -29,6 +29,7 @@ import { indexArrivals } from "./listArrivals";
 import { planApproaches } from "./planApproaches";
 import { poseTarget } from "./poseTarget";
 import { prepareMovement } from "./prepareMovement";
+import { preparePostures } from "./preparePostures";
 import { rankTargets } from "./rankTargets";
 import { straightWays } from "./straightWays";
 import { trackAnswers } from "./trackAnswers";
@@ -173,6 +174,7 @@ export function leadTargets(
   for (let pass: number = 0; pass <= last; ++pass) {
     const posed: IPosedTarget[] = [...targets];
     const solved: ISolvedKnot[] = targets.map(({ knot }) => knot);
+    const postures = preparePostures(staging, targets, earlier, solved);
     let shared: ReturnType<typeof prepareMovement> | undefined;
     const read: readonly IAutoMovieResolvedPieces[] = movedPieces === null
       ? movement.pieces
@@ -212,6 +214,7 @@ export function leadTargets(
               : undefined,
             walking,
             earlier,
+            postures,
           ),
         at.passes.progress === undefined
           ? {}
