@@ -20,7 +20,8 @@ import { sideHumanFaceStations } from "./sideHumanFaceStations";
  * the skull and the lower one, down to the chin, goes with the mandible, and both come back to the
  * common share at the corners.
  *
- * Derived: fitted to reference adult jaw skinning weights, which these fades match within 0.11 root mean square.
+ * Derived: the original fit to reference adult jaw skinning weights was within 0.11 root mean square.
+ * The chin now follows its measured prominence before easing into that fit below it.
  *
  * @param region The skin of the head.
  * @param skin The skin with its palette and its rows, whose weights of the head and the jaw are
@@ -40,7 +41,7 @@ export function shareHumanJawSkin(
   const { positions, palette, boneIndices, weights }: typeof skin = skin;
   const stride: number = boneIndices.length / (positions.length / 3);
   const own: IHumanFaceSideStations = sideHumanFaceStations(stations, 1);
-  const { tragion, subnasale, menton, sublabiale }: IHumanFaceSideStations = own;
+  const { tragion, subnasale, menton, sublabiale, pogonion }: IHumanFaceSideStations = own;
   /** Degrees below the horizontal ahead of the ear's notch, rising over the chin to the nape. */
   const below = (x: number, y: number): number => {
     const angle: number = AutoMovieGeometryMath.atan2(tragion[1] - y, x - tragion[0]) * 180 /
@@ -70,8 +71,10 @@ export function shareHumanJawSkin(
     const cheek: number = fade(0, 1, turn) * fade(NECK[1], NECK[0], turn) *
       fade(0, FRONT, AutoMovieGeometryMath.hypot(x - tragion[0], y - tragion[1]) / reach);
     const lower: boolean = region.lips[row]! < 0 || (region.lips[row] === 0 && y < sublabiale[1]);
+    // Hold the front of the chin to the mandible through its prominence. Starting the release
+    // at the fold below the lip lets the centre lag both sides as the jaw turns.
     const middle: number = x < tragion[0] ? 0 : centreHumanLip(out, own, LIP) *
-      (lower ? fade(menton[1], sublabiale[1], y) : region.lips[row]!);
+      (lower ? fade(menton[1], pogonion[1], y) : region.lips[row]!);
     const share: number = cheek + middle * ((lower ? 1 : 0) - cheek);
     redistribute(v, share * region.head[row]!);
   });
