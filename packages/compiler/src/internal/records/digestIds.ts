@@ -7,7 +7,10 @@ let none: string | undefined;
 
 /** Digest of the ids of a collection in their order. */
 export function digestIds(collection: ICollection | undefined): string {
-  if (!collection) return none ??= Plain.digestPlainContent([]);
+  if (!collection) {
+    none ??= Plain.digestPlainContent([]);
+    return none;
+  }
   collection.ids ??= Plain.digestPlainContent([...collection.members.keys()]);
   return collection.ids;
 }
