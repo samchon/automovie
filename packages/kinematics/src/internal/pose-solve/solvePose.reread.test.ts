@@ -1,3 +1,4 @@
+import type { IAutoMovieRigSite } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -5,6 +6,9 @@ import { AutoMovieKinematicsPoseSolve as Pose } from "../../services/AutoMovieKi
 import { askPose } from "../test/askPose";
 import { drawChain } from "../test/drawChain";
 import { stateBodies } from "../test/stateBodies";
+import { atMoment } from "../test/trial/atMoment";
+import { goalOnValue } from "../test/trial/goalOnValue";
+import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { onBody } from "../test/trial/onBody";
 import { wishFrame } from "../test/wishFrame";
 
@@ -104,3 +108,51 @@ test("a direct question can change costs in place even at the identical pose", (
   props.costs[0] = 1;
   assert.deepEqual(ask(props), first);
 });
+
+for (const count of [4, 8]) {
+  test(`one immutable rig supplies reach and cover for ${count} different poses`, () => {
+    const plate = (id: string, link: string, half: number): IAutoMovieRigSite => ({
+      id, on: { type: "link", id: link, frame: TRIAL_ORIGIN }, material: "steel",
+      surface: { type: "patch", outline: [
+        { x: -half, z: -half }, { x: half, z: -half }, { x: half, z: half }, { x: -half, z: half },
+      ] },
+    });
+    const stated = stateBodies({
+      bodies: [{
+        fixed: true,
+        rig: drawChain("arm", [{ length: 0.1 }, { length: 0.1 }], {
+          sites: [plate("bed", "link-1", 0.1), plate("lid", "link-2", 0.05)],
+          relations: [{ id: "rests", type: "covered", of: "lid", on: "bed", tolerance: 0.001 }],
+        }),
+      }],
+      statements: [goalOnValue({
+        id: "turn", at: atMoment("start"), body: "arm", of: "joint-1", axis: "turn", value: 30, spread: 3,
+      })],
+    });
+    let reaches = 0;
+    let covers = 0;
+    const bodies = stated.staging.bodies.map((body) => ({
+      ...body,
+      rig: { ...body.rig, rig: {
+        ...body.rig.rig,
+        sites: body.rig.rig.sites!.map((site) => site.id !== "tip" ? site : {
+          ...site, get on() { ++reaches; return site.on; },
+        }),
+        relations: body.rig.rig.relations!.map((one) => one.type !== "covered" ? one : {
+          ...one, get of() { ++covers; return one.of; },
+        }),
+      } },
+    }));
+    const base = askPose(stated);
+    const part = { ...base.part, unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0) }] };
+    const solve = Pose.bind({ kept: true });
+    const staging = { ...stated.staging, bodies };
+    for (let index = 0; index < count; ++index) {
+      const cold = askPose(stated, { part, second: index / count });
+      const expected = Pose.solve(cold);
+      assert.ok(expected.success);
+      assert.deepEqual(solve({ ...cold, staging }), expected);
+    }
+    assert.deepEqual([reaches, covers], [1, 1]);
+  });
+}

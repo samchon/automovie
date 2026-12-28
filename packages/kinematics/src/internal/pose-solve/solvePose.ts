@@ -1,5 +1,6 @@
 import type {
   IAutoMovieResolvedPose,
+  IAutoMovieResolvedRig,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
@@ -17,6 +18,7 @@ import { compareMisses } from "./compareMisses";
 import { holdPose } from "./holdPose";
 import { isWished } from "./isWished";
 import { listLimits } from "./listLimits";
+import { preparePoseRig } from "./preparePoseRig";
 import { rateOfPose } from "./rateOfPose";
 import { readState } from "./readState";
 import { searchPose } from "./searchPose";
@@ -41,8 +43,17 @@ interface IReading {
 }
 
 export namespace solvePose {
-  /** Keep just the last complete reading in this play, outside recorded inputs and answers. */
+  /** Share immutable rig layouts and the last reading only within this play. */
   export function prepare(): (props: Props) => ReturnType<typeof solvePose> {
+    const layouts = new Map<IAutoMovieResolvedRig, ReturnType<typeof preparePoseRig>>();
+    const layout: typeof preparePoseRig = (rig) => {
+      let plan = layouts.get(rig);
+      if (plan === undefined) {
+        plan = preparePoseRig(rig);
+        layouts.set(rig, plan);
+      }
+      return plan;
+    };
     let last: IReading | undefined;
     let busy = false;
     return (props) => {
@@ -53,7 +64,7 @@ export namespace solvePose {
       try {
         return perform(props, previous, (reading) => {
           last = reading;
-        });
+        }, layout);
       } finally {
         busy = false;
       }
@@ -85,11 +96,13 @@ function perform(
   props: Props,
   previous?: IReading,
   save?: (reading: IReading) => void,
+  layout?: typeof preparePoseRig,
 ): ReturnType<typeof solvePose> {
   const reused = props.rounds === 0 && previous !== undefined
     ? reuse(props, previous)
     : null;
-  const problem: IPoseProblem = reused ?? stateProblem(props);
+  // A rate query that failed the identity check starts from a fresh problem.
+  const problem: IPoseProblem = reused ?? stateProblem(props, props.rounds === 0 ? undefined : layout);
   const searched: ISolvedSteps = reused === null
     ? searchPose(problem)
     : { state: previous!.state, rounds: 0, stopped: "settled", eased: true };

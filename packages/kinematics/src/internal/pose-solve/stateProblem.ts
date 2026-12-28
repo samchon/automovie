@@ -18,6 +18,7 @@ import { findJoints } from "./findJoints";
 import { keepLinks } from "./keepLinks";
 import { listFreedoms } from "./listFreedoms";
 import { prepareLimbs } from "./prepareLimbs";
+import type { preparePoseRig } from "./preparePoseRig";
 import { readFrames } from "./readFrames";
 import { settleQuestion } from "./settleQuestion";
 
@@ -33,6 +34,7 @@ import { settleQuestion } from "./settleQuestion";
  */
 export function stateProblem(
   question: AutoMovieKinematicsPoseSolve.IProps,
+  layout?: typeof preparePoseRig,
 ): IPoseProblem {
   const findings: StagedFinding[] = [];
   const props: AutoMovieKinematicsPoseSolve.IProps = settleQuestion(
@@ -43,7 +45,7 @@ export function stateProblem(
   const ascending = (numbers: readonly number[]): readonly number[] => [...new Set(numbers)].sort(
     (a: number, b: number): number => a - b,
   );
-  const { bodies, bodyIndex, freedoms } = listFreedoms(props);
+  const { bodies, bodyIndex, freedoms, layouts } = listFreedoms(props, layout);
   const statements: readonly number[] = ascending(
     [...part.statements].filter(
       (number: number): boolean => staging.statements[number]!.rank !== null,
@@ -88,6 +90,7 @@ export function stateProblem(
     staging.staging.tolerance,
     next,
     findings,
+    layouts,
   );
   const joints: readonly IPoseProblem.IKeptFrames[] = [
     ...closed,
