@@ -1,3 +1,4 @@
+import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedPart,
@@ -16,6 +17,7 @@ import type { IMovement } from "../leg-solving/IMovement";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
 import { playMovement } from "../leg-solving/playMovement";
+import { findPieces } from "../pose-joining/findPieces";
 import { rootSections } from "../root-carrying/rootSections";
 import { sourcesOfSection } from "../root-carrying/sourcesOfSection";
 import type { ISolvedKnot } from "./ISolvedKnot";
@@ -106,12 +108,33 @@ export function joinSpan(
   ): void => {
     // A border between two holders keeps its whole difference when it is a solved second. So does the begin or the
     // end of a life, because no movement goes on beyond it into which the difference would have to pass.
+    // A contact on the cut can change velocity without changing the
+    // pose or anything on the completed side of the cut.
+    const keepsRate = (second: number, landing: boolean): boolean => {
+      if (unknown.root || between === "clear") return false;
+      const knot = knots[at(second, false)];
+      if (knot?.second !== second || !knot.before) return false;
+      const left = knot.before.bodies.find((one) => one.body === body);
+      const right = knot.pose.bodies.find((one) => one.body === body);
+      if (!left?.rates || !right?.rates ||
+        !unknown.coordinates.some((axis) => left.rates![axis] !== right.rates![axis])) return false;
+      const side = landing ? "right" : "left";
+      const part = findPieces(base, body, second, side);
+      if (!part) return false;
+      const value = new Float64Array(1);
+      return unknown.coordinates.every((axis) => {
+        const curve = part.coordinates[axis];
+        if (curve) Cubic.readStagedCurve(curve, second, side, value, null, 0);
+        else value[0] = part.still[axis]!;
+        return value[0] === left.values[axis] && value[0] === right.values[axis];
+      });
+    };
     const grows: boolean = time.start === within.start &&
       (time.start !== life.start ||
-      (violated.start > time.start && !isSolved(time.start)));
+      (violated.start > time.start && !isSolved(time.start))) && !keepsRate(time.start, true);
     const fades: boolean = time.end === within.end &&
       (time.end !== life.end ||
-      (violated.end < time.end && !isSolved(time.end)));
+      (violated.end < time.end && !isSolved(time.end))) && !keepsRate(time.end, false);
     const selected: readonly ISolvedKnot[] = knots.slice(
       at(time.start, grows),
       at(time.end, !fades),

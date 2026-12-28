@@ -637,6 +637,56 @@ describe("solveSpan knot-reuse and O(N) lookup guards", (): void => {
     assert.ok(Math.max(...taken) <= 1.2 * most, JSON.stringify({ most, taken, counts, target: target && [target.near, target.knot.pose].map(({ bodies }) => Array.from(bodies[0]!.values)), away: work.knots.map((knot) => [knot.second, knot.pose.bodies[0]!.values[1]! - kneeAt(knot.second)]) }));
   });
 
+  test("a new support at a completed step takes the moving root's speed before the first interior solve", () => {
+    const open = { type: "open" } as const;
+    const timed = timeStaging({
+      ...TRIAL_SETTING, id: "beginAtCut", end: atMoment("end"),
+      bodies: [placeBody("arm", createReachRig("arm", ["y"], 1, 0), {}, true)],
+      statements: [
+        momentAt("begin", 0), momentAt("cut", 1), momentAt("end", 2),
+        {
+          type: "relation", id: "pin", a: { type: "world" }, b: onBody("arm", "tip"), meet: "frames",
+          during: spanOf(atMoment("cut")),
+          hold: { z: open, turnX: open, turnY: open, turnZ: open },
+        },
+      ],
+    });
+    const below = acceptStaged(playMovement(timed, {
+      ...acceptStaged(layBase(timed)), led: [], corrections: [], masses: [],
+    }));
+    const pin = timed.staging.statements.findIndex((one) => one.statement.id === "pin");
+    const interval = { start: 1, end: 2 };
+    const work: ISpanWork = {
+      span: {
+        interval, violated: interval, violations: new Int32Array(), statements: Int32Array.of(pin),
+        worst: 1.5, seconds: Float64Array.of(1.5, 2),
+        unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0) }],
+      },
+      between: [], knots: [], corrections: [], swings: [], findings: [], halved: [], under: null,
+    };
+    for (const speed of [-0.24, 0.24]) {
+      const pieces = below.pieces.map((one) => ({
+        ...one, place: lineCurve("place", 0, 2, [-speed, 0, 0], [speed, 0, 0]),
+      }));
+      const calls: number[] = [];
+      const measured: ITimed = { ...timed, passes: {
+        ...timed.passes, solvePose: (unit, props) => {
+          if (unit === `beginAtCut/${nameSecond(timed, 1)}/arm`) calls.push(props.rounds);
+          return timed.passes.solvePose(unit, props);
+        },
+      } };
+      const result = acceptStaged(solveSpan(measured, { ...below, pieces }, work, []));
+      const curve = result.corrections[0]!.coordinates[0]!;
+      assert.equal(curve.times[0], 1);
+      assert.equal(curve.coefficients[0], 0);
+      near(curve.coefficients[1]! * Math.PI / 180 + speed, 0, 1e-10, "world speed at landing");
+      assert.deepEqual(result.findings, []);
+      const again = acceptStaged(solveSpan(measured, { ...below, pieces }, result, []));
+      assert.deepEqual(again.corrections, result.corrections);
+      assert.deepEqual(calls, [0], "one rate solve, no pose search or repeat");
+    }
+  });
+
   test("a reused contact fits the joint rate to the moving root at either edge and inside of its hold", (): void => {
     const open = { type: "open" } as const;
     const results = [];

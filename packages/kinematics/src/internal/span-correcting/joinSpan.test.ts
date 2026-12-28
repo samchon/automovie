@@ -392,6 +392,35 @@ describe("joinSpan carried-root replay gating and correctSpans closure replay", 
       }
     });
 
+  for (const landing of [true, false])
+    test(`a solved ${landing ? "landing" : "release"} at the span border retains only the contact tangent`, () => {
+      const { timed, movement } = landing ? makeCarryScene("end", "late") : makeCarryScene("mid");
+      const interval = landing ? { start: 2, end: 3 } : { start: 0, end: 1 };
+      const second = landing ? 2 : 1;
+      const inside = landing ? "right" : "left";
+      const outside = landing ? "left" : "right";
+      const unknowns = [{ body: 0, root: false, coordinates: Int32Array.of(0) }];
+      for (const sign of [-1, 1]) {
+        const rate = sign * 24;
+        const edge = makeKnot(second, 0, 0, 1);
+        const moving = makeKnot(second, 0, 0, 1);
+        moving.pose.bodies[0]!.rates![0] = rate;
+        const joined = joinSpan(timed, { interval, violated: interval, unknowns }, movement.pieces, [
+          { ...edge, before: landing ? edge.pose : moving.pose, pose: landing ? moving.pose : edge.pose },
+          makeKnot(second + (landing ? 1 : -1), 0, 0, 1),
+        ], movement);
+        assert.deepEqual(joined.findings, []);
+        const played = acceptStaged(playMovement(timed, { ...movement, corrections: joined.corrections }));
+        const at = (side: "left" | "right") => acceptStaged(readPose({
+          passes: timed.passes, staging: timed.staging, pieces: played.pieces, bodies: [0], second, side,
+        })).bodies[0]!;
+        assert.equal(at(outside).values[0], 0);
+        assert.equal(at(inside).values[0], 0);
+        assert.equal(at(outside).rates![0], 0);
+        assert.equal(at(inside).rates![0], rate);
+      }
+    });
+
   test("a correction through a release fades only at its stated border or a solved return", (): void => {
     const { timed, movement } = makeCarryScene("mid");
     const below = acceptStaged(playMovement(timed, {

@@ -173,6 +173,18 @@ export function solveSpan(
     span,
     new Set(targetAt.keys()),
   );
+  // A previous step owns the pose at the cut. A support beginning
+  // exactly there still owns the outgoing velocity of its joints.
+  const cut = span.interval.start;
+  const landing = cut > schedule.seconds[0]! && cut < span.seconds[0]! &&
+    span.statements.some((index) => {
+      const one = staging.statements[index]!;
+      return one.statement.type === "relation" && one.statement.meet === "frames" &&
+        schedule.seconds[one.from] === cut && schedule.seconds[one.to]! > cut &&
+        timed.reads.statements[index]!.unknowns.some(({ body, coordinates }) =>
+          span.unknowns.some((own) => own.body === body &&
+            coordinates.some((axis) => own.coordinates.includes(axis))));
+    });
   const solve = (
     seconds: readonly number[],
     movement: IMovement,
@@ -241,6 +253,19 @@ export function solveSpan(
         continue;
       }
       const unit: string = `${staging.staging.id}/${nameSecond(timed, second)}`;
+      if (landing && second === cut) {
+        const entry = readPose({ passes, staging, pieces, bodies: staging.bodies.keys(), second, side: "right" });
+        if (!entry.success) return entry;
+        const rated = solveSecond(timed, {
+          unit, second, pieces, plan, near: entry.value, rated: "right",
+          open: roots.open(span.unknowns, second).filter((one) => one.coordinates.length > 0)
+            .map((one) => ({ ...one, root: false })),
+          stated: () => true, ...prefix, solids, locks: movementLocks, ties,
+        });
+        if (!rated.success) return rated;
+        record({ ...rated.value, before: entry.value });
+        continue;
+      }
       const masses: ReturnType<typeof placeMasses> = placeMasses(
         timed,
         movement,
@@ -687,7 +712,15 @@ export function solveSpan(
   function solveFirst(): IAutoMovieStagingResult<readonly ISolvedKnot[]> {
     // What goes on from another second of its hold comes behind that one.
     const order: readonly number[] = [...sources.keys()];
-    const groups = groupLockedSeconds(span, below.locks ?? holdLocks(timed, below.pieces)).map(
+    const seconds = landing ? new Float64Array(span.seconds.length + 1) : span.seconds;
+    if (landing) {
+      seconds[0] = cut;
+      seconds.set(span.seconds, 1);
+    }
+    const groups = groupLockedSeconds(
+      { seconds, unknowns: span.unknowns },
+      below.locks ?? holdLocks(timed, below.pieces),
+    ).map(
       (seconds) => [
         ...seconds.filter((second) => !sources.has(second)),
         ...order.filter((second) => seconds.includes(second)),
