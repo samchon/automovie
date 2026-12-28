@@ -9,24 +9,34 @@ import type { IAutoMovieResolvedFrame } from "@automovie/interface";
  */
 export function frameBodies(frame: IAutoMovieResolvedFrame): readonly number[] {
   if (frame.type !== "derived") return frame.body < 0 ? [] : [frame.body];
-  switch (frame.rule.type) {
-    case "mass":
-      return Array.from(new Set(frame.bodies)).sort(
-        (a: number, b: number): number => a - b,
-      );
-    case "carried":
-    case "aligned":
-    case "between":
-      return Array.from(new Set(frame.of.flatMap(frameBodies))).sort(
-        (a: number, b: number): number => a - b,
-      );
-    case "held":
-    case "delayed":
-    case "base":
-      return [];
-    case "aimed":
-    case "offset":
-    case "projected":
-      return frameBodies(frame.of[0]!);
+  const found: Set<number> = new Set();
+  const stack: IAutoMovieResolvedFrame[] = [frame];
+  while (stack.length > 0) {
+    const current: IAutoMovieResolvedFrame = stack.pop()!;
+    if (current.type !== "derived") {
+      if (current.body >= 0) found.add(current.body);
+      continue;
+    }
+    switch (current.rule.type) {
+      case "mass":
+        for (const body of current.bodies) found.add(body);
+        break;
+      case "carried":
+      case "aligned":
+      case "between":
+        for (let i = current.of.length - 1; i >= 0; --i)
+          stack.push(current.of[i]!);
+        break;
+      case "held":
+      case "delayed":
+      case "base":
+        break;
+      case "aimed":
+      case "offset":
+      case "projected":
+        stack.push(current.of[0]!);
+        break;
+    }
   }
+  return Array.from(found).sort((a: number, b: number): number => a - b);
 }

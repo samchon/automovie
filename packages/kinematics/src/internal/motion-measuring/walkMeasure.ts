@@ -18,82 +18,97 @@ export function walkMeasure(
   measure: AutoMovieResolvedNumbers<IAutoMovieStagingMeasure>,
   readers: IMeasureReader[],
 ): IMeasureReader {
-  const place: number = readers.length;
-  const add = (reader: IMeasureReader): IMeasureReader => {
-    readers[place] = reader;
-    return reader;
-  };
-  switch (measure.type) {
+  let rates: number = 0;
+  let inner: AutoMovieResolvedNumbers<IAutoMovieStagingMeasure> = measure;
+  while (inner.type === "rate") {
+    inner = inner.of;
+    ++rates;
+  }
+  let built: IMeasureReader;
+  switch (inner.type) {
     case "distance": {
       const from: IAutoMovieResolvedFrame = walk.frame();
-      return add({
+      built = {
         type: "distance",
         from,
         to: walk.frame(),
-        along: measure.along ?? null,
-      });
+        along: inner.along ?? null,
+      };
+      break;
     }
     case "angle": {
       const from: IAutoMovieResolvedFrame = walk.frame();
-      const { axisA, axisB, about } = measure;
-      return add({
+      const { axisA, axisB, about } = inner;
+      built = {
         type: "angle",
         from,
         to: walk.frame(),
         axisA,
         axisB,
         about: about ?? null,
-      });
+      };
+      break;
     }
     case "coordinate":
     case "effort":
-      return add({ type: measure.type, use: walk.coordinate() });
+      built = { type: inner.type, use: walk.coordinate() };
+      break;
     case "clearance": {
       const a = walk.set();
-      return add({ type: "solids", a, b: walk.set(), inside: false });
+      built = { type: "solids", a, b: walk.set(), inside: false };
+      break;
     }
     case "inside": {
       const a = walk.set();
-      return add({ type: "solids", a, b: walk.set(), inside: true });
+      built = { type: "solids", a, b: walk.set(), inside: true };
+      break;
     }
     case "comfort": {
       const body: number = walk.body();
-      return add({
+      built = {
         type: "comfort",
         body,
-        by: measure.by?.map(() => walk.coordinate()) ?? null,
-      });
+        by: inner.by?.map(() => walk.coordinate()) ?? null,
+      };
+      break;
     }
     case "cover": {
       const of: IAutoMovieResolvedFrame = walk.frame();
-      return add({ type: "cover", of, on: walk.frame() });
+      built = { type: "cover", of, on: walk.frame() };
+      break;
     }
     case "support":
-      return add({
+      built = {
         type: "support",
-        bodies: Int32Array.from(measure.bodies, () => walk.body()),
-      });
+        bodies: Int32Array.from(inner.bodies, () => walk.body()),
+      };
+      break;
     case "slip":
-      return add({ type: "slip", relation: walk.named() });
+      built = { type: "slip", relation: walk.named() };
+      break;
     case "travel": {
       const frame: IAutoMovieResolvedFrame = walk.frame();
       const seen: IAutoMovieResolvedFrame = walk.frame();
-      return add({ type: "travel", frame, in: seen, since: walk.moment() });
+      built = { type: "travel", frame, in: seen, since: walk.moment() };
+      break;
     }
     case "load":
-      return add({ type: "load", relation: walk.named(), part: measure.part });
+      built = { type: "load", relation: walk.named(), part: inner.part };
+      break;
     case "power":
-      return add({ type: "power", body: walk.body() });
+      built = { type: "power", body: walk.body() };
+      break;
     case "volume": {
       const of = walk.set();
-      return add({ type: "volume", of, plane: walk.frame() });
-    }
-    case "rate": {
-      // The place of the rate is kept free while the inner measure takes the next one.
-      const inner: IMeasureReader[] = [];
-      const of: IMeasureReader = walkMeasure(walk, measure.of, inner);
-      readers.push({ type: "rate", of }, ...inner);
-      return readers[place]!;
+      built = { type: "volume", of, plane: walk.frame() };
+      break;
     }
   }
+  // Write outermost rate first and innermost base measure last, matching declaration order.
+  const chain: IMeasureReader[] = new Array<IMeasureReader>(rates + 1);
+  chain[rates] = built;
+  for (let i = rates - 1; i >= 0; --i)
+    chain[i] = { type: "rate", of: chain[i + 1]! };
+  readers.push(...chain);
+  return chain[0]!;
 }

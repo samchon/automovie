@@ -20,61 +20,61 @@ export function cutShape(
   shape: readonly Vector[],
   border: readonly Vector[],
 ): readonly Vector[] {
-  const [first, last]: readonly [Vector, Vector] = [shape[0]!, shape.at(-1)!];
-  let height: (x: number, z: number) => number = () => first.y;
-  if (shape.length === 2) {
-    const [dx, dz]: readonly [number, number] = [
-      last.x - first.x,
-      last.z - first.z,
-    ];
-    const square: number = dx * dx + dz * dz;
-    if (square === 0)
-      return cutShape([first.y < last.y ? first : last], border);
-    height =
-      (x, z) => first.y +
-      ((last.y -
-      first.y) *
-      ((x -
-      first.x) * dx +
-      (z -
-      first.z) * dz)) / square;
-  } else if (shape.length > 2) {
-    const normal: Vector = shape.reduce<Vector>(
-      (sum, corner, index) =>
-        V.add(
-          sum,
-          V.cross(
-            V.subtract(corner, first),
-            V.subtract(shape[(index + 1) % shape.length]!, first),
-          ),
-        ),
-      { x: 0, y: 0, z: 0 },
-    );
-    if (Math.abs(normal.y) <= UPRIGHT * V.length(normal))
-      return shape.flatMap((corner, index) => cutShape([shape.at(index - 1)!, corner], border));
-    height =
-      (x, z) => first.y -
-      (normal.x * (x -
-      first.x) +
-      normal.z * (z -
-      first.z)) / normal.y;
-  }
-
   const middle: Vector = V.mean(border);
-  const shared = Crossings.intersectConvexPolygons(
-    shape.map(({ x, z }) => [x, z] as const),
-    border.map((corner) => {
-      const { x, z }: Vector = V.addScaled(
-        corner,
-        V.subtract(corner, middle),
-        ROUNDING,
-      );
-      return [x, z] as const;
-    }),
+  const expanded: readonly (readonly [number, number])[] = border.map((corner) => {
+    const { x, z }: Vector = V.addScaled(
+      corner,
+      V.subtract(corner, middle),
+      ROUNDING,
+    );
+    return [x, z] as const;
+  });
+  const clip = (
+    points: readonly Vector[],
+    height: (x: number, z: number) => number,
+  ): readonly Vector[] => {
+    const shared = Crossings.intersectConvexPolygons(
+      points.map(({ x, z }) => [x, z] as const),
+      expanded,
+    );
+    return shared.success
+      ? shared.value.map(([x, z]) => ({ x, y: height(x, z), z }))
+      : [];
+  };
+  const clipEdge = (a: Vector, b: Vector): readonly Vector[] => {
+    const [dx, dz]: readonly [number, number] = [b.x - a.x, b.z - a.z];
+    const square: number = dx * dx + dz * dz;
+    if (square === 0) {
+      const low: Vector = a.y < b.y ? a : b;
+      return clip([low], () => low.y);
+    }
+    return clip(
+      [a, b],
+      (x, z) => a.y + ((b.y - a.y) * ((x - a.x) * dx + (z - a.z) * dz)) / square,
+    );
+  };
+
+  const [first, last]: readonly [Vector, Vector] = [shape[0]!, shape.at(-1)!];
+  if (shape.length === 1) return clip(shape, () => first.y);
+  if (shape.length === 2) return clipEdge(first, last);
+  const normal: Vector = shape.reduce<Vector>(
+    (sum, corner, index) =>
+      V.add(
+        sum,
+        V.cross(
+          V.subtract(corner, first),
+          V.subtract(shape[(index + 1) % shape.length]!, first),
+        ),
+      ),
+    { x: 0, y: 0, z: 0 },
   );
-  return shared.success
-    ? shared.value.map(([x, z]) => ({ x, y: height(x, z), z }))
-    : [];
+  if (Math.abs(normal.y) <= UPRIGHT * V.length(normal))
+    return shape.flatMap((corner, index) => clipEdge(shape.at(index - 1)!, corner));
+  return clip(
+    shape,
+    (x, z) =>
+      first.y - (normal.x * (x - first.x) + normal.z * (z - first.z)) / normal.y,
+  );
 }
 
 /** Share of a face's normal along the height below which the face stands upright. */

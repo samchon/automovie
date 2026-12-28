@@ -21,32 +21,62 @@ export function decideWindow(
   const misses: Map<IMeasurePredicate, IEnclosed> = new Map();
   const minCosts: Map<IMeasurePredicate, number> = new Map();
 
-  const evaluate = (node: IMeasurePredicate): IEnclosed => {
-    const cached: IEnclosed | undefined = misses.get(node);
-    if (cached !== undefined) return cached;
-    if (!("of" in node)) {
-      const value: IEnclosed = read(node);
-      misses.set(node, value);
-      minCosts.set(node, cost(node));
-      return value;
+  // Iterative post-order evaluation (preserves memoization for shared nodes).
+  const evalStack: {
+    readonly node: IMeasurePredicate;
+    children: readonly IMeasurePredicate[] | null;
+  }[] = [{ node: predicate, children: null }];
+  while (evalStack.length > 0) {
+    const top = evalStack[evalStack.length - 1]!;
+    const { node } = top;
+    if (misses.has(node)) {
+      evalStack.pop();
+      continue;
     }
-    const combined: IEnclosed = mixMisses(node.type, node.of.map(evaluate));
-    misses.set(node, combined);
-    minCosts.set(node, Math.min(...node.of.map((part) => minCosts.get(part)!)));
-    return combined;
-  };
+    if (!("of" in node)) {
+      evalStack.pop();
+      misses.set(node, read(node));
+      minCosts.set(node, cost(node));
+      continue;
+    }
+    if (top.children === null) {
+      const children: readonly IMeasurePredicate[] = node.of;
+      top.children = children;
+      for (let i = children.length - 1; i >= 0; --i) {
+        const child = children[i]!;
+        if (!misses.has(child)) evalStack.push({ node: child, children: null });
+      }
+    } else {
+      evalStack.pop();
+      const childMisses: IEnclosed[] = [];
+      let minCost: number = Infinity;
+      for (const part of top.children) {
+        childMisses.push(misses.get(part)!);
+        const c = minCosts.get(part)!;
+        if (c < minCost) minCost = c;
+      }
+      misses.set(node, mixMisses(node.type, childMisses));
+      minCosts.set(node, minCost);
+    }
+  }
 
-  evaluate(predicate);
-
-  const pick = (node: IMeasurePredicate): readonly IPredicateLeaf[] => {
-    if (!("of" in node)) return [node];
+  // Iterative left-to-right selection matching the recursive `pick`.
+  const picked: IPredicateLeaf[] = [];
+  const pickStack: IMeasurePredicate[] = [predicate];
+  while (pickStack.length > 0) {
+    const node: IMeasurePredicate = pickStack.pop()!;
+    if (!("of" in node)) {
+      picked.push(node);
+      continue;
+    }
     const answer: boolean | null = answerMiss(misses.get(node)!);
     const same: readonly IMeasurePredicate[] = node.of.filter(
       (part) => answerMiss(misses.get(part)!) === answer,
     );
-    if (answer === null || (answer && node.type === "all"))
-      return same.flatMap(pick);
-
+    if (answer === null || (answer && node.type === "all")) {
+      for (let i = same.length - 1; i >= 0; --i) pickStack.push(same[i]!);
+      continue;
+    }
     // The first of equal parts counts, so the answer does not depend on how they are gone through.
     let chosen: IMeasurePredicate | undefined;
     let bestKey: number = Infinity;
@@ -63,8 +93,7 @@ export function decideWindow(
         bestKey = key;
       }
     }
-    return chosen ? pick(chosen) : [];
-  };
-
-  return pick(predicate);
+    if (chosen !== undefined) pickStack.push(chosen);
+  }
+  return picked;
 }

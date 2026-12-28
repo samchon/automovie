@@ -53,8 +53,9 @@ export function reportRemoved(
     if (list) list.push(part);
     else curves.set(key, [part]);
   }
+  const { time } = staging.staging.tolerance;
   for (const parts of curves.values())
-    for (const one of takenValues(motion, laid, parts)) keep(one);
+    for (const one of takenValues(motion, laid, parts, time)) keep(one);
 
   const goals = new Map<string, AutoMovieKinematicsBaseChecking.IWanted[]>();
   for (const one of wanted) {

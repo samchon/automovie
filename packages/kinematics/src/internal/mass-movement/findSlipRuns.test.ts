@@ -82,3 +82,22 @@ test("an unreadable slip is distinct from rest, including at the last representa
   }
   assert.equal(unknown, 2);
 });
+
+test("smooth slip transitions converge within time tolerance in far fewer reads than bisection", (): void => {
+  let calls: number = 0;
+  const runs = findSlipRuns(
+    (_, second) => {
+      ++calls;
+      // Smooth non-linear slip crossing zero at sqrt(2) ≈ 1.41421356237.
+      return { x: 1 - 0.5 * second * second, y: 0, z: 0 };
+    },
+    [0, 2],
+    { distance: 0.001, angle: 0.1, time: 1e-6 },
+  );
+  assert.ok(runs !== null && runs.length === 2);
+  const root: number = Math.SQRT2;
+  assert.ok(Math.abs(runs[0]!.to - root) < 2e-3, `crossing ${runs[0]!.to} near sqrt(2)`);
+  assert.equal(runs[0]!.to, runs[1]!.from);
+  // 9 grid samples on [0, 2] + Illinois secant refinement (<= 8 reads; pure bisection takes 18+ refinement reads => 27+ total).
+  assert.ok(calls <= 18, `expected <= 18 slip reads with Illinois secant, got ${calls}`);
+});

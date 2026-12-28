@@ -16,23 +16,29 @@ import { composePlaces } from "./composePlaces";
 export function anchorFrame(
   frame: IAutoMovieResolvedFrame,
 ): IAutoMovieResolvedFrameFixed | null {
-  if (frame.type === "fixed") return frame;
-  if (
-    frame.type === "loose" ||
-    frame.rule.type !== "offset" ||
-    frame.rule.scatter
-  )
-    return null;
-  const base: IAutoMovieResolvedFrameFixed | null = anchorFrame(frame.of[0]!);
-  if (!base) return null;
-  const { by, shift } = frame.rule;
-  const inner: IAutoMovieRigidTransform = {
-    position: AutoMovieGeometryVector3.add(by.position, {
-      x: shift?.x ?? 0,
-      y: shift?.y ?? 0,
-      z: shift?.z ?? 0,
-    }),
-    rotation: by.rotation,
-  };
-  return { ...base, transform: composePlaces(base.transform, inner) };
+  const offsets: IAutoMovieRigidTransform[] = [];
+  let current: IAutoMovieResolvedFrame = frame;
+  while (current.type !== "fixed") {
+    if (
+      current.type === "loose" ||
+      current.rule.type !== "offset" ||
+      current.rule.scatter
+    )
+      return null;
+    const { by, shift } = current.rule;
+    offsets.push({
+      position: AutoMovieGeometryVector3.add(by.position, {
+        x: shift?.x ?? 0,
+        y: shift?.y ?? 0,
+        z: shift?.z ?? 0,
+      }),
+      rotation: by.rotation,
+    });
+    current = current.of[0]!;
+  }
+  if (offsets.length === 0) return current;
+  let transform: IAutoMovieRigidTransform = current.transform;
+  for (let i = offsets.length - 1; i >= 0; --i)
+    transform = composePlaces(transform, offsets[i]!);
+  return { ...current, transform };
 }
