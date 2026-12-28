@@ -381,7 +381,9 @@ export function solveSheetRest(
   function listCrossed(all: Float64Array): readonly string[] {
     budget.left -= meshSweepCost(corners, 0, points, 0);
     spread(all);
-    return listPierced(one, span!.crosses, now).map(({ points: own }) => own.join());
+    return listPierced(one, span!.crosses, now, span!.piercedCache).map(
+      ({ points: own }) => own.join(),
+    );
   }
 
   /** Metres that a place went at most. */

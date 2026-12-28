@@ -46,7 +46,7 @@ export function tearMatters(
     const lines: readonly ILooseCut[] = tearWeaker(matter, strains, second);
     if (lines.length > 0) return lines;
     const worst: ILooseCut | null = isSheet(matter)
-      ? tearSheet(matter, now, breaks, second)
+      ? tearSheet(matter, strains, breaks, second)
       : isVolume(matter)
         ? tearVolume(matter, strains, breaks, second)
         : tearCord(matter, strains, breaks, second);

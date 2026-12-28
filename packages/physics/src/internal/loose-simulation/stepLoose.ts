@@ -28,9 +28,9 @@ import { isBorne } from "./isBorne";
 import { keepLaps } from "./keepLaps";
 import { listCouplings } from "./listCouplings";
 import { listLocked } from "./listLocked";
+import { findLapCrossing } from "./findLapCrossing";
 import { listNearLaps } from "./listNearLaps";
 import { listNearPairs } from "./listNearPairs";
-import { measureLaps } from "./measureLaps";
 import { measurePieces } from "./measurePieces";
 import { measureWay } from "./measureWay";
 import { moveRigid } from "./moveRigid";
@@ -733,6 +733,8 @@ export function stepLoose(
   }
   const gone: Uint8Array = from.parted.slice();
   for (const hold of parted) gone[hold] = 1;
+  const lapCrossing: { readonly share: number; readonly near: number } | null =
+    findLapCrossing(one, span.weave, laps, from.places, places);
   return {
     second: end,
     length,
@@ -753,9 +755,10 @@ export function stepLoose(
     loosened,
     freed,
     near: listed.near,
+    lapCrossing,
     way: Math.max(
       measureWay(one, listed, from, { places, rigids: states }, frames),
-      measureLaps(one, span.weave, laps, from.places, places),
+      lapCrossing !== null ? 2 : 0,
     ),
     state: {
       ...from,

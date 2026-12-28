@@ -152,9 +152,26 @@ export function pullSheet(
     if (miss <= distance) return out;
     const at: number = 3 * first;
     const end: number = at + 3 * shape.count;
-    const places: Float64Array = new Float64Array(end - at);
-    const forces: Float64Array = new Float64Array(end - at);
-    const pulls: Float64Array = new Float64Array(out.cells.length);
+    const spanLen: number = end - at;
+    const pullLen: number = out.cells.length;
+    let places: Float64Array;
+    let forces: Float64Array;
+    let pulls: Float64Array;
+    if (sheetScratch) {
+      if (!sheetScratch.backupPlaces || sheetScratch.backupPlaces.length < spanLen)
+        sheetScratch.backupPlaces = new Float64Array(spanLen);
+      if (!sheetScratch.backupForces || sheetScratch.backupForces.length < spanLen)
+        sheetScratch.backupForces = new Float64Array(spanLen);
+      if (!sheetScratch.backupPulls || sheetScratch.backupPulls.length < pullLen)
+        sheetScratch.backupPulls = new Float64Array(pullLen);
+      places = sheetScratch.backupPlaces.subarray(0, spanLen);
+      forces = sheetScratch.backupForces.subarray(0, spanLen);
+      pulls = sheetScratch.backupPulls.subarray(0, pullLen);
+    } else {
+      places = new Float64Array(spanLen);
+      forces = new Float64Array(spanLen);
+      pulls = new Float64Array(pullLen);
+    }
     for (
       let pass: number = 1;
       miss > distance && pass < cells.length && budget.left > 0;

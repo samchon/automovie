@@ -9,13 +9,24 @@ import { describe, test } from "vitest";
 
 import { fillLink } from "../contents-weighing/fillLink";
 import { FRAME } from "../influence/FRAME";
+import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
+import { createFindingReport } from "../findings/createFindingReport";
+import { STATE } from "../free-flight/STATE";
 import type { ILooseCase } from "./ILooseCase";
+import type { ILooseCoupling } from "./ILooseCoupling";
+import type { ILooseHit } from "./ILooseHit";
 import type { ILooseJoint } from "./ILooseJoint";
 import type { ILooseMark } from "./ILooseMark";
+import type { ILooseState } from "./ILooseState";
+import { MOMENTA } from "./MOMENTA";
 import { fitRows } from "./fitRows";
 import { isKnownSecond } from "./isKnownSecond";
 import { packMarks } from "./packMarks";
+import { prepareLoose } from "./prepareLoose";
+import { prepareSpan } from "./prepareSpan";
 import { readJoint } from "./readJoint";
+import { readLooseRule } from "./readLooseRule";
+import { strikeRigids } from "./strikeRigids";
 
 describe("sparse marks, binary-search contents weighing, and midpoint-first fitRows (W55, W38, R17)", (): void => {
   test("packMarks iterates sparse marks directly instead of scanning all items * solids slots (W55)", (): void => {
@@ -222,5 +233,236 @@ describe("sparse marks, binary-search contents weighing, and midpoint-first fitR
     // Positive control: querying a non-matching second scans the curve and returns false.
     assert.equal(isKnownSecond(fakeCase, 99), false);
     assert.ok(curveReads > 0);
+  });
+
+  test("readLooseRule scans contacts backward without copying the array (W7)", (): void => {
+    const partA = { body: 0, link: null, loose: 0 };
+    const partB = { body: 1, link: null, loose: 0 };
+    const raw: AutoMoviePhysicsLooseSimulation.IContact[] = Array.from({ length: 50 }, (_, i) => ({
+      statement: i,
+      a: [{ body: 99, link: null, loose: 0 }],
+      b: [{ body: 98, link: null, loose: 0 }],
+      during: { start: 0, end: 10 },
+      response: "passes" as const,
+      resists: null,
+      breaks: null,
+    }));
+    raw[49] = {
+      statement: 49,
+      a: [partA],
+      b: [partB],
+      during: { start: 0, end: 10 },
+      response: "sticks",
+      resists: null,
+      breaks: null,
+    };
+    let indexReads: number = 0;
+    const tracked: AutoMoviePhysicsLooseSimulation.IContact[] = new Proxy(raw, {
+      get(target, prop, receiver) {
+        if (typeof prop === "string" && /^\d+$/.test(prop)) ++indexReads;
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+    const rule = readLooseRule(tracked, partA, partB, null, null, 5);
+    assert.equal(rule.kind, "sticks");
+    assert.equal(rule.statement, 49);
+    // Backward loop hits index 49 immediately (1 index read), vs [...contacts].reverse() reading all 50.
+    assert.equal(indexReads, 1, `expected 1 contact index read, got ${indexReads}`);
+  });
+
+  test("prepareSpan.arrange caches alternating coupling arrangements instead of rebuilding every flip (E5)", (): void => {
+    const report = createFindingReport("test.arrange");
+    const zero = { x: 0, y: 0, z: 0 };
+    const still = { x: 0, y: 0, z: 0, w: 1 };
+    const moments = { x: 0.1, y: 0.1, z: 0.1 };
+    const makeBody = (body: number): AutoMoviePhysicsLooseSimulation.IBody => ({
+      body,
+      loose: [],
+      pieces: null,
+      shape: [{ second: 0, centre: zero, inertia: Float64Array.of(0.1, 0.1, 0.1, 0, 0, 0), inner: zero }],
+      rig: {
+        rig: {
+          type: "rig",
+          id: `b${body}`,
+          materials: [],
+          links: [{
+            id: "root",
+            solids: [{
+              kind: "sphere",
+              id: `s${body}`,
+              material: "wood",
+              radius: 0.5,
+              transform: { position: zero, rotation: still },
+            }],
+            mass: { mass: 1, centre: zero, moments, products: zero },
+          }],
+        },
+        digest: `b${body}`,
+        links: [{ id: "root", parent: -1, last: 0, joint: -1, first: -1, count: 0 }],
+        coordinates: [],
+        sites: [],
+        shares: [],
+        couplings: [],
+        ends: [],
+        carriers: [],
+        symmetries: [],
+        mass: null,
+      },
+    });
+    const props: AutoMoviePhysicsLooseSimulation.IProps = {
+      interval: { start: 0, end: 1 },
+      gravity: { x: 0, y: -9.81, z: 0 },
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      start: [],
+      bodies: [makeBody(0), makeBody(1), makeBody(2)],
+      led: [],
+      holds: [],
+      laws: [],
+      contacts: [],
+      changes: [],
+      most: 1_000_000,
+    };
+    const one: ILooseCase = prepareLoose(report, props);
+    const rigidsState: Float64Array = new Float64Array(3 * STATE);
+    for (let r: number = 0; r < 3; ++r) {
+      rigidsState[r * STATE] = r;
+      rigidsState[r * STATE + 6] = 1;
+    }
+    const span = prepareSpan(one, 0, 1, {
+      parted: new Uint8Array(0),
+      gone: [],
+      bases: new Float64Array(0),
+      places: new Float64Array(0),
+      rigids: rigidsState,
+    });
+    const cA: readonly ILooseCoupling[] = [{ points: [], rigids: [0, 1] }];
+    const cB: readonly ILooseCoupling[] = [{ points: [], rigids: [1, 2] }];
+    const cC: readonly ILooseCoupling[] = [{ points: [], rigids: [0, 2] }];
+    const sysA = span.arrange(cA);
+    const sysB = span.arrange(cB);
+    assert.notEqual(sysA, sysB);
+    for (let k: number = 0; k < 10; ++k) {
+      assert.equal(span.arrange(cA), sysA, "alternating coupling A must hit span cache");
+      assert.equal(span.arrange(cB), sysB, "alternating coupling B must hit span cache");
+    }
+    // Positive control: a new third coupling builds a distinct system.
+    const sysC = span.arrange(cC);
+    assert.notEqual(sysC, sysA);
+    assert.notEqual(sysC, sysB);
+  });
+
+  test("strikeRigids skips unrelated movers and joints outside the struck component (W21)", (): void => {
+    const report = createFindingReport("test.strike");
+    const zero = { x: 0, y: 0, z: 0 };
+    const still = { x: 0, y: 0, z: 0, w: 1 };
+    const moments = { x: 0.1, y: 0.1, z: 0.1 };
+    const makeBody = (body: number): AutoMoviePhysicsLooseSimulation.IBody => ({
+      body,
+      loose: [],
+      pieces: null,
+      shape: [{ second: 0, centre: zero, inertia: Float64Array.of(0.1, 0.1, 0.1, 0, 0, 0), inner: zero }],
+      rig: {
+        rig: {
+          type: "rig",
+          id: `b${body}`,
+          materials: [],
+          links: [{
+            id: "root",
+            solids: [{
+              kind: "sphere",
+              id: `s${body}`,
+              material: "wood",
+              radius: 0.5,
+              transform: { position: zero, rotation: still },
+            }],
+            mass: { mass: 1, centre: zero, moments, products: zero },
+          }],
+        },
+        digest: `b${body}`,
+        links: [{ id: "root", parent: -1, last: 0, joint: -1, first: -1, count: 0 }],
+        coordinates: [],
+        sites: [],
+        shares: [],
+        couplings: [],
+        ends: [],
+        carriers: [],
+        symmetries: [],
+        mass: null,
+      },
+    });
+    const props: AutoMoviePhysicsLooseSimulation.IProps = {
+      interval: { start: 0, end: 1 },
+      gravity: { x: 0, y: -9.81, z: 0 },
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      start: [],
+      bodies: [makeBody(0), makeBody(1), makeBody(2), makeBody(3)],
+      led: [],
+      holds: [],
+      laws: [],
+      contacts: [],
+      changes: [],
+      most: 1_000_000,
+    };
+    const one: ILooseCase = prepareLoose(report, props);
+    let unrelatedHingeReads: number = 0;
+    const fakeJoint: ILooseJoint = {
+      parent: 2,
+      child: 3,
+      mover: -1,
+      shift: -1,
+      off: null,
+      breaks: null,
+      get anchor(): Float64Array {
+        ++unrelatedHingeReads;
+        return Float64Array.of(0, 0, 0, 0, 0, 0, 1);
+      },
+    } as unknown as ILooseJoint;
+    const oneWithJoint: ILooseCase = { ...one, joints: [fakeJoint] };
+    const rigidsArr: Float64Array = new Float64Array(4 * STATE);
+    for (let r: number = 0; r < 4; ++r) {
+      rigidsArr[r * STATE] = r < 2 ? r : 10 + 2 * (r - 2);
+      rigidsArr[r * STATE + 6] = 1;
+    }
+    rigidsArr[7] = 2; // body 0 moving at +2 m/s toward body 1
+    const state = {
+      places: new Float64Array(0),
+      speeds: new Float64Array(0),
+      rigids: rigidsArr,
+      rigidsBefore: rigidsArr,
+      momenta: new Float64Array(4 * MOMENTA),
+      momentaBefore: new Float64Array(4 * MOMENTA),
+      turns: new Float64Array(0),
+      turnsBefore: new Float64Array(0),
+      parted: new Uint8Array(0),
+    } as unknown as ILooseState;
+    const hit: ILooseHit = {
+      meet: {
+        a: 0,
+        b: 1,
+        rule: {
+          ...readLooseRule([], { body: 0, link: null, loose: null }, { body: 1, link: null, loose: null }, null, null, 0),
+          restitution: 1,
+          stated: true,
+        },
+      },
+      place: [0.5, 0, 0],
+      normal: [1, 0, 0],
+      strikes: true,
+      spot: { slides: false, depth: 0, normal: [1, 0, 0], place: [0.5, 0, 0] },
+    } as unknown as ILooseHit;
+    const span = prepareSpan(one, 0, 1, {
+      parted: new Uint8Array(0),
+      gone: [],
+      bases: new Float64Array(0),
+      places: new Float64Array(0),
+      rigids: rigidsArr,
+    });
+    const res = strikeRigids(oneWithJoint, span.system, state, [hit], 0.5);
+    assert.equal(unrelatedHingeReads, 0, "unrelated joint outside struck component must not be read");
+    // Elastic head-on collision of equal masses exchanges speeds: body 0 -> 0, body 1 -> +2.
+    assert.ok(Math.abs(res.state.rigids[7]!) < 1e-9);
+    assert.ok(Math.abs(res.state.rigids[STATE + 7]! - 2) < 1e-9);
+    assert.equal(res.state.rigids[2 * STATE + 7], 0);
+    assert.equal(res.state.rigids[3 * STATE + 7], 0);
   });
 });

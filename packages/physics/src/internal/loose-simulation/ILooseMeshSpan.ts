@@ -8,6 +8,8 @@ import type { ILoosePair } from "./ILoosePair";
 import type { ILooseSheet } from "./ILooseSheet";
 import type { ILooseWall } from "./ILooseWall";
 import type { IPreparedSheetMatter } from "./IPreparedSheetMatter";
+import type { IPiercedCache } from "./listPierced";
+import type { ISunkenCache } from "./listSunken";
 
 /** What holds for sheets and volumes between two known seconds. */
 export interface ILooseMeshSpan {
@@ -79,6 +81,10 @@ export interface ILooseMeshSpan {
     shape: ILooseSheet;
     prepared: IPreparedSheetMatter;
   } | null)[];
+
+  /** Span-scoped reusable refittable trees for `listPierced` and `listSunken`. */
+  readonly piercedCache?: IPiercedCache;
+  readonly sunkenCache?: ISunkenCache;
 }
 export namespace ILooseMeshSpan {
   /** A point that goes with something that leads. */

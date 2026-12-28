@@ -4,8 +4,8 @@ import { describe, test } from "vitest";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseCross } from "./ILooseCross";
 import type { ILoosePierced } from "./ILoosePierced";
-import { listPierced } from "./listPierced";
-import { listSunken } from "./listSunken";
+import { type IPiercedCache, listPierced } from "./listPierced";
+import { type ISunkenCache, listSunken } from "./listSunken";
 import { readLooseRule } from "./readLooseRule";
 
 describe("Where two loose parts lie in each other", (): void => {
@@ -95,5 +95,48 @@ describe("Where two loose parts lie in each other", (): void => {
       }
     }
     assert.deepEqual(lost, []);
+  });
+
+  test("reuses one refittable box tree across repeated steps of a span and rebuilds after a topology change (W44)", (): void => {
+    const base = given(false);
+    const cache: IPiercedCache = {
+      facets: null,
+      edges: null,
+      crosses: null,
+      sideVerts: new Uint32Array(0),
+      lineVerts: new Uint32Array(0),
+      around: new Float64Array(0),
+      along: new Float64Array(0),
+      tree: null,
+    };
+    const places: Float64Array = Float64Array.of(-1, 0, -1, 1, 0, -1, 0, 0, 2, 0, -0.5, 0, 0.1, 0.5, 0, -0.1, 0.5, 0);
+    const first = listPierced(base, crosses, places, cache);
+    assert.equal(first.length, 2);
+    const firstTree = cache.tree;
+    assert.ok(firstTree !== null);
+    for (let step: number = 1; step < 8; ++step) {
+      const shifted: Float64Array = places.map((v, i) => (i % 3 === 0 ? v + step * 0.01 : v));
+      const res = listPierced(base, crosses, shifted, cache);
+      assert.equal(res.length, 2);
+      assert.equal(cache.tree, firstTree, "same topology must refit existing box tree");
+    }
+    // Positive control: a new topology (after a tear) builds a fresh box tree.
+    const torn = given(false);
+    const afterTear = listPierced(torn, crosses, places, cache);
+    assert.equal(afterTear.length, 2);
+    assert.notEqual(cache.tree, firstTree, "changed facets/edges must rebuild box tree");
+
+    // Same for listSunken volume trees.
+    const volBase = given(true);
+    const sunkenCache: ISunkenCache = { trees: new Map(), spots: new Float64Array(0) };
+    const volPlaces: Float64Array = Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1, 0.2, 0.3, 2, 2, 2, 3, 2, 2);
+    assert.equal(listSunken(volBase, crosses, volPlaces, sunkenCache).length, 1);
+    const volTree = sunkenCache.trees.get(0)?.tree;
+    assert.ok(volTree !== null && volTree !== undefined);
+    assert.equal(listSunken(volBase, crosses, volPlaces, sunkenCache).length, 1);
+    assert.equal(sunkenCache.trees.get(0)?.tree, volTree);
+    const volTorn = given(true);
+    assert.equal(listSunken(volTorn, crosses, volPlaces, sunkenCache).length, 1);
+    assert.notEqual(sunkenCache.trees.get(0)?.tree, volTree);
   });
 });

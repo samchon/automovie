@@ -3,7 +3,6 @@ import type { ILooseCase } from "./ILooseCase";
 import type { ILooseCross } from "./ILooseCross";
 import type { ILooseLapPair } from "./ILooseLapPair";
 import type { ILooseWeave } from "./ILooseWeave";
-import { boundPoints } from "./boundPoints";
 import { buildBoxTree } from "./buildBoxTree";
 import { findBoxes } from "./findBoxes";
 import { findCross } from "./findCross";
@@ -31,23 +30,40 @@ export function findLapCrossing(
   const { cords, owners, masses, pieces } = one;
   const count: number = pieces.length / 2;
   if (weave.crosses.size === 0 || count < 2) return null;
-  const listed: Map<number, ILooseLapPair> = new Map(
-    laps.flatMap((pair) => (pair.a >= masses.length
-      ? [[(pair.a - masses.length) * count + pair.b, pair] as const]
-      : [])),
-  );
-  const groups: readonly (readonly [number, number])[] = Array.from(
-    { length: count },
-    (_, piece) => [pieces[2 * piece]!, pieces[2 * piece + 1]!],
-  );
-  const boxes: Float64Array = boundPoints(
-    [before, after],
-    groups,
-    groups.map(([a]) => cords[owners[a]!]!.radius),
-  );
+  const listed: Map<number, ILooseLapPair> = new Map();
+  for (let i: number = 0; i < laps.length; ++i) {
+    const pair: ILooseLapPair = laps[i]!;
+    if (pair.a >= masses.length)
+      listed.set((pair.a - masses.length) * count + pair.b, pair);
+  }
+  const boxes: Float64Array = new Float64Array(6 * count);
+  for (let piece: number = 0; piece < count; ++piece) {
+    const p0: number = pieces[2 * piece]!;
+    const p1: number = pieces[2 * piece + 1]!;
+    const r: number = cords[owners[p0]!]!.radius;
+    const a3: number = 3 * p0;
+    const b3: number = 3 * p1;
+    const box: number = 6 * piece;
+    boxes[box] =
+      Math.min(before[a3]!, before[b3]!, after[a3]!, after[b3]!) - r;
+    boxes[box + 1] =
+      Math.min(before[a3 + 1]!, before[b3 + 1]!, after[a3 + 1]!, after[b3 + 1]!) - r;
+    boxes[box + 2] =
+      Math.min(before[a3 + 2]!, before[b3 + 2]!, after[a3 + 2]!, after[b3 + 2]!) - r;
+    boxes[box + 3] =
+      Math.max(before[a3]!, before[b3]!, after[a3]!, after[b3]!) + r;
+    boxes[box + 4] =
+      Math.max(before[a3 + 1]!, before[b3 + 1]!, after[a3 + 1]!, after[b3 + 1]!) + r;
+    boxes[box + 5] =
+      Math.max(before[a3 + 2]!, before[b3 + 2]!, after[a3 + 2]!, after[b3 + 2]!) + r;
+  }
   const tree: IBoxTree = buildBoxTree(boxes);
+  const segA: [number, number] = [0, 0];
+  const segB: [number, number] = [0, 0];
   let earliest: { readonly share: number; readonly near: number } | null = null;
-  for (let a: number = 0; a < count; ++a)
+  for (let a: number = 0; a < count; ++a) {
+    segA[0] = pieces[2 * a]!;
+    segA[1] = pieces[2 * a + 1]!;
     for (const b of findBoxes(tree, boxes, boxes, a, a + 1)) {
       const cross: ILooseCross | null = findCross(one, weave, a, b);
       if (!cross || cross.rule.kind === "passes") continue;
@@ -57,15 +73,18 @@ export function findLapCrossing(
         ? Math.min(cross.near, readFoot(one, masses.length + a, b, before).length) / 2
         : cross.near;
       if (least <= 0) continue;
+      segB[0] = pieces[2 * b]!;
+      segB[1] = pieces[2 * b + 1]!;
       const share: number | null = meetPieces(
         before,
         after,
-        groups[a]!,
-        groups[b]!,
+        segA,
+        segB,
         least,
       );
       if (share !== null && (earliest === null || share < earliest.share))
         earliest = { share, near: cross.near };
     }
+  }
   return earliest;
 }

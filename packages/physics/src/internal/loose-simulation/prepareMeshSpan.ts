@@ -270,5 +270,19 @@ export function prepareMeshSpan(
       pointBoxes: new Float64Array(6 * meshes.points.length),
     },
     sheetMatterCache: meshes.sheets.map(() => null),
+    piercedCache: {
+      facets: null,
+      edges: null,
+      crosses: null,
+      sideVerts: new Uint32Array(0),
+      lineVerts: new Uint32Array(0),
+      around: new Float64Array(0),
+      along: new Float64Array(0),
+      tree: null,
+    },
+    sunkenCache: {
+      trees: new Map(),
+      spots: new Float64Array(0),
+    },
   };
 }

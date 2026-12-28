@@ -323,13 +323,16 @@ export function stepFrame(
         budget.left >= 0
       ) {
         const dtStep: number = stop - begin;
-        const crossing = findLapCrossing(
-          one,
-          span.weave,
-          listNearLaps(one, span.weave, state, dtStep),
-          state.places,
-          read.state.places,
-        );
+        const crossing =
+          read.lapCrossing !== undefined
+            ? read.lapCrossing
+            : findLapCrossing(
+                one,
+                span.weave,
+                listNearLaps(one, span.weave, state, dtStep),
+                state.places,
+                read.state.places,
+              );
         if (crossing !== null) {
           // Aim slightly past first contact (by 1/4 of crossing clearance) so both cords touch at the split instant.
           let maxRel: number = 0;

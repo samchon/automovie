@@ -53,15 +53,26 @@ export function readLooseRule(
   second: IAutoMovieRigMaterial | null,
   at: number,
 ): ILooseRule {
-  const named: AutoMoviePhysicsLooseSimulation.IContact | undefined = [...contacts].reverse().find((
-    one,
-  ) =>
-    at >= one.during.start && at < one.during.end
-    && ((namesPart(one.a, a) && namesPart(one.b, b)) || (namesPart(one.a, b) && namesPart(one.b, a))));
+  let named: AutoMoviePhysicsLooseSimulation.IContact | undefined;
+  let matchedForward: boolean = false;
+  for (let i: number = contacts.length - 1; i >= 0; --i) {
+    const one: AutoMoviePhysicsLooseSimulation.IContact = contacts[i]!;
+    if (at < one.during.start || at >= one.during.end) continue;
+    if (namesPart(one.a, a) && namesPart(one.b, b)) {
+      named = one;
+      matchedForward = true;
+      break;
+    }
+    if (namesPart(one.a, b) && namesPart(one.b, a)) {
+      named = one;
+      matchedForward = false;
+      break;
+    }
+  }
   /** Which side goes on as it did, seen from the order in which the statement names both. */
   const still: ILooseRule["still"] = named?.moves === undefined
     ? null
-    : (named.moves === "a") === (namesPart(named.a, a) && namesPart(named.b, b))
+    : (named.moves === "a") === matchedForward
       ? 1
       : 0;
   const rolling: number = (first?.rolling ?? 0) + (second?.rolling ?? 0);
