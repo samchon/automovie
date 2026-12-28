@@ -28,6 +28,7 @@ export function pairChanges(
   time: IAutoMovieMotionInterval,
 ) => IAutoMovieMotionInterval | null {
   let changes: readonly IBodyChanges[] | undefined;
+  let piecesByBody: Map<number, IAutoMovieResolvedPieces[]> | undefined;
   const roots: Map<number, IRoot> = new Map();
   return (a, b, time) => {
     changes ??= findChanges(before, after, bodies.length);
@@ -55,7 +56,7 @@ export function pairChanges(
     ): void => {
       const own: IBodyChanges = changes![body]!;
       const { links } = bodies[body]!.rig;
-      const { holders, parted, isPlain }: IRoot = rootOf(body);
+      const { holders, partedByLink, isPlain }: IRoot = rootOf(body);
       for (let at: number = link; at !== carrier; at = links[at]!.parent) {
         const { count, first } = links[at]!;
         for (
@@ -65,14 +66,17 @@ export function pairChanges(
         )
           note(window, own.coordinates[coordinate]);
         // Once this branch comes off, the carrier moves the other branch relative to its world curve.
-        if (carrier >= 0)
-          for (const part of parted) {
-            if (part.link !== at) continue;
-            const from: number = Math.max(window.start, part.start);
-            const to: number = Math.min(window.end, part.end);
-            if (from < to || (from === to && window.start === window.end))
-              follow({ body, link: carrier }, -1, followed, { start: from, end: to });
-          }
+        if (carrier >= 0) {
+          const parted: readonly IAutoMovieMotionInterval[] | undefined =
+            partedByLink.get(at);
+          if (parted !== undefined)
+            for (const part of parted) {
+              const from: number = Math.max(window.start, part.start);
+              const to: number = Math.min(window.end, part.end);
+              if (from < to || (from === to && window.start === window.end))
+                follow({ body, link: carrier }, -1, followed, { start: from, end: to });
+            }
+        }
       }
       if (carrier >= 0) return;
       note(window, own.root);
@@ -91,7 +95,13 @@ export function pairChanges(
 
   /** The nearest link that carries both, which may be one of them. */
   function carrierOf(body: number, a: number, b: number): number {
+    if (a === b) return a;
     const { links } = bodies[body]!.rig;
+    const pa: number = links[a]!.parent;
+    const pb: number = links[b]!.parent;
+    if (pa === b) return b;
+    if (pb === a) return a;
+    if (pa === pb) return pa;
     const above: Set<number> = new Set();
     for (let at: number = a; at >= 0; at = links[at]!.parent) above.add(at);
     let at: number = b;
@@ -102,26 +112,52 @@ export function pairChanges(
   function rootOf(body: number): IRoot {
     const known: IRoot | undefined = roots.get(body);
     if (known !== undefined) return known;
-    const own: readonly IAutoMovieResolvedPieces[] = [...before, ...after].filter(
-      (one) => one.body === body,
-    );
+    if (piecesByBody === undefined) {
+      piecesByBody = new Map();
+      const index = (list: readonly IAutoMovieResolvedPieces[]): void => {
+        for (let i: number = 0; i < list.length; ++i) {
+          const one: IAutoMovieResolvedPieces = list[i]!;
+          let group = piecesByBody!.get(one.body);
+          if (group === undefined) {
+            group = [];
+            piecesByBody!.set(one.body, group);
+          }
+          group.push(one);
+        }
+      };
+      index(before);
+      index(after);
+    }
+    const own: readonly IAutoMovieResolvedPieces[] = piecesByBody.get(body) ?? [];
     const holders: Map<string, ILinkName> = new Map();
+    const seenHolders: Set<number> = new Set();
+    const partedByLink: Map<number, IAutoMovieMotionInterval[]> = new Map();
     let isPlain: boolean = true;
-    for (const holder of new Set(own.map((one) => one.holder)))
-      if (holder >= 0)
+    for (let i: number = 0; i < own.length; ++i) {
+      const piece: IAutoMovieResolvedPieces = own[i]!;
+      const { holder, interval, parted } = piece;
+      if (holder >= 0 && !seenHolders.has(holder)) {
+        seenHolders.add(holder);
         for (const frame of statements[holder]!.frames.slice(0, 2)) {
           if (frame.type !== "fixed") isPlain = false;
           else if (frame.body >= 0 && frame.body !== body)
             holders.set(`${frame.body}/${frame.link}`, frame);
         }
-    const parted = own.flatMap(({ interval, parted = [] }) =>
-      parted.map(({ link, place }) => ({
-        link,
-        start: Math.max(interval.start, place.times[0]!),
-        end: interval.end,
-      })),
-    );
-    const found: IRoot = { holders: [...holders.values()], parted, isPlain };
+      }
+      if (parted !== undefined)
+        for (const { link, place } of parted) {
+          let list = partedByLink.get(link);
+          if (list === undefined) {
+            list = [];
+            partedByLink.set(link, list);
+          }
+          list.push({
+            start: Math.max(interval.start, place.times[0]!),
+            end: interval.end,
+          });
+        }
+    }
+    const found: IRoot = { holders: [...holders.values()], partedByLink, isPlain };
     roots.set(body, found);
     return found;
   }
@@ -137,8 +173,8 @@ interface ILinkName {
 interface IRoot {
   readonly holders: readonly ILinkName[];
 
-  /** Times in either movement when a branch has its own world curve. */
-  readonly parted: readonly (IAutoMovieMotionInterval & { readonly link: number })[];
+  /** Times in either movement when a branch has its own world curve, grouped by link. */
+  readonly partedByLink: ReadonlyMap<number, readonly IAutoMovieMotionInterval[]>;
 
   /** Whether every holder is a place on a link. */
   readonly isPlain: boolean;

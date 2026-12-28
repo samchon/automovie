@@ -128,4 +128,30 @@ describe("Links that keep their way to each other", (): void => {
     assert.equal(movedPairs(staging, null, now)(trunk!, hand!), true);
     assert.equal(movedPairs(staging, now, now)(cup!, trunk!), false);
   });
+
+  test("C4: pairChanges groups pieces by body once across many queried bodies", (): void => {
+    const bodyCount: number = 16;
+    const manyStaging = {
+      bodies: Array.from({ length: bodyCount }, () => ({ rig: { links: [root] } })),
+      statements: [],
+    } as unknown as IAutoMovieResolvedStaging;
+    let bodyReads: number = 0;
+    const makePieces = (rate: number): readonly IAutoMovieResolvedPieces[] =>
+      Array.from({ length: bodyCount }, (_, body) => new Proxy({
+        body, interval: { start: 0, end: 1 }, holder: -1,
+        place: goes(0, rate), attitude: null, coordinates: [], still: new Float64Array(0),
+      }, {
+        get(target, prop, receiver) {
+          if (prop === "body") ++bodyReads;
+          return Reflect.get(target, prop, receiver);
+        },
+      }));
+    const before = makePieces(1);
+    const after = makePieces(2);
+    const changed = pairChanges(manyStaging, before, after);
+    for (let i: number = 0; i < bodyCount; ++i)
+      assert.deepEqual(changed({ body: i, link: 0 }, { body: (i + 1) % bodyCount, link: 0 }, { start: 0, end: 1 }), { start: 0, end: 1 });
+    // One grouping pass in findChanges + one grouping pass in rootOf (2 * 2 * bodyCount), not O(bodyCount^2).
+    assert.ok(bodyReads <= 6 * bodyCount, `expected linear body reads <= ${6 * bodyCount}, got ${bodyReads}`);
+  });
 });

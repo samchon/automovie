@@ -63,8 +63,13 @@ export function prepareReader(
       !fixed || rig.coordinates.length > 0 || table.moves[body]!,
   );
   const instants: Set<number> = new Set();
-  for (const { interval: { start, end } } of pieces)
+  const pieceEdgeSet: Set<number> = new Set();
+  for (const { interval: { start, end } } of pieces) {
     if (start === end) instants.add(start);
+    pieceEdgeSet.add(start);
+    pieceEdgeSet.add(end);
+  }
+  const pieceEdges: readonly number[] = [...pieceEdgeSet].sort((a, b) => a - b);
 
   const slices: readonly ISlice[] = table.times.flatMap((
     time,
@@ -109,12 +114,22 @@ export function prepareReader(
         previous = span.findings.length === 0 ? { pieces: overlap, span } : undefined;
       return span;
     });
-    const borders: Set<number> = new Set([time.start, time.end]);
-    for (const { interval: { start, end } } of pieces) {
-      if (start > time.start && start < time.end) borders.add(start);
-      if (end > time.start && end < time.end) borders.add(end);
+    const sorted: number[] = [time.start];
+    if (time.start < time.end) {
+      let lo: number = 0;
+      let hi: number = pieceEdges.length;
+      while (lo < hi) {
+        const mid: number = (lo + hi) >>> 1;
+        if (pieceEdges[mid]! <= time.start) lo = mid + 1;
+        else hi = mid;
+      }
+      for (let i: number = lo; i < pieceEdges.length; ++i) {
+        const edge: number = pieceEdges[i]!;
+        if (edge >= time.end) break;
+        sorted.push(edge);
+      }
+      sorted.push(time.end);
     }
-    const sorted: readonly number[] = [...borders].sort((a, b) => a - b);
     if (sorted.length === 1)
       return [{ ...time, span: prepare(time, ({ start, end }) => start <= time.start && time.end <= end) }];
     return sorted.slice(1).map((end, index): ISlice => {

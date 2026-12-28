@@ -50,6 +50,7 @@ export function pairsNear(
 
   const pairs: AutoMovieKinematicsStatementMeasuring.ISolidPair[] = [];
   const read: Int32Array = none;
+  const boxCache: Map<number, IBoxAxes | null> = new Map();
   for (const entry of slice.pairs) {
     const { pair } = entry;
     const { a, b, gap } = pair;
@@ -83,19 +84,30 @@ export function pairsNear(
 
   /** A wide floor's diagonal says nothing about the room above its face. */
   function beyondBox(link: number, other: number, gap: number): boolean {
-    const body = owners[link]!;
-    if (first[body] !== link || !staging.bodies[body]!.fixed || bodies.faults[link] !== null)
-      return false;
-    const { solids } = bodies.links[link]!;
-    const box = solids[0];
-    if (solids.length !== 1 || box?.kind !== "box") return false;
+    let cached: IBoxAxes | null | undefined = boxCache.get(link);
+    if (cached === undefined) {
+      const body = owners[link]!;
+      if (first[body] !== link || !staging.bodies[body]!.fixed || bodies.faults[link] !== null) {
+        cached = null;
+      } else {
+        const { solids } = bodies.links[link]!;
+        const box = solids[0];
+        if (solids.length !== 1 || box?.kind !== "box") {
+          cached = null;
+        } else {
+          const at = 7 * travel.first[body]!;
+          const rotation = Q.multiply({
+            x: places[at + 3]!, y: places[at + 4]!, z: places[at + 5]!, w: places[at + 6]!,
+          }, box.transform.rotation);
+          cached = { inv: Q.inverse(rotation), halfExtents: box.halfExtents };
+        }
+      }
+      boxCache.set(link, cached);
+    }
+    if (cached === null) return false;
     const radius = balls[4 * other + 3]!;
-    const { halfExtents, transform } = box;
-    const at = 7 * travel.first[body]!;
-    const rotation = Q.multiply({
-      x: places[at + 3]!, y: places[at + 4]!, z: places[at + 5]!, w: places[at + 6]!,
-    }, transform.rotation);
-    const offset = Q.rotateVector(Q.inverse(rotation), {
+    const { inv, halfExtents } = cached;
+    const offset = Q.rotateVector(inv, {
       x: balls[4 * other]! - balls[4 * link]!,
       y: balls[4 * other + 1]! - balls[4 * link + 1]!,
       z: balls[4 * other + 2]! - balls[4 * link + 2]!,
@@ -142,3 +154,8 @@ export function pairsNear(
 const UNASKED: number = 0;
 const PLACED: number = 1;
 const NOWHERE: number = 2;
+
+interface IBoxAxes {
+  readonly inv: ReturnType<typeof Q.inverse>;
+  readonly halfExtents: { readonly x: number; readonly y: number; readonly z: number };
+}

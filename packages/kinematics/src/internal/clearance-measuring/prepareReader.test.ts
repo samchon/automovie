@@ -77,3 +77,30 @@ test("seconds in any order have the places of a reader that is asked for each on
       assert.deepEqual(reader.at({ second, side, named: [] }), alone.at({ second, side, named: [] }));
     }
 });
+
+test("C10: prepareReader indexes piece interval borders once across many time slices", (): void => {
+  const base = pass("release");
+  const sliceCount: number = 12;
+  const pieces = Array.from({ length: sliceCount }, (_, i) => ({
+    ...base.pieces[0]!,
+    interval: { start: (i * 2) / sliceCount, end: ((i + 1) * 2) / sliceCount },
+  }));
+  const countIntervalReads = (mode?: "stages"): number => {
+    let reads: number = 0;
+    const counted = pieces.map((piece) => new Proxy(piece, {
+      get(target, prop, receiver) {
+        if (prop === "interval") ++reads;
+        return Reflect.get(target, prop, receiver);
+      },
+    }));
+    const reader = mode === undefined
+      ? prepareReader({ ...base, pieces: counted })
+      : prepareReader({ ...base, pieces: counted }, mode);
+    assert.equal(reader.during({ start: 0, end: 2 }).length, 3);
+    return reads;
+  };
+  const stagesReads: number = countIntervalReads("stages");
+  const fullReads: number = countIntervalReads();
+  // One pass to gather piece borders instead of scanning all pieces for every table time slice.
+  assert.equal(fullReads - stagesReads, sliceCount);
+});

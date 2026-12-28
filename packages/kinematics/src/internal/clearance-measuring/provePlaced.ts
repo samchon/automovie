@@ -42,11 +42,18 @@ export function provePlaced(
     readonly index: number;
   }[]>();
   // One proof has one slack for all of its pairs.
-  const slacks: ReadonlySet<number> = new Set(
-    pairs.map(({ law }) => law.slack),
-  );
-  for (const slack of slacks) {
-    const own = proven.filter(({ pair }) => pair.law.slack === slack);
+  const bySlack: Map<number, (typeof proven)[number][]> = new Map();
+  for (let i: number = 0; i < proven.length; ++i) {
+    const entry = proven[i]!;
+    const slack: number = entry.pair.law.slack;
+    let group = bySlack.get(slack);
+    if (group === undefined) {
+      group = [];
+      bySlack.set(slack, group);
+    }
+    group.push(entry);
+  }
+  for (const [slack, own] of bySlack) {
     const asked: readonly AutoMoviePhysicsClearanceProof.IPair[] = own.map(
       ({ pair: { a, b, law: { gap, isFirstInside, type } } }) => {
         const [first, second] = type === "inside" && !isFirstInside

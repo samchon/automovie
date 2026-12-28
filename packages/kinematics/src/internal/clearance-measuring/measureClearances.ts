@@ -141,11 +141,13 @@ export function measureClearances(
     all: readonly IPair[],
     time: IAutoMovieMotionInterval,
   ): void {
-    const apart: ReadonlySet<number> = new Set(
-      all.flatMap(({ a, b, law }) => (law.type === "inside"
-        ? []
-        : [a.body, b.body])),
-    );
+    const apart: Set<number> = new Set();
+    for (let i: number = 0; i < all.length; ++i) {
+      const { a, b, law } = all[i]!;
+      if (law.type === "inside") continue;
+      apart.add(a.body);
+      apart.add(b.body);
+    }
     const distance: ReturnType<typeof boundApartLinks> | null = apart.size > 0
       ? boundApartLinks(motion, [...apart], time)
       : null;
@@ -173,9 +175,12 @@ export function measureClearances(
         ? Math.max(least, bound.least) : least));
     }
     if (asked.length === 0) return;
-    const near: readonly ISolidUnit[] = [
-      ...new Set(asked.flatMap(({ a, b }) => [a, b])),
-    ];
+    const nearSet: Set<ISolidUnit> = new Set();
+    for (let i: number = 0; i < asked.length; ++i) {
+      nearSet.add(asked[i]!.a);
+      nearSet.add(asked[i]!.b);
+    }
+    const near: readonly ISolidUnit[] = [...nearSet];
     const search = pairSearch(motion, time, asked.length, near.map(({ body }) => body));
     // Try whole looks separately. Two individually valid rows from
     // different runs have no shared ordering, cuts or pose budget.
