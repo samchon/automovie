@@ -32,6 +32,75 @@ env:
   NODE_OPTIONS: --max-old-space-size=8192
 
 jobs:
+  motion-performance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+      NODE_OPTIONS: --max-old-space-size=4096
+      GOMAXPROCS: 2
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.REVISION }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22.x
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Measure and profile the checked-out cast
+        id: measure
+        timeout-minutes: 10
+        run: |
+          if ((git rev-parse HEAD) -ne $env:REVISION) { throw 'Unexpected checkout' }
+          if ($env:AUTOMOVIE_BENCHMARK_SOURCE_ROOT) { throw 'Expected the checked-out sources' }
+          $folder = Join-Path $env:RUNNER_TEMP 'motion-performance'
+          New-Item -ItemType Directory -Path $folder | Out-Null
+          $env:REVISION > (Join-Path $folder 'revision.txt')
+          $runner = 'test/src/benchmarks/motion/run.cts'
+          $inputs = @('--workload', 'cast', '--input', 'subjects=person', '--input', 'count=1', '--seed', '307')
+          "## Cast performance at $env:REVISION" >> $env:GITHUB_STEP_SUMMARY
+          "One person, seed 307. Times exclude CPU profiling." >> $env:GITHUB_STEP_SUMMARY
+          foreach ($mode in 'timing', 'profile') {
+            $file = Join-Path $folder "$mode.jsonl"
+            $flags = @()
+            if ($mode -eq 'profile') { $flags += '--profile' }
+            node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON $runner @inputs @flags > $file
+            $exit = $LASTEXITCODE
+            if ($exit -ne 0) { throw "Cast $mode failed with exit code $exit. See $mode.jsonl." }
+            $records = Get-Content -LiteralPath $file | ForEach-Object { ConvertFrom-Json -InputObject $_ -AsHashtable }
+            $rows = @($records | Where-Object { $_.stage -eq 'row' })
+            if ($rows.Count -ne 1 -or $rows[0].outcome -ne 'measured') { throw "Missing cast measurement" }
+            if ($mode -eq 'timing') {
+              $row = $rows[0]
+              @(
+                ''
+                '| Stage | Wall (ms) | CPU (ms) |'
+                '| --- | ---: | ---: |'
+                foreach ($stage in 'firstPrepare', 'repeatPrepare', 'edit', 'revert', 'sample') {
+                  $time = $row[$stage]
+                  if ($null -ne $time) { "| $stage | $($time.wallMs) | $($time.cpuMs) |" }
+                }
+                ''
+                "$($row.sample.frames) samples at $($row.fps) fps. P95 $($row.sample.p95Ms) ms."
+                "Retained bytes with the session open $($row.kept.openBytes), after close $($row.kept.closedBytes)."
+              ) >> $env:GITHUB_STEP_SUMMARY
+            } else {
+              $cpu = $records | Where-Object { $_.stage -eq 'cpu-profile' }
+              if ($null -eq $cpu) { throw 'Missing CPU profile' }
+              "Separate profile with $($cpu.activeMs) active ms and $($cpu.idleMs) idle ms. See profile.jsonl for function and package totals." >> $env:GITHUB_STEP_SUMMARY
+            }
+          }
+      - name: Save cast measurements and CPU profile
+        if: ${{ !cancelled() && steps.measure.outcome != 'skipped' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: motion-performance-${{ env.REVISION }}
+          path: ${{ runner.temp }}/motion-performance
+          if-no-files-found: error
+
   unit:
     runs-on: ubuntu-latest
     # Above the step's own limit, because a job that reaches its limit is
