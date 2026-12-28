@@ -32,7 +32,7 @@ const ENDS: readonly IDetailForm.Row[] = [
 ];
 
 /** The keeper and splash guard are separate bands on the assembled barrel. */
-export const SNORKEL_PART_DRESS: readonly IDetailForm.Row[] = [
+const ASSEMBLY: readonly IDetailForm.Row[] = [
   [
     /^(coupling|keeper)$/,
     ringForm([[0, 0], [1, 0.12], [1, 0.88], [0, 1]]),
@@ -45,7 +45,7 @@ export const SNORKEL_PART_DRESS: readonly IDetailForm.Row[] = [
 ];
 
 /** The one-piece barrel has the same three bands on its own wall. */
-export const SNORKEL_DRESS: readonly IDetailForm.Row[] = [
+const BARREL: readonly IDetailForm.Row[] = [
   [
     /^barrel$/,
     ringForm([
@@ -67,3 +67,6 @@ export const SNORKEL_DRESS: readonly IDetailForm.Row[] = [
   ],
   ...ENDS,
 ];
+
+/** Shared end fittings with the profile appropriate to each barrel construction. */
+export const SNORKEL_DRESS = { assembly: ASSEMBLY, barrel: BARREL } as const;

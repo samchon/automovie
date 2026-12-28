@@ -42,7 +42,7 @@ export namespace AutoMovieArchetypeSnorkel {
     return dressModel(
       createSnorkelArchetype(snorkel, seed),
       detail,
-      SNORKEL_DRESS,
+      SNORKEL_DRESS.barrel,
     );
   }
 
