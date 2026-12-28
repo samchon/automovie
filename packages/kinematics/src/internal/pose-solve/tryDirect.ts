@@ -676,7 +676,10 @@ function hasLinearKeys({ props, bodies, freedoms, joints, bends, masses }: IPose
     return by === null && (motion === "turn" || motion === "slide");
   }) && bodies.every(({ rig }) => rig.couplings.every((law) =>
     law.type === "sum" && !law.engaged && law.while === undefined &&
-    !law.tables?.some((table) => table !== null) && !law.times?.some((index) => index >= 0)));
+    // The gain of a single segment repeats with its argument. Without
+    // repetition even two rows have corners where the ends clamp.
+    !law.tables?.some((table) => table !== null && (!table.repeats || table.rows.length !== 4)) &&
+    !law.times?.some((index) => index >= 0)));
 }
 
 /** Tolerances beyond which a bounded row counts as passed. */
