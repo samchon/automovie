@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { quantity } from "../../../internal/authored-measures/quantity";
+import { assertDrawnExtent } from "../../../internal/test/archetypes/assertDrawnExtent";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import type { IPartFixture } from "../../../internal/test/archetypes/IPartFixture";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
@@ -439,7 +440,7 @@ test("keeps the weight, the places and the size of a ball in high detail", () =>
             fixture.port(name, port),
             `${name} ${port}`,
           );
-        const [plain, drawn] = [fixture.extent(name), fixture.extent(`${name}/high`)];
+        const { plain, drawn } = assertDrawnExtent(fixture, name, `${name}/high`);
         const across: number = plain.max.x - plain.min.x;
         for (const axis of ["x", "y", "z"] as const) {
           near(drawn.min[axis], plain.min[axis], `${name} drawn from ${axis}`, 0.03 * across);

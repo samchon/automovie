@@ -2,6 +2,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 import assert from "node:assert/strict";
 
 import type { IPartFixture } from "../archetypes/IPartFixture";
+import { assertDrawnExtent } from "../archetypes/assertDrawnExtent";
 import { assertTriple } from "../archetypes/assertTriple";
 import { openPartFixture } from "../archetypes/openPartFixture";
 import { portSites } from "./portSites";
@@ -48,6 +49,7 @@ export function assertObjectPart(
     high: { part: ported, detail: "high" },
   });
   try {
+    assertDrawnExtent(fixture, "low", "high");
     const names: readonly string[] = Object.keys(part.sites ?? {});
     for (const id of ["low", "high"]) {
       const { mass } = fixture.weigh(id);
