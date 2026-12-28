@@ -1,29 +1,23 @@
 import type { IBrands } from "./IBrands";
 import { isArrayBuffer } from "./isArrayBuffer";
-import { isDetached } from "./isDetached";
 import { readView } from "./readView";
 
 /**
- * Whether two buffers or views show the same, or `null` when neither value is binary.
+ * Whether a raw input shows the same bytes as a canonical buffer or view.
  *
  * Views have to be of one type. Floats count by their value, so -0 differs from 0 and any two
  * NaN are the same. Bytes that were given away are the same as nothing.
  */
 export function sameBinary(
   a: object,
-  b: object,
+  b: ArrayBuffer | ArrayBufferView,
   brands?: IBrands,
-): boolean | null {
-  if (ArrayBuffer.isView(a) || ArrayBuffer.isView(b)) {
-    if (!ArrayBuffer.isView(a) || !ArrayBuffer.isView(b)) return false;
+): boolean {
+  if (ArrayBuffer.isView(b)) {
+    if (!ArrayBuffer.isView(a)) return false;
     try {
       const [one, two] = [readView(a), readView(b)];
-      if (
-        one.brand !== two.brand ||
-        one.byteLength !== two.byteLength ||
-        isDetached(one.buffer) ||
-        isDetached(two.buffer)
-      )
+      if (one.brand !== two.brand || one.byteLength !== two.byteLength)
         return false;
       switch (one.brand) {
         case "Float64Array":
@@ -52,13 +46,13 @@ export function sameBinary(
       return false;
     }
   }
-  const isBuffer: boolean = isArrayBuffer(a, brands);
-  if (isBuffer !== isArrayBuffer(b, brands)) return false;
-  if (!isBuffer) return null;
-  const [one, two] = [a as ArrayBuffer, b as ArrayBuffer];
-  return !isDetached(one) &&
-    !isDetached(two) &&
-    sameNumbers(new Uint8Array(one), new Uint8Array(two));
+  if (!isArrayBuffer(a, brands)) return false;
+  try {
+    // Construct both views even at length zero. Detached storage cannot supply one.
+    return sameNumbers(new Uint8Array(a), new Uint8Array(b));
+  } catch {
+    return false;
+  }
 }
 
 function sameNumbers(a: ArrayLike<number>, b: ArrayLike<number>): boolean {

@@ -44,13 +44,8 @@ export function matchesRoot(
   function isSame(raw: object, saved: object, isTop: boolean): boolean {
     // The canonical side already tells which slot the incoming value must have.
     if (saved instanceof Map) return isSameMap(raw, saved);
-    // Nearly every pair is two lists or two records, so their shape is asked once for all brands.
-    // `saved` is a clean canonical snapshot from `snapshotRoot` (never a disguised collection).
-    const plain: boolean = isPlainShape(raw, brands);
-    if (plain !== isPlainSaved(saved)) return false;
-    if (!plain) {
-      return sameBinary(raw, saved, brands) === true;
-    }
+    if (ArrayBuffer.isView(saved) || saved instanceof ArrayBuffer)
+      return sameBinary(raw, saved, brands);
     if (Array.isArray(raw) || Array.isArray(saved)) {
       if (
         !Array.isArray(raw) ||
@@ -65,6 +60,7 @@ export function matchesRoot(
       }
       return true;
     }
+    if (!isPlainShape(raw, brands)) return false;
     const proto: unknown = Object.getPrototypeOf(raw);
     if (proto !== null && proto !== Object.prototype) return false;
     const rawRec = raw as Readonly<Record<string, unknown>>;
@@ -131,7 +127,3 @@ export function matchesRoot(
 const ENTRIES: (
   this: Map<unknown, unknown>,
 ) => IterableIterator<[unknown, unknown]> = Map.prototype.entries;
-
-function isPlainSaved(value: object): boolean {
-  return Array.isArray(value) || Object.getPrototypeOf(value) === Object.prototype;
-}

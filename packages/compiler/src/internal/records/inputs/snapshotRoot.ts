@@ -22,7 +22,6 @@ import { collectionKind } from "./collectionKind";
 import { digestPositions } from "./digestPositions";
 import { excludes } from "./excludes";
 import { isArrayBuffer } from "./isArrayBuffer";
-import { isDetached } from "./isDetached";
 import { ownerOf } from "./ownerOf";
 import { readView } from "./readView";
 import { reviseFields } from "./reviseFields";
@@ -113,10 +112,11 @@ export function snapshotRoot(
     // Keep the result of the slot checks. A map with a record prototype is
     // still a map, even if its own fields match the previous declaration.
     const list = Array.isArray(value);
-    const kind = list ? null : collectionKind(value, brands);
+    const kind = list ? null : collectionKind(value, brands, true);
+    if (kind === "buffer") return copyBinary(value as ArrayBuffer);
     const proto: unknown = list || kind !== null ? null : Object.getPrototypeOf(value);
     const local = proto === null || proto === Object.prototype;
-    if ((kind === "buffer" || !local) && isArrayBuffer(value, brands))
+    if (!local && brands && isArrayBuffer(value))
       return copyBinary(value);
     if (active.has(value))
       return refuse("cycle", null, "Finite inline containment", "An inline child contains an ancestor.",
@@ -170,11 +170,9 @@ export function snapshotRoot(
       // or that says otherwise of itself.
       if (ArrayBuffer.isView(value)) {
         const view = readView(value);
-        if (isDetached(view.buffer)) return unreadable();
         copied =
           copyViewSlice(view.brand, view.buffer, view.byteOffset, view.byteLength);
       } else {
-        if (isDetached(value)) return unreadable();
         copied = new Uint8Array(new Uint8Array(value)).buffer;
       }
     } catch {
@@ -538,8 +536,8 @@ function copyViewSlice(
   byteLength: number,
 ): ArrayBufferView | null {
   const copyBuf = new ArrayBuffer(byteLength);
-  if (byteLength > 0)
-    new Uint8Array(copyBuf).set(new Uint8Array(buffer, byteOffset, byteLength));
+  // Constructing the source view also rejects detached storage at length zero.
+  new Uint8Array(copyBuf).set(new Uint8Array(buffer, byteOffset, byteLength));
   switch (brand) {
     case "DataView":
       return new DataView(copyBuf);

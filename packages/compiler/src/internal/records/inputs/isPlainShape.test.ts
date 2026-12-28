@@ -148,6 +148,49 @@ test.each([8, 16])("the default reader classifies each of %i disguised maps once
   }
 });
 
+test.each([8, 16])("%i masked binary inputs are identified once per snapshot and match, never again for their views", (count) => {
+  for (const brands of [undefined, types]) {
+    const rows = Array.from({ length: count }, (_, i) => {
+      const view = Uint8Array.of(i);
+      const data = view.buffer;
+      Object.setPrototypeOf(data, i % 2 === 0 ? null : Object.prototype);
+      Object.defineProperty(data, "byteLength", { enumerable: true, value: 0 });
+      return { data, view };
+    });
+    const input = declare({ rows });
+    const raw = new Set<object>(rows.map(({ data }) => data));
+    const length = Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, "byteLength")!.get!;
+    let reads = 0;
+    Object.defineProperty(length, "call", {
+      configurable: true,
+      value(item: object): unknown {
+        if (raw.has(item)) ++reads;
+        return Reflect.apply(length, item, []);
+      },
+    });
+    try {
+      const base = emptyForest(DECLARATION_KINDS, 1, brands);
+      const first = stage(base, [input], 2);
+      assert.ok(first.success);
+      const original = [...first.value.roots.values()][0]!;
+      const built = reads;
+      assert.ok(matchesRoot(original, input, brands));
+      const matched = reads - built;
+      rows[count - 1]!.view[0] = 99;
+      assert.equal(matchesRoot(original, input, brands), false);
+      const edited = stage(first.value, { update: [input] }, 3);
+      const cold = stage(base, [input], 3);
+      assert.ok(edited.success && cold.success);
+      const changed = [...edited.value.roots.values()][0]!;
+      assert.notEqual(changed.node.fields.get("rows"), original.node.fields.get("rows"));
+      assert.deepEqual(changed.node.data, [...cold.value.roots.values()][0]!.node.data);
+      assert.deepEqual([built, matched], [count, count]);
+    } finally {
+      Reflect.deleteProperty(length, "call");
+    }
+  }
+});
+
 test.each([8, 16])("an opaque answer reads the length of each of %i disguised buffers once", (count) => {
   for (const brands of [undefined, types]) {
     const db = createDatabase({ brands });
