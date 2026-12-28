@@ -829,26 +829,37 @@ test("findAddedLoftJoins certifies previously close separated assemblies and kee
   assert.ok(threeResult.added.some(([a, b]) => (a === "pinky" && b === "ring") || (a === "ring" && b === "pinky")));
 
   // 4. Ancestor screening (parallels foot vs littletoeNail screened by littletoe inside digit union).
-  const screenedTree = (nailX: number, baseR: number = 5): ILoftComposition => union(
+  const screenedTree = (nailAt: AutoMovieVector3Tuple, baseR: number = 5): ILoftComposition => union(
     8,
     part("foot", fineBall(baseR, [0, 0, 0], 1)),
     union(
       1.2,
       part("toe", fineBall(3, [6.5, 0, 0], 0.5)),
-      part("nail", fineBall(1.5, [nailX, 0, 0], 0.5)),
+      part("nail", fineBall(1.5, nailAt, 0.5)),
     ),
   );
-  const screenedBefore = screenedTree(11);
+  const screenedBefore = screenedTree([11, 0, 0]);
   const screenedMesh = contourLoftComposition(screenedBefore);
   const screenedNet = prepareLoftSkinNet(screenedMesh, screenedBefore);
-  const screenedChanged = screenedTree(11, 5.01);
+  const screenedChanged = screenedTree([11, 0, 0], 5.01);
   // Nail is 4.5 mm from foot (< outer width 8), yet screened inside union(1.2, toe, nail).
   assert.deepEqual(
     findAddedLoftJoins(screenedNet, screenedChanged, carryLoftSkinNet(screenedNet, screenedChanged).positions).added,
     [],
   );
-  // Positive control: when nail protrudes out of toe towards foot, it is reported.
-  const nailExposed = screenedTree(6.2, 5.01);
+  // Positive control: when nail protrudes out of toe and meets foot, fresh contour joins foot/nail and findAddedLoftJoins reports it.
+  const nailExposed = screenedTree([4.5, 2.5, 0], 5.01);
+  const nailExposedMesh = contourLoftComposition(nailExposed);
+  let footNailEdge = false;
+  for (let f = 0; f < nailExposedMesh.indices.length; f += 3) {
+    const owners = [
+      nailExposedMesh.owners[nailExposedMesh.indices[f]!]!,
+      nailExposedMesh.owners[nailExposedMesh.indices[f + 1]!]!,
+      nailExposedMesh.owners[nailExposedMesh.indices[f + 2]!]!,
+    ];
+    if (owners.includes(0) && owners.includes(2)) { footNailEdge = true; break; }
+  }
+  assert.equal(footNailEdge, true);
   assert.ok(
     findAddedLoftJoins(screenedNet, nailExposed, carryLoftSkinNet(screenedNet, nailExposed).positions).added.some(
       ([a, b]) => (a === "foot" && b === "nail") || (a === "nail" && b === "foot"),
@@ -903,7 +914,32 @@ test("findAddedLoftJoins certifies previously close separated assemblies and kee
     [["trunk", "arm"]],
   );
 
-  // 6. Uncertain / inside-winding control: face entirely inside other solid (distance to boundary > 0, negative winding)
+  // 6. Multi-sibling hand-like union with a shared palm fillet: adjacent digits sit
+  // ~8.6-9.5 units apart at the palm fillet (< width=11.4, > maxUnionFoldPull) while the shared
+  // palm touches each digit. Separated digits stay clear; bridging ring and pinky reports ["ring", "pinky"].
+  const handLike = (pinkyAt: AutoMovieVector3Tuple, palmR: number = 24): ILoftComposition => union(
+    11.4,
+    union(9.5, part("palm", fineBall(palmR, [0, -18, 0], 1.2)), part("thumb", fineBall(3, [-21, -2, 0], 1.2))),
+    part("index", fineBall(3, [-7, 7, 0], 1.2)),
+    part("ring", fineBall(3, [9.5, 6.2, 0], 1.2)),
+    part("pinky", fineBall(3, pinkyAt, 1.2)),
+  );
+  const handBefore = handLike([22.5, -4, 0]);
+  const handMesh = contourLoftComposition(handBefore);
+  const handNet = prepareLoftSkinNet(handMesh, handBefore);
+  const handChanged = handLike([22.5, -4, 0], 24.02);
+  assert.deepEqual(
+    findAddedLoftJoins(handNet, handChanged, carryLoftSkinNet(handNet, handChanged).positions).added,
+    [],
+  );
+  const handBridged = handLike([15.0, 2.0, 0], 24.02);
+  assert.ok(
+    findAddedLoftJoins(handNet, handBridged, carryLoftSkinNet(handNet, handBridged).positions).added.some(
+      ([a, b]) => (a === "ring" && b === "pinky") || (a === "pinky" && b === "ring"),
+    ),
+  );
+
+  // 7. Uncertain / inside-winding control: face entirely inside other solid (distance to boundary > 0, negative winding)
   // MUST fail closed and report added join.
   const insidePos = legMesh.positions.slice();
   const vA = legNet.indices[0]!;

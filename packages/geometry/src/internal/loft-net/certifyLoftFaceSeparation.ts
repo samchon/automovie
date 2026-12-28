@@ -43,8 +43,7 @@ export interface ILoftPairContext {
   readonly otherAncestors: readonly IAncestorScreen[];
   readonly unionPeers: readonly IUnionPeerGroup[];
   readonly joinedDominators: readonly IPeerPart[];
-  readonly totalPeerPull: number;
-  readonly maxPeerGap: number;
+  readonly maxPeerPull: number;
 }
 
 interface ISubTriangle {
@@ -132,23 +131,19 @@ export function prepareLoftPairContext(
   for (let i: number = 0; i < partCount; ++i)
     partIndices.set(treeIndex.parts[i]!, i);
 
-  // Other union children at or above LCA can add pull on the bisector of `one`
-  // and `other`. Collect them once so Rule 3 proves no N-part bridge forms, and
-  // retain already-joined union peers for Rule 4 dominance on seam-adjacent faces.
+  // Other union children below, at, or above LCA can add pull on the bisector of
+  // `one` and `other`. Collect them once so Rule 3 proves no N-part bridge forms,
+  // and retain already-joined union peers for Rule 4 dominance on seam-adjacent faces.
   const unionPeers: IUnionPeerGroup[] = [];
   const joinedDominators: IPeerPart[] = [];
-  let totalPeerPull: number = 0;
-  let maxPeerGap: number = pairGap;
-  const addPeerGroup = (radius: number, subtree: ILoftComposition): void => {
+  const addPeerGroup = (radius: number, subtree: ILoftComposition, allowDominator: boolean): void => {
     const parts: IPeerPart[] = [];
     collectParts(subtree, parts);
     if (!parts.length) return;
     unionPeers.push({ radius, parts });
-    totalPeerPull += radius / 6;
+    if (!allowDominator) return;
     for (let i: number = 0; i < parts.length; ++i) {
       const peer: IPeerPart = parts[i]!;
-      const g: number = 2 * LOFT_ROOM * Math.min(peer.part.solid.detail, minCell);
-      if (g > maxPeerGap) maxPeerGap = g;
       const idx: number | undefined = partIndices.get(peer.part);
       if (
         idx !== undefined &&
@@ -162,17 +157,33 @@ export function prepareLoftPairContext(
         joinedDominators.push(peer);
     }
   };
+  for (let d: number = pathOne.length - 1; d > lcaDepth; --d) {
+    const { node, childIndex } = pathOne[d]!;
+    if (node.type !== "union") continue;
+    for (let i: number = 0; i < node.children.length; ++i)
+      if (i !== childIndex) addPeerGroup(node.radius, node.children[i]!, true);
+  }
+  for (let d: number = pathOther.length - 1; d > lcaDepth; --d) {
+    const { node, childIndex } = pathOther[d]!;
+    if (node.type !== "union") continue;
+    for (let i: number = 0; i < node.children.length; ++i)
+      if (i !== childIndex) addPeerGroup(node.radius, node.children[i]!, false);
+  }
   if (lca.type === "union") {
     for (let i: number = 0; i < lca.children.length; ++i)
       if (i !== oneChildAtLca && i !== otherChildAtLca)
-        addPeerGroup(lca.radius, lca.children[i]!);
+        addPeerGroup(lca.radius, lca.children[i]!, true);
   }
   for (let d: number = lcaDepth - 1; d >= 0; --d) {
     const { node, childIndex } = pathOther[d]!;
     if (node.type !== "union") continue;
     for (let i: number = 0; i < node.children.length; ++i)
-      if (i !== childIndex) addPeerGroup(node.radius, node.children[i]!);
+      if (i !== childIndex) addPeerGroup(node.radius, node.children[i]!, true);
   }
+  const maxPeerPull: number = maxUnionFoldPull(
+    lca.radius,
+    unionPeers.map(({ radius }) => radius),
+  );
 
   return {
     lcaType: lca.type,
@@ -182,8 +193,7 @@ export function prepareLoftPairContext(
     otherAncestors,
     unionPeers,
     joinedDominators,
-    totalPeerPull,
-    maxPeerGap,
+    maxPeerPull,
   };
 }
 
@@ -214,7 +224,7 @@ export function certifyLoftFaceSeparation(
   allowDominators: boolean,
 ): boolean {
   const riseOther: number = partOther.solid.rise;
-  if (!(faceDistance > riseOther)) return false;
+  if (faceDistance <= riseOther) return false;
 
   // Step 0: confirm `faceLocalAt` lies strictly outside `partOther`.
   // Because `corners` is connected and `faceDistance > 0`, the entire face then
@@ -226,7 +236,7 @@ export function certifyLoftFaceSeparation(
     faceLocalAt[2],
     Infinity,
   );
-  if (!atOther || !Number.isFinite(atOther.distance) || !(atOther.distance > 0))
+  if (!atOther || atOther.distance <= 0 || atOther.distance === Infinity)
     return false;
 
   const {
@@ -237,8 +247,7 @@ export function certifyLoftFaceSeparation(
     otherAncestors,
     unionPeers,
     joinedDominators,
-    totalPeerPull,
-    maxPeerGap,
+    maxPeerPull,
   } = context;
   const stack: ISubTriangle[] = [{
     a: corners[0],
@@ -278,7 +287,7 @@ export function certifyLoftFaceSeparation(
 
     // Read `partOther` at centroid `c` for tighter sub-triangle bounds and contact check.
     const otherBounds = enclosePartAt(partOther, cx, cy, cz, rPad);
-    if (!otherBounds || !(otherBounds.distance > 0)) return false;
+    if (!otherBounds || otherBounds.distance <= 0) return false;
     if (otherBounds.lower > lowerOther) lowerOther = otherBounds.lower;
 
     if (lowerOther > 0) {
@@ -289,38 +298,38 @@ export function certifyLoftFaceSeparation(
       // On a union fillet or mixed face seated on `tree`'s zero-isosurface, `d_one`
       // is legitimately positive (`lowerOne > 0`) while `d_tree ≈ 0`; use the true
       // `lowerOne` once `c` is verified seated on `tree` (not dragged into empty space).
-      if (lcaType === "union" && lowerOne > 0 && lowerOther - upperOne >= width && lowerOther + lowerOne >= pairGap) {
-        const seatLimit: number = 0.5 * minCell + rPad;
-        const treeReading = readLoftComposition(tree, cx, cy, cz, seatLimit + width);
-        if (
-          treeReading &&
-          Math.abs(treeReading.distance) <= seatLimit &&
-          lowerOther > Math.abs(treeReading.distance) + rPad
-        )
-          continue;
-      }
+      if (
+        lcaType === "union" &&
+        lowerOne > 0 &&
+        lowerOther - upperOne >= width &&
+        lowerOther + lowerOne >= pairGap &&
+        isSeatedUnionPoint(tree, cx, cy, cz, minCell, width, rPad, lowerOther)
+      )
+        continue;
 
       // Rule 2: exact ancestor screening strictly below LCA.
       if (isScreenedByAncestor(otherAncestors, partOther.solid.detail, cx, cy, cz, rPad, lowerOther))
         continue;
 
       // Rule 3: certified bisector separation for previously-near uncrossed union pairs.
-      if (allowNoBridge) {
-        const maxAbsOne: number = Math.max(-lowerSurf, upperSurf);
-        const dSep: number = lowerOther - maxAbsOne;
+      // When `lowerOne > 0` (e.g. a carried face on an adjacent palm/trunk fillet), require
+      // `c` to be seated on `tree` and `lowerOther > upperOne` so `dSep` does not subtract
+      // positive fillet lift `upperOne` while still failing closed for unseated faces.
+      if (allowNoBridge && lowerOther > upperOne) {
+        const seatedFillet: boolean = lowerOne > 0 && isSeatedUnionPoint(tree, cx, cy, cz, minCell, width, rPad, lowerOther);
+        const filletPad: number = seatedFillet ? Math.max(0, -lowerSurf) : Math.max(-lowerSurf, upperSurf);
+        const dSep: number = lowerOther - filletPad;
         if (
           dSep >= pairGap &&
           dSep > width / 3 &&
           isBisectorClearOfPeers(
             unionPeers,
-            totalPeerPull,
-            maxPeerGap,
+            maxPeerPull,
             width,
-            minCell,
             cx,
             cy,
             cz,
-            rPad + maxAbsOne,
+            rPad + filletPad,
             dSep,
           )
         )
@@ -336,7 +345,13 @@ export function certifyLoftFaceSeparation(
         lowerOne > 0 &&
         lowerOne + lowerOther >= pairGap
       ) {
-        const pairLower: number = Math.min(lowerOne, lowerOther) - width / 6;
+        const minApart: number = lowerOther > upperOne
+          ? lowerOther - upperOne
+          : lowerOne > otherBounds.upper
+            ? lowerOne - otherBounds.upper
+            : 0;
+        const hMax: number = width > 0 && minApart < width ? 1 - minApart / width : 0;
+        const pairLower: number = Math.min(lowerOne, lowerOther) - (hMax * hMax * hMax * width) / 6;
         if (pairLower > 0 && isDominatedByPeer(joinedDominators, cx, cy, cz, rPad, pairLower))
           continue;
       }
@@ -391,6 +406,25 @@ export function certifyLoftFaceSeparation(
   }
 
   return true;
+}
+
+function isSeatedUnionPoint(
+  tree: ILoftComposition,
+  cx: number,
+  cy: number,
+  cz: number,
+  minCell: number,
+  width: number,
+  rPad: number,
+  lowerOther: number,
+): boolean {
+  const seatLimit: number = 0.5 * minCell + rPad;
+  const treeReading = readLoftComposition(tree, cx, cy, cz, seatLimit + width);
+  return (
+    treeReading !== null &&
+    Math.abs(treeReading.distance) <= seatLimit &&
+    lowerOther > Math.abs(treeReading.distance) + rPad
+  );
 }
 
 function checkNoInteraction(
@@ -471,7 +505,7 @@ function canPointPassAnyRule(
   allowNoBridge: boolean,
   allowDominators: boolean,
 ): boolean {
-  if (!(dOther > 0)) return false;
+  if (dOther <= 0) return false;
   const lowSurf: number = dOne < 0 ? dOne : 0;
   const highSurf: number = dOne > 0 ? dOne : 0;
   // Rule 1 or seated union Rule 1.
@@ -486,20 +520,22 @@ function canPointPassAnyRule(
       const { part: screen } = screeners[j]!;
       const local = enterLoftFrame(screen.frame, cx, cy, cz);
       const r = readLoftSolid(screen, local[0], local[1], local[2], Infinity);
-      if (!r || !Number.isFinite(r.distance)) continue;
+      if (!r || r.distance === -Infinity || r.distance === Infinity) continue;
       const screenGap: number = 2 * LOFT_ROOM * Math.min(screen.solid.detail, otherDetail);
       if (dOther - r.distance >= radius && dOther + r.distance >= screenGap)
         return true;
     }
   }
-  // Rule 3: bisector separation at point `c`.
-  if (allowNoBridge) {
-    const dSep: number = dOther - Math.abs(dOne);
+  // Rule 3: bisector separation at point `c` (including seated fillet `dOne > 0`).
+  if (allowNoBridge && dOther > dOne) {
+    const dSep: number = dOne > 0 ? dOther : dOther + dOne;
     if (dSep >= pairGap && dSep > width / 3) return true;
   }
   // Rule 4: already-joined union peer dominance at point `c`.
   if (allowDominators && dominators.length > 0 && lcaType === "union" && dOne > 0 && dOne + dOther >= pairGap) {
-    const pairLower: number = Math.min(dOne, dOther) - width / 6;
+    const apart: number = Math.abs(dOther - dOne);
+    const h: number = width > 0 && apart < width ? 1 - apart / width : 0;
+    const pairLower: number = Math.min(dOne, dOther) - (h * h * h * width) / 6;
     if (pairLower > 0) {
       for (let i: number = 0; i < dominators.length; ++i) {
         const { part, box } = dominators[i]!;
@@ -507,7 +543,7 @@ function canPointPassAnyRule(
           continue;
         const local = enterLoftFrame(part.frame, cx, cy, cz);
         const r = readLoftSolid(part, local[0], local[1], local[2], Infinity);
-        if (r && Number.isFinite(r.distance) && r.distance < pairLower)
+        if (r && r.distance > -Infinity && r.distance < pairLower)
           return true;
       }
     }
@@ -517,10 +553,8 @@ function canPointPassAnyRule(
 
 function isBisectorClearOfPeers(
   unionPeers: readonly IUnionPeerGroup[],
-  totalPeerPull: number,
-  maxPeerGap: number,
+  maxPeerPull: number,
   width: number,
-  minCell: number,
   cx: number,
   cy: number,
   cz: number,
@@ -528,13 +562,15 @@ function isBisectorClearOfPeers(
   dSep: number,
 ): boolean {
   const halfSep: number = dSep / 2;
-  const pairMargin: number = halfSep - width / 6;
-  if (!(pairMargin > 0)) return false;
-  if (unionPeers.length === 0) return true;
+  if (halfSep <= width / 6) return false;
+  if (unionPeers.length === 0 || maxPeerPull < halfSep) return true;
 
   // Monotone fixed-point contraction on upper bound `sMax` of any hypothetical
-  // bisector zero-crossing `d_one(m) = d_other(m) = s`.
-  let sMax: number = Math.max(width / 6 + totalPeerPull, maxPeerGap);
+  // co-winner bisector zero-crossing `d_one(m) = d_other(m) = s`.
+  // Any peer with `d_peer(m) < s` strictly dominates both `one` and `other`
+  // (`weight >= 0.5 > max(w_one, w_other)`), so only peers with `d_peer(m) >= s`
+  // can contribute to a `one`/`other` crossing, and for those `d_peer(m) + s >= D_sep >= pairGap >= peerGap`.
+  let sMax: number = maxPeerPull;
   const signedCache: Map<ILoftComposition.IPart, number | null> = new Map();
   const readSigned = (peer: IPeerPart, needed: number): number | null => {
     const cached = signedCache.get(peer.part);
@@ -545,7 +581,7 @@ function isBisectorClearOfPeers(
     if (boxDist - rise >= needed) return boxDist;
     const local = enterLoftFrame(peer.part.frame, cx, cy, cz);
     const reading = readLoftSolid(peer.part, local[0], local[1], local[2], Infinity);
-    const signed: number | null = reading && Number.isFinite(reading.distance)
+    const signed: number | null = reading && reading.distance > -Infinity && reading.distance < Infinity
       ? reading.distance + riseOfReading(peer.part.solid, reading)
       : null;
     signedCache.set(peer.part, signed);
@@ -554,33 +590,49 @@ function isBisectorClearOfPeers(
 
   for (let iter: number = 0; iter <= unionPeers.length; ++iter) {
     const ballR: number = centerOffset + sMax;
-    let activePull: number = 0;
+    const activeRadii: number[] = [];
     for (let g: number = 0; g < unionPeers.length; ++g) {
       const group: IUnionPeerGroup = unionPeers[g]!;
       let active: boolean = false;
       for (let p: number = 0; p < group.parts.length; ++p) {
         const peer: IPeerPart = group.parts[p]!;
-        const peerGap: number = 2 * LOFT_ROOM * Math.min(peer.part.solid.detail, minCell);
         const blendNeed: number = ballR + sMax + group.radius;
-        const gapNeed: number = ballR + Math.max(0, peerGap - halfSep);
-        const signed: number | null = readSigned(peer, Math.max(blendNeed, gapNeed));
+        const signed: number | null = readSigned(peer, blendNeed);
         if (signed === null) return false;
         const rise: number = peer.part.solid.rise;
         const minAtBisector: number = signed - ballR - rise - RISE_ROUNDING * (Math.abs(signed) + rise);
-        if (minAtBisector + halfSep < peerGap) return false;
         if (minAtBisector < sMax + group.radius) {
           active = true;
           break;
         }
       }
-      if (active) activePull += group.radius / 6;
+      if (active) activeRadii.push(group.radius);
     }
-    const nextMax: number = width / 6 + activePull;
+    const nextMax: number = maxUnionFoldPull(width, activeRadii);
     if (nextMax < halfSep) return true;
-    if (!(nextMax < sMax)) return false;
+    if (nextMax >= sMax) return false;
     sMax = nextMax;
   }
   return false;
+}
+
+/**
+ * Exact upper bound on the cumulative smooth-union pull below `s` across any
+ * folding order of `one`, `other`, and active peer groups when every operand
+ * has distance `>= s`. Sorting radii ascending maximizes the recurrence
+ * `D_j = D_{j-1} + max(0, 1 - D_{j-1} / R_j)^3 * R_j / 6`.
+ */
+function maxUnionFoldPull(pairRadius: number, peerRadii: readonly number[]): number {
+  if (peerRadii.length === 0) return pairRadius / 6;
+  const radii: number[] = [pairRadius, ...peerRadii].sort((a, b) => a - b);
+  let pull: number = 0;
+  for (let i: number = 0; i < radii.length; ++i) {
+    const r: number = radii[i]!;
+    if (r <= pull) continue;
+    const h: number = 1 - pull / r;
+    pull += (h * h * h * r) / 6;
+  }
+  return pull;
 }
 
 function enclosePartAt(
@@ -598,7 +650,7 @@ function enclosePartAt(
     local[2],
     Infinity,
   );
-  if (!reading || !Number.isFinite(reading.distance)) return null;
+  if (!reading || reading.distance === -Infinity || reading.distance === Infinity) return null;
   const rise: number = part.solid.rise;
   const signed: number = reading.distance + riseOfReading(part.solid, reading);
   const margin: number = rPad + rise + RISE_ROUNDING * (Math.abs(signed) + rise);
