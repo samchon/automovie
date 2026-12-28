@@ -26,6 +26,48 @@ describe("The volume of a solid below a plane", (): void => {
     near(box.below(-9, 0, 0, 1)[0], 48, 1e-9);
   });
 
+  test("closed-form box matches independent triangulated box oracle across oblique, 2D, tiny-normal and grazing planes", (): void => {
+    const hx = 1.25;
+    const hy = 2.5;
+    const hz = 0.75;
+    const closedBox: ISubmergible = submerge({ ...PLAIN, kind: "box", halfExtents: { x: hx, y: hy, z: hz } });
+    // Independent 12-triangle closed mesh oracle of the exact same box.
+    const corners: readonly number[] = [
+      hx, hy, hz, hx, hy, -hz, hx, -hy, hz, hx, -hy, -hz,
+      -hx, hy, hz, -hx, hy, -hz, -hx, -hy, hz, -hx, -hy, -hz,
+    ];
+    const tris: readonly number[] = [
+      0, 2, 3, 0, 3, 1, 4, 5, 7, 4, 7, 6, 0, 1, 5, 0, 5, 4,
+      2, 6, 7, 2, 7, 3, 0, 4, 6, 0, 6, 2, 1, 3, 7, 1, 7, 5,
+    ];
+    const meshBox: ISubmergible = submerge({
+      ...PLAIN, kind: "mesh", closed: true,
+      positions: Float64Array.from(corners), indices: Uint32Array.from(tris),
+    });
+    const normals: readonly (readonly [number, number, number])[] = [
+      [1, 0, 0], [0, 1, 0], [0, 0, 1],
+      [0.6, 0.8, 0], [0, 0.6, -0.8], [-0.8, 0, 0.6],
+      [1 / 3, 2 / 3, 2 / 3], [-2 / 7, 3 / 7, 6 / 7], [0.5, -0.5, Math.SQRT1_2],
+      // Near-zero component (cancellation stress test).
+      [1e-12, 0.6, 0.8], [1e-12, 1e-12, 1],
+    ];
+    const whole = 8 * hx * hy * hz;
+    for (const [rx, ry, rz] of normals) {
+      const len = Math.sqrt(rx * rx + ry * ry + rz * rz);
+      const [nx, ny, nz] = [rx / len, ry / len, rz / len];
+      const reach = hx * Math.abs(nx) + hy * Math.abs(ny) + hz * Math.abs(nz);
+      for (const frac of [-1.2, -1, -0.85, -0.5, -0.2, 0, 0.15, 0.5, 0.85, 1, 1.2]) {
+        const h = frac * reach;
+        const [a0, a1] = closedBox.below(h, nx, ny, nz);
+        const [b0, b1] = meshBox.below(h, nx, ny, nz);
+        assert.equal(a0, a1);
+        assert.ok(a0 >= 0 && a0 <= whole + 1e-12);
+        near(a0, b0, 1e-11 * whole);
+        near(a1, b1, 1e-11 * whole);
+      }
+    }
+  });
+
   test("a ball has the volume of its cap", (): void => {
     const ball: ISubmergible = submerge({ ...PLAIN, kind: "sphere", radius: 0.5 });
     for (const depth of [0, 0.2, 0.5, 1]) near(ball.below(0.5 - depth, 1, 0, 0)[0], (Math.PI * depth ** 2 * (1.5 - depth)) / 3);

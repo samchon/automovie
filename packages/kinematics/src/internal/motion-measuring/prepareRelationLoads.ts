@@ -43,10 +43,11 @@ function activeReader(
   const { motion } = props;
   const context = createContext(props, null);
   let measure: ReturnType<typeof prepareBearingMeasure> | undefined;
-  const occurrences = motion.relations.map(({ statement }) => {
-    const index = loadStatement(context, statement);
-    return typeof index === "number" ? index : { type: "unknown" as const, missing: index };
-  });
+  const occurrences: (
+    | number
+    | { readonly type: "unknown"; readonly missing: string }
+    | undefined
+  )[] = new Array(motion.relations.length);
 
   const read = (
     second: number,
@@ -55,7 +56,14 @@ function activeReader(
     let loadOf: ReturnType<typeof prepareLoads> | undefined;
     return motion.relations.map(({ interval }, r) => {
       if (!holdsAt(interval, second, side)) return null;
-      const index = occurrences[r]!;
+      let index = occurrences[r];
+      if (index === undefined) {
+        const resolved = loadStatement(context, motion.relations[r]!.statement);
+        index = typeof resolved === "number"
+          ? resolved
+          : { type: "unknown" as const, missing: resolved };
+        occurrences[r] = index;
+      }
       if (typeof index !== "number") return index;
       measure ??= prepareBearingMeasure(context);
       loadOf ??= prepareLoads(context, second, side, measure);

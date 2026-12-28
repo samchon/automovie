@@ -2,22 +2,18 @@ import {
   AutoMovieGeometryMath,
   AutoMovieGeometryMeshBuildingOperations,
 } from "@automovie/geometry";
-import type {
-  IAutoMovieRigSolid,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieRigSolid } from "@automovie/interface";
 
 import type { ISubmergible } from "./ISubmergible";
-import { shareBelow } from "./shareBelow";
 
 /**
  * Prepare a solid for the volume that lies below a plane, or give `null` for one that has
  * no inside.
  *
- * A ball has a closed form. Every other solid is cut into tetrahedra from its lowest
- * corner, and the part of each below the plane is added with its sign, so a surface that is
- * not convex counts right. A cylinder and a capsule each lie between two such solids of flat
- * faces, and the answer between theirs.
+ * A ball and a box each have exact closed forms. Every other solid is cut into tetrahedra from
+ * its lowest corner using precomputed face-plane constants, and the part of each below the plane
+ * is added with its sign, so a surface that is not convex counts right. A cylinder and a capsule
+ * each lie between two such solids of flat faces, and the answer between theirs.
  */
 export function submergeSolid(solid: IAutoMovieRigSolid): ISubmergible | null {
   switch (solid.kind) {
@@ -35,22 +31,8 @@ export function submergeSolid(solid: IAutoMovieRigSolid): ISubmergible | null {
         },
       };
     }
-    case "box": {
-      const { x, y, z } = solid.halfExtents;
-      return submergeFaces(
-        [
-          [x, y, z],
-          [x, y, -z],
-          [x, -y, z],
-          [x, -y, -z],
-          [-x, y, z],
-          [-x, y, -z],
-          [-x, -y, z],
-          [-x, -y, -z],
-        ],
-        BOX,
-      );
-    }
+    case "box":
+      return submergeBox(solid.halfExtents.x, solid.halfExtents.y, solid.halfExtents.z);
     case "hull": {
       const { positions, indices } = AutoMovieGeometryMeshBuildingOperations.buildConvexHull(
         solid.points,
@@ -135,13 +117,72 @@ const SIDES: number = 64;
 /** Rings from the side of a capsule to each of its poles. */
 const RINGS: number = 8;
 
-/** Triangles of a box, counterclockwise from outside, over the corners in the order above. */
-const BOX: readonly number[] = [
-  0, 2, 3, 0, 3, 1, 4, 5, 7, 4, 7, 6, 0, 1, 5, 0, 5, 4, 2, 6, 7, 2, 7, 3, 0, 4,
-  6, 0, 6, 2, 1, 3, 7, 1, 7, 5,
-];
-
 type Point = readonly [number, number, number];
+
+/**
+ * Exact cancellation-free closed-form submerged volume of an axis-aligned box
+ * `[-hx, hx] x [-hy, hy] x [-hz, hz]` below `height + x*X + y*Y + z*Z <= 0`.
+ */
+function submergeBox(hx: number, hy: number, hz: number): ISubmergible {
+  const whole: number = 8 * hx * hy * hz;
+  const arm: number = Math.sqrt(hx * hx + hy * hy + hz * hz);
+  return {
+    arm,
+    below: (height, nx, ny, nz) => {
+      if (whole <= 0) return [0, 0];
+      let w0: number = 2 * hx * Math.abs(nx);
+      let w1: number = 2 * hy * Math.abs(ny);
+      let w2: number = 2 * hz * Math.abs(nz);
+      // Sort projected extents so 0 <= w0 <= w1 <= w2 without allocation.
+      if (w0 > w1) {
+        const tmp = w0;
+        w0 = w1;
+        w1 = tmp;
+      }
+      if (w1 > w2) {
+        const tmp = w1;
+        w1 = w2;
+        w2 = tmp;
+      }
+      if (w0 > w1) {
+        const tmp = w0;
+        w0 = w1;
+        w1 = tmp;
+      }
+      const sum: number = w0 + w1 + w2;
+      const reach: number = 0.5 * sum;
+      if (height >= reach) return [0, 0];
+      if (height <= -reach) return [whole, whole];
+      const dRaw: number = reach - height;
+      // Exploit central symmetry so d <= sum / 2 always stays in the well-conditioned half.
+      const mirror: boolean = dRaw > reach;
+      const d: number = mirror ? sum - dRaw : dRaw;
+      let share: number;
+      if (w1 === 0) {
+        share = d / w2;
+      } else if (d <= w0) {
+        share = (d * d * d) / (6 * w0 * w1 * w2);
+      } else if (d <= w1) {
+        share = (3 * d * (d - w0) + w0 * w0) / (6 * w1 * w2);
+      } else if (d <= w2) {
+        if (d <= w0 + w1) {
+          const e1 = d - w1;
+          share = (3 * d * (d - w0) + w0 * w0) / (6 * w1 * w2) -
+            (e1 * e1 * e1) / (6 * w0 * w1 * w2);
+        } else {
+          share = (2 * d - w0 - w1) / (2 * w2);
+        }
+      } else {
+        const e1 = d - w1;
+        const e2 = d - w2;
+        share = (3 * d * (d - w0) + w0 * w0) / (6 * w1 * w2) -
+          (e1 * e1 * e1 + e2 * e2 * e2) / (6 * w0 * w1 * w2);
+      }
+      const volume: number = whole * (mirror ? 1 - share : share);
+      return [volume, volume];
+    },
+  };
+}
 
 function tuples(positions: ArrayLike<number>): readonly Point[] {
   return Array.from({ length: positions.length / 3 }, (_, index) => [
@@ -236,45 +277,114 @@ function submergeFaces(
   points: readonly Point[],
   indices: readonly number[],
 ): ISubmergible {
-  const signed = (apex: Point, face: number): number => {
-    const [a, b, c] = [0, 1, 2].map((corner): IAutoMovieVector3 => {
-      const [x, y, z] = points[indices[3 * face + corner]!]!;
-      return { x: x - apex[0], y: y - apex[1], z: z - apex[2] };
-    });
-    return (a!.x * (b!.y * c!.z -
-      b!.z * c!.y) +
-      a!.y * (b!.z * c!.x -
-      b!.x * c!.z) +
-      a!.z * (b!.x * c!.y -
-      b!.y * c!.x)) /
-      6;
-  };
-  const faces: readonly number[] = Array.from(
-    { length: indices.length / 3 },
-    (_, face) => face,
-  );
+  const vertexCount: number = points.length;
+  const faceCount: number = Math.floor(indices.length / 3);
+  const px = new Float64Array(vertexCount);
+  const py = new Float64Array(vertexCount);
+  const pz = new Float64Array(vertexCount);
+  let arm: number = 0;
+  for (let i = 0; i < vertexCount; ++i) {
+    const [x, y, z] = points[i]!;
+    px[i] = x;
+    py[i] = y;
+    pz[i] = z;
+    const dist = Math.sqrt(x * x + y * y + z * z);
+    if (dist > arm) arm = dist;
+  }
+  // Shift face precomputations by the first vertex to avoid far-origin cancellation.
+  const ox = vertexCount > 0 ? px[0]! : 0;
+  const oy = vertexCount > 0 ? py[0]! : 0;
+  const oz = vertexCount > 0 ? pz[0]! : 0;
+  const i0 = new Int32Array(faceCount);
+  const i1 = new Int32Array(faceCount);
+  const i2 = new Int32Array(faceCount);
+  const v0 = new Float64Array(faceCount);
+  const fnx = new Float64Array(faceCount);
+  const fny = new Float64Array(faceCount);
+  const fnz = new Float64Array(faceCount);
+  let totalVolume: number = 0;
+  for (let f = 0; f < faceCount; ++f) {
+    const a = indices[3 * f]!;
+    const b = indices[3 * f + 1]!;
+    const c = indices[3 * f + 2]!;
+    i0[f] = a;
+    i1[f] = b;
+    i2[f] = c;
+    const ax = px[a]! - ox;
+    const ay = py[a]! - oy;
+    const az = pz[a]! - oz;
+    const abx = px[b]! - px[a]!;
+    const aby = py[b]! - py[a]!;
+    const abz = pz[b]! - pz[a]!;
+    const acx = px[c]! - px[a]!;
+    const acy = py[c]! - py[a]!;
+    const acz = pz[c]! - pz[a]!;
+    const cx = (aby * acz - abz * acy) / 6;
+    const cy = (abz * acx - abx * acz) / 6;
+    const cz = (abx * acy - aby * acx) / 6;
+    const vol = ax * cx + ay * cy + az * cz;
+    fnx[f] = cx;
+    fny[f] = cy;
+    fnz[f] = cz;
+    v0[f] = vol;
+    totalVolume += vol;
+  }
+  const heights = new Float64Array(vertexCount);
   return {
-    arm: Math.max(
-      ...points.map(([x, y, z]) => Math.sqrt(x * x + y * y + z * z)),
-    ),
+    arm,
     below: (height, x, y, z) => {
-      const heights: readonly number[] = points.map(
-        (point) => height + point[0] * x + point[1] * y + point[2] * z,
-      );
-      const least: number = Math.min(...heights);
+      let least: number = Infinity;
+      let greatest: number = -Infinity;
+      let apex: number = 0;
+      for (let i = 0; i < vertexCount; ++i) {
+        const h = height + px[i]! * x + py[i]! * y + pz[i]! * z;
+        heights[i] = h;
+        if (h < least) {
+          least = h;
+          apex = i;
+        }
+        if (h > greatest) greatest = h;
+      }
       if (least >= 0) return [0, 0];
-      const apex: number = heights.indexOf(least);
+      if (greatest <= 0) return [totalVolume, totalVolume];
+      const qx = px[apex]! - ox;
+      const qy = py[apex]! - oy;
+      const qz = pz[apex]! - oz;
       let volume: number = 0;
-      for (const face of faces) {
-        const corners: readonly number[] = [0, 1, 2].map(
-          (corner) => indices[3 * face + corner]!,
-        );
-        if (!corners.includes(apex))
-          volume += signed(points[apex]!, face) * shareBelow([least, ...corners.map((
-          corner,
-        ) => heights[corner]!)]);
+      for (let f = 0; f < faceCount; ++f) {
+        const a = i0[f]!;
+        const b = i1[f]!;
+        const c = i2[f]!;
+        if (a === apex || b === apex || c === apex) continue;
+        const signed = v0[f]! - (fnx[f]! * qx + fny[f]! * qy + fnz[f]! * qz);
+        volume += signed * shareBelow4(least, heights[a]!, heights[b]!, heights[c]!);
       }
       return [volume, volume];
     },
   };
+}
+
+/** Zero-allocation share of a tetrahedron below 0 given `h0 < 0` (the lowest vertex). */
+function shareBelow4(h0: number, h1: number, h2: number, h3: number): number {
+  const b1 = h1 < 0;
+  const b2 = h2 < 0;
+  const b3 = h3 < 0;
+  if (b1 && b2 && b3) return 1;
+  if (!b1 && !b2 && !b3)
+    return (h0 / (h0 - h1)) * (h0 / (h0 - h2)) * (h0 / (h0 - h3));
+  if (b1 && b2)
+    return 1 - (h3 / (h3 - h0)) * (h3 / (h3 - h1)) * (h3 / (h3 - h2));
+  if (b1 && b3)
+    return 1 - (h2 / (h2 - h0)) * (h2 / (h2 - h1)) * (h2 / (h2 - h3));
+  if (b2 && b3)
+    return 1 - (h1 / (h1 - h0)) * (h1 / (h1 - h2)) * (h1 / (h1 - h3));
+  // Exactly two corners below (h0 and one of h1, h2, h3) and two above.
+  const b = b1 ? h1 : b2 ? h2 : h3;
+  const c = b1 ? h2 : h1;
+  const d = b3 ? h2 : h3;
+  const ac = h0 / (h0 - c);
+  const ad = h0 / (h0 - d);
+  const bc = b / (b - c);
+  const bd = b / (b - d);
+  return ac * ad + ad * bc * (1 - ac) + bc * bd * (1 - ad);
 }

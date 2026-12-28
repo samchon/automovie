@@ -30,7 +30,9 @@ export function viewPieces(
       return {
         body: number,
         interval: placement.interval,
-        holder: placement.type === "held" ? holder(placement.relation) : -1,
+        get holder(): number {
+          return placement.type === "held" ? holder(placement.relation) : -1;
+        },
         place: motion.curves[placement.place]!,
         attitude: motion.curves[placement.attitude]!,
         coordinates,
