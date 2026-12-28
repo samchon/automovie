@@ -18,6 +18,9 @@ export interface IRequest extends ISelection {
   readonly base: IForest;
   readonly bases: Set<IForest>;
 
+  /** Proofs for entry answers read under other declarations, valid until a record changes. */
+  borrowed?: Map<IForest, Map<IRecord, boolean>>;
+
   /** The computations that run now, outermost first, with their names. */
   readonly running: Map<string, string>;
 

@@ -27,6 +27,8 @@ export function keepAnswer(request: IRequest, record: IRecord, place: IPlace, pr
 }): IAnswer {
   const { store }: IRequest = request;
   const { answer, edges, lent = [], input, fromShared }: typeof props = props;
+  // Even an equal answer can have switched dependencies. A new record has no readers yet.
+  if (record.serial !== 0) request.borrowed = undefined;
   const accepted: IAnswer = acceptAnswer(store, record, answer, props.before);
   if (input) {
     // If execution (a child query or `acceptAnswer`) newly marked any owned input

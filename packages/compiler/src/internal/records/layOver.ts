@@ -37,5 +37,6 @@ export function layOver(
     forest,
     chain: [...place.chain, ...roots],
     owner: place.owner,
+    entryOwner: place.entryOwner,
   };
 }

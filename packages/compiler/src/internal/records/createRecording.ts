@@ -21,6 +21,7 @@ export function createRecording(
       const fetch = registry.register<Input, Output, Kind, Fallback>({
         name: definition.name,
         ...(definition.opaque === undefined ? {} : { opaque: definition.opaque }),
+        ...(definition.borrowable === undefined ? {} : { borrowable: definition.borrowable }),
         ...(definition.frozen === undefined ? {} : { frozen: definition.frozen }),
         ...(definition.settled === undefined ? {} : { settled: definition.settled }),
         ...(definition.shareable === undefined ? {} : { shareable: definition.shareable }),

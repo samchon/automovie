@@ -88,6 +88,7 @@ export function recordSkins(
     name: `${NAME}.model`,
     // The solvers of its skins are functions.
     opaque: true,
+    borrowable: true,
     compute(context, model) {
       const models = context.request!.model;
       const drawn = models.product(model, { type: "scene" });

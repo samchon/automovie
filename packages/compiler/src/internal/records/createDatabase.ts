@@ -185,6 +185,7 @@ export function createDatabase(
     source: string | ISourcePin,
     bound: readonly IRoot[],
     admission: IAdmission,
+    entryOwner?: IAutoMovieCompilerRequest,
   ): IBinding {
     const entry: string = typeof source === "string" ? source : source.entry;
     let owner: IAutoMovieCompilerRequest | undefined;
@@ -222,6 +223,7 @@ export function createDatabase(
         forest: base,
         chain: [],
         owner,
+        entryOwner: bound.length ? entryOwner : owner,
       };
       if (outer?.frame?.edges) {
         const frame: IFrame = openInside(
@@ -278,7 +280,7 @@ export function createDatabase(
           told: [...admission.told],
         };
         const root = take(source, bound, local, next);
-        return bindRoots(source, root ? [...bound, root] : bound, next);
+        return bindRoots(source, root ? [...bound, root] : bound, next, entryOwner ?? owner);
       },
       setOwner(next: IAutoMovieCompilerRequest): void {
         owner = next;

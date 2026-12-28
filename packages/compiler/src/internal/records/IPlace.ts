@@ -23,4 +23,7 @@ export interface IPlace {
 
   /** What a computation reaches as the request. */
   readonly owner: IAutoMovieCompilerRequest | undefined;
+
+  /** The same request before any inline bindings, for verification at the entry. */
+  readonly entryOwner?: IAutoMovieCompilerRequest | undefined;
 }

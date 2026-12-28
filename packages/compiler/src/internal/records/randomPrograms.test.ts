@@ -1,14 +1,20 @@
 import type {
+  IAutoMovieCompilerFinding,
   IAutoMovieCompilerQueryContext,
   IAutoMovieDeclaration,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { createStorage } from "../test/createStorage";
+import { read } from "../test/read";
 import { sequence } from "../test/sequence";
 import type { IBinding } from "./IBinding";
 import type { IDatabase } from "./IDatabase";
 import { createDatabase } from "./createDatabase";
+import { createRecording } from "./createRecording";
+import { createSharedStore } from "./createSharedStore";
+import { keepResult } from "./keepResult";
 
 /** One step of a computation. What it reads or calls next depends on what it has met so far. */
 type Step =
@@ -207,6 +213,83 @@ function compareFrom(first: number, props: Parameters<typeof compare>[1]): Pick<
 }
 
 describe("Drawn computations over drawn edits answer as a new session does", (): void => {
+  test.each([8, 16])("Bound borrowed record verification and stop equal edits at the lender (%i)", async (n) => {
+    const draw = createDraw(n);
+    const inputs = Array.from({ length: n }, (_, i) => i + 1 + draw(5));
+    const shared = createSharedStore();
+    const storage = createStorage();
+    let constants = 0;
+    const measured: number[][] = [];
+    try {
+      for (const restored of [false, true]) {
+        const db = createDatabase({ shared });
+        try {
+          let children = 0;
+          let parents = 0;
+          const records = createRecording(db);
+          const constant = records.record<number, number, never>({
+            name: "constant", compute(_ctx, value) {
+              ++constants;
+              return { success: true, value };
+            },
+          });
+          const child = records.record<null, { readonly value: number }, never>({
+            name: "child", frozen: true, settled: true,
+            compute(ctx) {
+              ++children;
+              return { success: true, value: { value: Number(ctx.member("sequence", "x")!.field("name")!.value) } };
+            },
+          });
+          const parent = records.record<number, () => number, never>({
+            name: "parent", opaque: true, borrowable: true,
+            compute(ctx, index) {
+              ++parents;
+              const offset = Number(ctx.member("sequence", "offset")!.field("name")!.value);
+              const value = child(ctx, null).value!.value + constant(ctx, inputs[index]!).value! + offset;
+              return { success: true, value: () => value };
+            },
+          });
+          assert.ok(db.submit("", [sequence("x", "1")]).success);
+          const kept = await keepResult<number, IAutoMovieCompilerFinding, null>({
+            store: db.store, storage, entry: "", segments: [], look: () => db.snapshot("") ?? null,
+            identity: () => ({
+              productionDigest: "drawn", compilerDigest: "plan", runtime: "runtime",
+              platform: "platform", architecture: "architecture",
+            }),
+            request: { key: "child", run: () => ({
+              success: true, value: read(db, (ctx) => child(ctx, null).value!.value),
+            }) },
+          });
+          assert.ok(kept.success);
+          assert.equal(children, restored ? 0 : 1);
+          const pin = db.pin("");
+          const ask = (run: IBinding, value: number) => {
+            const answer = run({ local: sequence("offset", "2") }, (ctx) => ({
+              success: true, value: inputs.map((_, index) => parent(ctx, index).value!()),
+            }));
+            assert.deepEqual(answer, { success: true, value: inputs.map((input) => input + 2 + value) });
+          };
+          const run = db.bind("", []);
+          ask(run, 1);
+          assert.ok(!db.submit("", { add: [sequence("x", "3")] }).success);
+          ask(run, 1);
+          for (const name of ["01", "2", "1"]) {
+            assert.ok(db.submit("", [sequence("x", name)]).success);
+            ask(run, Number(name));
+          }
+          measured.push([children, parents]);
+          ask(db.bind(pin, []), 1);
+          pin.release();
+        } finally {
+          db.close();
+        }
+      }
+      assert.deepEqual([constants, measured], [new Set(inputs).size, [[4, 3 * n], [3, 3 * n]]]);
+    } finally {
+      shared.close();
+    }
+  });
+
   test("with inline declarations and shared places, and with fewer runs", (): void => {
     const { kept, anew } = compareFrom(1, { rings: false, capacity: Infinity });
     assert.ok(kept < anew, `${kept} runs against ${anew}`);

@@ -15,6 +15,7 @@ import type { IRecordEdge } from "./IRecordEdge";
 import type { IRequest } from "./IRequest";
 import type { IStore } from "./IStore";
 import { besideOf } from "./besideOf";
+import { canBorrow } from "./canBorrow";
 import { createRecord } from "./createRecord";
 import { findRecord } from "./findRecord";
 import { lendAnswer } from "./lendAnswer";
@@ -22,7 +23,6 @@ import { moveBeside } from "./moveBeside";
 import { noteAsked } from "./noteAsked";
 import { placeOf } from "./placeOf";
 import { readInput } from "./readInput";
-import { recordHolds } from "./recordHolds";
 import { refreshInputCharge } from "./refreshInputCharge";
 import { runRecord } from "./runRecord";
 import { testRecord } from "./testRecord";
@@ -74,6 +74,7 @@ function enter<Key, Value, Kind extends string, Fallback>(
     name: definition.name,
     definition,
     opaque: definition.opaque ?? false,
+    borrowable: definition.borrowable ?? false,
     frozen: definition.frozen ?? false,
     settled: definition.settled ?? false,
     shareable: definition.shareable ?? false,
@@ -100,11 +101,11 @@ function find(request: IRequest, frame: IFrame, query: IQuery, asked: IAsked): {
     : (findBeside(request, frame, query, asked) ?? present);
   // Inline declarations and pins can leave every dependency of the entry's answer intact.
   // Check without changing its verification stamp or running any child under another view.
-  if (!known && !query.opaque) {
+  if (!known && (!query.opaque || query.borrowable)) {
     const view = `${frame.entry.length}:${frame.entry}:`;
     const base = frame.view === view ? undefined : store.records.get(placeOf(query, view, asked));
     if (base?.answer && base.version === asked.version &&
-        recordHolds(base, frame.forest, new Map(), request)) {
+        canBorrow(request, base, frame)) {
       base.used = request.number;
       refreshInputCharge(store, base);
       return { record: base, answer: reuse(store, base, base.answer, frame), borrowed: true };

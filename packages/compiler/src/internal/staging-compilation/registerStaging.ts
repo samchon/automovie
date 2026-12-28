@@ -85,6 +85,7 @@ export function registerStaging(
   >({
     name: "stagingCompilation.played",
     opaque: true,
+    borrowable: true,
     identity,
     compute: (context, request, before) => {
       const { continues, demand } = request;
@@ -120,6 +121,7 @@ export function registerStaging(
   >({
     name: "stagingCompilation.loadReader",
     opaque: true,
+    borrowable: true,
     identity,
     compute: (context, request) => {
       const drawn = played(context, request);

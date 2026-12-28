@@ -2,10 +2,10 @@ import type { IEdge } from "./IEdge";
 import type { IPlace } from "./IPlace";
 import type { IRecord } from "./IRecord";
 import type { IRequest } from "./IRequest";
+import { canBorrow } from "./canBorrow";
 import { durabilityOfEdges } from "./durabilityOfEdges";
 import { inputHolds } from "./inputHolds";
 import { layOver } from "./layOver";
-import { recordHolds } from "./recordHolds";
 import { refreshInputCharge } from "./refreshInputCharge";
 import { runRecord } from "./runRecord";
 import { workOf } from "./workOf";
@@ -72,9 +72,24 @@ function holds(request: IRequest, record: IRecord, place: IPlace): boolean {
 function edgeHolds(request: IRequest, edge: IEdge, place: IPlace): boolean {
   if (edge.type === "input") return inputHolds(place.forest, edge, request);
   const { record }: typeof edge = edge;
-  if (edge.borrowed)
-    return record.version === edge.version && record.serial === edge.serial &&
-      recordHolds(record, place.forest, new Map(), request);
+  if (edge.borrowed) {
+    if (record.version !== edge.version || record.serial !== edge.serial ||
+        record.released || record.busy) return false;
+    // Recheck at the entry only for a changed read that is visible there too.
+    // A shadowed input, an index below an overlay or a busy child gives no such proof.
+    let visible = false;
+    if (canBorrow(request, record, place, ({ root }) => {
+      visible = root !== undefined && place.forest.roots.get(root) === place.base.roots.get(root);
+    })) return true;
+    const view = `${place.entry.length}:${place.entry}:`;
+    if (!visible || record.verified >= place.base.stamp || !place.view.startsWith(view + "|")) return false;
+    const entry: IPlace = {
+      entry: place.entry, view, base: place.base, forest: place.base,
+      chain: [], owner: place.entryOwner,
+    };
+    return testRecord(request, record, entry) !== "taken" &&
+      record.serial === edge.serial && canBorrow(request, record, place);
+  }
   return record.version === edge.version &&
     !record.busy &&
     testRecord(request, record, place) !== "taken" &&

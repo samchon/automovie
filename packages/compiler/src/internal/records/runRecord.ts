@@ -103,8 +103,8 @@ export function runRecord(
       store,
       workOf({ ...record, key }, "execute", place.forest.revision, place.entry),
       () => {
-        const { entry, view, base, forest, chain, owner }: IPlace = place;
-        const start: IPlace = { entry, view, base, forest, chain, owner };
+        const { entry, view, base, forest, chain, owner, entryOwner }: IPlace = place;
+        const start: IPlace = { entry, view, base, forest, chain, owner, entryOwner };
         const own: IFrame = {
           ...start,
           start,
