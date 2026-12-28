@@ -1,7 +1,9 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieRig } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { knotCurve } from "../least-work/knotCurve";
 import { readKnot } from "../least-work/readKnot";
 import { viewPieces } from "../motion-measuring/viewPieces";
 import { GROUND_RIG } from "../test/GROUND_RIG";
@@ -74,6 +76,81 @@ test("a wheel on a cubic goes as far with a split contact as without it", () => 
     }
   }
 });
+
+test.each([[1, false], [-1, false], [1, true], [-1, true]] as const)(
+  "a released wheel keeps rolling after its first support disappears in direction %i with joint %s",
+  (sign, joint) => {
+    const open = { type: "open" } as const;
+    const transverse = (3 * radius ** 2 + (2 * radius / 5) ** 2) / 12;
+    const rigid = {
+      ...wheel, joints: [],
+      links: [{
+        ...wheel.links[1]!,
+        mass: {
+          mass: 1, centre: TRIAL_ORIGIN.position, products: TRIAL_ORIGIN.position,
+          moments: { x: transverse, y: transverse, z: radius ** 2 / 2 },
+        },
+      }],
+    };
+    const { staging, motion, numberOf } = playStated({
+      end: 3, instants: { off: 1, on: 2 },
+      bodies: [
+        { id: "first", rig: GROUND_RIG, fixed: false },
+        { id: "second", rig: GROUND_RIG, fixed: true },
+        { id: "wheel", rig: joint ? wheel : rigid, place: [[0, sign * radius], radius, 0] },
+      ],
+      statements: ["first", "second"].map((id, index) => ({
+        type: "relation" as const, id, meet: "surfaces" as const,
+        ...(index ? { begin: { over: 0, clear: 0 } } : {}),
+        during: { type: "interval" as const, from: { type: "instant" as const, id: index ? "on" : "start" },
+          to: index ? null : { type: "instant" as const, id: "off" } },
+        a: { type: "body" as const, body: id, frame: "top" },
+        b: { type: "body" as const, body: "wheel", frame: "tread" },
+        hold: { turnX: open, turnY: open, turnZ: open },
+      })),
+    });
+    const original = viewPieces(staging, motion);
+    const own = original.find(({ body }) => body === 2)!;
+    const early = { start: 0, end: 1 };
+    const angle = joint ? 0 : -sign / 2;
+    const attitude = knotCurve("attitude", [1, 3].map((second) => ({
+      second, value: [0, 0, AutoMovieGeometryMath.sin(angle), AutoMovieGeometryMath.cos(angle)],
+      rate: [0, 0, 0, 0],
+    })));
+    const pieces = [
+      { ...original.find(({ body }) => body === 0)!, interval: early },
+      { ...own, interval: early },
+      { ...own, interval: { start: 1, end: 3 }, attitude },
+    ];
+    const { corrections } = acceptStaged(rollBody({
+      staging, pieces, body: 2, taken: [{ second: 1, coordinate: -1 }],
+      leads: [early, { start: 2, end: 3 }].map((interval, i) => ({
+        statement: numberOf(i ? "second" : "first"), interval,
+        coordinates: joint ? Int32Array.of(0) : new Int32Array(),
+        shifts: false, turns: !joint, pivot: null,
+      })),
+    }));
+    for (const second of [1, 1.5, 3]) {
+      const part = corrections.find(({ interval, attitude, coordinates }) =>
+        interval.start < second && second <= interval.end && (joint ? coordinates[0] : attitude));
+      if (joint) {
+        assert.ok(part?.coordinates[0]);
+        const turn = AutoMovieGeometryMath.radians(readKnot(part.coordinates[0], second, "left").value[0]!);
+        assert.ok(Math.abs(turn + sign * second) <= 0.001);
+      } else {
+        const delta = part?.attitude ? readKnot(part.attitude, second, "left").value : [0, 0, 0, 0];
+        const expected = -sign * Math.min(second, 1) - sign * Math.max(0, second - 2);
+        const base = second > 1 ? angle : 0;
+        const z = AutoMovieGeometryMath.sin(base) + delta[2]!;
+        const w = AutoMovieGeometryMath.cos(base) + delta[3]!;
+        const dot = z * AutoMovieGeometryMath.sin(expected / 2) + w * AutoMovieGeometryMath.cos(expected / 2);
+        const length = Math.hypot(delta[0]!, delta[1]!, z, w);
+        assert.ok(Math.abs(length - 1) <= 0.001);
+        assert.ok(Math.abs(dot) / length >= AutoMovieGeometryMath.cos(AutoMovieGeometryMath.radians(staging.staging.tolerance.angle) / 2));
+      }
+    }
+  },
+);
 
 test("the tread cannot turn alone when a part of its share is fixed", () => {
   const cart = drawCart(["a", "b", "c"].map((id) => ({ id, radius })));

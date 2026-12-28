@@ -206,6 +206,9 @@ export function rollBody({
     const first: IRollingLead | undefined =
       active.find(({ shifts, turns }): boolean => shifts || turns) ??
       active[0];
+    // Only a continuing root correction needs the former support. A coasting
+    // joint or an incoming root can cross a gap after that support disappears.
+    const previousAnchor = movesRoot && !takenRoot ? last?.section.anchor : null;
     const section: IRollSection = {
       body,
       leads: active,
@@ -213,7 +216,7 @@ export function rollBody({
       pivot: first?.pivot ?? last!.section.pivot,
       anchor:
         first === undefined
-          ? last!.section.anchor
+          ? previousAnchor ?? null
           : first.round
             ? first.roller.pair.flat
             : null,

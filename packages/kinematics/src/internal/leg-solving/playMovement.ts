@@ -392,6 +392,8 @@ function handOver(
   const starts = new Map<number, Set<number>>();
   for (const roots of [led, free])
     for (const { body, interval } of roots) {
+      // A still sample cannot cover the following span in layRuns.
+      if (roots === free && interval.start === interval.end) continue;
       const known = starts.get(body);
       if (known) known.add(interval.start);
       else starts.set(body, new Set([interval.start]));
