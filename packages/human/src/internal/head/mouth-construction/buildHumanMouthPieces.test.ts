@@ -48,7 +48,7 @@ describe.each(Object.entries(HUMAN_TEST_FACES))("the mouth of a %s face", (_name
   });
 
   test("every piece is closed, turned outward and lies about the midline", (): void => {
-    assert.deepEqual(pieces.map(({ name }) => name).sort(), [
+    assert.deepEqual(pieces.map(({ name }) => name).sort((a, b) => a < b ? -1 : a > b ? 1 : 0), [
       "mouth.gum.lower", "mouth.gum.upper", "mouth.teeth.lower", "mouth.teeth.upper", "mouth.tongue",
     ]);
     for (const { name, positions, indices } of pieces) {
@@ -77,7 +77,12 @@ describe.each(Object.entries(HUMAN_TEST_FACES))("the mouth of a %s face", (_name
     for (const jaw of ["upper", "lower"] as const) {
       const teeth: IPiece = piece(`mouth.teeth.${jaw}`);
       const group: number[] = Array.from({ length: teeth.positions.length / 3 }, (_, v) => v);
-      const root = (v: number): number => (group[v] === v ? v : (group[v] = root(group[v]!)));
+      const root = (v: number): number => {
+        if (group[v] === v) return v;
+        const parent = root(group[v]!);
+        group[v] = parent;
+        return parent;
+      };
       for (let i = 0; i < teeth.indices.length; i += 3)
         for (const k of [1, 2]) group[root(teeth.indices[i]!)] = root(teeth.indices[i + k]!);
       const placed = MOUTH.teeth.filter((tooth) => tooth.jaw === jaw);

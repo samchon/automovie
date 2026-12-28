@@ -188,10 +188,11 @@ export function closeHumanLips(
   // so repeated `contact(side)` queries (including per-vertex in `sealHumanLips`) do not re-sample
   // `head.front`, while keeping zero `head.front` calls when only `middle` is queried.
   let upperAnchor: number | undefined;
-  const upperAhead = (at: number): number =>
-    at === 0.45
-      ? (upperAnchor ??= border(0.45, "upper")[1])
-      : border(at, "upper")[1];
+  const upperAhead = (at: number): number => {
+    if (at !== 0.45) return border(at, "upper")[1];
+    upperAnchor ??= border(0.45, "upper")[1];
+    return upperAnchor;
+  };
   return {
     half, middle, border, breadth: BREADTH * mouth.width, lap: LAP * mouth.width, under: UNDER * mouth.width,
     slit: {
