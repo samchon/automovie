@@ -30,6 +30,46 @@ import { placePerson } from "../../../internal/test/staging/placePerson";
 import { seatOf } from "./seatOf";
 import { placeSitter } from "./placeSitter";
 import { liesOnBack } from "./liesOnBack";
+import { ageCases } from "./ageCases";
+import { floorWay } from "./floorWay";
+import { limbs } from "./limbs";
+
+test("a toddler walk and a seated fall are each built once for every stature", () => {
+  const reach = vi.spyOn(limbs, "reach");
+  const contact = vi.spyOn(floorWay, "lain");
+  try {
+    const names = ageCases().map(({ name }) => name);
+    assert.deepEqual(names.filter((name) => name.startsWith("age-toddler-walk-")), ["age-toddler-walk-f-small", "age-toddler-walk-m-tall"]);
+    assert.deepEqual(names.filter((name) => name.startsWith("age-plop-down-")), ["age-plop-down-f-small", "age-plop-down-m-tall", "age-plop-down-m-short-legged"]);
+    assert.deepEqual([
+      reach.mock.calls.filter(([out, up, ahead]) => out === 0.56 && up === 0.61 && ahead === 0.21).length,
+      contact.mock.calls.filter(([part, span]) => part === "seat" && span.from === "seatContact").length,
+    ], [1, 1]);
+  } finally {
+    contact.mockRestore();
+    reach.mockRestore();
+  }
+});
+
+test("both burpees share the two palm contacts of the same movement", () => {
+  const palm = vi.spyOn(floorWay, "palm");
+  try {
+    assert.deepEqual(floorStationCases().map(({ name }) => name).filter((name) => name.startsWith("floor-burpee")), ["floor-burpee", "floor-burpee-f-small"]);
+    assert.deepEqual(palm.mock.calls.filter(([, , span]) => span.from === "palms1").map(([side]) => side).sort(), ["left", "right"]);
+  } finally {
+    palm.mockRestore();
+  }
+});
+
+test("the two machines with a backrest each prepare one upper back contact", () => {
+  const contact = vi.spyOn(floorWay, "lain");
+  try {
+    machineSetCases();
+    assert.equal(contact.mock.calls.filter(([part, span]) => part === "upperBack" && span.from === "leans").length, 2);
+  } finally {
+    contact.mockRestore();
+  }
+});
 
 test.each(["one", "both", "sitBack"] as const)("a continuation prepares only its own kneel, %s", (way) => {
   const reference = kneelCases().find((one) => one.name === "kneel-" + way);

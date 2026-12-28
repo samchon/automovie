@@ -16,7 +16,8 @@ import { HANGING } from "../../../internal/whole-body/HANGING";
 
 /** Down onto the hands and up again, and stances on hands and feet. All lengths, degrees and seconds are chosen. */
 export function floorStationCases(): readonly IStagedCase[] {
-  return [burpee(), asPerson(burpee(), "f-small"), holds("plank"), holds("downwardDog")];
+  const jump = burpee();
+  return [jump, asPerson(jump, "f-small"), holds("plank"), holds("downwardDog")];
 }
 
 /** Hands down, both feet jump back, the chest goes to the ground and up again, both feet jump to the hands, and the body leaps with the arms up. */

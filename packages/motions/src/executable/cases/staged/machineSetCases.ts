@@ -283,7 +283,8 @@ function seat(): IContact {
 
 /** The upper back comes to the pad and stays there. */
 function back(from: string): IContact {
-  return { ...floorWay.lain("upperBack", { from, to: null, sets: "still" }), a: onPart("machine", "backRest"), hold: { ...floorWay.lain("upperBack", { from, to: null, sets: "still" }).hold, ...tilted(30) } };
+  const contact = floorWay.lain("upperBack", { from, to: null, sets: "still" });
+  return { ...contact, a: onPart("machine", "backRest"), hold: { ...contact.hold, ...tilted(30) } };
 }
 
 function stands(from: string): readonly IContact[] {

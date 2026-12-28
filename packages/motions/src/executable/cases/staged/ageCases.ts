@@ -46,10 +46,12 @@ import { HANGING } from "../../../internal/whole-body/HANGING";
  * All sizes, degrees and seconds are chosen.
  */
 export function ageCases(): readonly IStagedCase[] {
+  const walk = toddles();
+  const fall = plops();
   return [
     rises("armrests"), rises("thighs"), sits(), hops("left", "f-small"), hops("right", "m-tall"), twirl(), tugs(),
-    ...(["f-small", "m-tall"] as const).map((person) => ({ ...asPerson(toddles(), person), name: `age-toddler-walk-${person}` })),
-    ...(["f-small", "m-tall", "m-short-legged"] as const).map((person) => ({ ...asPerson(plops(), person), name: `age-plop-down-${person}` })),
+    ...(["f-small", "m-tall"] as const).map((person) => ({ ...asPerson(walk, person), name: `age-toddler-walk-${person}` })),
+    ...(["f-small", "m-tall", "m-short-legged"] as const).map((person) => ({ ...asPerson(fall, person), name: `age-plop-down-${person}` })),
   ];
 }
 
