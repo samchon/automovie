@@ -499,4 +499,57 @@ test("certifies geometric and projected mesh reduction separately with locked se
     expectedUses: 8,
   });
   assert.equal(undone.certificate.digest, curved.certificate.digest);
+
+  // Adversarial coplanar overlap controls: overlapping/duplicate triangles must NEVER mask an interior hole.
+  // Unit right triangle ABC with edge midpoints D, E, F: corner triangles ADF, DBE, FEC plus duplicate ADF
+  // sum to 100% of Area(ABC) and cover all 3 corners, yet omit the central triangle DEF.
+  const holePositions: readonly number[] = [
+    0, 0, 0, // 0: A
+    1, 0, 0, // 1: B
+    0, 0, 1, // 2: C
+    0.5, 0, 0, // 3: D (midpoint AB)
+    0.5, 0, 0.5, // 4: E (midpoint BC)
+    0, 0, 0.5, // 5: F (midpoint CA)
+    0.45, 0, 0.05, // 6: interior point near D for distinct-overlap face
+    0.05, 0, 0.45, // 7: interior point near F for distinct-overlap face
+  ];
+  const srcUnitTri: readonly number[] = [0, 2, 1];
+  const duplicateOverlapWithHole: AutoMovieGeometryMeshReduction.IReduced = {
+    vertices: [0, 1, 2, 3, 4, 5],
+    indices: [
+      0, 5, 3, // ADF
+      3, 4, 1, // DBE
+      5, 2, 4, // FEC
+      0, 5, 3, // duplicate ADF
+    ],
+  };
+  const dupHoleCert = AutoMovieGeometryMeshReduction.certify(
+    holePositions,
+    srcUnitTri,
+    duplicateOverlapWithHole,
+    1e-3,
+  );
+  assert.equal(dupHoleCert.certified, false);
+  assert.equal(dupHoleCert.reason, "forward_uncertified");
+
+  // Distinct overlapping triangles (no identical duplicates) exceeding 100% area while leaving a central hole.
+  const distinctOverlapWithHole: AutoMovieGeometryMeshReduction.IReduced = {
+    vertices: [0, 1, 2, 3, 4, 5, 6, 7],
+    indices: [
+      0, 5, 3, // ADF
+      3, 4, 1, // DBE
+      5, 2, 4, // FEC
+      0, 7, 6, // distinct triangle inside ADF
+      0, 5, 6, // distinct overlapping triangle inside ADF
+      0, 7, 3, // distinct overlapping triangle inside ADF
+    ],
+  };
+  const distinctHoleCert = AutoMovieGeometryMeshReduction.certify(
+    holePositions,
+    srcUnitTri,
+    distinctOverlapWithHole,
+    1e-3,
+  );
+  assert.equal(distinctHoleCert.certified, false);
+  assert.equal(distinctHoleCert.reason, "forward_uncertified");
 });

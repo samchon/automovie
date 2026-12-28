@@ -205,15 +205,20 @@ export function certifyReducedMesh(
       return { certified: true, bound: bestSingle };
     }
 
-    // Case 2: Exact coplanar surface coverage (zero subdivisions on proved flat interiors).
+    // Case 2: Exact coplanar union coverage via convex polygon subtraction (zero subdivisions on proved flat interiors).
     if (
       aHit.dist <= 1e-11 &&
       bHit.dist <= 1e-11 &&
-      cHit.dist <= 1e-11 &&
-      isCoplanarCovered(ax, ay, az, bx, by, bz, cx, cy, cz, nx, ny, nz, toSurf)
+      cHit.dist <= 1e-11
     ) {
-      const flatBound: number = Math.max(aHit.dist, bHit.dist, cHit.dist) * OUTWARD_SCALE;
-      if (flatBound <= error) return { certified: true, bound: flatBound };
+      const coplanarBound: number = measureCoplanarUnionBound(
+        ax, ay, az, bx, by, bz, cx, cy, cz, nx, ny, nz, toSurf,
+      );
+      if (Number.isFinite(coplanarBound)) {
+        const flatBound: number =
+          Math.max(aHit.dist, bHit.dist, cHit.dist, coplanarBound) * OUTWARD_SCALE;
+        if (flatBound <= error) return { certified: true, bound: flatBound };
+      }
     }
 
     // Case 3: Two coplanar target triangles sharing an edge form a convex quad covering all 3 corners.
@@ -368,13 +373,19 @@ export function certifyReducedMesh(
     );
   }
 
-  function isCoplanarCovered(
+  /**
+   * Prove exact planar coverage of triangle ABC by the set union of coplanar target
+   * triangles via convex polygon subtraction. Overlapping or duplicate triangles cannot
+   * double-count an uncovered hole; fails closed (`Infinity`) if any hole remains or
+   * the residual polygon count exceeds the cap.
+   */
+  function measureCoplanarUnionBound(
     ax: number, ay: number, az: number,
     bx: number, by: number, bz: number,
     cx: number, cy: number, cz: number,
     nx: number, ny: number, nz: number,
     surf: IPreparedSurface,
-  ): boolean {
+  ): number {
     const absX: number = Math.abs(nx);
     const absY: number = Math.abs(ny);
     const absZ: number = Math.abs(nz);
@@ -388,8 +399,7 @@ export function certifyReducedMesh(
     let [bU, bV] = proj(bx, by, bz);
     let [cU, cV] = proj(cx, cy, cz);
     const signed2: number = (bU - aU) * (cV - aV) - (bV - aV) * (cU - aU);
-    const targetArea2: number = Math.abs(signed2);
-    if (targetArea2 <= 1e-18) return false;
+    if (Math.abs(signed2) <= 1e-18) return Infinity;
     if (signed2 < 0) {
       const tu: number = bU;
       const tv: number = bV;
@@ -406,14 +416,16 @@ export function certifyReducedMesh(
     const maxX: number = Math.max(ax, bx, cx) + pad;
     const maxY: number = Math.max(ay, by, cy) + pad;
     const maxZ: number = Math.max(az, bz, cz) + pad;
-    const clipEdges: readonly (readonly [number, number, number, number])[] = [
-      [aU, aV, bU, bV],
-      [bU, bV, cU, cV],
-      [cU, cV, aU, aV],
-    ];
+
     const aabb: Float64Array = surf.aabb;
-    let coveredArea2: number = 0;
-    for (let t: number = 0; t < surf.count; ++t) {
+    const sliverLimit: number = Math.min(1e-12, error);
+    let remaining: (readonly [number, number])[][] = [
+      [[aU, aV], [bU, bV], [cU, cV]],
+    ];
+    let maxPlaneDist: number = 0;
+    let maxSliverRadius: number = 0;
+
+    for (let t: number = 0; t < surf.count && remaining.length > 0; ++t) {
       const b6: number = 6 * t;
       if (
         aabb[b6 + 3]! < minX || aabb[b6]! > maxX ||
@@ -432,37 +444,70 @@ export function certifyReducedMesh(
       const p0: number = 3 * surf.verts[t3]!;
       const p1: number = 3 * surf.verts[t3 + 1]!;
       const p2: number = 3 * surf.verts[t3 + 2]!;
-      if (
-        Math.abs(nx * positions[p0]! + ny * positions[p0 + 1]! + nz * positions[p0 + 2]! - planeD) > pad ||
-        Math.abs(nx * positions[p1]! + ny * positions[p1 + 1]! + nz * positions[p1 + 2]! - planeD) > pad ||
-        Math.abs(nx * positions[p2]! + ny * positions[p2 + 1]! + nz * positions[p2 + 2]! - planeD) > pad
-      )
-        continue;
-      let poly: (readonly [number, number])[] = [
-        proj(positions[p0]!, positions[p0 + 1]!, positions[p0 + 2]!),
-        proj(positions[p1]!, positions[p1 + 1]!, positions[p1 + 2]!),
-        proj(positions[p2]!, positions[p2 + 1]!, positions[p2 + 2]!),
-      ];
-      for (let e: number = 0; e < 3 && poly.length >= 3; ++e) {
-        const edge = clipEdges[e]!;
-        poly = clipPolygonHalfPlane(poly, edge[0], edge[1], edge[2], edge[3]);
+      const d0: number = Math.abs(nx * positions[p0]! + ny * positions[p0 + 1]! + nz * positions[p0 + 2]! - planeD);
+      const d1: number = Math.abs(nx * positions[p1]! + ny * positions[p1 + 1]! + nz * positions[p1 + 2]! - planeD);
+      const d2: number = Math.abs(nx * positions[p2]! + ny * positions[p2 + 1]! + nz * positions[p2 + 2]! - planeD);
+      const triPlaneDist: number = Math.max(d0, d1, d2);
+      if (triPlaneDist > pad) continue;
+
+      const tA = proj(positions[p0]!, positions[p0 + 1]!, positions[p0 + 2]!);
+      let tB = proj(positions[p1]!, positions[p1 + 1]!, positions[p1 + 2]!);
+      let tC = proj(positions[p2]!, positions[p2 + 1]!, positions[p2 + 2]!);
+      const triOrient: number = (tB[0] - tA[0]) * (tC[1] - tA[1]) - (tB[1] - tA[1]) * (tC[0] - tA[0]);
+      if (Math.abs(triOrient) <= 1e-18) continue;
+      if (triOrient < 0) {
+        const tmp = tB;
+        tB = tC;
+        tC = tmp;
       }
-      if (poly.length < 3) continue;
-      let area2: number = 0;
-      const [x0, y0] = poly[0]!;
-      for (let i: number = 1; i + 1 < poly.length; ++i) {
-        const [x1, y1] = poly[i]!;
-        const [x2, y2] = poly[i + 1]!;
-        area2 += (x1 - x0) * (y2 - y0) - (y1 - y0) * (x2 - x0);
+      const triRing: readonly [
+        readonly [number, number],
+        readonly [number, number],
+        readonly [number, number],
+      ] = [tA, tB, tC];
+
+      const nextRemaining: (readonly [number, number])[][] = [];
+      let contributed: boolean = false;
+      for (let r: number = 0; r < remaining.length; ++r) {
+        let inside: (readonly [number, number])[] = remaining[r]!;
+        const outsideParts: (readonly [number, number])[][] = [];
+        for (let e: number = 0; e < 3 && inside.length >= 3; ++e) {
+          const e1 = triRing[e]!;
+          const e2 = triRing[(e + 1) % 3]!;
+          // Reversed edge retains the portion strictly outside triangle `t`.
+          const outside = clipPolygonHalfPlane(inside, e2[0], e2[1], e1[0], e1[1]);
+          if (outside.length >= 3) outsideParts.push(outside);
+          inside = clipPolygonHalfPlane(inside, e1[0], e1[1], e2[0], e2[1]);
+        }
+        if (inside.length < 3 || polygonArea2(inside) <= 1e-18) {
+          nextRemaining.push(remaining[r]!);
+          continue;
+        }
+        contributed = true;
+        for (let o: number = 0; o < outsideParts.length; ++o) {
+          const piece = outsideParts[o]!;
+          const area2: number = polygonArea2(piece);
+          if (area2 === 0) continue;
+          const perim: number = polygonPerimeter(piece);
+          // Every point in a convex polygon lies within inradius <= area2 / perimeter of its boundary.
+          const inradiusBound: number = perim > 0 ? area2 / perim : Infinity;
+          if (inradiusBound <= sliverLimit) {
+            if (inradiusBound > maxSliverRadius) maxSliverRadius = inradiusBound;
+          } else {
+            nextRemaining.push(piece);
+          }
+        }
+        if (nextRemaining.length > 256) return Infinity;
       }
-      const absArea2: number = Math.abs(area2);
-      if (absArea2 > 0) {
+      if (contributed) {
+        if (triPlaneDist > maxPlaneDist) maxPlaneDist = triPlaneDist;
         recordNormalDeviation(nx, ny, nz, surf, t);
-        coveredArea2 += absArea2;
-        if (coveredArea2 >= targetArea2 * (1 - 1e-9)) return true;
       }
+      remaining = nextRemaining;
     }
-    return coveredArea2 >= targetArea2 * (1 - 1e-9);
+
+    if (remaining.length > 0) return Infinity;
+    return maxPlaneDist + maxSliverRadius;
   }
 
   function isConvexCoplanarPair(
@@ -513,6 +558,29 @@ export function certifyReducedMesh(
     }
     return true;
   }
+}
+
+function polygonArea2(poly: readonly (readonly [number, number])[]): number {
+  if (poly.length < 3) return 0;
+  let area2: number = 0;
+  const [x0, y0] = poly[0]!;
+  for (let i: number = 1; i + 1 < poly.length; ++i) {
+    const [x1, y1] = poly[i]!;
+    const [x2, y2] = poly[i + 1]!;
+    area2 += (x1 - x0) * (y2 - y0) - (y1 - y0) * (x2 - x0);
+  }
+  return Math.abs(area2);
+}
+
+function polygonPerimeter(poly: readonly (readonly [number, number])[]): number {
+  let perim: number = 0;
+  const n: number = poly.length;
+  for (let i: number = 0; i < n; ++i) {
+    const a = poly[i]!;
+    const b = poly[(i + 1) % n]!;
+    perim += Math.hypot(b[0] - a[0], b[1] - a[1]);
+  }
+  return perim;
 }
 
 function clipPolygonHalfPlane(
