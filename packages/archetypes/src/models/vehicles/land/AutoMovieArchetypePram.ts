@@ -4,8 +4,11 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
+import { declarePramPart } from "../../../internal/part-templates/land/declarePramPart";
 import { PRAM_BANDS } from "../../../internal/vehicle-structures/PRAM_BANDS";
 import { PRAM_BUILD } from "../../../internal/vehicle-structures/PRAM_BUILD";
 import { PRAM_COLORS } from "../../../internal/vehicle-structures/PRAM_COLORS";
@@ -319,4 +322,49 @@ export namespace AutoMovieArchetypePram {
     reach: 0.3,
     grip: 0.03,
   } as const;
+
+  /**
+   * What a pram is made with, by the names of {@link Dimension}. The sizes that are absent are the
+   * published ones of {@link BANDS}, whose mass is the middle of its range, and the estimates of
+   * {@link REFERENCE} and of {@link IParams}.
+   */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Dimension, IAutoMovieModelDeclaration.IBind<number, string>>>
+    > {
+    /**
+     * How many spokes each wheel has.
+     *
+     * @type uint32
+     * @minimum 3
+     * @default 8
+     */
+    readonly spokes?: number;
+
+    /** Whether the front wheels turn about upright pins; they do when absent. */
+    readonly frontWheels?: "swivel" | "fixed";
+
+    /** The folding hood over the front end of the bed; none when absent. */
+    readonly hood?: Readonly<IHood>;
+
+    /** The parking brake's pedal on the rear axle; none when absent. */
+    readonly brake?: Readonly<IBrake>;
+
+    /** How it is built, over {@link BUILD}. */
+    readonly build?: Readonly<Partial<IBuild>>;
+
+    /** High-detail forms in the frames of their solids, by `<member>-<solid>`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /**
+   * The pram of {@link create} as a part, with the sites and controls of {@link Affordance}.
+   *
+   * Its port `base` lies on the ground under the middle of the bed. Each wheel `<wheel>` rolls by
+   * the band `<wheel>Road`, and the port `<wheel>Mark` lies on its tread, at rest straight ahead of
+   * the axle. `hoodEdge` lies in the middle of the free edge of a hood.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declarePramPart(params);
+  }
 }
