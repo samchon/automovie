@@ -1,0 +1,335 @@
+import type { IAutoMoviePartAssembly } from "@automovie/interface";
+
+import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import type { AutoMovieArchetypeHairCare } from "../../models/props/household/AutoMovieArchetypeHairCare";
+import { difference } from "../authored-measures/difference";
+import { larger } from "../authored-measures/larger";
+import { quotient } from "../authored-measures/quotient";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { HAIR_CARE_COLORS } from "../hair-care/HAIR_CARE_COLORS";
+import { BAR_LAYS } from "../object-parts/BAR_LAYS";
+import type { IObjectPart } from "../object-parts/IObjectPart";
+import { MATTER_DENSITIES } from "../object-parts/MATTER_DENSITIES";
+import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
+import { bodyGrip } from "../object-parts/bodyGrip";
+import { composedTurn } from "../object-parts/composedTurn";
+import { declareObjectPart } from "../object-parts/declareObjectPart";
+import { ownSizes } from "../object-parts/ownSizes";
+import { product } from "../object-parts/product";
+import { risingAxis } from "../object-parts/risingAxis";
+import { rodPiece } from "../object-parts/rodPiece";
+import { turnedPiece } from "../object-parts/turnedPiece";
+
+type Measure = IObjectPart.Measure;
+
+/** Estimated bristles: their radius in metres, and how many where the author counts none. */
+const BRISTLES = {
+  radius: 0.001,
+  field: [5, 7, 9, 9, 9, 7, 5],
+  rings: 8,
+  round: 12,
+} as const;
+
+/** Hollow mouldings and a vented barrel as a whole, kilograms per cubic metre. Estimates. */
+const HOLLOW = { moulding: 500, barrel: 300 } as const;
+
+/** A hairbrush along `+Z` from the butt of its handle, which is at the origin. */
+export function declareHairbrushPart(
+  params: AutoMovieArchetypeHairCare.IPaddlePartParams | AutoMovieArchetypeHairCare.IRoundPartParams,
+  reference: typeof AutoMovieArchetypeHairCare.REFERENCE,
+  builds: {
+    readonly paddle: typeof AutoMovieArchetypeHairCare.PADDLE_BUILD;
+    readonly round: typeof AutoMovieArchetypeHairCare.ROUND_BUILD;
+  },
+): IAutoMoviePartAssembly {
+  return params.head === "round"
+    ? roundBrush(params, reference.round, builds.round)
+    : paddleBrush(params, reference.hairbrush, builds.paddle);
+}
+
+/** A paddle on its back with its bristles up. */
+function paddleBrush(
+  params: AutoMovieArchetypeHairCare.IPaddlePartParams,
+  reference: (typeof AutoMovieArchetypeHairCare.REFERENCE)["hairbrush"],
+  stock: typeof AutoMovieArchetypeHairCare.PADDLE_BUILD,
+): IAutoMoviePartAssembly {
+  const { head: _head, ...sizes } = reference;
+  const form = { ...stock, ...params.build };
+  const colors = { ...HAIR_CARE_COLORS.paddle, ...params.colors };
+  const { size, kg } = ownSizes(sizes, params, [
+    params.build,
+    params.bristleRadius,
+    params.bristleSpacing,
+    params.bristleField,
+  ]);
+  const { handleLength, handleWidth, handleThickness, headLength, headWidth, headThickness } = size;
+  const field: readonly number[] = params.bristleField ?? BRISTLES.field;
+  const pin: Measure = params.bristleRadius ?? BRISTLES.radius;
+  const spacing: Measure = params.bristleSpacing ?? scaled<string>(0.08, headLength);
+  const half: Measure = scaled<string>(0.5, handleThickness);
+  // The thicker of handle and head lies on the ground.
+  const axis: Measure = larger<string>(half, scaled<string>(0.5, headThickness));
+  const seat: Measure = sum<string>(axis, scaled<string>(0.5, headThickness));
+  const middle: Measure = sum<string>(handleLength, scaled<string>(0.5, headLength));
+  const dome: Measure = scaled<string>(form.dome, headThickness);
+  const tall: Measure = sum<string>(sum<string>(dome, size.bristleLength), pin);
+  const neck: Measure = sum<string>(handleLength, scaled<string>(form.neck, headLength));
+  const [side, end]: readonly [Measure, Measure] = [
+    scaled<string>(0.5, headWidth),
+    scaled<string>(0.5, headLength),
+  ];
+  const columns = field.map((count, index) => ({
+    count,
+    x: scaled<string>(
+      field.length === 1 ? 0 : form.field * (index / (field.length - 1) - 0.5),
+      headWidth,
+    ),
+  }));
+  const last: number = columns.length - 1;
+  // One edge round the outer bristles, up the columns and back.
+  const edge = (up: 1 | -1) =>
+    columns.flatMap(({ count, x }, index) => {
+      const y: Measure = scaled<string>(
+        up,
+        sum<string>(scaled<string>((count - 1) / 2, spacing), pin),
+      );
+      return [
+        ...(index === 0 ? [{ x: difference<string>(x, pin), y }] : []),
+        ...(index > 0 && index < last ? [{ x, y }] : []),
+        ...(index === last ? [{ x: sum<string>(x, pin), y }] : []),
+      ];
+    });
+  const moulded = { matter: "plastic", kgPerM3: HOLLOW.moulding } as const;
+  return declareObjectPart({
+    kg,
+    pieces: {
+      handle: {
+        ...moulded,
+        color: colors.handle,
+        ...handleBar(handleWidth, handleThickness, difference<string>(neck, half)),
+        at: [0, axis, half],
+      },
+      head: {
+        ...moulded,
+        color: colors.head,
+        at: [0, axis, middle],
+        turn: OBJECT_TURNS.Y_TO_POS_Z,
+        shape: {
+          type: "extrusion",
+          outer: [{ center: { x: 0, y: 0 }, radii: { x: side, y: end }, from: 0, to: 360 }],
+          depth: headThickness,
+        },
+        volume: product<string>(Math.PI, side, end, headThickness),
+      },
+      // Half of the cushion is in the head.
+      cushion: {
+        matter: "rubber",
+        color: colors.cushion,
+        at: [0, seat, middle],
+        shape: {
+          type: "ellipsoid",
+          radii: { x: scaled<string>(form.cushion, side), y: dome, z: scaled<string>(form.cushion, end) },
+        },
+        volume: product<string>((2 / 3) * Math.PI * form.cushion ** 2, side, end, dome),
+      },
+      // One solid stands for the field, as heavy as its bristles, which high detail shows.
+      bristles: {
+        matter: "plastic",
+        color: colors.bristle,
+        ...bristlesOf(
+          field.reduce((left, right) => left + right, 0),
+          pin,
+          tall,
+        ),
+        at: [0, sum<string>(seat, scaled<string>(0.5, tall)), middle],
+        turn: OBJECT_TURNS.Y_TO_POS_Z,
+        shape: { type: "extrusion", outer: [...edge(1), ...edge(-1).reverse()], depth: tall },
+        drawing: Sketch.group<string>(
+          columns.flatMap(({ count, x }) =>
+            Array.from({ length: count }, (_, index) => ({
+              form: bristleForm(pin, tall),
+              offset: { x, y: scaled<string>(index - (count - 1) / 2, spacing), z: 0 },
+            })),
+          ),
+        ),
+      },
+    },
+    sites: {
+      grip: bodyGrip([0, axis, scaled<string>(0.5, handleLength)], "z+y", handleLength, half, {
+        matter: "plastic",
+      }),
+      bristleFace: {
+        at: [0, sum<string>(seat, tall), middle],
+        surface: {
+          type: "rectangle",
+          width: scaled<string>(form.field, headWidth),
+          depth: scaled<string>(form.face, headLength),
+        },
+        matter: "plastic",
+      },
+    },
+  });
+}
+
+/** A round brush on its butt and the bristles of its first ring, its barrel rising toward `+Z`. */
+function roundBrush(
+  params: AutoMovieArchetypeHairCare.IRoundPartParams,
+  reference: (typeof AutoMovieArchetypeHairCare.REFERENCE)["round"],
+  stock: typeof AutoMovieArchetypeHairCare.ROUND_BUILD,
+): IAutoMoviePartAssembly {
+  const { head: _head, ...sizes } = reference;
+  const form = { ...stock, ...params.build };
+  const colors = { ...HAIR_CARE_COLORS.round, ...params.colors };
+  const { size, kg } = ownSizes(sizes, params, [
+    params.build,
+    params.bristleRadius,
+    params.rings,
+    params.ringBristles,
+  ]);
+  const { handleLength, handleWidth, handleThickness, headLength } = size;
+  const rings: number = params.rings ?? BRISTLES.rings;
+  const around: number = params.ringBristles ?? BRISTLES.round;
+  const pin: Measure = params.bristleRadius ?? BRISTLES.radius;
+  const half: Measure = scaled<string>(0.5, handleThickness);
+  const barrel: Measure = scaled<string>(0.5, size.headWidth);
+  const root: Measure = scaled<string>(form.root, barrel);
+  const reach: Measure = sum<string>(barrel, size.bristleLength);
+  const tall: Measure = difference<string>(reach, root);
+  const middle: Measure = sum<string>(handleLength, scaled<string>(0.5, headLength));
+  const row: Measure = sum<string>(
+    scaled<string>(form.last - form.first, headLength),
+    scaled<string>(2, pin),
+  );
+  // Butt and first ring touch the ground. With `far` from the middle of the round butt to
+  // that ring, far sin(p) - reach cos(p) = -half gives the way p the brush rises.
+  const far: Measure = difference<string>(
+    sum<string>(handleLength, scaled<string>(form.first, headLength)),
+    sum<string>(half, pin),
+  );
+  const rise: Measure = difference<string>(
+    { function: "atan", of: quotient<string>(reach, far) },
+    {
+      function: "asin",
+      of: quotient<string>(half, {
+        function: "sqrt",
+        of: sum<string>(product<string>(far, far), product<string>(reach, reach)),
+      }),
+    },
+  );
+  const { place, turn, rod } = risingAxis(half, rise);
+  return declareObjectPart({
+    kg,
+    pieces: {
+      handle: {
+        matter: "plastic",
+        color: colors.handle,
+        kgPerM3: HOLLOW.moulding,
+        ...handleBar(handleWidth, handleThickness, difference<string>(handleLength, half)),
+        at: place(half),
+        turn,
+      },
+      barrel: rodPiece(barrel, headLength, {
+        matter: "wood",
+        color: colors.barrel,
+        kgPerM3: HOLLOW.barrel,
+        at: place(middle),
+        turn: rod,
+      }),
+      // One solid stands for the rings, as heavy as their bristles, which high detail shows.
+      bristles: {
+        ...turnedPiece(
+          [
+            { y: scaled<string>(-0.5, row), radius: reach, bore: root },
+            { y: scaled<string>(0.5, row), radius: reach, bore: root },
+          ],
+          {
+            matter: "plastic",
+            color: colors.bristle,
+            at: place(
+              sum<string>(handleLength, scaled<string>((form.first + form.last) / 2, headLength)),
+            ),
+            turn: rod,
+          },
+        ),
+        ...bristlesOf(rings * around, pin, tall),
+        drawing: Sketch.group<string>(
+          Array.from({ length: rings * around }, (_, index) => ({
+            form: bristleForm(pin, tall),
+            offset: {
+              x: 0,
+              y: scaled<string>(
+                rings === 1
+                  ? 0
+                  : (form.last - form.first) * (Math.floor(index / around) / (rings - 1) - 0.5),
+                headLength,
+              ),
+              z: 0,
+            },
+            // The first one of a ring points to the ground.
+            turn: { y: (360 * (index % around)) / around },
+            reach: { x: 0, y: 0, z: scaled<string>(0.5, sum<string>(root, reach)) },
+          })),
+        ),
+      },
+    },
+    sites: {
+      grip: {
+        at: place(scaled<string>(0.5, handleLength)),
+        turn: composedTurn(turn, BAR_LAYS["z+y"].site),
+        surface: { type: "span", length: handleLength, radius: half },
+        matter: "plastic",
+      },
+      bristleFace: {
+        at: place(middle, reach),
+        turn,
+        surface: { type: "rectangle", width: size.headWidth, depth: headLength },
+        matter: "plastic",
+      },
+    },
+  });
+}
+
+/** An oval bar along `+Z` from the middle of its round butt, as long as `length`. */
+function handleBar(
+  width: Measure,
+  thickness: Measure,
+  length: Measure,
+): Pick<IObjectPart.IPiece, "shape" | "volume"> {
+  const [across, along]: readonly [Measure, Measure] = [
+    scaled<string>(0.5, width),
+    scaled<string>(0.5, thickness),
+  ];
+  return {
+    shape: {
+      type: "oval",
+      across,
+      along,
+      from: { part: null },
+      to: { part: null, offset: { z: length } },
+      start: along,
+    },
+    volume: product<string>(Math.PI, across, along, length),
+  };
+}
+
+/** Mass and volume of so many round bristles. */
+function bristlesOf(
+  count: number,
+  radius: Measure,
+  length: Measure,
+): Pick<IObjectPart.IPiece, "kg" | "volume"> {
+  const volume: Measure = product<string>(count * Math.PI, radius, radius, length);
+  return { volume, kg: scaled<string>(MATTER_DENSITIES.plastic, volume) };
+}
+
+/** One bristle along its own `Z`, about its middle. */
+function bristleForm(radius: Measure, length: Measure) {
+  const wide: Measure = scaled<string>(2, radius);
+  return Sketch.bevel<string>({
+    width: wide,
+    height: wide,
+    depth: length,
+    inset: scaled<string>(0.3, radius),
+  });
+}

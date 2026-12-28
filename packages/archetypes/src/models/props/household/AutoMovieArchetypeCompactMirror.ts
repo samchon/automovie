@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -14,6 +15,7 @@ import { HAND_MIRROR_BUILD } from "../../../internal/compact-mirror/HAND_MIRROR_
 import { createClamshellCompact } from "../../../internal/compact-mirror/createClamshellCompact";
 import { createHandMirror } from "../../../internal/compact-mirror/createHandMirror";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareCompactMirrorPart } from "../../../internal/household-parts/declareCompactMirrorPart";
 import { PROP_DETAILS } from "../../../internal/prop-detail/PROP_DETAILS";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
@@ -259,4 +261,57 @@ export namespace AutoMovieArchetypeCompactMirror {
       handMirror: true,
     }),
   } as const;
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Build, sizes and mass of a pocket compact. */
+  export interface ICompactPartParams
+    extends Readonly<Partial<Record<Exclude<CompactDimension, "mass">, PartMeasure>>> {
+    /** Selects the pocket compact, also when absent. */
+    readonly kind?: "clamshellCompact";
+
+    /** What the compact is made to, over {@link BUILDS}. */
+    readonly build?: Readonly<Partial<IClamshellBuild>>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<ClamshellColored, string>>>;
+
+    /** Mass, kilograms. Absent, the compact of {@link REFERENCE} has its own and any other one weighs by its materials. */
+    readonly kg?: number;
+  }
+
+  /** Build, sizes and mass of a hand mirror. */
+  export interface IHandMirrorPartParams
+    extends Readonly<
+      Partial<Record<Exclude<HandMirrorDimension, "mass">, PartMeasure>>
+    > {
+    /** Selects the hand mirror. */
+    readonly kind: "handMirror";
+
+    /** What the mirror is made to, over {@link BUILDS}. */
+    readonly build?: Readonly<Partial<IHandMirrorBuild>>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<HandMirrorColored, string>>>;
+
+    /** Mass, kilograms. Absent, the mirror of {@link REFERENCE} has its own and any other one weighs by its materials. */
+    readonly kg?: number;
+  }
+
+  /** What either mirror is made of as a part. */
+  export type IPartParams = ICompactPartParams | IHandMirrorPartParams;
+
+  /**
+   * Declare a mirror that lies on the origin.
+   *
+   * - `clamshellCompact`: shut, with `lidHinge` behind its `-Z` edge, `baseGrip` under the
+   *   base, `lidTab` in front and the mirror's `face` inside the lid.
+   * - `handMirror`: on its back, its `face` up and its `grip` along `+Z`.
+   *
+   * @param params The kind and what differs from {@link REFERENCE} and {@link BUILDS}.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareCompactMirrorPart(params, REFERENCE, BUILDS);
+  }
 }

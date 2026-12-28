@@ -1,9 +1,11 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareCandlePart } from "../../../internal/household-parts/declareCandlePart";
 import { HOME_LIGHT_DRESSES } from "../../../internal/practical-lighting/HOME_LIGHT_DRESSES";
 import { LIGHT_COLORS } from "../../../internal/practical-lighting/LIGHT_COLORS";
 import { createCandleArchetype } from "../../../internal/practical-lighting/createCandleArchetype";
@@ -90,4 +92,39 @@ export namespace AutoMovieArchetypeCandle {
     diameter: 0.022,
     mass: 0.0645,
   };
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Sizes and mass of a candle. */
+  export interface IPartParams {
+    /** Overall height with the wick, metres. */
+    readonly length?: PartMeasure;
+
+    /** Diameter of the wax, metres. */
+    readonly diameter?: PartMeasure;
+
+    /** Length of the wick above the wax, metres; an estimated 0.006 when absent. */
+    readonly wick?: PartMeasure;
+
+    /** Diameter of the wick, metres; an estimated 0.002 when absent. */
+    readonly wire?: PartMeasure;
+
+    /** Mass, kilograms. Absent, the {@link REFERENCE} has its own and any other candle weighs by its wax. */
+    readonly kg?: number;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a candle standing on the origin.
+   *
+   * It has `grip` round the wax and `light` at the end of the wick.
+   *
+   * @param params What differs from the reference.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareCandlePart(params, REFERENCE);
+  }
 }

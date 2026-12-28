@@ -3,9 +3,11 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareVacuumCleanerPart } from "../../../internal/household-parts/declareVacuumCleanerPart";
 import { PROP_DETAILS } from "../../../internal/prop-detail/PROP_DETAILS";
 import { VACUUM_CLEANER_BUILD } from "../../../internal/vacuum-cleaner/VACUUM_CLEANER_BUILD";
 import { VACUUM_CLEANER_COLORS } from "../../../internal/vacuum-cleaner/VACUUM_CLEANER_COLORS";
@@ -232,4 +234,34 @@ export namespace AutoMovieArchetypeVacuumCleaner {
   /** The colors where the author states none; all of them are authored. */
   export const COLORS: Readonly<Record<Colored, string>> =
     VACUUM_CLEANER_COLORS;
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Sizes, making, colors and mass of a cleaner. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** How it is made, over {@link BUILD}. */
+    readonly build?: Readonly<Partial<IBuild>>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** Mass, kilograms. Absent, the cleaner of {@link REFERENCE} has its own and any other one weighs by its materials. */
+    readonly kg?: number;
+  }
+
+  /**
+   * Declare an upright cleaner standing on its floor head, the head's front toward `+Z`.
+   *
+   * It has `floorHead`, the face on the floor, `grip` on the loop's top bar and
+   * `powerTriggerPush` under the trigger. The controls are `neckHinge`, which leans the wand
+   * back, `powerTrigger`, which rides the wand, and `wheelSpin`, the turn of both back wheels.
+   * It can roll on the bands `leftWheel` and `rightWheel`.
+   *
+   * @param params What differs from the estimated cleaner.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareVacuumCleanerPart(params, REFERENCE, BUILD);
+  }
 }

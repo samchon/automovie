@@ -2,9 +2,11 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareSculptingStandPart } from "../../../internal/household-parts/declareSculptingStandPart";
 import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import { SCULPTING_STAND_COLORS } from "../../../internal/sculpting-stand/SCULPTING_STAND_COLORS";
 import { SCULPTING_STAND_REFERENCE } from "../../../internal/sculpting-stand/SCULPTING_STAND_REFERENCE";
@@ -101,4 +103,29 @@ export namespace AutoMovieArchetypeSculptingStand {
    * state over. Pass it, or your own values, to {@link create}.
    */
   export const REFERENCE: IMeasures = SCULPTING_STAND_REFERENCE;
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Sizes and mass of a sculptor's stand. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** Mass, kilograms. Absent, the stand of {@link REFERENCE} has its own and any other one weighs by its materials. */
+    readonly kg?: number;
+  }
+
+  /**
+   * Declare a sculptor's stand upright on the origin.
+   *
+   * `turn` turns the wooden disc without limit, with `top`, on which the work stands, and
+   * `edge` on its `+Z` side.
+   *
+   * @param params What differs from {@link REFERENCE}.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareSculptingStandPart(params, REFERENCE);
+  }
 }

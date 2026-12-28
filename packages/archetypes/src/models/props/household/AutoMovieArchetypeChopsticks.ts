@@ -1,12 +1,15 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { CHOPSTICKS_COLORS } from "../../../internal/handheld-accessories/CHOPSTICKS_COLORS";
+import { CHOPSTICKS_SIZE } from "../../../internal/handheld-accessories/CHOPSTICKS_SIZE";
 import { createChopsticksArchetype } from "../../../internal/handheld-accessories/createChopsticksArchetype";
+import { declareChopsticksPart } from "../../../internal/household-parts/declareChopsticksPart";
 import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
@@ -108,4 +111,39 @@ export namespace AutoMovieArchetypeChopsticks {
       single: true,
     }),
   } as const;
+
+  /** The estimated sizes of a pair and what both sticks weigh. */
+  export const REFERENCE: Readonly<Omit<ISize, "hold">> = CHOPSTICKS_SIZE;
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Kind, sizes, travel and mass of chopsticks. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** A pair in a hand when absent. */
+    readonly kind?: Kind;
+
+    /**
+     * Mass of what is declared, kilograms. Absent, sticks of the {@link REFERENCE} have its
+     * own and any others weigh by their wood.
+     */
+    readonly kg?: number;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare one chopstick lying on the origin along `+Z`, or the pair in a hand.
+   *
+   * Either has `grip` at the hold and `tips`. In a pair the control `pinch` turns the upper
+   * stick at the hold, from open at rest to `spread`, where it lies on the lower one at the
+   * tips. `index` on the upper stick rides it.
+   *
+   * @param params What differs from the estimated pair.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareChopsticksPart(params, REFERENCE);
+  }
 }

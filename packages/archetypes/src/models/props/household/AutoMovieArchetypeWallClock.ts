@@ -2,9 +2,11 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareWallClockPart } from "../../../internal/household-parts/declareWallClockPart";
 import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import { WALL_CLOCK_COLORS } from "../../../internal/wall-clock/WALL_CLOCK_COLORS";
 import { WALL_CLOCK_REFERENCE } from "../../../internal/wall-clock/WALL_CLOCK_REFERENCE";
@@ -126,4 +128,29 @@ export namespace AutoMovieArchetypeWallClock {
 
   /** One layout to pass to {@link create}; its sizes are estimates. */
   export const REFERENCE: IMeasures = WALL_CLOCK_REFERENCE;
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Sizes and mass of a wall clock. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** Mass, kilograms. Absent, the clock of {@link REFERENCE} has its own and any other one weighs by its materials. */
+    readonly kg?: number;
+  }
+
+  /**
+   * Declare a wall clock about its axle on the wall, `+Y` toward twelve and `+Z` out of the dial.
+   *
+   * All three hands rest at twelve and turn clockwise without limit: `secondHand` drives
+   * `minuteHand` and `hourHand` through their gears. The site `wall` is its back.
+   *
+   * @param params What differs from {@link REFERENCE}.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareWallClockPart(params, REFERENCE);
+  }
 }

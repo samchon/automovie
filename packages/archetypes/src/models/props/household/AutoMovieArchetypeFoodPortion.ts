@@ -2,10 +2,12 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSqueeze,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { createFoodPortionArchetype } from "../../../internal/handheld-accessories/createFoodPortionArchetype";
+import { declareFoodPortionPart } from "../../../internal/household-parts/declareFoodPortionPart";
 
 /** A plated portion of food: a steak, a piece cut from it or a morsel. */
 export namespace AutoMovieArchetypeFoodPortion {
@@ -100,4 +102,31 @@ export namespace AutoMovieArchetypeFoodPortion {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Kind, sizes and mass of a portion. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** A whole steak when absent. */
+    readonly kind?: Kind;
+
+    /** Mass, kilograms. Absent, the kind has its estimated mass and any other size weighs as much as water. */
+    readonly kg?: number;
+
+    /** Its color, as `#rrggbb`; an authored one of its kind when absent. */
+    readonly color?: string;
+  }
+
+  /**
+   * Declare a portion of food lying on the origin.
+   *
+   * It has `top`, `pick` at the middle of it, and `rest`, its underside.
+   *
+   * @param params What differs from the kind's estimated sizes.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareFoodPortionPart(params);
+  }
 }

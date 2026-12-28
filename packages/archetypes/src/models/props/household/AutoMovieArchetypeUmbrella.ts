@@ -2,6 +2,7 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -11,6 +12,7 @@ import { UMBRELLA_COLORS } from "../../../internal/handheld-accessories/UMBRELLA
 import { UMBRELLA_MODELS } from "../../../internal/handheld-accessories/UMBRELLA_MODELS";
 import { UMBRELLA_UNITS } from "../../../internal/handheld-accessories/UMBRELLA_UNITS";
 import { createUmbrellaArchetype } from "../../../internal/handheld-accessories/createUmbrellaArchetype";
+import { declareUmbrellaPart } from "../../../internal/household-parts/declareUmbrellaPart";
 import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypeUmbrellaRunner } from "./AutoMovieArchetypeUmbrellaRunner";
@@ -214,4 +216,48 @@ export namespace AutoMovieArchetypeUmbrella {
     gripDiameter: 0.035,
     open: false,
   };
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Model, resting state, build, sizes and mass of an umbrella. */
+  export interface IPartParams {
+    /** Which of {@link MODELS} it is; `classic` when absent. */
+    readonly model?: Exclude<Model, "specimen">;
+
+    /** Whether it rests open; furled when absent. */
+    readonly open?: boolean;
+
+    /** From the handle's bottom to the ferrule's tip, metres. */
+    readonly length?: PartMeasure;
+
+    /** Diameter of the open canopy, metres. */
+    readonly canopy?: number;
+
+    /** Diameter of the handle, metres. */
+    readonly gripDiameter?: PartMeasure;
+
+    /** What differs from {@link BUILD}. Its ribs open by less than 90 degrees. */
+    readonly build?: Readonly<Partial<IBuild>>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** Mass, kilograms. Absent, a whole one of {@link MODELS} has its own and any other one weighs by its materials, without its cloth. */
+    readonly kg?: number;
+  }
+
+  /**
+   * Declare a stick umbrella upright on its handle, furled or open.
+   *
+   * `runner` slides along the shaft, up to open a furled umbrella and down to close an open
+   * one. Each `rib<n>` follows it through its stretcher, and the cloth follows the ribs. The
+   * `grip` is the handle, taken from `-Z`. One that rests open has the site `canopy` on its
+   * top, where the rain falls.
+   *
+   * @param params The model, how it rests and what differs from its sizes and build.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareUmbrellaPart(params, MODELS, REFERENCE, BUILD);
+  }
 }

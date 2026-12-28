@@ -1,9 +1,12 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { STANDING_LAMP_SIZES } from "../../../internal/household-parts/STANDING_LAMP_SIZES";
+import { declareStandingLampPart } from "../../../internal/household-parts/declareStandingLampPart";
 import { LIGHT_COLORS } from "../../../internal/practical-lighting/LIGHT_COLORS";
 import { STANDING_LAMP_FORMS } from "../../../internal/practical-lighting/STANDING_LAMP_FORMS";
 import { createStandingLampArchetype } from "../../../internal/practical-lighting/createStandingLampArchetype";
@@ -183,4 +186,57 @@ export namespace AutoMovieArchetypeStandingLamp {
     tableLamp: { mass: 0.81 },
     floorLamp: {},
   };
+
+  /** The sizes of a lamp as a part, with the mass of its shade. */
+  export type PartDimension =
+    | "overall"
+    | "stem"
+    | "base"
+    | "height"
+    | "shade"
+    | "shadeMass"
+    | "plate"
+    | "post"
+    | "wall";
+
+  /** One lamp of each kind, metres and kilograms. */
+  export const SIZES: Readonly<
+    Record<Kind, Readonly<Record<PartDimension | "mass", number>>>
+  > = STANDING_LAMP_SIZES;
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Kind, sizes and mass of a standing lamp. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Exclude<PartDimension, "shadeMass"> | "spoke", PartMeasure>>
+    > {
+    /** Which lamp of {@link SIZES} it is; `tableLamp` when absent. */
+    readonly kind?: Kind;
+
+    /** Number of wires that carry the shade, evenly round the stem; 3 when absent. */
+    readonly spokes?: number;
+
+    /** Mass of the shade, kilograms. Absent, one of another size weighs by its cloth. */
+    readonly shadeMass?: number;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** Mass, kilograms. Absent, a lamp of {@link SIZES} has its own and any other one weighs by its materials. */
+    readonly kg?: number;
+  }
+
+  /**
+   * Declare a lamp upright on the origin: a round base, a stem and an open shade.
+   *
+   * `light` is the top of the stem inside the shade, facing up, and `grip` the free stem
+   * below the shade, taken from `-X`.
+   *
+   * @param params The kind and what differs from its sizes.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareStandingLampPart(params, SIZES);
+  }
 }
