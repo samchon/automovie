@@ -39,29 +39,72 @@ export function readOccludedPoints(
   );
   // The camera looks down its local -z. Parallel sight lines share that
   // direction; a perspective camera's all start at the eye.
-  const forward: THREE.Vector3 = new THREE.Vector3()
-    .setFromMatrixColumn(camera.matrixWorld, 2)
-    .normalize()
-    .negate();
-  const parallel: boolean = camera.projectionMatrix.elements[15] === 1;
-  let meshes: THREE.Mesh[] | undefined;
-  function blockers(): THREE.Mesh[] {
-    const result: THREE.Mesh[] = [];
+  const forward: THREE.Vector3 | undefined = camera.projectionMatrix.elements[15] === 1
+    ? new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 2).normalize().negate()
+    : undefined;
+  const direction: THREE.Vector3 = new THREE.Vector3();
+  let joints: Map<THREE.Object3D, ReturnType<typeof dominantJoints>> | undefined;
+  let cast: ReturnType<typeof prepareCast> | undefined;
+
+  /** Only a point beyond its tolerance needs a scene, material decisions or ray storage. */
+  function prepareCast(): (
+    point: IAutoMovieVector3, index: number, distance: number, before: number,
+  ) => boolean {
+    const single: boolean = points.length === 1;
+    let first: THREE.Material | undefined;
+    let firstHides: boolean = false;
+    let others: Map<THREE.Material, boolean> | undefined;
+    function hides(material: THREE.Material | undefined): boolean {
+      if (material === undefined) return false;
+      if (first === material) return firstHides;
+      if (!first) {
+        first = material;
+        firstHides = readSightStop(material) >= SIGHT_HIDING_SHARE;
+        return firstHides;
+      }
+      others ??= new Map();
+      let hidden: boolean | undefined = others.get(material);
+      if (hidden === undefined) {
+        hidden = readSightStop(material) >= SIGHT_HIDING_SHARE;
+        others.set(material, hidden);
+      }
+      return hidden;
+    }
+    function blocks(drawn: THREE.Material | THREE.Material[]): boolean {
+      return Array.isArray(drawn) ? drawn.some(hides) : hides(drawn);
+    }
+    const meshes: THREE.Mesh[] = [];
     scene.traverseVisible((object: THREE.Object3D): void => {
       if (!isMesh(object) || !object.layers.test(camera.layers)) return;
-      const drawn = object.material;
-      if (Array.isArray(drawn) ? drawn.some(hides) : hides(drawn))
-        result.push(object);
+      // A single ray can finish before it needs the next mesh's material.
+      if (single || blocks(object.material)) meshes.push(object);
     });
-    return result;
+    if (!meshes.length) return () => false;
+    const hits: THREE.Intersection[] = [];
+    const raycaster: THREE.Raycaster = new THREE.Raycaster();
+    raycaster.layers.mask = camera.layers.mask;
+    const origin: THREE.Vector3 = forward ? new THREE.Vector3() : eye;
+    return (point, index, distance, before): boolean => {
+      if (forward) {
+        direction.copy(forward);
+        origin.set(point.x, point.y, point.z).addScaledVector(forward, -distance);
+      } else direction.divideScalar(distance);
+      raycaster.set(origin, direction);
+      raycaster.far = before;
+      const owner: AutoMovieRenderSceneMotion.IPointOwner | undefined = owners?.[index];
+      for (const mesh of meshes) {
+        const drawn: THREE.Material | THREE.Material[] = mesh.material;
+        if (single && !blocks(drawn)) continue;
+        hits.length = 0;
+        mesh.raycast(raycaster, hits);
+        for (const hit of hits) {
+          if (Array.isArray(drawn) && !hides(drawn[hit.face?.materialIndex ?? 0])) continue;
+          if (owner === undefined || !owned(owner, hit)) return true;
+        }
+      }
+      return false;
+    };
   }
-  const hits: THREE.Intersection[] = [];
-  const raycaster: THREE.Raycaster = new THREE.Raycaster();
-  raycaster.layers.mask = camera.layers.mask;
-  const joints: Map<THREE.Object3D, ReturnType<typeof dominantJoints>> =
-    new Map();
-  const origin: THREE.Vector3 = new THREE.Vector3();
-  const direction: THREE.Vector3 = new THREE.Vector3();
 
   /** Whether the point's owner holds the surface that was hit. */
   function owned(
@@ -80,6 +123,7 @@ export function readOccludedPoints(
       hit.face === undefined
     )
       return false;
+    joints ??= new Map();
     let joint: ReturnType<typeof dominantJoints> = joints.get(mesh);
     if (joint === undefined) {
       joint = dominantJoints(mesh);
@@ -95,7 +139,7 @@ export function readOccludedPoints(
 
   return points.map((point: IAutoMovieVector3, index: number): boolean => {
     direction.set(point.x, point.y, point.z).sub(eye);
-    const distance: number = parallel
+    const distance: number = forward
       ? direction.dot(forward)
       : direction.length();
     const before: number =
@@ -103,42 +147,6 @@ export function readOccludedPoints(
       (tolerance ??
         AutoMovieGeometrySingleRounding.reach(point.x, point.y, point.z, eye.x, eye.y, eye.z));
     if (before <= 0) return false;
-    if (parallel) {
-      direction.copy(forward);
-      origin
-        .set(point.x, point.y, point.z)
-        .addScaledVector(forward, -distance);
-    } else {
-      direction.divideScalar(distance);
-      origin.copy(eye);
-    }
-    raycaster.set(origin, direction);
-    raycaster.near = 0;
-    raycaster.far = before;
-    const owner: AutoMovieRenderSceneMotion.IPointOwner | undefined =
-      owners?.[index];
-    // The first mesh that hides the point answers; the order of the hits does not matter.
-    return (meshes ??= blockers()).some((mesh: THREE.Mesh): boolean => {
-      hits.length = 0;
-      mesh.raycast(raycaster, hits);
-      return hits.some(
-        (hit: THREE.Intersection): boolean =>
-          stops(mesh, hit) && (owner === undefined || !owned(owner, hit)),
-      );
-    });
+    return (cast ??= prepareCast())(point, index, distance, before);
   });
-}
-
-/** Whether the drawn surface that was hit stops at least half of the light. */
-function stops(mesh: THREE.Mesh, hit: THREE.Intersection): boolean {
-  const drawn: THREE.Material | THREE.Material[] = mesh.material;
-  const material: THREE.Material | undefined = Array.isArray(drawn)
-    ? drawn[hit.face?.materialIndex ?? 0]
-    : drawn;
-  return hides(material);
-}
-
-function hides(material: THREE.Material | undefined): boolean {
-  return material !== undefined &&
-    readSightStop(material) >= SIGHT_HIDING_SHARE;
 }
