@@ -367,6 +367,9 @@ export namespace IAutoMovieGeometryPartCompiled {
     /** Whether this occurrence comes from a supplied asset import (which has no leaf `drawing` slot). */
     readonly imported?: true;
 
+    /** Per-axis reflection signs `[sx, sy, sz]` (`1` or `-1`) when mirrored via `use.mirror`; absent when unreflected. */
+    readonly mirror?: readonly [number, number, number];
+
     /** Material identifier of this occurrence, if any. */
     readonly material: string | null;
 

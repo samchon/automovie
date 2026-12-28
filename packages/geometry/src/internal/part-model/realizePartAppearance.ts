@@ -12,6 +12,7 @@ import type { IAutoMovieGeometryPartAppearanceOptions } from "../../model/IAutoM
 import type { IAutoMovieGeometryPartCompiled } from "../../model/IAutoMovieGeometryPartCompiled";
 import type { IFinishCell } from "../drawing-finish/IFinishCell";
 import { measureFinishCell } from "../drawing-finish/measureFinishCell";
+import { transformMesh } from "../mesh-building/transformMesh";
 import { modelDrawingMesh } from "../model-form/modelDrawingMesh";
 import { ModelIssues } from "../model-runtime/ModelIssues";
 import { invertFrame } from "../model-runtime/invertFrame";
@@ -76,6 +77,7 @@ export function realizePartAppearance(
       parts.map((part, index): [string, number] => [part.id, index]),
     );
     const effectiveDetailByKey: Map<string, "low" | "high"> = new Map();
+    const drawingMeshCache: Map<string, IAutoMovieMesh> = new Map();
 
     // Step 1: Realize per-occurrence High replacement drawings where requested.
     for (const occ of compiled.occurrences) {
@@ -196,10 +198,31 @@ export function realizePartAppearance(
             const cell: IFinishCell = measureFinishCell(pieces);
             return modelSurface({ form: drawingForm, cell });
           }
-          return issues.take(
-            (options?.drawingOf ?? drawPartForm)(drawingForm),
-            drawingPath,
-          );
+          let baseMesh: IAutoMovieMesh;
+          if (options?.drawingOf !== undefined) {
+            baseMesh = issues.take(options.drawingOf(drawingForm), drawingPath);
+          } else {
+            const cacheKey: string = JSON.stringify(drawingForm);
+            const cached: IAutoMovieMesh | undefined = drawingMeshCache.get(cacheKey);
+            if (cached !== undefined) {
+              baseMesh = cached;
+            } else {
+              const built = drawPartForm(drawingForm);
+              baseMesh = issues.take(built, drawingPath);
+              if (built.success && !built.warnings?.length) {
+                drawingMeshCache.set(cacheKey, baseMesh);
+              }
+            }
+          }
+          if (occ.mirror !== undefined) {
+            const [sx, sy, sz] = occ.mirror;
+            if (sx !== 1 || sy !== 1 || sz !== 1) {
+              return transformMesh(baseMesh, {
+                scale: { x: sx, y: sy, z: sz },
+              });
+            }
+          }
+          return baseMesh;
         },
       );
       if (!mesh) continue;

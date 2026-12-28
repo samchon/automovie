@@ -2,10 +2,12 @@ import type {
   IAutoMovieCompiledModel,
   IAutoMovieCompilerRegistry,
   IAutoMovieImage,
+  IAutoMovieLight,
   IAutoMovieMaterial,
   IAutoMovieModel,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDrawing,
+  IAutoMovieModelLight,
   IAutoMovieModelOutput,
   IAutoMovieModelPart,
   IAutoMovieModelPhysics,
@@ -21,11 +23,17 @@ import type {
   IAutoMoviePartBand,
   IAutoMoviePartBoundary,
   IAutoMoviePartCopy,
+  IAutoMoviePartCourse,
+  IAutoMoviePartDeclaredFrame,
   IAutoMoviePartFixed,
   IAutoMoviePartForm,
+  IAutoMoviePartFrameAim,
   IAutoMoviePartFrameOnly,
   IAutoMoviePartImport,
   IAutoMoviePartLeaf,
+  IAutoMoviePartLight,
+  IAutoMoviePartLine,
+  IAutoMoviePartOutput,
   IAutoMoviePartPort,
   IAutoMoviePartRef,
   IAutoMoviePartSurface,
@@ -49,13 +57,17 @@ import type { IModelRecord } from "../model-runtime/IModelRecord";
 import { ModelIssues } from "../model-runtime/ModelIssues";
 import { invertFrame } from "../model-runtime/invertFrame";
 import { joinStatedRigs } from "../model-runtime/joinStatedRigs";
+import { mirrorFrame } from "../model-runtime/mirrorFrame";
+import { mirrorHolds } from "../model-runtime/mirrorHolds";
 import { modelDrag } from "../model-runtime/modelDrag";
 import { modelOutcome } from "../model-runtime/modelOutcome";
 import { modelRestitution } from "../model-runtime/modelRestitution";
 import { modelResult } from "../model-runtime/modelResult";
 import { nestStatedRig } from "../model-runtime/nestStatedRig";
 import { nestedMaterials } from "../model-runtime/nestedMaterials";
+import { placeLight } from "../model-runtime/placeLight";
 import { suppliedModel } from "../model-runtime/suppliedModel";
+import { srgbHexToLinearColor } from "../color-transfer/srgbColor/srgbHexToLinearColor";
 import { UNSTATED_LOOK } from "../physical-material/UNSTATED_LOOK";
 import { namedSubstances } from "../physical-material/namedSubstances";
 import { digestPlainContent } from "../plain-content/digestPlainContent";
@@ -68,13 +80,19 @@ import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import { distance, dot, scale, subtract } from "../vectors/vector3";
 import type { IAssemblyNames } from "./IAssemblyNames";
+import type { IPartLineSpec } from "./IPartLineSpec";
 import type { IPartMassContribution } from "./IPartMassContribution";
 import { aggregatePartMass } from "./aggregatePartMass";
 import { balanceAllocated } from "./balanceAllocated";
 import { bindPartPayload } from "./bindPartPayload";
+import { buildPartTravelChain } from "./buildPartTravelChain";
 import { checkPartFit } from "./checkPartFit";
+import { compilePartLine } from "./compilePartLine";
 import { divideAllocated } from "./divideAllocated";
 import { evaluatePartExpression } from "./evaluatePartExpression";
+import { expandPartCourse } from "./expandPartCourse";
+import { finalizePartLine } from "./finalizePartLine";
+import { mirrorPartGeometry } from "./mirrorPartGeometry";
 import { partFrameToTransform } from "./partFrameToTransform";
 import { partLook } from "./partLook";
 import { partMatter } from "./partMatter";
@@ -105,6 +123,7 @@ export function assemblePartModel(
 > {
   const result = modelResult("model.assembly", (issues: ModelIssues): IAutoMovieGeometryPartCompiled => {
     const activeRefs: Set<string> = new Set();
+    const formsCache: Map<string, readonly IModelForm[]> = new Map();
     const unstatedLooks: Map<"color" | "roughness", IUnstatedLook> = new Map();
     const baseValues: Readonly<Record<string, number>> = input.bindings ?? {};
     const baseUnits: Readonly<Record<string, string>> = input.units ?? {};
@@ -461,6 +480,61 @@ export function assemblePartModel(
       }
     }
 
+    const partRestById: Map<string, IAutoMovieTransform> = new Map(
+      parts.map((part) => [part.id, part.transform ?? identity()]),
+    );
+    const spans: IAutoMovieCompiledModel.ILine[] = rootTree.lines.map(
+      (lineSpec: IPartLineSpec): IAutoMovieCompiledModel.ILine =>
+        finalizePartLine(
+          lineSpec,
+          rootTree.rootLink,
+          linkFramesMap,
+          partsByLink,
+          partRestById,
+          (anchor: IPartLineSpec.IAnchor): string => {
+            const localFrame: IAutoMovieTransform = anchor.offset
+              ? {
+                  ...anchor.portFrame,
+                  translation: preparePoint({
+                    position: anchor.portFrame.translation,
+                    rotation: anchor.portFrame.rotation,
+                  })({
+                    x: anchor.offset[0],
+                    y: anchor.offset[1],
+                    z: anchor.offset[2],
+                  }),
+                }
+              : anchor.portFrame;
+            const linkFrame: IAutoMovieTransform =
+              linkFramesMap.get(anchor.link) ?? identity();
+            const restFrame: IAutoMovieTransform = compose(linkFrame, localFrame);
+            const finalId: string = allocateId(takenSiteIds, `${lineSpec.partId}#anchor`);
+            sites[finalId] = {
+              link: anchor.link,
+              frame: localFrame,
+              restFrame,
+              surface: { type: "point" },
+              occurrence: anchor.occurrence,
+            };
+            affordances.push({
+              id: finalId,
+              frame: restFrame,
+              extent: null,
+              surface: { type: "point" },
+              ...(anchor.link !== rootTree.rootLink ? { rides: anchor.link } : {}),
+            });
+            return finalId;
+          },
+        ),
+    );
+
+    const lights: IAutoMovieModel.ILight[] = rootTree.lights.map(
+      (entry: ISubtreeLight): IAutoMovieModel.ILight => ({
+        link: entry.link === rootTree.rootLink ? null : entry.link,
+        light: entry.light,
+      }),
+    );
+
     const bands: Record<string, IAutoMovieGeometryPartCompiled.IBand> = {};
     for (const [name, band] of rootTree.bands) {
       const linkFrame: IAutoMovieTransform = linkFramesMap.get(band.link) ?? identity();
@@ -503,6 +577,7 @@ export function assemblePartModel(
             deforming: occ.deforming,
             drawnOnly: occ.drawnOnly,
             ...(occ.imported ? { imported: true as const } : {}),
+            ...(occ.mirror !== undefined ? { mirror: occ.mirror } : {}),
             material: occ.material,
             sourcePath: occ.sourcePath,
           };
@@ -573,7 +648,7 @@ export function assemblePartModel(
       kineticFriction: null,
       restitution,
       drag,
-      spans: [],
+      spans,
       stems: {},
       fractures: [],
       dimensions: properties ? { mass: properties.mass } : {},
@@ -603,6 +678,7 @@ export function assemblePartModel(
         : null,
       affordances,
       asset: null,
+      ...(lights.length > 0 ? { lights } : {}),
       ...(rootTree.outputs.length > 0 ? { outputs: rootTree.outputs } : {}),
     };
 
@@ -694,6 +770,8 @@ export function assemblePartModel(
           ? enclosingDetail
           : { detail: own, detailStated: occPath.length > 1 };
       };
+      const finishUse = (built: ISubtree): ISubtree =>
+        use.mirror !== undefined ? mirrorSubtree(built, use.mirror) : built;
       const part = use.part;
       if (part.type === "reference") {
         const refId: string = part.id;
@@ -710,12 +788,14 @@ export function assemblePartModel(
         const precompiled: IAutoMovieGeometryPartCompiled | null =
           input.resolveCompiled?.(refId, occPath) ?? null;
         if (precompiled !== null) {
-          return subtreeFromCompiled(
-            precompiled,
-            occPath,
-            sourcePath,
-            detailOf(input.resolve?.(refId)?.detail),
-            issues,
+          return finishUse(
+            subtreeFromCompiled(
+              precompiled,
+              occPath,
+              sourcePath,
+              detailOf(input.resolve?.(refId)?.detail),
+              issues,
+            ),
           );
         }
         const resolvedUse: IAutoMoviePartUse | null = input.resolve?.(refId) ?? null;
@@ -732,28 +812,32 @@ export function assemblePartModel(
         const { detail: referred, ...rest } = resolvedUse;
         activeRefs.add(refId);
         try {
-          return buildUse(
-            rest,
-            occPath,
-            [...sourcePath, "part"],
-            detailOf(referred),
-            mergedValues,
-            mergedUnits,
-            issues,
+          return finishUse(
+            buildUse(
+              rest,
+              occPath,
+              [...sourcePath, "part"],
+              detailOf(referred),
+              mergedValues,
+              mergedUnits,
+              issues,
+            ),
           );
         } finally {
           activeRefs.delete(refId);
         }
       }
 
-      return buildPart(
-        part,
-        occPath,
-        sourcePath,
-        detailOf(),
-        mergedValues,
-        mergedUnits,
-        issues,
+      return finishUse(
+        buildPart(
+          part,
+          occPath,
+          sourcePath,
+          detailOf(),
+          mergedValues,
+          mergedUnits,
+          issues,
+        ),
       );
     }
 
@@ -911,7 +995,12 @@ export function assemblePartModel(
             ) ?? null)
           : null;
 
-      // Bind ports.
+      // Bind ports in two passes so sibling `aim: { to: portName }` resolves in O(1).
+      const boundPortPayloads: {
+        readonly portName: string;
+        readonly bound: IAutoMoviePartPort;
+      }[] = [];
+      const portOrigins: Map<string, IAutoMovieVector3> = new Map();
       for (const [portName, rawPort] of Object.entries(leaf.ports)) {
         if (!portName) {
           issues.tell(
@@ -923,33 +1012,58 @@ export function assemblePartModel(
           );
           continue;
         }
-        const boundPort: IBoundPort | undefined = issues.attempt(
+        const bound = issues.attempt(
           "model.bind",
           [...sourcePath, "ports", portName],
-          (): IBoundPort => {
-            const bound = bindPartPayload<IAutoMoviePartPort>(
+          (): IAutoMoviePartPort =>
+            bindPartPayload<IAutoMoviePartPort>(
               rawPort as unknown as Parameters<typeof bindPartPayload<IAutoMoviePartPort>>[0],
               values,
               units,
-            );
-            return {
-              frame: partFrameToTransform(
-                bound.frame as unknown as IAutoMovieGeometryPartCompiled.PartFrame,
-                `port "${portName}"`,
-              ),
-              accepts: bound.accepts,
-              ...(bound.fit !== undefined
-                ? { fit: bound.fit as unknown as IAutoMoviePartPort.IFit }
-                : {}),
-            };
-          },
+            ),
         );
-        if (boundPort) {
+        if (!bound) continue;
+        boundPortPayloads.push({ portName, bound });
+        const frame = bound.frame as unknown as IAutoMoviePartDeclaredFrame;
+        if (Array.isArray(frame?.xyz) && frame.xyz.length === 3) {
+          portOrigins.set(portName, {
+            x: frame.xyz[0],
+            y: frame.xyz[1],
+            z: frame.xyz[2],
+          });
+        }
+      }
+      const resolveLocalAim = (aim: IAutoMoviePartFrameAim): IAutoMovieVector3 => {
+        if (typeof aim.to !== "string") {
+          throw new RangeError(
+            `A leaf frame aim must name a sibling port string, not an assembly reference.`,
+          );
+        }
+        const target: IAutoMovieVector3 | undefined = portOrigins.get(aim.to);
+        if (!target) {
+          throw new RangeError(`Unknown sibling aim target port "${aim.to}".`);
+        }
+        return target;
+      };
+      for (const { portName, bound } of boundPortPayloads) {
+        const frame: IAutoMovieTransform | undefined = issues.attempt(
+          "model.bind",
+          [...sourcePath, "ports", portName],
+          (): IAutoMovieTransform =>
+            partFrameToTransform(
+              bound.frame as unknown as IAutoMoviePartDeclaredFrame,
+              `port "${portName}"`,
+              resolveLocalAim,
+            ),
+        );
+        if (frame) {
           tree.ports.set(portName, {
             link: tree.rootLink,
-            frame: boundPort.frame,
-            accepts: boundPort.accepts,
-            ...(boundPort.fit !== undefined ? { fit: boundPort.fit } : {}),
+            frame,
+            accepts: bound.accepts,
+            ...(bound.fit !== undefined
+              ? { fit: bound.fit as unknown as IAutoMoviePartPort.IFit }
+              : {}),
             occurrence: occPath,
           });
         }
@@ -978,7 +1092,11 @@ export function assemblePartModel(
             "model.assembly",
             [...sourcePath, "sites", siteName, "frame"],
             (): IAutoMovieTransform =>
-              partFrameToTransform(boundSite.frame, `site "${siteName}"`),
+              partFrameToTransform(
+                boundSite.frame as unknown as IAutoMoviePartDeclaredFrame,
+                `site "${siteName}"`,
+                resolveLocalAim,
+              ),
           );
           if (frame) {
             tree.sites.set(siteName, {
@@ -1015,17 +1133,41 @@ export function assemblePartModel(
           if (row) row.names.push(partName);
           else unstatedLooks.set(field, { path: [...elementPath, field], names: [partName] });
         }
-        const formsResult = (input.formsOf ?? modelForms)({
-          shape: boundElement.shape,
-          physical: !drawnOnly,
-        });
-        const forms: readonly IModelForm[] =
-          issues.attempt(
-            "model.form",
-            [...sourcePath, "element", "shape"],
-            (): readonly IModelForm[] =>
-              issues.take(formsResult, [...sourcePath, "element", "shape"]),
-          ) ?? [];
+        let forms: readonly IModelForm[];
+        if (input.formsOf !== undefined) {
+          const formsResult = input.formsOf({
+            shape: boundElement.shape,
+            physical: !drawnOnly,
+          });
+          forms =
+            issues.attempt(
+              "model.form",
+              [...sourcePath, "element", "shape"],
+              (): readonly IModelForm[] =>
+                issues.take(formsResult, [...sourcePath, "element", "shape"]),
+            ) ?? [];
+        } else {
+          const formsKey: string = JSON.stringify([drawnOnly, boundElement.shape]);
+          const cached: readonly IModelForm[] | undefined = formsCache.get(formsKey);
+          if (cached !== undefined) {
+            forms = cached;
+          } else {
+            const formsResult = modelForms({
+              shape: boundElement.shape,
+              physical: !drawnOnly,
+            });
+            forms =
+              issues.attempt(
+                "model.form",
+                [...sourcePath, "element", "shape"],
+                (): readonly IModelForm[] =>
+                  issues.take(formsResult, [...sourcePath, "element", "shape"]),
+              ) ?? [];
+            if (formsResult.success && !formsResult.warnings?.length) {
+              formsCache.set(formsKey, forms);
+            }
+          }
+        }
 
         const { hollow } = boundElement;
         if (drawnOnly && hollow !== undefined)
@@ -1189,8 +1331,62 @@ export function assemblePartModel(
             );
           }
         } else if (weight.type === "allocated") {
-          const share: number | null = weight.share ?? null;
-          if (share === null && hollow === true)
+          const share: number | undefined = weight.share;
+          const density: number | undefined = weight.density;
+          if (share !== undefined && density !== undefined) {
+            issues.tell(
+              "model.mass",
+              "conflict",
+              [...elementPath, "weight"],
+              `Allocated weight on "${partName}" cannot state both \`share\` and \`density\`.`,
+              density,
+            );
+          } else if (density !== undefined) {
+            if (!(density >= 0) || density === Infinity) {
+              issues.tell(
+                "model.mass",
+                "range",
+                [...elementPath, "weight", "density"],
+                `Expected non-negative relative density; received ${density}.`,
+                density,
+              );
+            } else if (density === 0) {
+              // Weightless physical solid: retains collider without claiming mass from totalKg.
+            } else if (hollow === true) {
+              issues.tell(
+                "model.mass",
+                "unsupported",
+                [...elementPath, "hollow"],
+                `The wall of "${partName}" is too thin to have a volume, so its part of the total needs a \`share\`.`,
+                partName,
+              );
+            } else if (totalVolume > 0) {
+              const weightedVolume: number = totalVolume * density;
+              if (weightedVolume > 0 && weightedVolume !== Infinity) {
+                tree.pendingAllocated.push({
+                  share: null,
+                  volume: weightedVolume,
+                  path: [...elementPath, "weight", "density"],
+                  cells: cellEntries.map((cell) => ({
+                    partId: cell.partId,
+                    link: tree.rootLink,
+                    volumeFraction: cell.volume / totalVolume,
+                    localCom: cell.localCom,
+                    unitInertia: cell.unit,
+                    localInertiaRotation: cell.localInertiaRotation,
+                  })),
+                });
+              } else {
+                issues.tell(
+                  "model.mass",
+                  "range",
+                  [...elementPath, "weight", "density"],
+                  `Relative density ${density} overflowed or vanished for "${partName}".`,
+                  density,
+                );
+              }
+            }
+          } else if (share === undefined && hollow === true) {
             issues.tell(
               "model.mass",
               "unsupported",
@@ -1198,12 +1394,12 @@ export function assemblePartModel(
               `The wall of "${partName}" is too thin to have a volume, so its part of the total needs a \`share\`.`,
               partName,
             );
-          else if (share === null || (share > 0 && share !== Infinity)) {
+          } else if (share === undefined || (share > 0 && share !== Infinity)) {
             if (totalVolume > 0) {
               tree.pendingAllocated.push({
-                share,
+                share: share ?? null,
                 volume: totalVolume,
-                path: [...elementPath, "weight", ...(share === null ? [] : ["share"])],
+                path: [...elementPath, "weight", ...(share === undefined ? [] : ["share"])],
                 cells: cellEntries.map((cell) => ({
                   partId: cell.partId,
                   link: tree.rootLink,
@@ -1318,6 +1514,11 @@ export function assemblePartModel(
       issues: ModelIssues,
     ): ISubtree {
       const tree: ISubtree = emptySubtree();
+      const boundPortPayloads: {
+        readonly portName: string;
+        readonly bound: IAutoMoviePartPort;
+      }[] = [];
+      const portOrigins: Map<string, IAutoMovieVector3> = new Map();
       for (const [portName, rawPort] of Object.entries(framePart.ports)) {
         if (!portName) {
           issues.tell(
@@ -1329,33 +1530,58 @@ export function assemblePartModel(
           );
           continue;
         }
-        const boundPort: IBoundPort | undefined = issues.attempt(
+        const bound = issues.attempt(
           "model.bind",
           [...sourcePath, "ports", portName],
-          (): IBoundPort => {
-            const bound = bindPartPayload<IAutoMoviePartPort>(
+          (): IAutoMoviePartPort =>
+            bindPartPayload<IAutoMoviePartPort>(
               rawPort as unknown as Parameters<typeof bindPartPayload<IAutoMoviePartPort>>[0],
               values,
               units,
-            );
-            return {
-              frame: partFrameToTransform(
-                bound.frame as unknown as IAutoMovieGeometryPartCompiled.PartFrame,
-                `port "${portName}"`,
-              ),
-              accepts: bound.accepts,
-              ...(bound.fit !== undefined
-                ? { fit: bound.fit as unknown as IAutoMoviePartPort.IFit }
-                : {}),
-            };
-          },
+            ),
         );
-        if (boundPort) {
+        if (!bound) continue;
+        boundPortPayloads.push({ portName, bound });
+        const frame = bound.frame as unknown as IAutoMoviePartDeclaredFrame;
+        if (Array.isArray(frame?.xyz) && frame.xyz.length === 3) {
+          portOrigins.set(portName, {
+            x: frame.xyz[0],
+            y: frame.xyz[1],
+            z: frame.xyz[2],
+          });
+        }
+      }
+      const resolveLocalAim = (aim: IAutoMoviePartFrameAim): IAutoMovieVector3 => {
+        if (typeof aim.to !== "string") {
+          throw new RangeError(
+            `A frame part aim must name a sibling port string, not an assembly reference.`,
+          );
+        }
+        const target: IAutoMovieVector3 | undefined = portOrigins.get(aim.to);
+        if (!target) {
+          throw new RangeError(`Unknown sibling aim target port "${aim.to}".`);
+        }
+        return target;
+      };
+      for (const { portName, bound } of boundPortPayloads) {
+        const frame: IAutoMovieTransform | undefined = issues.attempt(
+          "model.bind",
+          [...sourcePath, "ports", portName],
+          (): IAutoMovieTransform =>
+            partFrameToTransform(
+              bound.frame as unknown as IAutoMoviePartDeclaredFrame,
+              `port "${portName}"`,
+              resolveLocalAim,
+            ),
+        );
+        if (frame) {
           tree.ports.set(portName, {
             link: tree.rootLink,
-            frame: boundPort.frame,
-            accepts: boundPort.accepts,
-            ...(boundPort.fit !== undefined ? { fit: boundPort.fit } : {}),
+            frame,
+            accepts: bound.accepts,
+            ...(bound.fit !== undefined
+              ? { fit: bound.fit as unknown as IAutoMoviePartPort.IFit }
+              : {}),
             occurrence: occPath,
           });
         }
@@ -1382,7 +1608,11 @@ export function assemblePartModel(
             "model.assembly",
             [...sourcePath, "sites", siteName, "frame"],
             (): IAutoMovieTransform =>
-              partFrameToTransform(boundSite.frame, `site "${siteName}"`),
+              partFrameToTransform(
+                boundSite.frame as unknown as IAutoMoviePartDeclaredFrame,
+                `site "${siteName}"`,
+                resolveLocalAim,
+              ),
           );
           if (frame) {
             tree.sites.set(siteName, {
@@ -1759,6 +1989,16 @@ export function assemblePartModel(
         const byKey: Map<string | undefined, IChildEntry> = new Map();
         children.set(useName, byKey);
 
+        if (rawUse.copies !== undefined && rawUse.course !== undefined) {
+          issues.tell(
+            "model.assembly",
+            "conflict",
+            [...sourcePath, "uses", useName, "course"],
+            `Occurrence "${useName}" cannot declare both \`copies\` and \`course\`.`,
+            useName,
+          );
+        }
+
         if (rawUse.copies !== undefined) {
           for (const [copyIndex, copy] of rawUse.copies.entries()) {
             const copyPath: readonly (string | number)[] = [
@@ -1788,15 +2028,6 @@ export function assemblePartModel(
               );
               continue;
             }
-            const copyFrame: IAutoMovieTransform | undefined =
-              copy.frame !== undefined
-                ? issues.attempt(
-                    "model.assembly",
-                    [...copyPath, "frame"],
-                    (): IAutoMovieTransform =>
-                      partFrameToTransform(copy.frame!, `copy "${copy.key}"`),
-                  )
-                : undefined;
             const childOccPath: readonly string[] = [
               ...occPath,
               `${useName}[${copy.key}]`,
@@ -1817,10 +2048,92 @@ export function assemblePartModel(
               label: `${useName}[${copy.key}]`,
               sourcePath: copyPath,
               subtree: sub,
-              copyFrame,
+              rawCopyFrame:
+                copy.frame !== undefined
+                  ? (copy.frame as unknown as IAutoMoviePartDeclaredFrame)
+                  : undefined,
             };
             byKey.set(copy.key, entry);
             allChildren.push(entry);
+          }
+        } else if (rawUse.course !== undefined) {
+          const coursePath: readonly (string | number)[] = [
+            ...sourcePath,
+            "uses",
+            useName,
+            "course",
+          ];
+          const boundCourse: IAutoMoviePartCourse | undefined = issues.attempt(
+            "model.bind",
+            coursePath,
+            (): IAutoMoviePartCourse =>
+              bindPartPayload<IAutoMoviePartCourse>(rawUse.course!, values, units),
+          );
+          if (boundCourse) {
+            const expanded = expandPartCourse(boundCourse, coursePath, issues);
+            if (expanded) {
+              const travelSpec = boundCourse.travels;
+              if (
+                travelSpec !== undefined &&
+                (!(Math.abs(travelSpec.step) > 0) ||
+                  Math.abs(travelSpec.step) === Infinity)
+              ) {
+                issues.tell(
+                  "model.assembly",
+                  "range",
+                  [...coursePath, "travels", "step"],
+                  `Course travel step on "${useName}" must be finite and nonzero.`,
+                  travelSpec.step,
+                );
+              }
+              for (let i: number = 0; i < expanded.count; ++i) {
+                const key: string = expanded.keys[i]!;
+                const childOccPath: readonly string[] = [
+                  ...occPath,
+                  `${useName}[${key}]`,
+                ];
+                const sub: ISubtree = buildUse(
+                  input.resolveCopy?.(childOccPath) ?? rawUse,
+                  childOccPath,
+                  coursePath,
+                  detail,
+                  values,
+                  units,
+                  issues,
+                );
+                const travelStations =
+                  travelSpec !== undefined &&
+                  Math.abs(travelSpec.step) > 0 &&
+                  Math.abs(travelSpec.step) < Infinity
+                    ? issues.attempt(
+                        "model.assembly",
+                        [...coursePath, "travels"],
+                        () => expanded.stationsOf(i),
+                      )
+                    : undefined;
+                const entry: IChildEntry = {
+                  useName,
+                  copyKey: key,
+                  label: `${useName}[${key}]`,
+                  sourcePath: coursePath,
+                  subtree: sub,
+                  courseFrame: expanded.frames[i]!,
+                  ...(travelSpec && travelStations
+                    ? {
+                        courseTravel: {
+                          copyIndex: i,
+                          closed: expanded.closed,
+                          travels: travelSpec,
+                          stations: travelStations,
+                          path: [...coursePath, "travels"],
+                        },
+                      }
+                    : {}),
+                };
+                byKey.set(key, entry);
+                allChildren.push(entry);
+              }
+            }
           }
         } else {
           const usePath: readonly (string | number)[] = [
@@ -1976,7 +2289,7 @@ export function assemblePartModel(
         checkPartFit(fromPort, toPort, joinPath, issues);
 
         // Reject a copy transform combined with a structural join on the same occurrence.
-        if (fromChild.copyFrame !== undefined) {
+        if (fromChild.rawCopyFrame !== undefined) {
           issues.tell(
             "model.assembly",
             "conflict",
@@ -1985,7 +2298,7 @@ export function assemblePartModel(
             fromChild.label,
           );
         }
-        if (toChild.copyFrame !== undefined) {
+        if (toChild.rawCopyFrame !== undefined) {
           issues.tell(
             "model.assembly",
             "conflict",
@@ -2019,6 +2332,13 @@ export function assemblePartModel(
       const usedNames: Set<string> = new Set([tree.rootLink]);
       const placed: Map<IChildEntry, IPlacedChild> = new Map();
       const localJoinLinkIds: Map<string, string> = new Map();
+      const pendingTravelCouplings: {
+        readonly followerId: string;
+        readonly driverName: string;
+        readonly rows: readonly { readonly leader: number; readonly follower: number }[];
+        readonly repeats: boolean;
+        readonly path: readonly (string | number)[];
+      }[] = [];
 
       placed.set(baseEntry, {
         child: baseEntry,
@@ -2027,6 +2347,67 @@ export function assemblePartModel(
         linkMap: new Map(),
       });
       registerChildLinks(baseEntry, placed.get(baseEntry)!, tree, usedNames);
+
+      // Place course-generated occurrences ahead of join resolution so children may attach to them.
+      for (const child of allChildren) {
+        if (placed.has(child) || child.courseFrame === undefined) continue;
+        if (child.courseTravel !== undefined) {
+          const ct = child.courseTravel;
+          const chain = buildPartTravelChain(
+            `${child.useName}-travel-${child.copyKey ?? ct.copyIndex}`,
+            ct.copyIndex,
+            tree.rootLink,
+            ct.stations,
+            ct.travels,
+            ct.closed,
+            ct.path,
+            (preferred: string): string => allocateId(usedNames, preferred),
+            issues,
+          );
+          if (chain) {
+            for (const j of chain.joints) {
+              tree.links.set(j.linkId, {
+                parent: j.parent,
+                restInParent: j.restInParent,
+                joint: {
+                  id: j.linkId,
+                  kind: j.kind,
+                  unit: j.unit,
+                  range: j.range,
+                  home: 0,
+                  drive: "follower",
+                  explicitDrive: "follower",
+                  path: ct.path,
+                },
+              });
+              pendingTravelCouplings.push({
+                followerId: j.linkId,
+                driverName: ct.travels.by,
+                rows: j.rows,
+                repeats: j.repeats,
+                path: ct.path,
+              });
+            }
+            const coursePlacement: IPlacedChild = {
+              child,
+              mountLink: chain.mountLink,
+              rootToMount: chain.rootToMount,
+              linkMap: new Map(),
+            };
+            placed.set(child, coursePlacement);
+            registerChildLinks(child, coursePlacement, tree, usedNames);
+            continue;
+          }
+        }
+        const coursePlacement: IPlacedChild = {
+          child,
+          mountLink: tree.rootLink,
+          rootToMount: child.courseFrame,
+          linkMap: new Map(),
+        };
+        placed.set(child, coursePlacement);
+        registerChildLinks(child, coursePlacement, tree, usedNames);
+      }
 
       const consumedEdges: Set<IResolvedJoinEdge> = new Set();
       const yieldFixedEdges: IResolvedJoinEdge[] = [];
@@ -2161,13 +2542,56 @@ export function assemblePartModel(
       }
 
       // Place repeated copies with explicit copy.frame (and no structural join), or reject unconnected members.
+      const preCopyLinkFrames: ReadonlyMap<string, IAutoMovieTransform> =
+        computeLocalLinkFrames(tree);
+      const resolveAssemblyAim = (aim: IAutoMoviePartFrameAim): IAutoMovieVector3 => {
+        if (typeof aim.to === "string") {
+          throw new RangeError(
+            `An assembly copy frame aim must use an IAutoMoviePartRef, not a plain port string.`,
+          );
+        }
+        const targetGroup = children.get(aim.to.use);
+        const targetChild = targetGroup?.get(aim.to.key);
+        const targetPlaced = targetChild ? placed.get(targetChild) : undefined;
+        if (!targetChild || !targetPlaced) {
+          throw new RangeError(
+            `Aim target occurrence "${aim.to.use}" is not placed in this assembly.`,
+          );
+        }
+        const targetPort = targetChild.subtree.ports.get(aim.to.name);
+        if (!targetPort) {
+          throw new RangeError(
+            `Aim target "${targetChild.label}" exposes no port "${aim.to.name}".`,
+          );
+        }
+        const targetLink: string =
+          targetPlaced.linkMap.get(targetPort.link) ?? targetPlaced.mountLink;
+        const portInLink: IAutoMovieTransform =
+          targetPort.link === targetChild.subtree.rootLink
+            ? compose(targetPlaced.rootToMount, targetPort.frame)
+            : targetPort.frame;
+        const linkRest: IAutoMovieTransform =
+          preCopyLinkFrames.get(targetLink) ?? identity();
+        return compose(linkRest, portInLink).translation;
+      };
       for (const child of allChildren) {
         if (placed.has(child)) continue;
-        if (child.copyFrame !== undefined && !joinedChildren.has(child)) {
+        if (child.rawCopyFrame !== undefined && !joinedChildren.has(child)) {
+          const copyFrame: IAutoMovieTransform | undefined = issues.attempt(
+            "model.assembly",
+            [...child.sourcePath, "frame"],
+            (): IAutoMovieTransform =>
+              partFrameToTransform(
+                child.rawCopyFrame!,
+                `copy "${child.copyKey ?? child.label}"`,
+                resolveAssemblyAim,
+              ),
+          );
+          if (!copyFrame) continue;
           const copyPlacement: IPlacedChild = {
             child,
             mountLink: tree.rootLink,
-            rootToMount: child.copyFrame,
+            rootToMount: copyFrame,
             linkMap: new Map(),
           };
           placed.set(child, copyPlacement);
@@ -2213,6 +2637,19 @@ export function assemblePartModel(
             ? compose(placedChild.rootToMount, localFrame)
             : localFrame;
 
+        // Scope child materials driven by material outputs so sibling copies remain independent.
+        const drivenMaterialIds: Set<string> = new Set();
+        for (const out of sub.outputs) {
+          if (out.to.type === "material") drivenMaterialIds.add(out.to.material);
+        }
+        const materialIdMap: Map<string, string> = new Map();
+        for (const matId of drivenMaterialIds) {
+          materialIdMap.set(
+            matId,
+            allocateId(usedNames, `${placedChild.child.label}:${matId}`),
+          );
+        }
+
         const partIdMap: Map<string, string> = new Map();
         for (const p of sub.parts) {
           const newId: string = allocateId(usedNames, `${placedChild.child.label}:${p.id}`);
@@ -2237,6 +2674,10 @@ export function assemblePartModel(
             id: newId,
             link: targetLink,
             frameInLink: mapFrame(p.link, p.frameInLink),
+            material:
+              p.material !== null
+                ? (materialIdMap.get(p.material) ?? p.material)
+                : null,
             solids: newSolids,
           });
         }
@@ -2376,13 +2817,68 @@ export function assemblePartModel(
         for (const { row, path } of sub.rigMaterials.values())
           addRigMaterial(tree, row, path, issues);
 
+        const lightIdMap: Map<string, string> = new Map();
+        for (const entry of sub.lights) {
+          const newLightId: string = allocateId(
+            usedNames,
+            `${placedChild.child.label}:${entry.light.id}`,
+          );
+          lightIdMap.set(entry.light.id, newLightId);
+          tree.lights.push({
+            link: mapLink(entry.link),
+            light: {
+              ...entry.light,
+              id: newLightId,
+              transform: mapFrame(entry.link, entry.light.transform),
+            },
+          });
+        }
+
+        const remapLineAnchor = (anchor: IPartLineSpec.IAnchor): IPartLineSpec.IAnchor => ({
+          ...anchor,
+          link: mapLink(anchor.link),
+          portFrame: mapFrame(anchor.link, anchor.portFrame),
+        });
+        for (const lineSpec of sub.lines) {
+          tree.lines.push({
+            ...lineSpec,
+            partId: partIdMap.get(lineSpec.partId) ?? lineSpec.partId,
+            from: remapLineAnchor(lineSpec.from),
+            to: remapLineAnchor(lineSpec.to),
+            ...(lineSpec.through !== undefined
+              ? {
+                  through: lineSpec.through.map((pass) => ({
+                    ...pass,
+                    at: remapLineAnchor(pass.at),
+                  })),
+                }
+              : {}),
+          });
+        }
+
         for (const out of sub.outputs) {
+          const mappedChannel: string =
+            channelMap.get(out.channel) ??
+            placedChild.linkMap.get(out.channel) ??
+            out.channel;
+          const mappedTo: IAutoMovieModelOutput["to"] =
+            out.to.type === "material"
+              ? {
+                  ...out.to,
+                  material: materialIdMap.get(out.to.material) ?? out.to.material,
+                }
+              : out.to.type === "light"
+                ? {
+                    ...out.to,
+                    light: lightIdMap.get(out.to.light) ?? out.to.light,
+                  }
+                : "part" in out.to
+                  ? { ...out.to, part: partIdMap.get(out.to.part)! }
+                  : out.to;
           tree.outputs.push({
             ...out,
-            channel: channelMap.get(out.channel) ?? placedChild.linkMap.get(out.channel) ?? out.channel,
-            to: "part" in out.to
-              ? { ...out.to, part: partIdMap.get(out.to.part)! }
-              : out.to,
+            channel: mappedChannel,
+            to: mappedTo,
           });
         }
 
@@ -2471,11 +2967,184 @@ export function assemblePartModel(
             link: mapLink(occ.link),
             frameInLink: mapFrame(occ.link, occ.frameInLink),
             partIds: occ.partIds.map((pid) => partIdMap.get(pid) ?? pid),
+            material:
+              occ.material !== null
+                ? (materialIdMap.get(occ.material) ?? occ.material)
+                : null,
           });
         }
 
-        for (const one of sub.materials) tree.materials.push(one);
+        for (const one of sub.materials) {
+          const remapped: string | undefined = materialIdMap.get(one.id);
+          tree.materials.push(
+            remapped !== undefined ? { ...one, id: remapped, name: remapped } : one,
+          );
+        }
         for (const one of sub.images) tree.images.push(one);
+      }
+
+      // Compile assembly lines routed between child occurrence ports (before totalKg so line shares/densities participate).
+      for (const [lineName, rawLine] of Object.entries(assembly.lines ?? {})) {
+        const linePath: readonly (string | number)[] = [
+          ...sourcePath,
+          "lines",
+          lineName,
+        ];
+        if (!lineName) {
+          issues.tell(
+            "model.line",
+            "range",
+            linePath,
+            `Line name cannot be empty.`,
+            lineName,
+          );
+          continue;
+        }
+        if (children.has(lineName)) {
+          issues.tell(
+            "model.line",
+            "duplicate",
+            linePath,
+            `Line "${lineName}" cannot share its name with a child occurrence.`,
+            lineName,
+          );
+          continue;
+        }
+        const boundLine: IAutoMoviePartLine | undefined = issues.attempt(
+          "model.bind",
+          linePath,
+          (): IAutoMoviePartLine =>
+            bindPartPayload<IAutoMoviePartLine>(rawLine, values, units),
+        );
+        if (!boundLine) continue;
+        const partId: string = allocateId(usedNames, lineName);
+        const compiledLine = compilePartLine(
+          lineName,
+          partId,
+          boundLine,
+          (place, placePath) => {
+            const child: IChildEntry | null = resolveChild(place.at, [
+              ...placePath,
+              "at",
+            ]);
+            if (!child) return null;
+            const port: ISubtreePort | undefined = childPortMaps
+              .get(child)
+              ?.get(place.at.name);
+            if (!port) {
+              issues.tell(
+                "model.line",
+                "reference",
+                [...placePath, "at", "name"],
+                `Child "${child.label}" exposes no port "${place.at.name}".`,
+                place.at.name,
+              );
+              return null;
+            }
+            return {
+              link: port.link,
+              portFrame: port.frame,
+              ...(place.offset !== undefined ? { offset: place.offset } : {}),
+              occurrence: port.occurrence,
+            };
+          },
+          localLinkFrames,
+          linePath,
+          issues,
+        );
+        if (!compiledLine) continue;
+        let lineMaterial: string | null = null;
+        if (compiledLine.material !== null) {
+          lineMaterial = compiledLine.material.id;
+          tree.materials.push(compiledLine.material);
+        }
+        for (const field of compiledLine.unstated) {
+          const row: IUnstatedLook | undefined = unstatedLooks.get(field);
+          if (row) row.names.push(lineName);
+          else unstatedLooks.set(field, { path: [...linePath, field], names: [lineName] });
+        }
+        tree.parts.push({
+          id: partId,
+          name: lineName,
+          link: tree.rootLink,
+          frameInLink: compiledLine.form.frame,
+          geometry: compiledLine.form.geometry,
+          material: lineMaterial,
+          surface: boundLine.material ?? null,
+          cell: null,
+          solids: [],
+          drawnOnly: true,
+          occurrence: [...occPath, lineName],
+          featureIndex: 0,
+          sourcePath: linePath,
+        });
+        tree.lines.push(compiledLine.spec);
+        childParts.set(lineName, [partId]);
+        if (
+          compiledLine.form.volume > 0 &&
+          (compiledLine.share !== undefined || compiledLine.density !== undefined)
+        ) {
+          if (
+            compiledLine.share !== undefined &&
+            compiledLine.density !== undefined
+          ) {
+            issues.tell(
+              "model.mass",
+              "conflict",
+              linePath,
+              `Line "${lineName}" cannot state both \`share\` and \`density\`.`,
+              compiledLine.density,
+            );
+          } else if (compiledLine.share !== undefined && compiledLine.share > 0) {
+            const localCom: IAutoMovieVector3 = preparePoint({
+              position: compiledLine.form.frame.translation,
+              rotation: compiledLine.form.frame.rotation,
+            })(compiledLine.form.centroid);
+            tree.pendingAllocated.push({
+              share: compiledLine.share,
+              volume: compiledLine.form.volume,
+              use: lineName,
+              path: [...linePath, "share"],
+              cells: [
+                {
+                  partId,
+                  link: tree.rootLink,
+                  volumeFraction: 1,
+                  localCom,
+                  unitInertia: compiledLine.form.unit,
+                  localInertiaRotation: multiply(
+                    compiledLine.form.frame.rotation,
+                    compiledLine.form.inertiaRotation,
+                  ),
+                },
+              ],
+            });
+          } else if (compiledLine.density !== undefined) {
+            const localCom: IAutoMovieVector3 = preparePoint({
+              position: compiledLine.form.frame.translation,
+              rotation: compiledLine.form.frame.rotation,
+            })(compiledLine.form.centroid);
+            tree.pendingAllocated.push({
+              share: null,
+              volume: compiledLine.form.volume * compiledLine.density,
+              use: lineName,
+              path: [...linePath, "density"],
+              cells: [
+                {
+                  partId,
+                  link: tree.rootLink,
+                  volumeFraction: 1,
+                  localCom,
+                  unitInertia: compiledLine.form.unit,
+                  localInertiaRotation: multiply(
+                    compiledLine.form.frame.rotation,
+                    compiledLine.form.inertiaRotation,
+                  ),
+                },
+              ],
+            });
+          }
+        }
       }
 
       // Bind fixed joins to cord/sheet holds (`to`) and carried parts (`from`).
@@ -2878,10 +3547,134 @@ export function assemblePartModel(
         }
       }
 
-      // Collect local outputs mapped to internal channel ids.
-      for (const [index, output] of (assembly.outputs ?? []).entries()) {
+      // Resolve pending course travel couplings against local joints, channels and public controls.
+      const missingTravelDrivers: Set<string> = new Set();
+      for (const tc of pendingTravelCouplings) {
+        const driverId: string | undefined =
+          localJoinLinkIds.get(tc.driverName) ??
+          localChannelIds.get(tc.driverName) ??
+          localControlTarget.get(tc.driverName);
+        if (driverId === undefined) {
+          if (!missingTravelDrivers.has(tc.driverName)) {
+            missingTravelDrivers.add(tc.driverName);
+            issues.tell(
+              "model.assembly",
+              "reference",
+              [...tc.path, "by"],
+              `Course travel driver "${tc.driverName}" does not name a local joint, channel or public control.`,
+              tc.driverName,
+            );
+          }
+          continue;
+        }
+        tree.couplings.push({
+          row: {
+            type: "table",
+            id: allocateId(usedNames, `${tc.followerId}#travel`),
+            leader: { of: driverId },
+            follower: { of: tc.followerId },
+            rows: tc.rows,
+            ...(tc.repeats ? { repeats: true as const } : {}),
+          },
+          path: tc.path,
+        });
+      }
+
+      // Mount assembly lights on child occurrence ports before processing outputs.
+      const localLightIds: Map<string, string> = new Map();
+      for (const [lightName, rawLight] of Object.entries(assembly.lights ?? {})) {
+        const lightPath: readonly (string | number)[] = [
+          ...sourcePath,
+          "lights",
+          lightName,
+        ];
+        if (!lightName) {
+          issues.tell(
+            "model.light",
+            "range",
+            lightPath,
+            `Light name cannot be empty.`,
+            lightName,
+          );
+          continue;
+        }
+        const boundLight: IAutoMoviePartLight | undefined = issues.attempt(
+          "model.bind",
+          lightPath,
+          (): IAutoMoviePartLight =>
+            bindPartPayload<IAutoMoviePartLight>(rawLight, values, units),
+        );
+        if (!boundLight) continue;
+        const child: IChildEntry | null = resolveChild(boundLight.at, [
+          ...lightPath,
+          "at",
+        ]);
+        if (!child) continue;
+        const port: ISubtreePort | undefined = childPortMaps
+          .get(child)
+          ?.get(boundLight.at.name);
+        if (!port) {
+          issues.tell(
+            "model.light",
+            "reference",
+            [...lightPath, "at", "name"],
+            `Child "${child.label}" exposes no port "${boundLight.at.name}".`,
+            boundLight.at.name,
+          );
+          continue;
+        }
+        const internalLightId: string = allocateId(usedNames, lightName);
+        localLightIds.set(lightName, internalLightId);
+        const placedLight: IAutoMovieLight = placeLight(
+          { ...boundLight, id: internalLightId } as unknown as IAutoMovieModelLight,
+          port.frame,
+        );
+        tree.lights.push({ link: port.link, light: placedLight });
+      }
+
+      // Collect local outputs mapped to internal channel, light and dedicated look material ids.
+      const partIndexById: Map<string, number> = new Map(
+        tree.parts.map((part, idx): [string, number] => [part.id, idx]),
+      );
+      const materialById: Map<string, IAutoMovieMaterial> = new Map();
+      for (const mat of tree.materials) {
+        if (!materialById.has(mat.id)) materialById.set(mat.id, mat);
+      }
+      const dedicatedLookMaterials: Map<string, string> = new Map();
+      const emissionRests: Map<string, number> = new Map();
+      const ensureDedicatedLookMaterial = (partId: string): string => {
+        const existing: string | undefined = dedicatedLookMaterials.get(partId);
+        if (existing !== undefined) return existing;
+        const partIdx: number = partIndexById.get(partId)!;
+        const partEntry: ISubtreePart = tree.parts[partIdx]!;
+        const dedicatedId: string = allocateId(usedNames, `${partId}#look`);
+        const baseMat: IAutoMovieMaterial | undefined =
+          partEntry.material !== null
+            ? materialById.get(partEntry.material)
+            : undefined;
+        const cloned: IAutoMovieMaterial = baseMat
+          ? { ...baseMat, id: dedicatedId, name: dedicatedId }
+          : {
+              id: dedicatedId,
+              name: dedicatedId,
+              baseColor: srgbHexToLinearColor(UNSTATED_LOOK.color),
+              metallic: 0,
+              roughness: UNSTATED_LOOK.roughness,
+              emissive: null,
+              opacity: 1,
+              baseColorTexture: null,
+            };
+        tree.materials.push(cloned);
+        materialById.set(dedicatedId, cloned);
+        tree.parts[partIdx] = { ...partEntry, material: dedicatedId };
+        dedicatedLookMaterials.set(partId, dedicatedId);
+        return dedicatedId;
+      };
+
+      for (const [index, rawOutput] of (assembly.outputs ?? []).entries()) {
+        const output = rawOutput as unknown as IAutoMoviePartOutput;
         const outputPath: readonly (string | number)[] = [...sourcePath, "outputs", index];
-        const { to } = output;
+        const { to, rest } = output;
         if (to.type === "fill" && typeof to.share !== "number") {
           issues.tell(
             "model.assembly",
@@ -2904,6 +3697,132 @@ export function assemblePartModel(
             output.channel,
           );
           continue;
+        }
+        const isEmission: boolean =
+          (to.type === "light" || to.type === "material" || to.type === "look") &&
+          to.property === "emission";
+        if (rest !== undefined && !isEmission) {
+          issues.tell(
+            "model.output",
+            "unsupported",
+            [...outputPath, "rest"],
+            `Only an emission rests at what its output states.`,
+            rest,
+          );
+        }
+        if (to.type === "look") {
+          const group = children.get(to.part);
+          if (!group) {
+            issues.tell(
+              "model.assembly",
+              "reference",
+              [...outputPath, "to", "part"],
+              `Assembly has no child occurrence "${to.part}" for a look output.`,
+              to.part,
+            );
+            continue;
+          }
+          let targetPartIds: readonly string[];
+          if (to.key !== undefined) {
+            const entry = group.get(to.key);
+            if (!entry) {
+              issues.tell(
+                "model.assembly",
+                "reference",
+                [...outputPath, "to", "key"],
+                `Child "${to.part}" has no copy key "${to.key}" for a look output.`,
+                to.key,
+              );
+              continue;
+            }
+            targetPartIds = [...(childPartIds.get(entry)?.values() ?? [])];
+          } else {
+            targetPartIds = childParts.get(to.part) ?? [];
+          }
+          if (targetPartIds.length === 0) {
+            issues.tell(
+              "model.assembly",
+              "reference",
+              [...outputPath, "to", "part"],
+              `Assembly draws no part "${to.part}" that a look output could modulate.`,
+              to.part,
+            );
+            continue;
+          }
+          for (const partId of targetPartIds) {
+            const dedicatedMatId: string = ensureDedicatedLookMaterial(partId);
+            if (isEmission && rest !== undefined) {
+              const key: string = JSON.stringify(["material", dedicatedMatId]);
+              const known: number | undefined = emissionRests.get(key);
+              if (known === undefined) emissionRests.set(key, rest);
+              if (!(rest >= 0 && rest !== Infinity) || (known !== undefined && known !== rest)) {
+                issues.tell(
+                  "model.output",
+                  "range",
+                  [...outputPath, "rest"],
+                  `An emission rests at one factor of at least 0 for all of its channels.`,
+                  rest,
+                );
+              }
+            }
+            tree.outputs.push({
+              ...output,
+              channel: mappedChannel,
+              to: {
+                type: "material",
+                material: dedicatedMatId,
+                property: to.property,
+              },
+            });
+          }
+          continue;
+        }
+        if (to.type === "light") {
+          const mappedLight: string | undefined = localLightIds.get(to.light);
+          if (mappedLight === undefined) {
+            issues.tell(
+              "model.output",
+              "reference",
+              [...outputPath, "to", "light"],
+              `Assembly has no light "${to.light}" that an output could modulate.`,
+              to.light,
+            );
+            continue;
+          }
+          if (isEmission && rest !== undefined) {
+            const key: string = JSON.stringify(["light", mappedLight]);
+            const known: number | undefined = emissionRests.get(key);
+            if (known === undefined) emissionRests.set(key, rest);
+            if (!(rest >= 0 && rest !== Infinity) || (known !== undefined && known !== rest)) {
+              issues.tell(
+                "model.output",
+                "range",
+                [...outputPath, "rest"],
+                `An emission rests at one factor of at least 0 for all of its channels.`,
+                rest,
+              );
+            }
+          }
+          tree.outputs.push({
+            ...output,
+            channel: mappedChannel,
+            to: { ...to, light: mappedLight },
+          });
+          continue;
+        }
+        if (isEmission && rest !== undefined && to.type === "material") {
+          const key: string = JSON.stringify(["material", to.material]);
+          const known: number | undefined = emissionRests.get(key);
+          if (known === undefined) emissionRests.set(key, rest);
+          if (!(rest >= 0 && rest !== Infinity) || (known !== undefined && known !== rest)) {
+            issues.tell(
+              "model.output",
+              "range",
+              [...outputPath, "rest"],
+              `An emission rests at one factor of at least 0 for all of its channels.`,
+              rest,
+            );
+          }
         }
         if (!("part" in to)) {
           tree.outputs.push({ ...output, channel: mappedChannel, to });
@@ -3499,6 +4418,7 @@ interface ISubtreeOccurrence extends IDetail {
   readonly deforming: boolean;
   readonly drawnOnly: boolean;
   readonly imported?: true;
+  readonly mirror?: readonly [number, number, number];
   readonly material: string | null;
   readonly sourcePath: readonly (string | number)[];
 }
@@ -3522,6 +4442,8 @@ interface ISubtree {
     readonly path: readonly (string | number)[];
   }[];
   readonly outputs: IAutoMovieModelOutput[];
+  readonly lights: ISubtreeLight[];
+  readonly lines: IPartLineSpec[];
   readonly materials: IAutoMovieMaterial[];
   readonly images: IAutoMovieImage[];
   /** What it states for its rig beside channels, couplings and materials. */
@@ -3543,6 +4465,11 @@ interface IStatedMaterial {
   readonly path: readonly (string | number)[];
 }
 
+interface ISubtreeLight {
+  readonly link: string;
+  readonly light: IAutoMovieLight;
+}
+
 interface ISubtreeYieldHold {
   readonly link: string;
   readonly frame: IAutoMovieTransform;
@@ -3556,7 +4483,15 @@ interface IChildEntry {
   readonly label: string;
   readonly sourcePath: readonly (string | number)[];
   readonly subtree: ISubtree;
-  readonly copyFrame?: IAutoMovieTransform;
+  readonly rawCopyFrame?: IAutoMoviePartDeclaredFrame;
+  readonly courseFrame?: IAutoMovieTransform;
+  readonly courseTravel?: {
+    readonly copyIndex: number;
+    readonly closed: boolean;
+    readonly travels: IAutoMoviePartCourse.ITravel;
+    readonly stations: readonly { readonly steps: number; readonly frame: IAutoMovieTransform }[];
+    readonly path: readonly (string | number)[];
+  };
 }
 
 interface IPlacedChild {
@@ -3615,6 +4550,8 @@ function emptySubtree(): ISubtree {
     channels: new Map(),
     couplings: [],
     outputs: [],
+    lights: [],
+    lines: [],
     materials: [],
     images: [],
     stated: [],
@@ -3923,6 +4860,7 @@ function subtreeFromCompiled(
       deforming: occ.deforming,
       drawnOnly: occ.drawnOnly,
       ...(occ.imported ? { imported: true as const } : {}),
+      ...(occ.mirror !== undefined ? { mirror: occ.mirror } : {}),
       material: occ.material,
       sourcePath: occ.sourcePath,
     });
@@ -3948,6 +4886,94 @@ function subtreeFromCompiled(
         });
       }
     }
+  }
+  for (const entry of compiled.scene.lights ?? []) {
+    tree.lights.push({
+      link: entry.link ?? rootLink,
+      light: entry.light,
+    });
+  }
+  const compiledPartById: Map<string, IAutoMovieModelPart> = new Map(
+    compiled.model.parts.map((part) => [part.id, part]),
+  );
+  const compiledEndToAnchor = (
+    end: IAutoMovieCompiledModel.ILineEnd,
+  ): { readonly anchor: IPartLineSpec.IAnchor } => {
+    if (end.type === "affordance") {
+      const site = compiled.sites[end.affordance];
+      if (site) {
+        return {
+          anchor: {
+            link: site.link,
+            portFrame: site.frame,
+            occurrence: [...occPath, ...site.occurrence.slice(1)],
+          },
+        };
+      }
+      return {
+        anchor: {
+          link: rootLink,
+          portFrame: identity(),
+          occurrence: occPath,
+        },
+      };
+    }
+    if (end.part === null) {
+      return {
+        anchor: {
+          link: rootLink,
+          portFrame: {
+            translation: end.at,
+            rotation: { x: 0, y: 0, z: 0, w: 1 },
+            scale: { x: 1, y: 1, z: 1 },
+          },
+          occurrence: occPath,
+        },
+      };
+    }
+    const carrierLink: string = compiled.links[end.part] ?? rootLink;
+    const carrierPart = compiledPartById.get(end.part);
+    const linkFrame: IAutoMovieTransform = compiled.linkFrames[carrierLink] ?? identity();
+    const partInLink: IAutoMovieTransform = compose(
+      invertFrame(linkFrame),
+      carrierPart?.transform ?? identity(),
+    );
+    const ptInLink: IAutoMovieVector3 = preparePoint(rigidFrame(partInLink))(end.at);
+    return {
+      anchor: {
+        link: carrierLink,
+        portFrame: {
+          translation: ptInLink,
+          rotation: partInLink.rotation,
+          scale: { x: 1, y: 1, z: 1 },
+        },
+        occurrence: occPath,
+      },
+    };
+  };
+  for (const span of compiled.model.spans) {
+    const fromA = compiledEndToAnchor(span.from);
+    const toA = compiledEndToAnchor(span.to);
+    tree.lines.push({
+      partId: span.id,
+      from: fromA.anchor,
+      to: toA.anchor,
+      ...(span.through
+        ? {
+            through: span.through.map((pass) => ({
+              at: compiledEndToAnchor(pass.at).anchor,
+              round: pass.round,
+            })),
+          }
+        : {}),
+      ...(span.hangs !== undefined ? { hangs: span.hangs } : {}),
+      radius: span.radius,
+      section: span.section,
+      length: span.length,
+      matter: span.matter,
+      ...(span.deviation !== undefined ? { deviation: span.deviation } : {}),
+      path: sourcePath,
+    });
   }
   tree.outputs.push(...(compiled.scene.outputs ?? []));
   tree.materials.push(...compiled.model.materials);
@@ -4145,4 +5171,294 @@ function isPartRef(value: unknown): value is IAutoMoviePartRef {
     typeof (value as { readonly use?: unknown }).use === "string" &&
     typeof (value as { readonly name?: unknown }).name === "string"
   );
+}
+
+/** 180-degree rotation about local +X (`F_flip^-1 === F_flip`), inverting local +Y and +Z. */
+const FLIP_X_180: IAutoMovieTransform = {
+  translation: { x: 0, y: 0, z: 0 },
+  rotation: { x: 1, y: 0, z: 0, w: 0 },
+  scale: { x: 1, y: 1, z: 1 },
+};
+
+/** 180-degree rotation about local +Z, aligning canonical `y`-reflected port/site `+Y` outward. */
+const FLIP_Z_180: IAutoMovieTransform = {
+  translation: { x: 0, y: 0, z: 0 },
+  rotation: { x: 0, y: 0, z: 1, w: 0 },
+  scale: { x: 1, y: 1, z: 1 },
+};
+
+/**
+ * Reflect a compiled subtree across its local plane `x = 0`, `y = 0`, or `z = 0`.
+ *
+ * Geometry, hulls, ports, sites, boundaries, lights, lines, mass properties, and joint
+ * senses are mirrored consistently so outward triangle winding and right-handed frames are
+ * preserved across every link.
+ */
+function mirrorSubtree(
+  sub: ISubtree,
+  across: "x" | "y" | "z",
+): ISubtree {
+  const plane = {
+    point: { x: 0, y: 0, z: 0 },
+    normal: {
+      x: across === "x" ? 1 : 0,
+      y: across === "y" ? 1 : 0,
+      z: across === "z" ? 1 : 0,
+    },
+  };
+  const flipVec = (v: IAutoMovieVector3): IAutoMovieVector3 => ({
+    x: across === "x" ? -v.x : v.x,
+    y: across === "y" ? -v.y : v.y,
+    z: across === "z" ? -v.z : v.z,
+  });
+  const flipQuat = (
+    q: IAutoMovieTransform["rotation"],
+  ): IAutoMovieTransform["rotation"] =>
+    across === "x"
+      ? { x: q.x, y: -q.y, z: -q.z, w: q.w }
+      : across === "y"
+        ? { x: -q.x, y: q.y, z: -q.z, w: q.w }
+        : { x: -q.x, y: -q.y, z: q.z, w: q.w };
+
+  // Hinge sense reverses across x/z (and already reverses canonically across y);
+  // slide sense preserves across x/z (and flips across y).
+  const flippedLinks: Set<string> = new Set();
+  for (const [linkId, node] of sub.links) {
+    if (!node.joint) continue;
+    const needsFlip: boolean =
+      node.joint.kind === "hinge" ? across !== "y" : across === "y";
+    if (needsFlip) flippedLinks.add(linkId);
+  }
+
+  const inLinkFrame = (
+    linkId: string,
+    frame: IAutoMovieTransform,
+  ): IAutoMovieTransform => {
+    const reflected: IAutoMovieTransform = mirrorFrame(frame, plane, across);
+    return flippedLinks.has(linkId) ? compose(FLIP_X_180, reflected) : reflected;
+  };
+  const inLinkPoint = (
+    linkId: string,
+    point: IAutoMovieVector3,
+  ): IAutoMovieVector3 => {
+    const reflected: IAutoMovieVector3 = flipVec(point);
+    return flippedLinks.has(linkId)
+      ? { x: reflected.x, y: -reflected.y, z: -reflected.z }
+      : reflected;
+  };
+  const inLinkQuat = (
+    linkId: string,
+    q: IAutoMovieTransform["rotation"],
+  ): IAutoMovieTransform["rotation"] => {
+    const reflected = flipQuat(q);
+    return flippedLinks.has(linkId)
+      ? multiply(FLIP_X_180.rotation, reflected)
+      : reflected;
+  };
+  const inLinkOriented = (
+    linkId: string,
+    frame: IAutoMovieTransform,
+  ): IAutoMovieTransform => {
+    const reflected: IAutoMovieTransform = mirrorFrame(frame, plane, across);
+    const outward: IAutoMovieTransform =
+      across === "y" ? compose(reflected, FLIP_Z_180) : reflected;
+    return flippedLinks.has(linkId) ? compose(FLIP_X_180, outward) : outward;
+  };
+
+  const links: Map<string, ILinkNode> = new Map();
+  for (const [linkId, node] of sub.links) {
+    if (node.parent === null) {
+      links.set(linkId, node);
+      continue;
+    }
+    let rest: IAutoMovieTransform = mirrorFrame(node.restInParent, plane, across);
+    if (flippedLinks.has(node.parent)) rest = compose(FLIP_X_180, rest);
+    if (flippedLinks.has(linkId)) rest = compose(rest, FLIP_X_180);
+    links.set(linkId, { ...node, restInParent: rest });
+  }
+
+  const parts: ISubtreePart[] = sub.parts.map((p): ISubtreePart => {
+    const reflected = mirrorPartGeometry(p.geometry, p.cell, p.solids, across);
+    let frameInLink: IAutoMovieTransform = inLinkFrame(p.link, p.frameInLink);
+    if (
+      across === "y" &&
+      p.geometry.type === "primitive" &&
+      p.geometry.shape.type === "cone"
+    ) {
+      frameInLink = compose(frameInLink, FLIP_Z_180);
+    }
+    const solids: readonly IAutoMoviePhysicalShape[] = flippedLinks.has(p.link)
+      ? reflected.solids.map((s) => ({
+          ...s,
+          transform: prepareCompose({
+            position: FLIP_X_180.translation,
+            rotation: FLIP_X_180.rotation,
+          })(s.transform),
+        }))
+      : reflected.solids;
+    return {
+      ...p,
+      frameInLink,
+      geometry: reflected.geometry,
+      cell: reflected.cell,
+      solids,
+    };
+  });
+
+  const massItems: ISubtreeMassItem[] = sub.massItems.map((m) => ({
+    ...m,
+    localCom: inLinkPoint(m.link, m.localCom),
+    localInertiaRotation: inLinkQuat(m.link, m.localInertiaRotation),
+  }));
+
+  const pendingAllocated: IPendingAllocated[] = sub.pendingAllocated.map(
+    (pend) => ({
+      ...pend,
+      cells: pend.cells.map((cell) => ({
+        ...cell,
+        localCom: inLinkPoint(cell.link, cell.localCom),
+        localInertiaRotation: inLinkQuat(cell.link, cell.localInertiaRotation),
+      })),
+    }),
+  );
+
+  const ports: Map<string, ISubtreePort> = new Map();
+  for (const [name, port] of sub.ports) {
+    ports.set(name, {
+      ...port,
+      frame: inLinkOriented(port.link, port.frame),
+    });
+  }
+
+  const mirrorSite = (site: ISubtreeSite): ISubtreeSite => ({
+    ...site,
+    frame: inLinkOriented(site.link, site.frame),
+    ...(site.holds !== undefined && across !== "y"
+      ? { holds: mirrorHolds(site.holds, across) }
+      : {}),
+  });
+  const sites: Map<string, ISubtreeSite> = new Map();
+  for (const [name, site] of sub.sites) sites.set(name, mirrorSite(site));
+  const keyedSites: Map<string, ISubtreeSite> = new Map();
+  for (const [key, site] of sub.keyedSites) keyedSites.set(key, mirrorSite(site));
+
+  const bands: Map<string, ISubtreeBand> = new Map();
+  for (const [name, band] of sub.bands) {
+    const newFrame: IAutoMovieTransform = inLinkOriented(band.link, band.frame);
+    bands.set(name, {
+      ...band,
+      frame: newFrame,
+      partFrame: transformToPartFrame(newFrame),
+      axisInLink: rotateVector(newFrame.rotation, { x: 0, y: 1, z: 0 }),
+    });
+  }
+
+  const mirrorBoundary = (bn: ISubtreeBoundary): ISubtreeBoundary => ({
+    ...bn,
+    frameInLink: inLinkFrame(bn.link, bn.frameInLink),
+  });
+  const boundaries: Map<string, ISubtreeBoundary> = new Map();
+  for (const [name, bn] of sub.boundaries) boundaries.set(name, mirrorBoundary(bn));
+  const seams: ISubtreeSeam[] = sub.seams.map((seam) => ({
+    ...seam,
+    a: seam.a ? mirrorBoundary(seam.a) : null,
+    b: seam.b ? mirrorBoundary(seam.b) : null,
+  }));
+
+  const axisScale: readonly [number, number, number] = [
+    across === "x" ? -1 : 1,
+    across === "y" ? -1 : 1,
+    across === "z" ? -1 : 1,
+  ];
+  const occurrences: ISubtreeOccurrence[] = sub.occurrences.map((occ) => {
+    const prev: readonly [number, number, number] = occ.mirror ?? [1, 1, 1];
+    const next: readonly [number, number, number] = [
+      prev[0] * axisScale[0],
+      prev[1] * axisScale[1],
+      prev[2] * axisScale[2],
+    ];
+    const hasMirror: boolean = next[0] !== 1 || next[1] !== 1 || next[2] !== 1;
+    const { mirror: _prevMirror, ...restOcc } = occ;
+    return {
+      ...restOcc,
+      frameInLink: inLinkFrame(occ.link, occ.frameInLink),
+      ...(hasMirror ? { mirror: next } : {}),
+    };
+  });
+
+  const lights: ISubtreeLight[] = sub.lights.map((entry) => {
+    const reflected: IAutoMovieTransform = mirrorFrame(
+      entry.light.transform,
+      plane,
+      across,
+    );
+    const aimed: IAutoMovieTransform =
+      across === "z" ? compose(reflected, FLIP_X_180) : reflected;
+    const finalTransform: IAutoMovieTransform = flippedLinks.has(entry.link)
+      ? compose(FLIP_X_180, aimed)
+      : aimed;
+    return {
+      ...entry,
+      light: {
+        ...entry.light,
+        transform: finalTransform,
+      },
+    };
+  });
+
+  const mirrorLineAnchor = (
+    anchor: IPartLineSpec.IAnchor,
+  ): IPartLineSpec.IAnchor => ({
+    ...anchor,
+    portFrame: inLinkOriented(anchor.link, anchor.portFrame),
+    ...(anchor.offset !== undefined
+      ? {
+          offset:
+            across === "x"
+              ? ([-anchor.offset[0], anchor.offset[1], anchor.offset[2]] as const)
+              : across === "y"
+                ? ([-anchor.offset[0], anchor.offset[1], anchor.offset[2]] as const)
+                : ([anchor.offset[0], anchor.offset[1], -anchor.offset[2]] as const),
+        }
+      : {}),
+  });
+  const lines: IPartLineSpec[] = sub.lines.map((lineSpec) => ({
+    ...lineSpec,
+    from: mirrorLineAnchor(lineSpec.from),
+    to: mirrorLineAnchor(lineSpec.to),
+    ...(lineSpec.through !== undefined
+      ? {
+          through: lineSpec.through.map((pass) => ({
+            ...pass,
+            at: mirrorLineAnchor(pass.at),
+          })),
+        }
+      : {}),
+  }));
+
+  const yieldHolds: Map<string, ISubtreeYieldHold> = new Map();
+  for (const [id, hold] of sub.yieldHolds) {
+    yieldHolds.set(id, {
+      ...hold,
+      frame: inLinkOriented(hold.link, hold.frame),
+    });
+  }
+
+  return {
+    ...sub,
+    links,
+    parts,
+    massItems,
+    pendingAllocated,
+    ports,
+    sites,
+    keyedSites,
+    bands,
+    boundaries,
+    seams,
+    occurrences,
+    lights,
+    lines,
+    yieldHolds,
+  };
 }

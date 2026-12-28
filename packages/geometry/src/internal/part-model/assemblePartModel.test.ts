@@ -939,3 +939,517 @@ test("tells a drawing without any part and compiles and poses the same model", (
   const solid = AutoMovieGeometryModel.assemblePart({ id: "post", root: { part: block({}) } });
   assert.ok(solid.success && AutoMovieGeometryModel.realizePartAppearance(solid.value).success);
 });
+
+test("scales volume-weighted allocated mass by relative density and supports density 0", (): void => {
+  const leafWithWeight = (weight: IAutoMoviePartLeaf.Weight, hollow?: true): IAutoMoviePartLeaf => ({
+    ...block({ base: port(0, 0, 0), top: port(0, 0.2, 0) }),
+    element: {
+      ...block({}).element,
+      weight,
+      ...(hollow ? { hollow } : {}),
+    },
+  });
+
+  const mixed = AutoMovieGeometryModel.assemblePart({
+    id: "density-mix",
+    root: {
+      part: {
+        type: "assembly",
+        base: "heavy",
+        totalKg: 4,
+        uses: {
+          heavy: { part: leafWithWeight({ type: "allocated", density: 3 }) },
+          light: { part: leafWithWeight({ type: "allocated" }) },
+          foam: { part: leafWithWeight({ type: "allocated", density: 0 }) },
+        },
+        joins: {
+          stack1: { type: "fixed", from: { use: "heavy", name: "top" }, to: { use: "light", name: "base" } },
+          stack2: { type: "fixed", from: { use: "light", name: "top" }, to: { use: "foam", name: "base" } },
+        },
+      },
+    },
+  });
+  assert.ok(mixed.success, JSON.stringify(mixed));
+  assert.ok(Math.abs(mixed.value.masses["heavy:heavy"]! - 3) < 1e-9);
+  assert.ok(Math.abs(mixed.value.masses["light:light"]! - 1) < 1e-9);
+  assert.equal(mixed.value.masses["foam:foam"], undefined);
+  assert.ok(mixed.value.solids["foam:foam"]!.length > 0);
+  assert.ok(mixed.value.unweighed.includes("foam:foam"));
+
+  // Standalone density: 0 leaf retains its collider and needs no enclosing totalKg.
+  const weightless = AutoMovieGeometryModel.assemblePart({
+    id: "weightless",
+    root: { part: leafWithWeight({ type: "allocated", density: 0 }) },
+  });
+  assert.ok(weightless.success, JSON.stringify(weightless));
+  assert.equal(weightless.value.masses["weightless"], undefined);
+  assert.ok(weightless.value.solids["weightless"]!.length > 0);
+
+  // Reject share+density conflict, negative density, and hollow: true with positive density.
+  const conflict = AutoMovieGeometryModel.assemblePart({
+    id: "conflict",
+    root: { part: leafWithWeight({ type: "allocated", share: 1, density: 2 }) },
+  });
+  assert.ok(!conflict.success && conflict.errors.some(({ kind }) => kind === "conflict"));
+  const neg = AutoMovieGeometryModel.assemblePart({
+    id: "neg",
+    root: { part: leafWithWeight({ type: "allocated", density: -1 }) },
+  });
+  assert.ok(!neg.success && neg.errors.some(({ kind }) => kind === "range"));
+  const hollowDense = AutoMovieGeometryModel.assemblePart({
+    id: "hollow-dense",
+    root: { part: leafWithWeight({ type: "allocated", density: 2 }, true) },
+  });
+  assert.ok(!hollowDense.success && hollowDense.errors.some(({ kind }) => kind === "unsupported"));
+});
+
+test("resolves declarative facing, aim and turns frames on leaf ports and assembly copies", (): void => {
+  const aimedLeaf: IAutoMoviePartLeaf = {
+    type: "leaf",
+    element: {
+      shape: { type: "box", width: 0.2, height: 0.4, depth: 0.2 },
+      color: "#808080",
+      roughness: 0.5,
+      weight: { type: "measured", kg: 1 },
+    },
+    ports: {
+      base: {
+        frame: {
+          type: "facing",
+          xyz: [0, 0, 0],
+          out: { to: "tip" },
+          along: [0, 0, 1],
+        } as unknown as IAutoMoviePartPort["frame"],
+        accepts: "both",
+      },
+      tip: {
+        frame: {
+          type: "turns",
+          xyz: [0, 0.4, 0],
+          turns: [{ axis: "y", degrees: 90 }],
+        } as unknown as IAutoMoviePartPort["frame"],
+        accepts: "both",
+      },
+    },
+  };
+  const made = AutoMovieGeometryModel.assemblePart({ id: "aimed", root: { part: aimedLeaf } });
+  assert.ok(made.success, JSON.stringify(made));
+  const basePort = made.value.ports["base"]!;
+  const tipPort = made.value.ports["tip"]!;
+  assert.ok(Math.abs(tipPort.restFrame.translation.y - 0.4) < 1e-12);
+  // Base port +Y aims at tip (0, 0.4, 0), +X along (0, 0, 1).
+  assert.ok(Math.abs(basePort.restFrame.rotation.y - (-Math.SQRT1_2)) < 1e-9 || Math.abs(basePort.restFrame.rotation.y - Math.SQRT1_2) < 1e-9);
+});
+
+test("compiles leaf emissive/decal, assembly look outputs with sibling isolation, lights and lines", (): void => {
+  const bulbLeaf: IAutoMoviePartLeaf = {
+    type: "leaf",
+    element: {
+      shape: { type: "sphere", radius: 0.05 },
+      color: "#ffffff",
+      roughness: 0.3,
+      emissive: { r: 1, g: 0.9, b: 0.7, a: null, hex: null },
+      decal: true,
+      weight: { type: "measured", kg: 0.2 },
+    },
+    ports: { base: port(0, 0, 0), front: port(0, 0.06, 0) },
+  };
+  const lampAssembly: IAutoMoviePartAssembly = {
+    type: "assembly",
+    base: "stand",
+    uses: {
+      stand: { part: block({ left: port(-0.2, 0.1, 0), right: port(0.2, 0.1, 0), hinge: port(0, 0.2, 0) }) },
+      arm: { part: block({ base: port(0, 0, 0), tip: port(0, 0.3, 0) }) },
+      bulbA: { part: bulbLeaf },
+      bulbB: { part: bulbLeaf },
+    },
+    joins: {
+      leftBulb: { type: "fixed", from: { use: "stand", name: "left" }, to: { use: "bulbA", name: "base" } },
+      rightBulb: { type: "fixed", from: { use: "stand", name: "right" }, to: { use: "bulbB", name: "base" } },
+      swing: { type: "hinge", from: { use: "stand", name: "hinge" }, to: { use: "arm", name: "base" }, range: [-45, 45] },
+    },
+    lights: {
+      headlamp: {
+        type: "point",
+        color: { r: 1, g: 0.95, b: 0.85, a: null, hex: null },
+        intensity: 120,
+        range: 10,
+        at: { use: "arm", name: "tip" },
+      },
+    },
+    lines: {
+      cord: {
+        from: { at: { use: "stand", name: "left" } },
+        to: { at: { use: "arm", name: "tip" } },
+        radius: 0.004,
+        color: "#222222",
+        roughness: 0.7,
+      },
+    },
+    rig: {
+      channels: [{ id: "power", unit: "1", range: { least: 0, most: 1 }, rest: 0 }],
+    },
+    controls: {
+      swing: { joint: "swing" },
+      power: { channel: "power" },
+    },
+    outputs: [
+      {
+        channel: "power",
+        factor: 1,
+        rest: 0,
+        to: { type: "look", part: "bulbA", property: "emission" },
+      } as unknown as NonNullable<IAutoMoviePartAssembly["outputs"]>[number],
+      {
+        channel: "power",
+        factor: 1,
+        rest: 0,
+        to: { type: "light", light: "headlamp", property: "emission" },
+      },
+    ],
+  };
+
+  const made = AutoMovieGeometryModel.assemblePart({ id: "lamp", root: { part: lampAssembly } });
+  assert.ok(made.success, JSON.stringify(made));
+
+  // BulbA and BulbB originally shared the same look; the look output clones a dedicated material for bulbA alone.
+  const partA = made.value.scene.parts.find((p) => p.id === "bulbA:bulbA")!;
+  const partB = made.value.scene.parts.find((p) => p.id === "bulbB:bulbB")!;
+  assert.ok(partA.material !== null && partB.material !== null);
+  assert.notEqual(partA.material, partB.material);
+  const matA = made.value.scene.materials.find((m) => m.id === partA.material)!;
+  const matB = made.value.scene.materials.find((m) => m.id === partB.material)!;
+  assert.deepEqual(matA.emissive, { r: 1, g: 0.9, b: 0.7, a: null, hex: null });
+  assert.equal(matA.decal, true);
+  assert.deepEqual(matB.emissive, { r: 1, g: 0.9, b: 0.7, a: null, hex: null });
+
+  // Lowered outputs target bulbA's dedicated material and headlamp's internal light id.
+  assert.equal(made.value.scene.outputs?.length, 2);
+  assert.deepEqual(made.value.scene.outputs?.[0]?.to, {
+    type: "material",
+    material: partA.material,
+    property: "emission",
+  });
+  assert.equal(made.value.scene.lights?.length, 1);
+  assert.equal(made.value.scene.lights?.[0]?.link, "swing");
+  assert.deepEqual(made.value.scene.outputs?.[1]?.to, {
+    type: "light",
+    light: made.value.scene.lights?.[0]?.light.id,
+    property: "emission",
+  });
+
+  // Assembly line produces both a drawn part and a compiled span referencing the moving arm part.
+  assert.equal(made.value.model.spans.length, 1);
+  const span = made.value.model.spans[0]!;
+  assert.equal(span.id, "cord");
+  assert.equal(span.from.type, "part");
+  assert.equal(span.from.part, null);
+  assert.equal(span.to.type, "part");
+  assert.equal(span.to.part, "arm:arm");
+  assert.ok(made.value.scene.parts.some((p) => p.id === "cord"));
+});
+
+test("expands use.course copies with single formsOf build and drives course travels", (): void => {
+  const slatLeaf: IAutoMoviePartLeaf = {
+    type: "leaf",
+    element: {
+      shape: { type: "box", width: 0.08, height: 0.02, depth: 0.04 },
+      color: "#666666",
+      roughness: 0.5,
+      weight: { type: "measured", kg: 0.1 },
+    },
+    ports: { center: port(0, 0, 0) },
+  };
+
+  // Work-count guard: 12-copy circle course shares one built slat form in caller memo and standalone mode.
+  const builtShapes: Set<string> = new Set();
+  const wheelRoot = {
+    part: {
+      type: "assembly" as const,
+      base: "hub",
+      uses: {
+        hub: { part: block({ center: port(0, 0, 0) }) },
+        spoke: {
+          part: slatLeaf,
+          course: { shape: { type: "circle" as const }, count: 12 },
+        },
+      },
+      joins: {},
+      ports: {
+        spoke0: { use: "spoke", key: "0", name: "center" },
+        spoke3: { use: "spoke", key: "3", name: "center" },
+      },
+    },
+  };
+  const wheel = AutoMovieGeometryModel.assemblePart({ id: "spoked", root: wheelRoot });
+  assert.ok(wheel.success, JSON.stringify(wheel));
+  assert.equal(wheel.value.scene.parts.length, 13);
+  // All 12 standalone spokes share the exact same underlying geometry object from formsCache!
+  const spokeGeoms = new Set(
+    wheel.value.scene.parts
+      .filter((p) => p.id.startsWith("spoke["))
+      .map((p) => p.geometry),
+  );
+  assert.equal(spokeGeoms.size, 1);
+  // Caller memo sees only 2 unique shapes built across 13 parts.
+  const cachedForms = new Map<string, ReturnType<typeof AutoMovieGeometryModel.buildForms>>();
+  const wheelMemo = AutoMovieGeometryModel.assemblePart({
+    id: "spoked",
+    root: wheelRoot,
+    formsOf: (req) => {
+      const k = JSON.stringify(req);
+      let v = cachedForms.get(k);
+      if (!v) {
+        builtShapes.add(k);
+        v = AutoMovieGeometryModel.buildForms(req);
+        cachedForms.set(k, v);
+      }
+      return v;
+    },
+  });
+  assert.ok(wheelMemo.success);
+  assert.equal(builtShapes.size, 2);
+  assert.deepEqual(wheelMemo, wheel);
+
+  // Line course with travels advances each copy to the next copy's place when driver advances by `step`.
+  const conveyor = AutoMovieGeometryModel.assemblePart({
+    id: "conveyor",
+    root: {
+      part: {
+        type: "assembly",
+        base: "frame",
+        uses: {
+          frame: { part: block({ center: port(0, 0, 0) }) },
+          slat: {
+            part: slatLeaf,
+            course: {
+              shape: { type: "line", along: "x", length: 0.6 },
+              count: 4,
+              keys: ["a", "b", "c", "d"],
+              travels: { by: "drive", step: 1 },
+            },
+          },
+        },
+        joins: {},
+        rig: {
+          channels: [{ id: "drive", unit: "1", range: { least: 0, most: 3 }, rest: 0 }],
+        },
+        controls: { drive: { channel: "drive" } },
+        ports: {
+          slatA: { use: "slat", key: "a", name: "center" },
+          slatB: { use: "slat", key: "b", name: "center" },
+        },
+      },
+    },
+  });
+  assert.ok(conveyor.success, JSON.stringify(conveyor));
+  const reader = AutoMovieGeometryModel.preparePart(conveyor.value, {
+    ports: ["slatA", "slatB"],
+    controls: ["drive"],
+  });
+  assert.ok(reader.success);
+  const at0 = reader.value.pose({ drive: 0 });
+  const at1 = reader.value.pose({ drive: 1 });
+  assert.ok(at0.success && at1.success);
+  assert.ok(Math.abs(at0.value.ports["slatA"]!.xyz[0] - 0) < 1e-9);
+  assert.ok(Math.abs(at0.value.ports["slatB"]!.xyz[0] - 0.2) < 1e-9);
+  // After 1 step, slat A stands where slat B stood at rest!
+  assert.ok(Math.abs(at1.value.ports["slatA"]!.xyz[0] - 0.2) < 1e-9);
+  assert.ok(Math.abs(at1.value.ports["slatB"]!.xyz[0] - 0.4) < 1e-9);
+
+  // Reject copies + course conflict.
+  const badConflict = AutoMovieGeometryModel.assemblePart({
+    id: "bad-course",
+    root: {
+      part: {
+        type: "assembly",
+        base: "hub",
+        uses: {
+          hub: { part: block({}) },
+          item: {
+            part: slatLeaf,
+            copies: [{ key: "a", frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] } }],
+            course: { shape: { type: "circle" }, count: 2 },
+          },
+        },
+        joins: {},
+      },
+    },
+  });
+  assert.ok(!badConflict.success && badConflict.errors.some(({ kind }) => kind === "conflict"));
+});
+
+test("mirrors geometry, outward winding, ports, hinge senses and reuses one formsOf and drawingOf build", (): void => {
+  // Asymmetric convex wedge on +X with a port at (+0.2, 0.1, 0) pointing +Y and a high-detail drawing.
+  const wedgeLeaf: IAutoMoviePartLeaf = {
+    type: "leaf",
+    element: {
+      shape: {
+        type: "convex",
+        points: [
+          { x: 0.05, y: 0, z: -0.05 },
+          { x: 0.25, y: 0, z: -0.05 },
+          { x: 0.25, y: 0, z: 0.05 },
+          { x: 0.05, y: 0, z: 0.05 },
+          { x: 0.1, y: 0.2, z: 0 },
+        ],
+      },
+      color: "#aa8866",
+      roughness: 0.4,
+      weight: { type: "measured", kg: 1 },
+    },
+    drawing: { type: "bevel", width: 0.2, height: 0.2, depth: 0.1, inset: 0.01 },
+    ports: {
+      mount: port(0, 0, 0),
+      tip: port(0.2, 0.1, 0),
+    },
+  };
+  const wingAssembly: IAutoMoviePartAssembly = {
+    type: "assembly",
+    base: "pivot",
+    uses: {
+      pivot: { part: { type: "frame", ports: { root: port(0, 0, 0), hinge: port(0.1, 0, 0) } } },
+      blade: { part: wedgeLeaf },
+    },
+    joins: {
+      flap: {
+        type: "hinge",
+        from: { use: "pivot", name: "hinge" },
+        to: { use: "blade", name: "mount" },
+        range: [0, 90],
+      },
+    },
+    ports: {
+      root: { use: "pivot", name: "root" },
+      tip: { use: "blade", name: "tip" },
+    },
+    controls: { flap: { joint: "flap" } },
+  };
+
+  let formsBuilt: number = 0;
+  const formMemo = new Map<string, ReturnType<typeof AutoMovieGeometryModel.buildForms>>();
+  const pair = AutoMovieGeometryModel.assemblePart({
+    id: "wings",
+    detail: "high",
+    formsOf: (req) => {
+      const k = JSON.stringify(req);
+      let v = formMemo.get(k);
+      if (!v) {
+        formsBuilt += 1;
+        v = AutoMovieGeometryModel.buildForms(req);
+        formMemo.set(k, v);
+      }
+      return v;
+    },
+    root: {
+      part: {
+        type: "assembly",
+        base: "body",
+        uses: {
+          body: { part: { type: "frame", ports: { center: port(0, 0, 0) } } },
+          right: { part: wingAssembly },
+          left: { part: wingAssembly, mirror: "x" },
+        },
+        joins: {
+          mountRight: { type: "fixed", from: { use: "body", name: "center" }, to: { use: "right", name: "root" } },
+          mountLeft: { type: "fixed", from: { use: "body", name: "center" }, to: { use: "left", name: "root" } },
+        },
+        ports: {
+          rightTip: { use: "right", name: "tip" },
+          leftTip: { use: "left", name: "tip" },
+        },
+        controls: {
+          rightFlap: { use: "right", name: "flap" },
+          leftFlap: { use: "left", name: "flap" },
+        },
+      },
+    },
+  });
+  assert.ok(pair.success, JSON.stringify(pair));
+  // Work-count guard: one unique build serves both right and mirrored left wedges!
+  assert.equal(formsBuilt, 1);
+
+  // Check reflected center of mass and outward triangle winding (positive signed volume) on both meshes.
+  const signedVolume = (mesh: { positions: ArrayLike<number>; indices: ArrayLike<number> | null }): number => {
+    const pos = mesh.positions;
+    const idx = mesh.indices;
+    const tris = idx ? idx.length : pos.length / 3;
+    let vol = 0;
+    for (let i = 0; i < tris; i += 3) {
+      const a = (idx ? idx[i]! : i) * 3;
+      const b = (idx ? idx[i + 1]! : i + 1) * 3;
+      const c = (idx ? idx[i + 2]! : i + 2) * 3;
+      const ax = pos[a]!, ay = pos[a + 1]!, az = pos[a + 2]!;
+      const bx = pos[b]!, by = pos[b + 1]!, bz = pos[b + 2]!;
+      const cx = pos[c]!, cy = pos[c + 1]!, cz = pos[c + 2]!;
+      vol += (ax * (by * cz - bz * cy) + ay * (bz * cx - bx * cz) + az * (bx * cy - by * cx)) / 6;
+    }
+    return vol;
+  };
+  for (const part of pair.value.scene.parts) {
+    assert.equal(part.geometry.type, "mesh");
+    assert.ok(signedVolume(part.geometry.mesh) > 0, `expected outward winding on ${part.id}`);
+  }
+  const rightCom = pair.value.moments["right:blade:blade"]!.centerOfMass;
+  const leftCom = pair.value.moments["left:blade:blade"]!.centerOfMass;
+  assert.ok(Math.abs(leftCom.x + rightCom.x) < 1e-9);
+  assert.ok(Math.abs(leftCom.y - rightCom.y) < 1e-9);
+  assert.ok(Math.abs(leftCom.z - rightCom.z) < 1e-9);
+
+  // Symmetric hinge opening: positive +90 deg on both rightFlap and leftFlap opens both tips to mirrored positions!
+  const reader = AutoMovieGeometryModel.preparePart(pair.value, {
+    ports: ["rightTip", "leftTip"],
+    controls: ["rightFlap", "leftFlap"],
+  });
+  assert.ok(reader.success);
+  const posed = reader.value.pose({ rightFlap: 90, leftFlap: 90 });
+  assert.ok(posed.success, JSON.stringify(posed));
+  const rTip = posed.value.ports["rightTip"]!.xyz;
+  const lTip = posed.value.ports["leftTip"]!.xyz;
+  assert.ok(Math.abs(lTip[0] + rTip[0]) < 1e-9);
+  assert.ok(Math.abs(lTip[1] - rTip[1]) < 1e-9);
+  assert.ok(Math.abs(lTip[2] - rTip[2]) < 1e-9);
+
+  // Work-count guard on appearance: one drawing build serves both right and mirrored left high-detail meshes without mutating the cached mesh!
+  let drawingBuilt: number = 0;
+  const drawMemo = new Map<string, readonly [ReturnType<typeof AutoMovieGeometryModel.drawForm>, ReturnType<typeof AutoMovieGeometryModel.drawForm>]>();
+  const drawn = AutoMovieGeometryModel.realizePartAppearance(pair.value, {
+    detail: "high",
+    drawingOf: (form) => {
+      const k = JSON.stringify(form);
+      let entry = drawMemo.get(k);
+      if (!entry) {
+        drawingBuilt += 1;
+        const v = AutoMovieGeometryModel.drawForm(form);
+        entry = [v, structuredClone(v)];
+        drawMemo.set(k, entry);
+      }
+      return entry[0];
+    },
+  });
+  assert.ok(drawn.success, JSON.stringify(drawn));
+  assert.equal(drawingBuilt, 1);
+  for (const [value, before] of drawMemo.values()) assert.deepEqual(value, before);
+  const drawnStandalone = AutoMovieGeometryModel.realizePartAppearance(pair.value, { detail: "high" });
+  assert.ok(drawnStandalone.success);
+  assert.deepEqual(drawnStandalone, drawn);
+  for (const part of drawn.value.parts) {
+    assert.equal(part.geometry.type, "mesh");
+    assert.ok(signedVolume(part.geometry.mesh) > 0, `expected outward high-detail winding on ${part.id}`);
+  }
+
+  // Mirror across Y flips port +Y outward normal from (0, 1, 0) to (0, -1, 0).
+  const flippedY = AutoMovieGeometryModel.assemblePart({
+    id: "flip-y",
+    root: { part: wedgeLeaf, mirror: "y" },
+  });
+  assert.ok(flippedY.success, JSON.stringify(flippedY));
+  assert.ok(Math.abs(flippedY.value.ports["tip"]!.restFrame.translation.y + 0.1) < 1e-9);
+  const tipRot = flippedY.value.ports["tip"]!.restFrame.rotation;
+  const yOut = {
+    x: 2 * (tipRot.x * tipRot.y - tipRot.w * tipRot.z),
+    y: 1 - 2 * (tipRot.x * tipRot.x + tipRot.z * tipRot.z),
+    z: 2 * (tipRot.y * tipRot.z + tipRot.w * tipRot.x),
+  };
+  assert.ok(Math.abs(yOut.y + 1) < 1e-9);
+});
