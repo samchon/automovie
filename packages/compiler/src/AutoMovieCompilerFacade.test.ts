@@ -1,5 +1,8 @@
 import type {
+  IAutoMovieCompilerFilm,
+  IAutoMovieCompilerFinding,
   IAutoMovieCompilerStorage,
+  IAutoMovieResult,
   IAutoMovieStaging,
   IAutoMovieStagingCompilation,
 } from "@automovie/interface";
@@ -915,6 +918,83 @@ describe("AutoMovieCompiler session lifetime and identity isolation", (): void =
       assert.deepEqual(count, compiler.film.clock.frameCount(2, rate.value));
       // Accessing film installs only film queries, never model/staging/environment.
       assert.ok([...queries.keys()].every((name) => name.startsWith("film.")));
+    } finally {
+      compiler.close();
+    }
+  });
+
+  test("film.attention contract preserves usable partial span fallback type beside impossible null refusals", (): void => {
+    const film: Pick<IAutoMovieCompilerFilm, "attention"> = AutoMovieCompiler.statelessFilm();
+    const readPartialSpans = (
+      result: ReturnType<IAutoMovieCompilerFilm["attention"]>,
+    ): readonly IAutoMovieCompilerFilm.IAttentionSpan[] | null =>
+      result.success ? result.value : result.value;
+
+    // Compile a real staging motion with a still body so attention runs on real geometry.
+    const compiler = new AutoMovieCompiler({ capacity: 0 });
+    try {
+      const staging = createBarrierStaging({ angle: 0 });
+      assert.ok(compiler.replace([staging]).success);
+      const compiled = compiler.staging.motion({ staging: staging.id });
+      assert.ok(compiled.success);
+      const motion = compiled.value;
+
+      // Exact contract typing (zero casts): failure branch admits `readonly IAttentionSpan[] | null`.
+      const valid: IAutoMovieResult<
+        readonly IAutoMovieCompilerFilm.IAttentionSpan[],
+        IAutoMovieCompilerFinding,
+        readonly IAutoMovieCompilerFilm.IAttentionSpan[] | null
+      > = film.attention({
+        motion,
+        subjects: ["barrier"],
+        interval: motion.interval,
+        shortest: 0.5,
+      });
+      assert.equal(valid.success, true);
+      if (valid.success) {
+        assert.ok(valid.value.length > 0);
+        assert.equal(valid.value[0]?.subject, "barrier");
+        assert.equal(readPartialSpans(valid), valid.value);
+      }
+
+      // Impossible request (non-positive shortest) refuses with `value: null` and a located error.
+      const impossibleShortest: ReturnType<IAutoMovieCompilerFilm["attention"]> = film.attention({
+        motion,
+        subjects: ["barrier"],
+        interval: motion.interval,
+        shortest: 0,
+      });
+      assert.equal(impossibleShortest.success, false);
+      assert.equal(impossibleShortest.value, null);
+      assert.equal(readPartialSpans(impossibleShortest), null);
+      assert.ok(!impossibleShortest.success && impossibleShortest.errors.length > 0);
+
+      // Impossible interval (shorter than `shortest`) refuses with `value: null`.
+      const shortInterval: ReturnType<IAutoMovieCompilerFilm["attention"]> = film.attention({
+        motion,
+        subjects: ["barrier"],
+        interval: { start: motion.interval.start, end: motion.interval.start + 0.1 },
+        shortest: 0.5,
+      });
+      assert.equal(shortInterval.success, false);
+      assert.equal(shortInterval.value, null);
+      assert.ok(!shortInterval.success && shortInterval.errors.length > 0);
+
+      // Verify a failed result carrying partial usable spans (non-empty or `[]`) satisfies the widened contract with zero casts.
+      if (!impossibleShortest.success && valid.success) {
+        const partialWithSpans: ReturnType<IAutoMovieCompilerFilm["attention"]> = {
+          success: false,
+          value: valid.value,
+          errors: impossibleShortest.errors,
+        };
+        const partialEmpty: ReturnType<IAutoMovieCompilerFilm["attention"]> = {
+          success: false,
+          value: [],
+          errors: impossibleShortest.errors,
+        };
+        assert.equal(readPartialSpans(partialWithSpans), valid.value);
+        assert.deepEqual(readPartialSpans(partialEmpty), []);
+      }
     } finally {
       compiler.close();
     }

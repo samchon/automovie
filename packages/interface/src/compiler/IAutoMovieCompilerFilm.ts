@@ -73,10 +73,19 @@ export interface IAutoMovieCompilerFilm {
    * A body is still while its mass and its loose parts move slower than a share of its
    * own size per second. The speeds are sampled at the frames of a film. Whether a still
    * span looks wrong is left to the editor.
+   *
+   * When at least one subject is judged alongside other failing subjects, returns a failed
+   * result carrying the surviving subjects' observed spans (including `[]` when every
+   * judged subject moved throughout) beside those errors. Returns `null` when the request
+   * is unanswerable or no subject could be judged.
    */
   attention(
     input: IAutoMovieCompilerFilm.IAttention,
-  ): IAutoMovieResult<readonly IAutoMovieCompilerFilm.IAttentionSpan[], IAutoMovieCompilerFinding, null>;
+  ): IAutoMovieResult<
+    readonly IAutoMovieCompilerFilm.IAttentionSpan[],
+    IAutoMovieCompilerFinding,
+    readonly IAutoMovieCompilerFilm.IAttentionSpan[] | null
+  >;
 
   readonly clock: IAutoMovieFilmFrameClock;
 
