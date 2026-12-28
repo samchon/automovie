@@ -3,6 +3,7 @@ export function compareDoubles(left: number, right: number): number {
   if (left < right) return -1;
   if (left > right) return 1;
   if (Object.is(left, right)) return 0;
-  // Use the specified numeric ordering for the remaining ties.
-  return Object.is(new Float64Array([left, right]).sort()[0], left) ? -1 : 1;
+  // On the remaining pairs Math.max returns the last item of the typed
+  // order, either positive zero or the unordered operand.
+  return Object.is(Math.max(left, right), left) ? 1 : -1;
 }
