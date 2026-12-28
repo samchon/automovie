@@ -27,6 +27,7 @@ export function fastestRun(
   along: readonly AutoMovieKinematicsPathTiming.ITrack[],
   tracks: readonly ITimingTrack[],
   stretch: ITimingStretch,
+  tolerance: number = 1e-6,
 ): IAutoMovieStagingResult<ITimingRun> {
   const slopes: (number | null)[] = tracks.map(
     (track: ITimingTrack): number | null =>
@@ -41,16 +42,16 @@ export function fastestRun(
       ? jerkRun(along, limits, stretch, (pieces) => ({
           success: true,
           value: pieces,
-        }))
+        }), tolerance)
       : straightRun(along, limits, stretch, (profile: ITimingProfile) => ({
           success: true,
           value: profilePieces(profile),
-        }));
+        }), tolerance);
   }
   if (isOneLength(tracks, stretch.from, stretch.to))
-    return lengthRun(along, tracks, stretch);
+    return lengthRun(along, tracks, stretch, tolerance);
   if (tracks.every(({ jerk }: ITimingTrack): boolean => jerk === Infinity))
-    return sweepRun(tracks, stretch);
+    return sweepRun(tracks, stretch, tolerance);
   return stretch.start === 0 && stretch.end === 0
     ? smoothRest(tracks, stretch)
     : smoothMoving(along, tracks, stretch);

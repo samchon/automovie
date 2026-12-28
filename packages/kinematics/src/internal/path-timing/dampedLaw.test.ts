@@ -60,4 +60,32 @@ describe("Critically damped timing law", (): void => {
     );
     assert.equal(refused.success, false);
   });
+
+  test("solves the end turn directly when bend is 0 and with tolerance-bounded Newton otherwise", (): void => {
+    const pull: number = 2 * Math.PI;
+    // bend === 0: start = pull * length -> over = -log(rest), zero exp calls in end search.
+    const zeroBend = readWords(() =>
+      dampedLaw({ type: "damped", frequency: 1 }, { from: 0, to: 1, start: pull, end: 0 }, 1e-4),
+    );
+    assert.ok(zeroBend.value.success);
+    const zeroPieces: number = zeroBend.value.value.draw(zeroBend.value.value.least).times.length - 1;
+    const zeroExps: number = zeroBend.words.filter((power): boolean => power <= 0).length;
+    // Only the piece loop calls exp (zeroPieces - 1 times); bisection adds ~44 extra exp calls.
+    assert.ok(
+      zeroExps <= zeroPieces + 2,
+      `expected <= ${zeroPieces + 2} exp calls for bend=0 (${zeroPieces} pieces), got ${zeroExps}`,
+    );
+
+    // bend > 0: convex Newton stops at pull * tolerance in <= 8 extra calls (vs ~44 for 1e-12 bisection).
+    const positiveBend = readWords(() =>
+      dampedLaw({ type: "damped", frequency: 1 }, { from: 0, to: 1, start: 1.5, end: 0 }, 1e-4),
+    );
+    assert.ok(positiveBend.value.success);
+    const posPieces: number = positiveBend.value.value.draw(positiveBend.value.value.least).times.length - 1;
+    const posExps: number = positiveBend.words.filter((power): boolean => power <= 0).length;
+    assert.ok(
+      posExps <= posPieces + 8,
+      `expected <= ${posPieces + 8} exp calls for bend>0 (${posPieces} pieces), got ${posExps}`,
+    );
+  });
 });

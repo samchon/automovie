@@ -51,6 +51,7 @@ export function timeStretch(
         along,
         tracks,
         stretch,
+        tolerance,
       );
       if (!run.success) return run;
       const rests: boolean = stretch.start === 0 && stretch.end === 0;
@@ -63,7 +64,11 @@ export function timeStretch(
       return follow(evenLaw(pace, stretch, tolerance));
     case "eased":
       return follow(
-        easedLaw(last ? pace : { type: "eased", peak: pace.peak }, stretch),
+        easedLaw(
+          last ? pace : { type: "eased", peak: pace.peak },
+          stretch,
+          tolerance,
+        ),
       );
     case "damped":
       return follow(dampedLaw(pace, stretch, tolerance));

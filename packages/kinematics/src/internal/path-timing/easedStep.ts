@@ -17,31 +17,35 @@ import { easedThirds } from "./easedThirds";
  *
  * @reference [T. Flash and N. Hogan, The Coordination of Arm Movements: An Experimentally Confirmed Mathematical Model, J. Neurosci. 5(7):1688–1703 (1985)](https://doi.org/10.1523/JNEUROSCI.05-07-01688.1985): minimum squared-jerk rest-to-rest trajectory shaping.
  */
-export function easedStep(peak: number): IEasedStep {
+export function easedStep(
+  peak: number,
+  tolerance: number = STEP_TOLERANCE,
+): IEasedStep {
   const early: number = Math.min(peak, 1 - peak);
   // For a centred peak the squared jerk integrates to 72 / (b (1-b)^2 (1-2b)).
   // Its minimum on (0, 1/2) is the smaller root of 8b² - 7b + 1.
   if (early === 0.5) return easedThirds(early, (7 - Math.sqrt(17)) / 16);
   const d: number = 1 - 2 * early;
   const d2: number = d * d;
+  const stop: number = tolerance > 0 ? tolerance : STEP_TOLERANCE;
   let low: number = Math.max(d, 0.2);
   let high: number = d <= 1 / 3 ? 0.6 : 1;
-  let t: number = high;
-  if (d <= 1 / 3) {
-    const seed: number = 0.21922359359558488 + d2 * (3.736 - 9.57 * d2);
-    if (seed > low && seed < high) t = seed;
-  }
+  const seed: number =
+    d <= 1 / 3
+      ? 0.21922359359558488 + d2 * (3.736 - 9.57 * d2)
+      : (3 + 5 * d2) / (5 + 3 * d2);
+  let t: number = seed > low && seed < high ? seed : high;
   for (let iteration: number = 0; iteration < MAX_ITERATIONS; ++iteration) {
     const t2: number = t * t;
     const value: number = t2 * (-1 + t * (5 - 2 * t)) - d2 * (1 + t * (5 - 4 * t));
     if (value === 0) break;
     if (value > 0) high = t;
     else low = t;
-    if (high - low <= STEP_TOLERANCE * high) break;
+    if (high - low <= stop * high) break;
     const slope: number = t * (-2 + t * (15 - 8 * t)) + d2 * (8 * t - 5);
     const delta: number = value / slope;
     const next: number = t - delta;
-    if (Math.abs(delta) <= STEP_TOLERANCE * t) {
+    if (Math.abs(delta) <= stop * t) {
       if (next > low && next < high) t = next;
       break;
     }
@@ -60,8 +64,8 @@ export function easedStep(peak: number): IEasedStep {
   };
 }
 
-/** Relative convergence tolerance for the stationary-point Newton search. */
-const STEP_TOLERANCE: number = 1e-15;
+/** Default relative convergence tolerance for the stationary-point Newton search. */
+const STEP_TOLERANCE: number = 1e-14;
 
-/** Iteration cap for the safeguarded Newton solve. */
-const MAX_ITERATIONS: number = 64;
+/** Iteration cap for the safeguarded convex Newton solve. */
+const MAX_ITERATIONS: number = 16;

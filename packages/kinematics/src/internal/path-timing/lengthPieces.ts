@@ -41,6 +41,7 @@ export function lengthPieces(
   table: ILengthTable,
   limits: IStraightLimits,
   law: ITimingPieces,
+  tolerance: number = 1e-6,
 ): IAutoMovieStagingResult<ITimingPieces> {
   const { cubicAcceleration, cubicRange, cubicRate, cubicValue, writeCubicPiece }: typeof AutoMovieGeometryCubicPieceOperations =
     AutoMovieGeometryCubicPieceOperations;
@@ -60,7 +61,12 @@ export function lengthPieces(
   const times: number[] = [0];
   const coefficients: number[] = [];
   const cubic: Float64Array = new Float64Array(4);
-  const cutsOf = knotSeconds(table);
+  const totalDuration: number = law.times[law.times.length - 1]!;
+  const cutTolerance: number = Math.min(
+    tolerance * 0.1,
+    totalDuration * SHORT_PIECE * 0.01,
+  );
+  const cutsOf = knotSeconds(table, cutTolerance > 0 ? cutTolerance : undefined);
   // A shared end has one inverse, even when the next cubic gives it another rate.
   let previous: { readonly length: number; readonly at: ReturnType<typeof placeAtLength> } | undefined;
   for (const [cell, wanted] of cubics.entries()) {

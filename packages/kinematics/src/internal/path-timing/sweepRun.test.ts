@@ -2,7 +2,10 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { watchHost } from "../test/watchHost";
 import type { ITimingTrack } from "./ITimingTrack";
+import { mixProfiles } from "./mixProfiles";
+import { profileSeconds } from "./profileSeconds";
 import { sweepRun } from "./sweepRun";
 import { timingGrid } from "./timingGrid";
 
@@ -62,5 +65,53 @@ describe("sweepRun polygon buffer growth and half-plane clipping guard", (): voi
     const grid = timingGrid([track], 0, 1);
     assert.ok(grid.includes(0.5), "grid must keep 0.5");
     assert.ok(grid.includes(0.50000005), "grid must keep 0.50000005");
+  });
+
+  test("mixProfiles converges to duration tolerance with analytic Newton instead of 40 bisections", (): void => {
+    const cells = 16;
+    const places = Array.from({ length: cells + 1 }, (_, i) => i / cells);
+    const fast = {
+      places,
+      squares: places.map((_, i) => 4 + (i % 3)),
+      reached: Array.from({ length: cells }, () => null),
+    };
+    const slow = {
+      places,
+      squares: places.map(() => 0.25),
+      reached: Array.from({ length: cells }, () => null),
+    };
+    const tFast = profileSeconds(fast);
+    const tSlow = profileSeconds(slow);
+    const wanted = 0.5 * (tFast + tSlow);
+    const { value: mixed, calls } = watchHost(Math, "sqrt", () => mixProfiles(fast, slow, wanted, 1e-4));
+    const actual = profileSeconds(mixed);
+    assert.ok(Math.abs(actual - wanted) <= 1e-4, `duration ${actual} vs ${wanted}`);
+    // 40 bisections over 16 cells call Math.sqrt 40 * 32 = 1280 times;
+    // Newton stopping at 1e-4 s takes <= 8 iterations (<= 280 sqrt calls).
+    assert.ok(calls.length <= 320, `expected <= 320 sqrt calls, got ${calls.length}`);
+  });
+
+  test("rest-to-rest sweepRun skips the unused slow forward sweep", (): void => {
+    const track: ITimingTrack = {
+      index: 0,
+      along: false,
+      knots: Float64Array.of(0, 1),
+      cubics: Float64Array.of(0, 1, 0.5, 0),
+      squares: new Float64Array(0),
+      speed: 2,
+      gain: 2,
+      braking: 2,
+      jerk: Infinity,
+    };
+    const rest = watchHost(Math, "sqrt", () => sweepRun([track], { from: 0, to: 1, start: 0, end: 0 }));
+    assert.equal(rest.value.success, true);
+    assert.equal(rest.value.value.most, null);
+    const moving = watchHost(Math, "sqrt", () => sweepRun([track], { from: 0, to: 1, start: 0.5, end: 0.5 }));
+    assert.equal(moving.value.success, true);
+    // Rest-to-rest skips profileSeconds(slow), using strictly fewer sqrt calls than moving (about half).
+    assert.ok(
+      rest.calls.length < moving.calls.length * 0.7,
+      `expected rest sweep sqrt (${rest.calls.length}) < 0.7 * moving (${moving.calls.length})`,
+    );
   });
 });

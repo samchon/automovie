@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieKinematicsKeyPassing } from "../../services/AutoMovieKinematicsKeyPassing";
+import { watchHost } from "../test/watchHost";
 
 const near = (value: number, wanted: number): void =>
   assert.ok(Math.abs(value - wanted) < 1e-6, `${value} for ${wanted}`);
@@ -72,5 +73,40 @@ describe("The rates at which keys are passed", (): void => {
         });
       }
     }
+  });
+
+  test("computes passing rates directly without 30-step reach bisections or repeated PathTiming.time loops", (): void => {
+    const noJerk = watchHost(Math, "sqrt", () =>
+      AutoMovieKinematicsKeyPassing.rates({
+        seconds: [1, 4],
+        ways: [1, 1],
+        stated: [null, null, null],
+        speed: 3,
+        acceleration: 2,
+        braking: 2,
+        jerk: null,
+        tolerance: 1e-4,
+      }),
+    );
+    assert.ok(noJerk.value[1]! > 1.9 && noJerk.value[1]! <= 2.001, `got ${noJerk.value[1]}`);
+    // Closed-form L3 uses <= 15 sqrt calls; bisection over PathTiming.time uses > 80.
+    assert.ok(noJerk.calls.length <= 15, `expected <= 15 sqrt calls without jerk, got ${noJerk.calls.length}`);
+
+    const withJerk = watchHost(Math, "sqrt", () =>
+      AutoMovieKinematicsKeyPassing.rates({
+        seconds: [1.2, 4],
+        ways: [1, 1],
+        stated: [null, null, null],
+        speed: 3,
+        acceleration: 2,
+        braking: 2,
+        jerk: 8,
+        tolerance: 1e-4,
+      }),
+    );
+    assert.ok(withJerk.value[1]! > 0.8 && withJerk.value[1]! < 2, `got ${withJerk.value[1]}`);
+    // Closed-form L4 jerkReach + 1D L3 braking root uses <= 40 sqrt calls;
+    // nested bisection over PathTiming.time uses > 200.
+    assert.ok(withJerk.calls.length <= 40, `expected <= 40 sqrt calls with jerk, got ${withJerk.calls.length}`);
   });
 });

@@ -25,6 +25,7 @@ export function lengthTable(
   track: ITimingTrack,
   from: number,
   to: number,
+  lengthTolerance?: number,
 ): ILengthTable {
   const { knots }: ITimingTrack = track;
   const places: number[] = [from];
@@ -44,7 +45,10 @@ export function lengthTable(
       pieces.push(piece);
       continue;
     }
-    const near: number = ROOT_CLOSENESS * length;
+    const near: number =
+      lengthTolerance !== undefined && lengthTolerance > 0
+        ? lengthTolerance
+        : ROOT_CLOSENESS * length;
     const open: (readonly [begin: number, end: number, depth: number, total: number])[] = [
       [start, stop, 0, length],
     ];

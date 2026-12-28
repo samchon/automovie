@@ -145,3 +145,33 @@ test("a scalar cubic builds its length table without halvings and inverts by New
     }
   }
 });
+
+test("lengthTable and placeAtLength stop subdividing and iterating at a caller length tolerance", (): void => {
+  const squares = Float64Array.of(1);
+  let visits: number = 0;
+  const track: ITimingTrack = {
+    ...straight(1),
+    cubics: Float64Array.of(0, 0.5, 0, 0),
+    get squares() {
+      ++visits;
+      return squares;
+    },
+  };
+  const fine = lengthTable(track, 0, 1);
+  const fineVisits = visits;
+  visits = 0;
+  const coarse = lengthTable(track, 0, 1, 1e-4);
+  const coarseVisits = visits;
+  assert.ok(Math.abs(coarse.lengths.at(-1)! - fine.lengths.at(-1)!) <= 1e-4);
+  assert.ok(
+    coarseVisits < fineVisits,
+    `expected caller-tolerance table (${coarseVisits}) to use fewer quadratures than default (${fineVisits})`,
+  );
+
+  visits = 0;
+  const [place] = placeAtLength(track, coarse, 0.6, 1e-4);
+  const root: number = Math.sqrt(1 + place * place);
+  const actual: number = 0.5 * (place * root + AutoMovieGeometryMath.log(place + root));
+  assert.ok(Math.abs(actual - 0.6) <= 1e-4, `residual ${actual - 0.6}`);
+  assert.ok(visits <= 20, `expected <= 20 slope reads at 1e-4 tolerance, got ${visits}`);
+});

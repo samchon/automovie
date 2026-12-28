@@ -71,8 +71,8 @@ describe("Eased step algebraic simplification and inversion", (): void => {
       for (const q of [1e-12, 1e-6, qb - 1e-9, qb + 1e-9, 1.5, 2.5, 3 - 1e-9, 3 - 1e-12]) {
         if (q <= 0 || q >= 3) continue;
         const { value: x, calls } = watchHost(Math, "abs", () => easedShare(step, q));
-        // Halving the range down to 1e-9 asks for the width of its bracket at least 28 times.
-        assert.ok(calls.length <= 12, `${calls.length} steps for peak ${peak}, q ${q}`);
+        // Closed-form trigonometric cubic needs at most 3 abs calls (no 64-step Newton or 30-step bisection).
+        assert.ok(calls.length <= 3, `${calls.length} steps for peak ${peak}, q ${q}`);
         assert.ok(x >= a && x <= 1);
         const actual: number = easedProduct(step, x);
         assert.ok(actual >= q, `lower-side violated for peak ${peak}, q ${q}: got ${actual}`);
