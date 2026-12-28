@@ -11,6 +11,7 @@ import type { IPageArchivePlugin } from "../page/IPageArchivePlugin";
 import { formatPageFileBase } from "../page/formatPageFileBase";
 import { resolvePageArchive } from "../page/resolvePageArchive";
 import { readProductionSdkIdentity } from "../production/imports/readProductionSdkIdentity";
+import { readProductionLayout } from "../production/layout/readProductionLayout";
 import { serveInspectorPage } from "./serveInspectorPage";
 
 interface IServerConfig {
@@ -203,7 +204,7 @@ describe("serveInspectorPage", () => {
       const hash: string = "b".repeat(64);
       const archive: Buffer = Buffer.alloc(64, 5);
       const storedPath: string = resolvePageArchive(
-        root, "skin", hash, await readProductionSdkIdentity(root, "process"),
+        readProductionLayout(root).cache("archive"), "skin", hash, await readProductionSdkIdentity(root, "process"),
       ).file;
       fs.mkdirSync(path.dirname(storedPath), { recursive: true });
       fs.writeFileSync(storedPath, archive);

@@ -9,6 +9,7 @@ import { describe, test, vi } from "vitest";
 
 import { AutoMovieHostPage } from "../../page/AutoMovieHostPage";
 import { readProductionSdkIdentity } from "../production/imports/readProductionSdkIdentity";
+import { readProductionLayout } from "../production/layout/readProductionLayout";
 import { resolvePageArchive } from "./resolvePageArchive";
 import { serveProductionDrawPage } from "./serveProductionDrawPage";
 
@@ -323,7 +324,7 @@ describe("serveProductionDrawPage", () => {
       const hash: string = "c".repeat(64);
       const archive: Buffer = Buffer.alloc(64, 17);
       const storedPath: string = resolvePageArchive(
-        root, "skin", hash, await readProductionSdkIdentity(root, "process"),
+        readProductionLayout(root).cache("archive"), "skin", hash, await readProductionSdkIdentity(root, "process"),
       ).file;
       const mountSkinGet = async (
         reuseArchives: boolean | undefined,

@@ -12,10 +12,12 @@ import {
   AutoMovieRenderCaptureFolder,
 } from "@automovie/render";
 import assert from "node:assert/strict";
+import nodeFs from "node:fs";
 import * as fs from "node:fs/promises";
+import { syncBuiltinESMExports } from "node:module";
 import * as os from "node:os";
 import * as path from "node:path";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { AutoMovieHostFile } from "../../file/AutoMovieHostFile";
 import { AutoMovieHostReview } from "../../review/AutoMovieHostReview";
@@ -415,17 +417,30 @@ describe("reviewPublishedFile", () => {
         return captured;
       }
       const points: string = "0.25:0.5,0.75:0.9";
-      const marked: IAutoMovieHostReviewObservation = await review(
-        [
-          ["file", "film.mp4"],
-          ["at", "0.18"],
-          ["note", "The cup goes through her hand"],
-          ["pick", points],
-          ["module", "src/subjects.ts"],
-          ["out", "picked"],
-        ],
-        capture,
-      );
+      // The capture hands over the record's text, so only the film is read from the disk.
+      const streams = vi.spyOn(nodeFs, "createReadStream");
+      syncBuiltinESMExports();
+      let marked: IAutoMovieHostReviewObservation;
+      let read: string[];
+      try {
+        marked = await review(
+          [
+            ["file", "film.mp4"],
+            ["at", "0.18"],
+            ["note", "The cup goes through her hand"],
+            ["pick", points],
+            ["module", "src/subjects.ts"],
+            ["out", "picked"],
+          ],
+          capture,
+        );
+        read = streams.mock.calls.map(([file]): string => path.basename(String(file)));
+      } finally {
+        streams.mockRestore();
+        syncBuiltinESMExports();
+      }
+      assert.ok(read.includes("film.mp4"));
+      assert.ok(!read.includes("record.json"), read.join());
       const seconds: number = 4004 / 24_000;
       assert.deepEqual(drawn, [
         {

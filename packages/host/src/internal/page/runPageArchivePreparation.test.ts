@@ -92,12 +92,13 @@ describe("runPageArchivePreparation", (): void => {
   test("hands the entry's bundle and the input to a child, and answers with its last report", async (): Promise<void> => {
     const asked: Esbuild.BuildOptions[] = [];
     const forwarded: string[] = [];
+    const wrote: number[] = [];
     play = (child: IStandInChild): void => {
       child.stderr.write("stage one\n");
       ending(0, [
         "noise of the entry",
         report({ identity: IDENTITY, bytes: 1 }),
-        report({ identity: IDENTITY, bytes: 48 }),
+        report({ identity: IDENTITY, bytes: 48, kept: 9 }),
         "",
       ])(child);
     };
@@ -106,13 +107,14 @@ describe("runPageArchivePreparation", (): void => {
         esbuild: builder(asked),
         entry: "src/prepare.ts",
         spec: { subject: "\u2028 hero" },
-        stages: path.join(root, "stages"),
+        stages: { folder: path.join(root, "stages"), wrote: (bytes: number): void => void wrote.push(bytes) },
         stderr: (chunk: string): void => {
           forwarded.push(chunk);
         },
       }),
       { success: true, identity: IDENTITY, bytes: 48 },
     );
+    assert.deepEqual(wrote, [9]);
     assert.equal(forwarded.join(""), "stage one\n");
     // The entry is found from the production, and its bundle runs beside the archive.
     assert.equal(asked[0]!.absWorkingDir, root);
@@ -158,6 +160,20 @@ describe("runPageArchivePreparation", (): void => {
       success: false, type: "run", stage: "exit", message: "preparation exited with SIGSEGV",
     });
     assert.deepEqual(fs.readdirSync(path.dirname(output)), []);
+  });
+
+  test("tells what a child kept, also of a failed one, and any amount for one that ended without a word", async (): Promise<void> => {
+    for (const [code, lines, expected] of [
+      [0, [report({ identity: IDENTITY, bytes: 1 })], []],
+      [1, [report({ failure: "in folded: no fold", kept: 5 })], [5]],
+      [1, [report({ failure: "no fold" })], []],
+      [1, [], [Infinity]],
+    ] as const) {
+      const wrote: number[] = [];
+      play = ending(code, lines);
+      await prepare({ stages: { folder: root, wrote: (bytes: number): void => void wrote.push(bytes) } });
+      assert.deepEqual(wrote, expected);
+    }
   });
 
   test("refuses a report without a digest or a size", async (): Promise<void> => {

@@ -1,5 +1,7 @@
 import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
 
+import type { ILineReader } from "../ffmpeg/ILineReader";
+import { createLineReader } from "../ffmpeg/createLineReader";
 import { runFfmpeg } from "../ffmpeg/runFfmpeg";
 import type { DeliveryLoudnessMeter } from "./DeliveryLoudnessMeter";
 import type { IDeliveryAudioLog } from "./IDeliveryAudioLog";
@@ -41,7 +43,7 @@ export async function decodeDeliveryAudio(
 ): Promise<IAutoMovieDeliveryContentAudit.IStream> {
   const audioLog: IDeliveryAudioLog =
     createDeliveryAudioLog();
-  let partialLine: string = "";
+  const lines: ILineReader = createLineReader(consumeLine);
   let pendingBytes: number = 0;
   const pending: Buffer[] = [];
   const state: IDecodeDeliveryAudioState = {};
@@ -77,13 +79,9 @@ export async function decodeDeliveryAudio(
         pendingBytes += chunk.length;
         pending.push(chunk);
       },
-      stderr(chunk): void {
-        const lines: string[] = (partialLine + chunk).split(/\r?\n/u);
-        partialLine = lines.pop() ?? "";
-        for (const line of lines) consumeLine(line);
-      },
+      stderr: lines.push,
     });
-    if (partialLine.length > 0) consumeLine(partialLine);
+    lines.finish();
     if (state.scan === undefined)
       return {
         success: false,

@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import childProcess from "node:child_process";
 import { createHash } from "node:crypto";
-import * as fs from "node:fs";
+import fsDefault, * as fs from "node:fs";
+import fsPromises from "node:fs/promises";
 import { syncBuiltinESMExports } from "node:module";
 import * as net from "node:net";
 import * as http from "node:http";
@@ -9,6 +10,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { afterEach, describe, test, vi } from "vitest";
 
+import { readProductionLayout } from "../production/layout/readProductionLayout";
 import type { IStandInChild } from "../test/process/IStandInChild";
 import { createStandInChild } from "../test/process/createStandInChild";
 import { createSkinArchiveFixture } from "../test/skin/createSkinArchiveFixture";
@@ -315,9 +317,10 @@ describe("createPageArchivePlugin", () => {
    * Play every child that prepares: it writes the archive of its input and
    * reports it. No process starts.
    *
+   * @param kept The bytes of stage results that each child says it kept.
    * @returns The script that each child was started with.
    */
-  function playChildren(): string[] {
+  function playChildren(kept?: () => number): string[] {
     const scripts: string[] = [];
     vi.spyOn(childProcess, "spawn").mockImplementation(((
       _program: string,
@@ -332,7 +335,7 @@ describe("createPageArchivePlugin", () => {
         const identity: string = spec.preparation?.identity ?? digestSpec(spec);
         const archive: Buffer = createSkinArchiveFixture(identity);
         fs.writeFileSync(output, archive);
-        child.stdout!.write(`${PAGE_ARCHIVE_REPORT} ${JSON.stringify({ identity, bytes: archive.byteLength })}\n`);
+        child.stdout!.write(`${PAGE_ARCHIVE_REPORT} ${JSON.stringify({ identity, bytes: archive.byteLength, kept: kept?.() })}\n`);
         child.exit(0);
       });
       return child;
@@ -347,7 +350,11 @@ describe("createPageArchivePlugin", () => {
   });
 
   function storeFile(root: string, hash: string = HASH): string {
-    return resolvePageArchive(root, "skin", hash, SDK).file;
+    return resolvePageArchive(archiveStore(root), "skin", hash, SDK).file;
+  }
+
+  function archiveStore(root: string): string {
+    return readProductionLayout(root).cache("archive");
   }
 
   function writeStoreFile(
@@ -400,7 +407,7 @@ describe("createPageArchivePlugin", () => {
         assert.deepEqual(
           fs.readFileSync(
             resolvePageArchive(
-              root, "cloth", HASH, SDK,
+              archiveStore(root), "cloth", HASH, SDK,
             ).file,
           ),
           cloth,
@@ -435,10 +442,14 @@ describe("createPageArchivePlugin", () => {
           const miss: IReply = await server.request("GET", PATH);
           assert.equal(miss.status, 204);
           writeStoreFile(root, ARCHIVE);
+          const texts = vi.spyOn(fsDefault, "readFileSync");
+          syncBuiltinESMExports();
           const hit: IReply = await server.request("GET", PATH);
           assert.equal(hit.status, 200);
           assert.equal(hit.headers["content-type"], "application/octet-stream");
           assert.deepEqual(hit.body, ARCHIVE);
+          // The server read where its archives lie when it started.
+          assert.deepEqual(texts.mock.calls.filter(([file]): boolean => String(file).endsWith("package.json")), []);
         } finally {
           await server.close();
         }
@@ -1441,7 +1452,7 @@ describe("createPageArchivePlugin", () => {
       );
       return {
         identity,
-        file: resolvePageArchive(root, "skin", identity.slice("sha256:".length), program.identity).file,
+        file: resolvePageArchive(archiveStore(root), "skin", identity.slice("sha256:".length), program.identity).file,
       };
     }
 
@@ -1754,6 +1765,65 @@ describe("createPageArchivePlugin", () => {
           assert.equal(observedPrepareEntries.length, 4);
           assert.equal(scripts.length, 3);
         } finally {
+          await server.close();
+        }
+      });
+    });
+  });
+
+  describe("preparations of resolved inputs", (): void => {
+    /** Ask for the archives of these inputs one after another. */
+    async function ask(server: IServer, inputs: readonly string[]): Promise<number[]> {
+      const statuses: number[] = [];
+      for (const hex of inputs) {
+        const { status }: IReply = await server.request("POST", "/__automovie/archive/skin/resolved", {
+          headers: writeHeaders(server.port),
+          body: JSON.stringify({ preparation: { identity: `sha256:${hex.repeat(64)}` } }),
+        });
+        statuses.push(status);
+      }
+      return statuses;
+    }
+
+    test("list the kept stage results once while what they keep fits, and again when it may not", async (): Promise<void> => {
+      await withRoot(async (root: string): Promise<void> => {
+        linkEsbuild(root);
+        let kept: number = 10;
+        playChildren((): number => kept);
+        const listed = vi.spyOn(fsPromises, "readdir");
+        syncBuiltinESMExports();
+        const listings = (): number =>
+          listed.mock.calls.filter(([folder]): boolean => path.basename(String(folder)) === "archive-stages").length;
+        const server: IServer = await startServer(root);
+        try {
+          assert.deepEqual(await ask(server, ["1", "2", "3"]), [200, 200, 200]);
+          assert.equal(listings(), 1);
+          // These bytes pass the limit of a gibibyte together with the others.
+          kept = 2 ** 30;
+          assert.deepEqual(await ask(server, ["4"]), [200]);
+          assert.equal(listings(), 2);
+        } finally {
+          await server.stop();
+          await server.close();
+        }
+      });
+    });
+
+    test("try to bundle a program that does not bundle once for each request", async (): Promise<void> => {
+      await withRoot(async (root: string): Promise<void> => {
+        const builds: () => number = linkEsbuild(root);
+        fs.appendFileSync(path.join(root, "node_modules", "esbuild", "index.js"), [
+          "",
+          "const { build } = exports;",
+          'exports.build = async (options) => { await build(options); throw new Error("refused"); };',
+        ].join("\n"));
+        const scripts: string[] = playChildren();
+        const server: IServer = await startServer(root);
+        try {
+          assert.deepEqual(await ask(server, ["1"]), [500]);
+          assert.deepEqual([builds(), scripts.length], [1, 0]);
+        } finally {
+          await server.stop();
           await server.close();
         }
       });

@@ -1,7 +1,9 @@
 import { AutoMovieGeometryPlainContentOperations } from "@automovie/geometry";
 import { createHash, randomUUID } from "node:crypto";
 import {
+  closeSync,
   mkdirSync,
+  openSync,
   readFileSync,
   renameSync,
   rmSync,
@@ -23,7 +25,7 @@ import type { IStageKeeper } from "./IStageKeeper";
  * as missing.
  */
 export function keepStageResults(
-  { folder, programs }: IKeptStages,
+  { folder, programs, wrote }: IKeptStages,
 ): IStageKeeper {
   return <I, O>(stage: string, run: (input: I) => O, input: I): O => {
     const program: string | undefined = programs[stage];
@@ -49,7 +51,9 @@ export function keepStageResults(
     const writer: Serializer = new Serializer();
     writer.writeHeader();
     writer.writeValue(value);
-    write(file, writer.releaseBuffer());
+    const entry: Buffer = writer.releaseBuffer();
+    write(file, entry);
+    wrote?.(DIGEST + entry.length);
     return value;
   };
 }
@@ -80,9 +84,14 @@ function write(file: string, bytes: Buffer): void {
   mkdirSync(path.dirname(file), { recursive: true });
   const staged: string = path.join(path.dirname(file), randomUUID());
   try {
-    writeFileSync(staged, Buffer.concat([digest(bytes), bytes]), {
-      flag: "wx",
-    });
+    // One after the other, for a result can be too large to hold twice.
+    const target: number = openSync(staged, "wx");
+    try {
+      writeFileSync(target, digest(bytes));
+      writeFileSync(target, bytes);
+    } finally {
+      closeSync(target);
+    }
     renameSync(staged, file);
   } finally {
     rmSync(staged, { force: true });

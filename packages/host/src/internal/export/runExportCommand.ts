@@ -72,6 +72,9 @@ export async function runExportCommand(
       ...(admitted.warnings ?? []),
       ...(prepared.warnings ?? []),
     ];
+    // The report's text and its file, until another finding joins it.
+    let line: string | undefined;
+    let report: IAutoMovieExportFile | undefined;
     const result: IExportCommandOutput = await useExportLease(plan, async (): Promise<IExportCommandOutput> => {
       signal.throwIfAborted();
       if (options.out === undefined) return { exitCode: 0, line: describe() };
@@ -80,7 +83,11 @@ export async function runExportCommand(
       const written: ReturnType<AutoMovieExport.IWriterPrepared["write"]> = plan.write();
       if (!written.success)
         return { exitCode: 1, line: JSON.stringify(written) };
-      findings.push(...(written.warnings ?? []));
+      if (written.warnings?.length) {
+        findings.push(...written.warnings);
+        line = undefined;
+        report = undefined;
+      }
       const sidecar: IAutoMovieExportFile | undefined = audit();
       const files: readonly IAutoMovieExportFile[] = written.value.files;
       await checkInterruption(signal);
@@ -99,18 +106,20 @@ export async function runExportCommand(
       return { exitCode: 0, line: describe() };
 
       function describe(): string {
-        return JSON.stringify(findings.length === 0 ? plan.report : { ...plan.report, findings });
+        line ??= JSON.stringify(findings.length === 0 ? plan.report : { ...plan.report, findings });
+        return line;
       }
 
       /** The requested report, once it and the files are known to fit. */
       function audit(): IAutoMovieExportFile | undefined {
-        const file: IAutoMovieExportFile | undefined = options.report === undefined ? undefined : {
-          name: options.report, mimeType: "application/json", bytes: new TextEncoder().encode(describe()),
-        };
+        if (options.report !== undefined)
+          report ??= {
+            name: options.report, mimeType: "application/json", bytes: new TextEncoder().encode(describe()),
+          };
         const limit: number = plan.maximumBytes ?? options.maximum ?? Infinity;
-        if (plan.bytes + (file?.bytes.length ?? 0) > limit)
+        if (plan.bytes + (report?.bytes.length ?? 0) > limit)
           throw new Error("The file set and requested audit report exceed the delivery limit.");
-        return file;
+        return report;
       }
     });
     // A successful rename commits the delivery, even if a signal arrives later.

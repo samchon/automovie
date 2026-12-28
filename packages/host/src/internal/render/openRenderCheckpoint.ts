@@ -159,20 +159,13 @@ export async function openRenderCheckpoint(
     // The frames earlier attempts retained, listed once: a frame the
     // checkpoint lacks then reaches the draw session with no disk probe ahead
     // of it, so frames asked for together reach it in the order asked.
-    const names: string[] = await fs.readdir(directory);
-    function listKept(kind: "frame" | "flow"): ReadonlySet<number> {
-      return new Set(
-        names.flatMap((name: string): number[] => {
-          const match: RegExpExecArray | null = new RegExp(
-            `^${kind}-(0|[1-9]\\d*)\\.bin$`,
-            "u",
-          ).exec(name);
-          return match === null ? [] : [Number(match[1])];
-        }),
-      );
+    const kept: Set<number> = new Set();
+    const keptFlows: Set<number> = new Set();
+    for (const name of await fs.readdir(directory)) {
+      const match: RegExpExecArray | null = KEPT_FILE.exec(name);
+      if (match !== null)
+        (match[1] === "frame" ? kept : keptFlows).add(Number(match[2]));
     }
-    const kept: ReadonlySet<number> = listKept("frame");
-    const keptFlows: ReadonlySet<number> = listKept("flow");
     /** The native frame at `seconds`, refusing a second off the clock. */
     function indexOf(seconds: number): number {
       const index: number | null = seconds === 0
@@ -373,6 +366,9 @@ export async function openRenderCheckpoint(
     throw cause;
   }
 }
+
+/** The name of a retained frame or flow, with its frame index. */
+const KEPT_FILE: RegExp = /^(frame|flow)-(0|[1-9]\d*)\.bin$/u;
 
 interface IManifest {
   version: 1;

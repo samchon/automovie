@@ -2,15 +2,15 @@ import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { readDeliveryDecode } from "./readDeliveryDecode";
+import { readVideoLog } from "../test/cli/readVideoLog";
 
 /** Four frames at 24 fps on a 1/24 s clock: one tick per frame. */
 const EXPECTED = { frameRate: [24, 1] as const, frameCount: 4 };
 const TIME_BASE: IAutoMovieDeliveryContentAudit.Ratio = [1, 24];
 
-describe("readDeliveryDecode", () => {
+describe("evidence of createDeliveryVideoLog", () => {
   test("reads a continuous native grid and reports a missing audio stream from a complete listing", async () => {
-    const decoded = await readDeliveryDecode(log({ streams: ["Video"] }), EXPECTED);
+    const decoded = await readVideoLog(log({ streams: ["Video"] }), EXPECTED);
     assert.deepEqual(decoded, {
       video: {
         success: true,
@@ -26,7 +26,7 @@ describe("readDeliveryDecode", () => {
   });
 
   test("names each listed audio stream for a pass of its own", async () => {
-    const decoded = await readDeliveryDecode(
+    const decoded = await readVideoLog(
       log({ streams: ["Audio", "Video", "Audio"] }),
       EXPECTED,
     );
@@ -41,7 +41,7 @@ describe("readDeliveryDecode", () => {
   });
 
   test("refuses to call audio missing when the input listing never ended", async () => {
-    const decoded = await readDeliveryDecode(
+    const decoded = await readVideoLog(
       log({ streams: ["Video"], mapping: false }),
       EXPECTED,
     );
@@ -54,7 +54,7 @@ describe("readDeliveryDecode", () => {
     // Each ordered track is uncovered, and none is called missing.
     assert.deepEqual(
       (
-        await readDeliveryDecode(log({ streams: ["Video"], mapping: false }), {
+        await readVideoLog(log({ streams: ["Video"], mapping: false }), {
           ...EXPECTED,
           sounds: [{ role: "mix" }, { role: "commentary" }],
         })
@@ -66,19 +66,19 @@ describe("readDeliveryDecode", () => {
   });
 
   test("reports a listed input without video as missing video", async () => {
-    const decoded = await readDeliveryDecode(log({ streams: ["Audio"] }), EXPECTED);
+    const decoded = await readVideoLog(log({ streams: ["Audio"] }), EXPECTED);
     assert.deepEqual(decoded.video, { success: false, type: "missing" });
     assert.deepEqual(decoded.audioIndices, [0]);
   });
 
   test("marks a grid off the expected count or step as discontinuous and ignores its markers", async () => {
-    const short = await readDeliveryDecode(
+    const short = await readVideoLog(
       log({ streams: ["Video"], frames: 3, markers: [[1, "black_start", "0.0416667"]] }),
       EXPECTED,
     );
     assert.equal(short.video.success && short.video.continuous, false);
     assert.deepEqual(short.video.success && short.video.observations, []);
-    const doubled = await readDeliveryDecode(
+    const doubled = await readVideoLog(
       log({ streams: ["Video"], timeBase: [1, 48], duration: 1 }),
       EXPECTED,
     );
@@ -87,7 +87,7 @@ describe("readDeliveryDecode", () => {
 
   test("resolves black and freeze transitions to exact frame starts and leaves one open at the end", async () => {
     // Freeze markers carry the start's printed time on a later frame.
-    const decoded = await readDeliveryDecode(
+    const decoded = await readVideoLog(
       log({
         streams: ["Video"],
         markers: [
@@ -107,7 +107,7 @@ describe("readDeliveryDecode", () => {
   });
 
   test("drops a freeze shorter than two frames but keeps a two-frame one", async () => {
-    const decoded = await readDeliveryDecode(
+    const decoded = await readVideoLog(
       log({
         streams: ["Video"],
         markers: [
@@ -140,7 +140,7 @@ describe("readDeliveryDecode", () => {
         "\n[Parsed_metadata_2 @ 0x2] lavfi.black_start=0.375",
     );
     for (const text of texts) {
-      const decoded = await readDeliveryDecode(text, EXPECTED);
+      const decoded = await readVideoLog(text, EXPECTED);
       assert.deepEqual(decoded.video, {
         success: false,
         type: "uncovered",
@@ -166,7 +166,7 @@ describe("readDeliveryDecode", () => {
       log({ streams: ["Video"], frames: 0 }),
     ];
     for (const text of cases)
-      assert.deepEqual((await readDeliveryDecode(text, EXPECTED)).video, {
+      assert.deepEqual((await readVideoLog(text, EXPECTED)).video, {
         success: false,
         type: "uncovered",
         reason: "Incomplete or invalid decoder frame evidence",

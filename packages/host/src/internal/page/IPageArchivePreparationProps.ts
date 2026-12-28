@@ -7,8 +7,13 @@ export interface IPageArchivePreparationProps extends IPageArchiveRequest {
   /** The production root, resolving the entry's dependencies. */
   root: string;
 
-  /** The folder that keeps results of the entry's stages. Without it none is kept. */
-  stages?: string;
+  /** Where results of the entry's stages are kept. Without it none is kept. */
+  stages?: {
+    readonly folder: string;
+
+    /** Hears the bytes that a child kept, or infinity when it ended without saying. */
+    readonly wrote: (bytes: number) => void;
+  };
 
   /** The production's esbuild, bundling the entry for the child. */
   esbuild: typeof Esbuild;

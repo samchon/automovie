@@ -16,8 +16,8 @@ import { runFfmpeg } from "../ffmpeg/runFfmpeg";
 import { stopFfmpegOnAbort } from "../ffmpeg/stopFfmpegOnAbort";
 import type { InstalledFileHash } from "../file/InstalledFileHash";
 import { createInstalledFileHash } from "../file/createInstalledFileHash";
-import { hashFile } from "../file/hashFile";
 import { hashPresent } from "../file/hashPresent";
+import { hashText } from "../file/hashText";
 import { readErrorCode } from "../file/readErrorCode";
 import { loadProductionDependency } from "../production/imports/loadProductionDependency";
 import { PRODUCTION_FILES } from "../production/layout/PRODUCTION_FILES";
@@ -263,7 +263,7 @@ async function drawPicks(
     module: pick.module,
     props: pick.props,
     record: relative(root, captured.file),
-    sha256: await hashFile(captured.file),
+    sha256: hashText(captured.text),
     results,
   };
 }

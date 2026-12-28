@@ -8,6 +8,7 @@ import { describe, test } from "vitest";
 
 import { deliveryDecodeRecordingFilter } from "../test/cli/deliveryDecodeRecordingFilter";
 import { deliveryDecodeRecordings } from "../test/cli/deliveryDecodeRecordings";
+import { readVideoLog } from "../test/cli/readVideoLog";
 import { writeDeliveryMp4Header } from "../test/cli/writeDeliveryMp4Header";
 import { writeMp4Box } from "../test/mp4/writeMp4Box";
 import { writeMp4Movie } from "../test/mp4/writeMp4Movie";
@@ -15,7 +16,6 @@ import { writeMp4Track } from "../test/mp4/writeMp4Track";
 import type { runFfmpeg } from "../ffmpeg/runFfmpeg";
 import { FFMPEG_LOG_OPTIONS } from "../ffmpeg/FFMPEG_LOG_OPTIONS";
 import { decodeDelivery } from "./decodeDelivery";
-import { readDeliveryDecode } from "./readDeliveryDecode";
 
 describe("decodeDelivery", () => {
   const thresholds: IAutoMovieDeliveryContentAudit.IThresholds = {
@@ -90,7 +90,12 @@ describe("decodeDelivery", () => {
     const run: typeof runFfmpeg = async (binary, args, _accept, output) => {
       assert.equal(binary, "fixture-ffmpeg");
       invocations.push(args);
-      if (args.includes("0:v:0")) return videoLog;
+      if (args.includes("0:v:0")) {
+        // A pipe cuts the log anywhere, and a run whose log is read hands back no whole one.
+        for (let at: number = 0; at < videoLog.length; at += 7)
+          output!.stderr!(videoLog.slice(at, at + 7));
+        return "";
+      }
       output?.stdout?.(pcm.subarray(0, 5));
       output?.stderr?.(sampleLines[0].slice(0, 47));
       output?.stderr?.(sampleLines[0].slice(47) + "\n" + lastFrame);
@@ -120,6 +125,18 @@ describe("decodeDelivery", () => {
         audio: [],
       });
       assert.equal(invocations.length, 1);
+    });
+  });
+
+  test("tells the listing of the streams and nothing of the frames behind it", async () => {
+    await withDelivery(async (file: string): Promise<void> => {
+      const heard: string[] = [];
+      const frames: string = Array.from({ length: 512 }, (): string => picture(0, 0, "0")).join("\n");
+      await decodeDelivery("fixture-ffmpeg", file, expected, thresholds, async (_binary, args, _accept, output) => {
+        if (args.includes("0:v:0")) output!.stderr!(`ffmpeg version 7\r\n${log.replaceAll("\n", "\r\n")}\r\n${frames}\n`);
+        return "";
+      }, undefined, (listing: string): void => void heard.push(listing));
+      assert.deepEqual(heard, [headers.slice(0, 3).join("\n")]);
     });
   });
 
@@ -238,13 +255,14 @@ describe("decodeDelivery", () => {
   test("covers one exact tick at 1 fps and leaves a frame on an unsafe time base uncovered", async () => {
     await withDelivery(async (file: string): Promise<void> => {
       const decodeOneFrame = (timeBase: string) =>
-        decodeDelivery("fixture-ffmpeg", file, { frameRate: [1, 1], frameCount: 1 }, thresholds, async (): Promise<string> =>
-          [
+        decodeDelivery("fixture-ffmpeg", file, { frameRate: [1, 1], frameCount: 1 }, thresholds, async (_binary, _args, _accept, output): Promise<string> => {
+          output!.stderr!([
             ...headers.slice(0, -1),
             `[Parsed_showinfo_0 @ abc] config in time_base: ${timeBase}, frame_rate: 1/1`,
             "[Parsed_showinfo_0 @ abc] n: 0 pts: 0 pts_time:0 duration: 1 duration_time:1 fmt:yuv420p",
-          ].join("\n"),
-        );
+          ].join("\n"));
+          return "";
+        });
       assert.deepEqual((await decodeOneFrame("1/1")).video, {
         success: true,
         index: 0,
@@ -283,11 +301,12 @@ describe("decodeDelivery of recorded FFmpeg logs, audited by Render", () => {
     "src-fade/frame_%05d.png": deliveryDecodeRecordings.sourceFade,
     "src-hold/frame_%05d.png": deliveryDecodeRecordings.sourceHold,
   };
-  const replay: typeof runFfmpeg = async (_binary: string, args: readonly string[]): Promise<string> => {
+  const replay: typeof runFfmpeg = async (_binary, args, _accept, output): Promise<string> => {
     assert.equal(args[args.indexOf("-vf") + 1], deliveryDecodeRecordingFilter);
     const log: string | undefined = recordings[args[args.indexOf("-i") + 1] ?? ""];
     if (log === undefined) throw new Error(`No recording for ${args.join(" ")}`);
-    return log;
+    output!.stderr!(log);
+    return "";
   };
   async function deliver(
     file: string,
@@ -297,7 +316,7 @@ describe("decodeDelivery of recorded FFmpeg logs, audited by Render", () => {
   ): Promise<IAutoMovieDeliveryContentAudit.IResult> {
     const video: IAutoMovieDeliveryContentAudit.IStream = drawn === null
       ? { success: false, type: "uncovered", reason: "The drawn frames were already removed" }
-      : (await readDeliveryDecode(drawn, expected)).video;
+      : (await readVideoLog(drawn, expected)).video;
     return AutoMovieRenderDelivery.auditContent({
       source: { file, sha256: "ab".repeat(32) },
       expected: { ...expected, audioRequired: false, contentRequired: false, ...policy },

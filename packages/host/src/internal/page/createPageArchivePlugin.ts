@@ -20,6 +20,7 @@ import { pipeline } from "node:stream/promises";
 
 import { createProductionSdkReader } from "../production/imports/createProductionSdkReader";
 import { isProductionCheckPathWithin } from "../production/imports/isProductionCheckPathWithin";
+import type { IProductionLayout } from "../production/layout/IProductionLayout";
 import { readProductionLayout } from "../production/layout/readProductionLayout";
 import type { IBundleStore } from "./IBundleStore";
 import type { IPageArchiveFailure } from "./IPageArchiveFailure";
@@ -27,6 +28,7 @@ import type { IPageArchiveHolds } from "./IPageArchiveHolds";
 import type { IPageArchiveOutcome } from "./IPageArchiveOutcome";
 import type { IPageArchivePlugin } from "./IPageArchivePlugin";
 import type { IPageArchivePluginOptions } from "./IPageArchivePluginOptions";
+import type { IPageArchivePreparationProps } from "./IPageArchivePreparationProps";
 import type { IPageArchiveProgram } from "./IPageArchiveProgram";
 import type { IPageArchiveRequest } from "./IPageArchiveRequest";
 import type { IPageArchiveServer } from "./IPageArchiveServer";
@@ -49,6 +51,7 @@ import { readPageArchiveProgram } from "./readPageArchiveProgram";
 import { resolvePageArchive } from "./resolvePageArchive";
 import { runPageArchivePreparation } from "./runPageArchivePreparation";
 import { runResolvedArchive } from "./runResolvedArchive";
+import { trimCacheFolder } from "./trimCacheFolder";
 import { verifyPageArchive } from "./verifyPageArchive";
 
 /**
@@ -93,8 +96,20 @@ export function createPageArchivePlugin(
   const bundles: IBundleStore<IPageArchiveProgram> = createBundleStore();
   // A lookup names no entry, so the entry comes from the request that prepared the input.
   const entries: Map<string, string> = new Map();
-  const stagesDirectory: string =
-    readProductionLayout(resolvedRoot).cache("archive-stages");
+  const layout: IProductionLayout = readProductionLayout(resolvedRoot);
+  const store: string = layout.cache("archive");
+  const stagesFolder: string = layout.cache("archive-stages");
+  const stageTrimmer: IPageArchiveTrimmer = createPageArchiveTrimmer(
+    resolvedRoot,
+    { maximumBytes: STAGE_BYTES, maximumDays: null },
+    async (): Promise<{ readonly kept: number }> => ({
+      kept: await trimCacheFolder(stagesFolder, STAGE_BYTES),
+    }),
+  );
+  const stages: IPageArchivePreparationProps["stages"] = {
+    folder: stagesFolder,
+    wrote: (bytes: number): void => void stageTrimmer.stored(bytes),
+  };
   const shutdown: AbortController = new AbortController();
   const signal: AbortSignal = shutdown.signal;
   const stderr: ((chunk: string) => void) | undefined = options?.stderr;
@@ -113,7 +128,7 @@ export function createPageArchivePlugin(
       spec: request.spec,
       output: request.output,
       onStage: request.onStage,
-      stages: stagesDirectory,
+      stages,
       esbuild: bundle.esbuild,
       script: bundle.script,
       timeoutMs,
@@ -206,7 +221,7 @@ export function createPageArchivePlugin(
     compiler?.close();
     for (const req of active.keys()) if (!req.complete) req.destroy();
     await Promise.all(active.values());
-    await trimmer.close();
+    await Promise.all([trimmer.close(), stageTrimmer.close()]);
     try {
       await holds.release();
     } finally {
@@ -234,7 +249,7 @@ export function createPageArchivePlugin(
     }
     const source: string | undefined = entries.get(`${producer}/${match[1]}`);
     const { folder, file } = resolvePageArchive(
-      resolvedRoot,
+      store,
       producer,
       match[1]!,
       source === undefined
@@ -393,18 +408,13 @@ export function createPageArchivePlugin(
           verify: (bytes: Uint8Array): Promise<string | null> =>
             refusalOf(producer, bytes, input),
           run: (cancellation: AbortSignal) =>
-            runResolvedArchive(
-              resolvedRoot,
-              producer,
-              record.preparation,
-              cancellation,
+            runResolvedArchive(bundle, producer, record.preparation, {
+              output: layout.cache(randomUUID()),
+              signal: cancellation,
+              stages,
               timeoutMs,
-              stderr,
-              {
-                stages: stagesDirectory,
-                ...(bundle.success ? { script: bundle.script } : {}),
-              },
-            ),
+              ...(stderr === undefined ? {} : { stderr }),
+            }),
         });
       signal.throwIfAborted();
       if (!result.success) {
@@ -447,7 +457,7 @@ export function createPageArchivePlugin(
     const hash: string = identity.slice("sha256:".length);
     const program: IPageArchiveProgram = await programOf(entryFile, replace);
     const { folder, file } = resolvePageArchive(
-      resolvedRoot,
+      store,
       producer,
       hash,
       program.identity,
@@ -652,6 +662,9 @@ export function createPageArchivePlugin(
     configurePreviewServer: configure,
   };
 }
+
+/** Bytes of the stage results that preparations keep. */
+const STAGE_BYTES: number = 1024 * 1024 * 1024;
 
 /** The default preparation child budget: half an hour. */
 const PREPARE_TIMEOUT_MS: number = 30 * 60_000;
