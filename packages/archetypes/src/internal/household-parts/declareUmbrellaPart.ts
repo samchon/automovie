@@ -27,17 +27,16 @@ type Term = IAutoMovieModelCouplingFormula.ITerm;
 /** Estimated bore of the tubular shaft by its radius. */
 const BORE: number = 0.8;
 
-/**
- * How much of its way a closing runner leaves, metres. With rib and stretcher in one line the
- * ribs could turn either way, so they stop just before.
- */
-const LINED_UP: number = 1e-5;
+/** How far the table of a rib's angle may miss its law, degrees. It moves a pin by 10 micrometres. */
+const RIB_MISS: number = 0.003;
 
 /** The drawn cloth: its inner side by its outer one, and what of its hem is left at the notch. */
 const CLOTH = { inside: 0.997, crown: 0.02 } as const;
 
 /**
  * A stick umbrella on its handle, whose runner swings the ribs through their stretchers.
+ *
+ * One rib and its stretcher have the laws of their triangle, and all others go with them.
  *
  * `open` chooses the angle at which the ribs rest, and with it the place of the runner. The
  * cloth is drawn alone, as a cone over the ribs' ends and a sleeve round their upper part, and
@@ -68,6 +67,7 @@ export function declareUmbrellaPart(
   const drop = (angle: number): number =>
     crank * cosine(angle) + rod * cosine(folded(angle));
 
+  const stroke: number = crank + rod - drop(opening);
   const lean: number = open ? opening : 0;
   const notch: Measure = difference<string>(size.length, build.ferrule);
   const lug: Measure = difference<string>(notch, drop(lean));
@@ -108,13 +108,66 @@ export function declareUmbrellaPart(
   const moves: Record<string, IObjectPart.IMove> = {
     runner: {
       type: "slide",
-      range: [0, crank + rod - drop(opening) - (open ? LINED_UP : 0)],
+      range: [0, stroke],
       at: [0, lug, 0],
       turn: open ? OBJECT_TURNS.Y_TO_NEG_Y : OBJECT_TURNS.IDENTITY,
     },
   };
-  const couplings: IAutoMovieModelCoupling[] = [];
   const angle: Term = { type: "+", left: "leader", right: lean };
+  /** How far the runner stands from where rib and stretcher hang in one line, metres. */
+  const raised: Term = open ? { type: "-", left: stroke, right: "leader" } : "leader";
+  const couplings: IAutoMovieModelCoupling[] = [
+    {
+      // Half the angle at the notch, from the three sides of rib, stretcher and shaft.
+      type: "formula",
+      id: "ribLift",
+      leader: { of: "runner" },
+      follower: { of: "rib0" },
+      within: RIB_MISS,
+      value: {
+        type: "-",
+        left: {
+          type: "*",
+          left: 2,
+          right: {
+            type: "asin",
+            of: {
+              type: "sqrt",
+              of: {
+                type: "/",
+                left: { type: "*", left: raised, right: { type: "-", left: 2 * rod, right: raised } },
+                right: {
+                  type: "*",
+                  left: 4 * crank,
+                  right: { type: "-", left: crank + rod, right: raised },
+                },
+              },
+            },
+          },
+        },
+        right: lean,
+      },
+    },
+    {
+      // On the same triangle, both reach as far from the shaft.
+      type: "formula",
+      id: "stretcherFold",
+      leader: { of: "rib0" },
+      follower: { of: "stretcher0" },
+      value: {
+        type: "-",
+        left: {
+          type: "+",
+          left: angle,
+          right: {
+            type: "asin",
+            of: { type: "*", left: ratio, right: { type: "sin", of: angle } },
+          },
+        },
+        right: lean + folded(lean),
+      },
+    },
+  ];
   for (let index = 0; index < build.ribs; ++index) {
     const bearing: number = (2 * Math.PI * index) / build.ribs;
     const yaw: IObjectPart.Turn = [0, Math.sin(bearing / 2), 0, Math.cos(bearing / 2)];
@@ -172,36 +225,7 @@ export function declareUmbrellaPart(
       at: joint,
       turn: composedTurn(yaw, OBJECT_TURNS.Y_TO_POS_X_ROLL),
     };
-    couplings.push(
-      {
-        // The stretcher keeps its length between its pin on the rib and the runner's lug.
-        type: "linkage",
-        id: `${ribMove}Lift`,
-        leader: { of: "runner" },
-        follower: { of: ribMove },
-        point: { part: `${ribMove}Frame`, contact: `joint:${stretcherMove}` },
-        against: { part: "runnerFrame", contact: `piece:lug${index}` },
-      },
-      {
-        // On the triangle of rib, stretcher and shaft, both reach as far from the shaft.
-        type: "formula",
-        id: `${stretcherMove}Fold`,
-        leader: { of: ribMove },
-        follower: { of: stretcherMove },
-        value: {
-          type: "-",
-          left: {
-            type: "+",
-            left: angle,
-            right: {
-              type: "asin",
-              of: { type: "*", left: ratio, right: { type: "sin", of: angle } },
-            },
-          },
-          right: lean + folded(lean),
-        },
-      },
-    );
+    if (index > 0) couplings.push(alike(ribMove, "rib0"), alike(stretcherMove, "stretcher0"));
   }
   const cloth = clothOf({
     cover: hub + side,
@@ -236,6 +260,19 @@ export function declareUmbrellaPart(
     rig: { channels: cloth.channels, couplings: [...couplings, ...cloth.couplings] },
     outputs: cloth.outputs,
   });
+}
+
+/** Turns one joint as far as another one. */
+function alike(follower: string, leader: string): IAutoMovieModelCoupling {
+  return {
+    type: "sum",
+    id: `${follower}Follows`,
+    terms: [
+      { coordinate: { of: follower }, factor: 1 },
+      { coordinate: { of: leader }, factor: -1 },
+    ],
+    range: { least: 0, most: 0 },
+  };
 }
 
 /**

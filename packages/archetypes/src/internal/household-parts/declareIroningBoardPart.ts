@@ -187,14 +187,19 @@ export function declareIroningBoardPart(
     rig: {
       couplings: [
         {
-          // The board slides over the top bar and stays as high above it.
-          type: "linkage",
+          // The board slides over the top bar, which sinks as far as the board does.
+          type: "formula",
           id: "outerRest",
           leader: { of: "boardHeight" },
           follower: { of: "outerFrame" },
-          point: { part: "outerFrameFrame", contact: "piece:outerTop" },
-          against: { part: "boardHeightFrame", contact: "piece:top" },
-          along: { x: 0, y: 1, z: 0 },
+          value: {
+            type: "-",
+            left: lean(up),
+            right: {
+              type: "asin",
+              of: { type: "/", left: { type: "-", left: up, right: "leader" }, right: leg },
+            },
+          },
         },
         {
           type: "sum",

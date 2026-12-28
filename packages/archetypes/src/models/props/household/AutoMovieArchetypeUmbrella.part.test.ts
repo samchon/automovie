@@ -15,7 +15,7 @@ const RIB: number = RUN / Math.sin(OPEN);
 /** Between a stretcher's pins, and from the notch to its pin on the rib. */
 const [ROD, CRANK] = [0.35 * RIB, 0.3 * RIB] as const;
 
-/** The rows of a linkage may miss a rod by a hundredth of a millimetre. */
+/** The rows of the rib's law may miss a rod by a hundredth of a millimetre. */
 const LINKED: number = 2e-5;
 
 test.each([
@@ -104,6 +104,15 @@ test("gives an umbrella as many ribs as its build has", () => {
     Object.keys(controls ?? {}).filter((name) => /^rib\d+$/.test(name)),
     ["rib0", "rib1", "rib2", "rib3", "rib4"],
   );
+});
+
+test.each([5, 16])("samples the laws of one rib alone in an umbrella of %d", (ribs) => {
+  // Each coupling but a plain sum becomes a table of its own.
+  const sampled = Umbrella.part({ build: { ribs } }).rig?.couplings?.filter(
+    ({ type }) => type !== "sum",
+  );
+  // The rib, its stretcher and three sizes of the cloth.
+  assert.equal(sampled?.length, 5);
 });
 
 /** How far the runner of an umbrella goes, metres. */
