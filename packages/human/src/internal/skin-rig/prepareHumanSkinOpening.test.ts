@@ -184,6 +184,37 @@ describe("prepareHumanSkinOpening", (): void => {
     assert.equal(opening.faces(NONE).length, 0);
   });
 
+  test.each([32, 64])("reads each pose coordinate once per triangle for %i signed areas", (n) => {
+    const sheet = (width: number) => Array.from({ length: n }, (_, i) => {
+      const z = i * 0.01;
+      return [0, 0, z, 0, 0, z + 0.001, width, 0, z];
+    }).flat();
+    const rest = sheet(0.001);
+    const indices = Array.from({ length: 3 * n }, (_, v) => v);
+    const seen = new Uint8Array(3 * n).fill(1);
+    const held = new Uint8Array(3 * n);
+    const reads = new Array<number>(4).fill(0);
+    const count = (row: number[], slot: number) => new Proxy(row, {
+      get(target, key) {
+        if (typeof key === "string" && /^\d+$/u.test(key)) ++reads[slot]!;
+        return Reflect.get(target, key);
+      },
+    });
+    const opening = prepareHumanSkinOpening({ positions: count(rest, 0), indices, seen, held });
+    const faces = opening.faces(seen);
+    assert.equal(faces.length, n);
+    const halves: IHumanSkinOpening.IPair = [count(sheet(0.0004), 1), count(sheet(0.0004), 2)];
+    reads.fill(0);
+    const actual = opening.inspectTurned(count(sheet(-0.0002), 3), halves, faces);
+    assert.deepEqual(actual.triangles, faces);
+    assert.ok(Math.abs(actual.area - 0.5e-6 * n) < 1e-15);
+    const direct = [...reads];
+    reads.fill(0);
+    assert.deepEqual(opening.inspectTurned(null, halves, faces), actual);
+    assert.ok(direct[0] === 0 && reads[3] === 0 && [...direct, ...reads].every((v) => v <= 9 * n),
+      JSON.stringify({ direct, combined: reads }));
+  });
+
   test.each([4, 8])("copies the corners shared by %i folded squares once before relaxation", (n) => {
     const sheet = (span: number): number[] => Array.from({ length: n }, (_, i) => {
       const z = 0.1 * i;

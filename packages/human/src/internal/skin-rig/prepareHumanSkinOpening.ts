@@ -99,7 +99,8 @@ export function prepareHumanSkinOpening(input: {
 
   /**
    * What a pose leaves of a triangle's area, negative when it is turned over. A
-   * second pose adds its shifts from the rest.
+   * second pose adds its shifts from the rest. For a pair count only a
+   * new reversal, so a nonpositive part masks a negative combined area.
    */
   function left(
     p: ArrayLike<number>,
@@ -120,23 +121,52 @@ export function prepareHumanSkinOpening(input: {
     const pa = i < 0 ? packed!.rest : p;
     const pb = j < 0 ? packed!.rest : p;
     const pc = k < 0 ? packed!.rest : p;
-    let ux: number = pb[y]! - pa[x]!;
-    let uy: number = pb[y + 1]! - pa[x + 1]!;
-    let uz: number = pb[y + 2]! - pa[x + 2]!;
-    let vx: number = pc[z]! - pa[x]!;
-    let vy: number = pc[z + 1]! - pa[x + 1]!;
-    let vz: number = pc[z + 2]! - pa[x + 2]!;
-    if (q) {
-      const qa = i < 0 ? packed!.rest : q;
-      const qb = j < 0 ? packed!.rest : q;
-      const qc = k < 0 ? packed!.rest : q;
-      ux += qb[y]! - qa[x]! - positions[b]! + positions[a]!;
-      uy += qb[y + 1]! - qa[x + 1]! - positions[b + 1]! + positions[a + 1]!;
-      uz += qb[y + 2]! - qa[x + 2]! - positions[b + 2]! + positions[a + 2]!;
-      vx += qc[z]! - qa[x]! - positions[c]! + positions[a]!;
-      vy += qc[z + 1]! - qa[x + 1]! - positions[c + 1]! + positions[a + 1]!;
-      vz += qc[z + 2]! - qa[x + 2]! - positions[c + 2]! + positions[a + 2]!;
-    }
+    const px = pa[x]!;
+    const py = pa[x + 1]!;
+    const pz = pa[x + 2]!;
+    const ux = pb[y]! - px;
+    const uy = pb[y + 1]! - py;
+    const uz = pb[y + 2]! - pz;
+    const vx = pc[z]! - px;
+    const vy = pc[z + 1]! - py;
+    const vz = pc[z + 2]! - pz;
+    if (!q) return share(t, ux, uy, uz, vx, vy, vz);
+
+    const qa = i < 0 ? packed!.rest : q;
+    const qb = j < 0 ? packed!.rest : q;
+    const qc = k < 0 ? packed!.rest : q;
+    const qx = qa[x]!;
+    const qy = qa[x + 1]!;
+    const qz = qa[x + 2]!;
+    const dux = qb[y]! - qx;
+    const duy = qb[y + 1]! - qy;
+    const duz = qb[y + 2]! - qz;
+    const dvx = qc[z]! - qx;
+    const dvy = qc[z + 1]! - qy;
+    const dvz = qc[z + 2]! - qz;
+    const ax = positions[a]!;
+    const ay = positions[a + 1]!;
+    const az = positions[a + 2]!;
+    // Keep the subtraction order at rest, including at packed boundaries.
+    const mixed = share(
+      t,
+      ux + (dux - positions[b]! + ax),
+      uy + (duy - positions[b + 1]! + ay),
+      uz + (duz - positions[b + 2]! + az),
+      vx + (dvx - positions[c]! + ax),
+      vy + (dvy - positions[c + 1]! + ay),
+      vz + (dvz - positions[c + 2]! + az),
+    );
+    if (mixed < 0 && !(share(t, ux, uy, uz, vx, vy, vz) > 0 &&
+      share(t, dux, duy, duz, dvx, dvy, dvz) > 0)) return 0;
+    return mixed;
+  }
+
+  function share(
+    t: number,
+    ux: number, uy: number, uz: number,
+    vx: number, vy: number, vz: number,
+  ): number {
     return (
       across[3 * t]! * (uy * vz - uz * vy) +
       across[3 * t + 1]! * (uz * vx - ux * vz) +
@@ -155,9 +185,9 @@ export function prepareHumanSkinOpening(input: {
     for (let i: number = 0; i < faces.length; ++i) {
       const t: number = faces[i]!;
       if (
-        (mixed ? left(mixed, t, false) : left(a, t, true, b)) < 0 &&
-        left(a, t, true) > 0 &&
-        left(b, t, true) > 0
+        mixed
+          ? left(mixed, t, false) < 0 && left(a, t, true) > 0 && left(b, t, true) > 0
+          : left(a, t, true, b) < 0
       ) {
         list.push(t);
         sum += halfAreas[t]!;
@@ -237,7 +267,7 @@ export function prepareHumanSkinOpening(input: {
         let shared: number = mask & (large.get(word) ?? 0);
         while (shared !== 0) {
           const t: number = 32 * word + 31 - Math.clz32(shared & -shared);
-          if (left(a, t, true, b) < 0 && left(a, t, true) > 0 && left(b, t, true) > 0)
+          if (left(a, t, true, b) < 0)
             sum += halfAreas[t]!;
           if (sum >= threshold) return true;
           shared &= shared - 1;
