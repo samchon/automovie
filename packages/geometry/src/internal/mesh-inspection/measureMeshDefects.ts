@@ -55,11 +55,13 @@ export function measureMeshDefects(
     throw new Error(
       `measureAutoMovieMeshDefects: ${cornerCount} triangle corners are not in threes`,
     );
-  if (weld !== undefined && weld <= 0)
+  const validWeld: boolean = weld === undefined || weld > 0;
+  if (!validWeld)
     throw new Error(
       `measureAutoMovieMeshDefects: weld ${weld} is not a positive distance`,
     );
-  if (sliver !== undefined && sliver <= 0)
+  const validSliver: boolean = sliver === undefined || sliver > 0;
+  if (!validSliver)
     throw new Error(
       `measureAutoMovieMeshDefects: sliver limit ${sliver} is not a positive aspect`,
     );
@@ -147,24 +149,23 @@ export function measureMeshDefects(
     return e;
   }
 
+  function readVertex(slot: number): number {
+    const index: number = vertexAt(slot);
+    const valid: boolean =
+      index >= 0 && index < vertexCount && Math.floor(index) === index;
+    if (!valid)
+      throw new Error(
+        `measureAutoMovieMeshDefects: index ${index} at corner ${slot} is not one of the ${vertexCount} vertices`,
+      );
+    return index;
+  }
+
   // Census: classify each triangle's shape and count every edge's uses and directions.
   for (let triangle: number = 0; triangle < triangleCount; ++triangle) {
     const base: number = 3 * triangle;
-    const v0: number = vertexAt(base);
-    if (v0 < 0 || v0 >= vertexCount)
-      throw new Error(
-        `measureAutoMovieMeshDefects: index ${v0} at corner ${base} is not one of the ${vertexCount} vertices`,
-      );
-    const v1: number = vertexAt(base + 1);
-    if (v1 < 0 || v1 >= vertexCount)
-      throw new Error(
-        `measureAutoMovieMeshDefects: index ${v1} at corner ${base + 1} is not one of the ${vertexCount} vertices`,
-      );
-    const v2: number = vertexAt(base + 2);
-    if (v2 < 0 || v2 >= vertexCount)
-      throw new Error(
-        `measureAutoMovieMeshDefects: index ${v2} at corner ${base + 2} is not one of the ${vertexCount} vertices`,
-      );
+    const v0: number = readVertex(base);
+    const v1: number = readVertex(base + 1);
+    const v2: number = readVertex(base + 2);
     const c0: number = pointOf[v0]!;
     const c1: number = pointOf[v1]!;
     const c2: number = pointOf[v2]!;

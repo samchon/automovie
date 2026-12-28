@@ -86,4 +86,15 @@ describe("measureMeshDefects", () => {
     assert.throws(() => measureMeshDefects({ positions: CUBE.slice(0, 9), indices: null }, { sliver: 0 }), /positive aspect/);
     assert.throws(() => measureMeshDefects({ positions: CUBE, indices: [0, 1, 8] }), /not one of the 8 vertices/);
   });
+
+  test("refuses fractional and non-numeric vertex indices instead of looping in edge interning", () => {
+    const triangle: number[] = [0, 0, 0, 1, 0, 0, 0, 1, 0];
+    assert.throws(() => measureMeshDefects({ positions: triangle, indices: [0, 1, 1.5] }), /index 1\.5 at corner 2 is not one of the 3 vertices/);
+    assert.throws(() => measureMeshDefects({ positions: triangle, indices: [0, 1, 0 / 0] }), /at corner 2 is not one of the 3 vertices/);
+    assert.throws(() => measureMeshDefects({ positions: triangle, indices: [0, 1, Infinity] }), /at corner 2 is not one of the 3 vertices/);
+    assert.throws(() => measureMeshDefects({ positions: triangle, indices: [0, 1, 2] }, { weld: 0 / 0 }), /positive distance/);
+    assert.throws(() => measureMeshDefects({ positions: triangle, indices: [0, 1, 2] }, { sliver: 0 / 0 }), /positive aspect/);
+    // Positive control: integer corner indices (including -0) still return the 3 open edges.
+    assert.equal(measureMeshDefects({ positions: triangle, indices: [-0, 1, 2] }).length, 3);
+  });
 });
