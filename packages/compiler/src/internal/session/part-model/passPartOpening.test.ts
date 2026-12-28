@@ -42,6 +42,51 @@ function crateAt(x: number): IAutoMoviePartSpace["places"] {
 }
 
 describe("parts.passage AC26", () => {
+  test.each([8, 16])("passage through %i placed models leaves mass to a physical reader", (n) => {
+    let masses = 0;
+    using compiler = new AutoMovieCompiler({
+      observe({ type, name }) { if (type === "execute" && name === "partModel.mass") ++masses; },
+    });
+    const crates = Array.from({ length: n }, (_, i) => cubeModel("crate" + i, 0.2));
+    const space = saloonRooms({
+      places: crates.flatMap(({ id, root }, i) => [
+        {
+          ...crateAt(1 + i * 0.1)[0]!, name: id,
+          use: { part: { type: "reference" as const, target: "part-model" as const, id } },
+        },
+        { ...crateAt(1 + i * 0.1)[0]!, name: "bare" + i, use: root },
+      ]),
+    });
+    const yard = { type: "environment", id: "store", entries: [], space } as const;
+    assert.ok(compiler.replace([saloonModel(), ...crates, yard]).success);
+    using assembled = vi.spyOn(AutoMovieGeometryModel, "assemblePart");
+    using laid = vi.spyOn(AutoMovieGeometryModel, "resolvePartSpace");
+    const state = { left: 90, right: -90 };
+    const first = compiler.parts.passage(space, AT, state);
+    assert.ok(first.success, JSON.stringify(first.success || first.errors));
+    assert.ok(nclose(area(first.value), 0.86 * 1.2, 1e-9));
+    assert.deepEqual(compiler.parts.passage(space, AT, state), first);
+    const counts = [
+      masses, assembled.mock.calls.filter(([input]) => input.mass !== "omit").length,
+      laid.mock.calls.filter(([input]) => input.mass !== "omit").length,
+    ];
+    const built = compiler.environment.compile("store");
+    assert.ok(built.success);
+    const named = built.value.placements.filter(({ path }) => path?.at(-1) === "crate0");
+    assert.ok(named.length > 0);
+    for (const { model } of named) {
+      assert.ok(model);
+      const physical = compiler.model.product(model, { type: "masses" });
+      assert.ok(physical.success);
+      assert.deepEqual(Object.values(physical.value), [2]);
+      const scene = compiler.model.product(model, { type: "scene" });
+      assert.ok(scene.success);
+      assert.equal(scene.value.body?.mass, 2);
+    }
+    assert.equal(laid.mock.calls.length, 1);
+    assert.deepEqual(counts, [0, 0, 0]);
+  });
+
   test.each([2, 4])("one environment admits %i occurrences of the same plan and publishes each opening", (count) => {
     const runs: string[] = [];
     using compiler = new AutoMovieCompiler({

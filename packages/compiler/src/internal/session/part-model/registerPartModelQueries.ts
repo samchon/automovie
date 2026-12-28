@@ -267,6 +267,7 @@ export function registerPartModelQueries(
     settled: true,
     execute: (context, { input }) => AutoMovieGeometryModel.assemblePart({
       id: "root",
+      mass: "omit",
       root: input,
       formsOf: (shape) => formsQuery(context, { input: shape }),
     }),
@@ -290,6 +291,7 @@ export function registerPartModelQueries(
       return joined(
         AutoMovieGeometryModel.resolvePartSpace({
           space: bound.space,
+          mass: "omit",
           ...readers,
           resolveCompiled: (id, [, ...inside], path) =>
             readers.resolveCompiled(id, [JSON.stringify(path), ...inside]),
@@ -449,7 +451,7 @@ export function registerPartModelQueries(
           if (id === own || context.member("part-model", id, scope) === undefined)
             return null;
           const { at = [], given } = occurrences.referenceAt(path) ?? {};
-          const made = (own === null ? massQuery : compileQuery)(context, {
+          const made = compileQuery(context, {
             input: { id, ...scoped, ...(given && { given }), ...(own !== null && { reference: true }) },
           });
           // Equal occurrences share one answer, and so what is told of it.
