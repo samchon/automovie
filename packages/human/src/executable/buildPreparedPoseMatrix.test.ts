@@ -31,3 +31,18 @@ test("a person without a finish has the grey of clay on every surface, whatever 
     dispose();
   }
 });
+
+for (const pose of ["head", "mannequin", "survey"] as const)
+  test(`a younger person's ${pose} requires the full sports outfit even on a head camera`, (): void => {
+    // A tube cannot provide the cut. No scene may escape to the draw host.
+    const { params } = HUMAN_TEST_PEOPLE.averageWoman;
+    const prepared: IAutoMovieHumanPreparedSkin = bindHumanTube(false).skin;
+    assert.throws((): void => {
+      const matrix: IAutoMovieRenderDrawScene = buildPreparedPoseMatrix(
+        "tube", pose, prepared, (): void => undefined,
+        { ...params, body: { ...params.body, ageYears: 17 } },
+        { survey: [{ poses: ["neutral"], of: ["face"], from: ["front"] }] },
+      );
+      matrix.dispose();
+    }, /wearer|girths/u);
+  });

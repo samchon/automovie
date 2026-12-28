@@ -39,6 +39,7 @@ export function buildHumanOutfitMatrix(
   outfit: HumanOutfit,
   headCircumference: number,
   readSource: ReturnType<typeof prepareHumanDrawSource> = prepareHumanDrawSource(),
+  fps?: number,
 ): IHumanCaptureActionScene {
   const { person, prepared, instance, root }: IHumanCaptureFigure = figure;
   root.visible = false;
@@ -89,6 +90,7 @@ export function buildHumanOutfitMatrix(
       prepareHumanOutfitInspection(figure, names, undefined, garment.checkWearer, finish.additional);
     inspection = guard;
     const survey: IHumanCaptureSurveyScene = buildHumanCaptureSurvey(figure, shots, {
+      ...(fps === undefined ? {} : { fps }),
       onPoseFaults(faults: ReturnType<typeof instance.applyPose>): void {
         throw new Error(`Unresolved pose for ${person} in the ${outfit}.`, { cause: faults });
       },

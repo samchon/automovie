@@ -142,18 +142,33 @@ export function buildPreparedPoseMatrix(
       bare: true,
       build: () => buildHumanUnderwearMatrix(figure, shots(name), prepareHumanUnderwearMount, underwear, { mannequin: true }),
     });
-    function outfit(worn: HumanOutfit): IMatrix {
+    // The wardrobe follows the person, including the clay comparison. Framing
+    // only the face does not establish coverage in the rest of the scene.
+    const sports: boolean = author.body.ageYears !== undefined && author.body.ageYears < 18;
+    function outfit(
+      worn: HumanOutfit,
+      pictures: () => readonly IHumanCaptureShot[] = () =>
+        studio ? studio.shots(surveyedOf(figure).pose) : shots("outfit"),
+      fps?: number,
+    ): IMatrix {
       return {
         build: (): IAutoMovieRenderDrawScene => buildHumanOutfitMatrix(
           figure,
-          studio ? studio.shots(surveyedOf(figure).pose) : shots("outfit"),
+          pictures(),
           measures,
           worn,
           author.head.circumference,
           readSource,
+          fps,
         ),
       };
     }
+    const head = (): readonly IHumanCaptureShot[] => listHumanHeadShots(measures, surveyedOf(figure).pose);
+    const commissioned = (): IHumanCaptureShot[] => {
+      const { pose: poseOf }: IHumanCaptureSurveyed = surveyedOf(figure);
+      return listHumanCaptureShots(survey.map(({ poses, of, from }): IHumanCaptureGroup =>
+        ({ actions: poses.map(poseOf), of, ...(from && { from }) })));
+    };
     const contact: IMatrix = { build: () => buildHumanCaptureContactMatrix(figure) };
     const dressed = (required: boolean): IMatrix => ({
       bare: true,
@@ -170,7 +185,7 @@ export function buildPreparedPoseMatrix(
       "report-dressed": mannequin("report-dressed"),
       dressed: dressed(false),
       "style-outfit": dressed(true),
-      portrait: outfit("shirt"),
+      portrait: outfit(sports ? "hoodie" : "shirt"),
       outfit: outfit("shirt"),
       "outfit-coat": outfit("coat"),
       "outfit-hoodie": outfit("hoodie"),
@@ -187,25 +202,22 @@ export function buildPreparedPoseMatrix(
       "viseme-matrix": { build: () => buildHumanCaptureVisemeMatrix(figure) },
       "contact-matrix": contact,
       "contact-matrix-before": contact,
-      head: {
+      head: sports ? outfit("hoodie", head) : {
         build: () => buildHumanCaptureSurvey(
           figure,
-          listHumanHeadShots(measures, surveyedOf(figure).pose),
+          head(),
           { onPoseFaults: (found): void => console.error("The head follows an adjusted pose:", found) },
         ),
       },
-      survey: {
-        build: () => {
-          const { pose: poseOf }: IHumanCaptureSurveyed = surveyedOf(figure);
-          return buildHumanCaptureSurvey(figure, listHumanCaptureShots(survey.map(({ poses, of, from }): IHumanCaptureGroup =>
-            ({ actions: poses.map(poseOf), of, ...(from && { from }) }))));
-        },
+      survey: sports ? outfit("hoodie", commissioned) : {
+        build: () => buildHumanCaptureSurvey(figure, commissioned()),
       },
     };
     const { bare, build }: IMatrix = layered[pose] ?? {
       build: () => {
         const name = pose as keyof typeof HUMAN_CAPTURE_SURVEYS;
         const { fps }: { readonly fps?: number; readonly list: unknown } = HUMAN_CAPTURE_SURVEYS[name];
+        if (sports) return outfit("hoodie", () => shots(name), fps).build();
         return buildHumanCaptureSurvey(figure, shots(name), { ...(fps && { fps }) });
       },
     };
