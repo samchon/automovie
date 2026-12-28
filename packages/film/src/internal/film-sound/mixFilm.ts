@@ -13,8 +13,8 @@ import type {
   IAutoMovieVideoEncodingError,
 } from "@automovie/interface";
 
-import { masterProductionSound } from "../sound-limiting/masterProductionSound";
-import { renderProductionSound } from "../sound-rendering/renderProductionSound";
+import { masterMixedSound } from "../sound-limiting/masterMixedSound";
+import { mixProductionSound } from "../sound-rendering/mixProductionSound";
 import { FILM_SOUND_RATE } from "./FILM_SOUND_RATE";
 import type { IFilmRecordings } from "./IFilmRecordings";
 import type { IMixFilmProps } from "./IMixFilmProps";
@@ -156,8 +156,9 @@ export function mixFilm(
   };
 
   // The mix levels each line to the dialogue target. The master stage then
-  // meets the integrated target under the true-peak ceiling.
-  const mix: ReturnType<typeof renderProductionSound> = renderProductionSound({
+  // meets the integrated target under the true-peak ceiling without analyzing
+  // the intermediate mix twice.
+  const mix: ReturnType<typeof mixProductionSound> = mixProductionSound({
     plan,
     dialogue: new Map(
       lines.map(({ line, samples }): [string, Float32Array] => [line.id, samples]),
@@ -166,8 +167,10 @@ export function mixFilm(
     ...(props.loudness === undefined ? {} : { loudness: props.loudness }),
   });
   take(mix);
-  const master: ReturnType<typeof masterProductionSound> = masterProductionSound(
-    { plan, rendered: mix.value },
+  const master: ReturnType<typeof masterMixedSound> = masterMixedSound(
+    plan,
+    mix.value.pcm,
+    mix.value.loudness,
   );
   take(master);
   const { pcm, analysis, loudness }: typeof master.value = master.value;

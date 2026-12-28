@@ -32,4 +32,17 @@ export namespace IRoomEchoes {
     /** Level after the reflection over the one before it, at a frequency. */
     readonly decibels: (hz: number) => number;
   }
+
+  /**
+   * Accounting of echo paths omitted while mixing because their summed
+   * certified peak amplitude stays strictly below half a step of the delivered
+   * 16-bit PCM sample depth (`ECHO_OMISSION_PEAK_BOUND = 1 / 65536`).
+   */
+  export interface IOmission {
+    /** Number of paths left out of the sample mix. */
+    readonly omittedPaths: number;
+
+    /** Summed certified peak amplitude upper bound of all omitted paths. */
+    readonly omittedPeakBound: number;
+  }
 }

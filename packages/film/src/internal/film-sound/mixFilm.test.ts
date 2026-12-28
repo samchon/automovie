@@ -10,6 +10,10 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieFilmSound } from "../../sound/AutoMovieFilmSound";
+import { masterMixedSound } from "../sound-limiting/masterMixedSound";
+import { masterProductionSound } from "../sound-limiting/masterProductionSound";
+import { mixProductionSound } from "../sound-rendering/mixProductionSound";
+import { renderProductionSound } from "../sound-rendering/renderProductionSound";
 import { createLineReceipt } from "../test/engine/audio/createLineReceipt";
 import { placeFilmDialogue } from "./placeFilmDialogue";
 
@@ -206,5 +210,111 @@ describe("mixFilm", (): void => {
     }
     assert.equal(identify("sha256:door", door.samples), identify("sha256:door", door.samples));
     assert.notEqual(identify("sha256:door", null), identify("sha256:gate", null));
+  });
+
+  test("analyzes the mastered output once without analyzing the intermediate mix", (): void => {
+    const plainEvent: IAutoMovieProductionSoundEvent = {
+      ...bell("door.wav"),
+      id: "0:yard:a",
+      propagation: {
+        profile: "outdoors",
+        arrivalFrame: 14,
+        arrivalTimeSeconds: 14 / 24,
+        distanceGain: 1,
+        highFrequencyGain: null,
+        boundary: "carried-across-cut",
+      },
+    };
+    const mixed = mix(
+      {},
+      new Map([["door.wav", { success: true, value: door }]]),
+      { events: { events: [plainEvent] } },
+    );
+    assert.ok(mixed.success, mixed.success ? undefined : mixed.errors.map(({ reason }) => reason).join("; "));
+
+    // Exact bit-for-bit parity against the two-stage renderProductionSound + masterProductionSound pipeline.
+    const dialogueMap = new Map([["l1", SPEECH]]);
+    const rendered = renderProductionSound({
+      plan: mixed.value.plan,
+      dialogue: dialogueMap,
+      assets: new Map([["door.wav", door.samples!]]),
+    });
+    assert.ok(rendered.success);
+    const mastered = masterProductionSound({
+      plan: mixed.value.plan,
+      rendered: rendered.value,
+    });
+    assert.ok(mastered.success);
+    assert.equal(mixed.value.pcm.length, mastered.value.pcm.length);
+    for (let i: number = 0; i < mixed.value.pcm.length; ++i)
+      assert.ok(Object.is(mixed.value.pcm[i], mastered.value.pcm[i]), `pcm[${i}]`);
+    assert.deepEqual(mixed.value.analysis, mastered.value.analysis);
+    assert.deepEqual(mixed.value.loudness, mastered.value.loudness);
+
+    // Count arrivalFrame reads across the mixFilm path (mixProductionSound + masterMixedSound) vs two-stage.
+    function countedEvent(id: string, onRead: () => void): IAutoMovieProductionSoundEvent {
+      return {
+        ...bell("door.wav"),
+        id,
+        propagation: {
+          profile: "outdoors",
+          get arrivalFrame(): number {
+            onRead();
+            return 14;
+          },
+          arrivalTimeSeconds: 14 / 24,
+          distanceGain: 1,
+          highFrequencyGain: null,
+          boundary: "carried-across-cut",
+        },
+      };
+    }
+    let singlePassReads: number = 0;
+    const singlePlan = {
+      ...mixed.value.plan,
+      events: [countedEvent("0:yard:a", (): void => { ++singlePassReads; })],
+    };
+    const unanalyzed = mixProductionSound({
+      plan: singlePlan,
+      dialogue: dialogueMap,
+      assets: new Map([["door.wav", door.samples!]]),
+    });
+    assert.ok(unanalyzed.success);
+    const singleMaster = masterMixedSound(singlePlan, unanalyzed.value.pcm, unanalyzed.value.loudness);
+    assert.ok(singleMaster.success);
+
+    let twoPassReads: number = 0;
+    const twoPlan = {
+      ...mixed.value.plan,
+      events: [countedEvent("0:yard:a", (): void => { ++twoPassReads; })],
+    };
+    const twoRender = renderProductionSound({
+      plan: twoPlan,
+      dialogue: dialogueMap,
+      assets: new Map([["door.wav", door.samples!]]),
+    });
+    assert.ok(twoRender.success);
+    assert.ok(masterProductionSound({ plan: twoPlan, rendered: twoRender.value }).success);
+    assert.equal(singlePassReads, twoPassReads - 1);
+
+    // Positive control: adding a second event raises the count and alignment report.
+    let twoEventReads: number = 0;
+    const twoEventsPlan = {
+      ...mixed.value.plan,
+      events: [
+        countedEvent("0:yard:a", (): void => { ++twoEventReads; }),
+        countedEvent("0:yard:b", (): void => { ++twoEventReads; }),
+      ],
+    };
+    const twoMix = mixProductionSound({
+      plan: twoEventsPlan,
+      dialogue: dialogueMap,
+      assets: new Map([["door.wav", door.samples!]]),
+    });
+    assert.ok(twoMix.success);
+    const twoMaster = masterMixedSound(twoEventsPlan, twoMix.value.pcm, twoMix.value.loudness);
+    assert.ok(twoMaster.success);
+    assert.equal(twoEventReads, 2 * singlePassReads);
+    assert.equal(twoMaster.value.analysis.eventAlignment.length, 2);
   });
 });

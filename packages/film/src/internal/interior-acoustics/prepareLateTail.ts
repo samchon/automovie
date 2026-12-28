@@ -120,14 +120,17 @@ export function prepareLateTail(
       );
   const longest = times.reduce((a, b) => Math.max(a, b), high);
   const frames: number = Math.ceil(longest * sampleRate) + lengths[0]!;
-  const entries: readonly Float64Array[] = Array.from(
+  // mix(state, invSqrt) computes invSqrt * (-1)^popcount(r) * sum_i (-1)^popcount(r & i) * state[i],
+  // so exit row r = count / 2 + c is read directly from the mixed state without a dot product.
+  const sqrtCount: number = Math.sqrt(count);
+  const exitScale: Float64Array = Float64Array.from(
     { length: channels },
-    (_, c): Float64Array => signs(count, 1 + c),
+    (_, c): number => rowSign(count / 2 + c) * sqrtCount,
   );
-  const exits: readonly Float64Array[] = Array.from(
-    { length: channels },
-    (_, c): Float64Array => signs(count, count / 2 + c),
-  );
+  // Entry rows 1..channels only depend on bits below span, so their sum repeats every span lines.
+  let span: number = 2;
+  while (span <= channels) span *= 2;
+  const entryMask: number = span - 1;
   return {
     frames,
     add: (samples, from, to, output, gain): void => {
@@ -150,8 +153,9 @@ export function prepareLateTail(
       const places = new Float64Array(count);
       const previous: Float64Array = new Float64Array(upper ? count : 0);
       const older: Float64Array = new Float64Array(upper ? count : 0);
-      const source: Float64Array = new Float64Array(count);
+      const source: Float64Array = new Float64Array(span);
       const state: Float64Array = new Float64Array(count);
+      const exitOffset: number = count / 2;
       function advance(
         frame: number,
         branch: number,
@@ -161,34 +165,35 @@ export function prepareLateTail(
         const [feedback, entry] = branches[branch]!;
         for (let i: number = 0; i < count; ++i)
           state[i] = lines[i]?.[places[i]!] ?? 0;
-        for (let c: number = 0; c < channels; ++c) {
-          const exit: Float64Array = exits[c]!;
-          let sum: number = 0;
-          for (let i: number = 0; i < count; ++i) sum += exit[i]! * state[i]!;
-          const at: number = frame * channels + c;
-          output[at] = output[at]! + sum * gain;
-        }
         mix(state, invSqrt);
-        if (frame <= fed) {
+        const frameBase: number = frame * channels;
+        for (let c: number = 0; c < channels; ++c) {
+          const at: number = frameBase + c;
+          output[at] = output[at]! + state[exitOffset + c]! * exitScale[c]! * gain;
+        }
+        const feeding: boolean = frame <= fed;
+        if (feeding) {
           source.fill(0);
-          for (let c: number = 0; c < channels; ++c) {
-            const sample: number = input ? input[c]! : samples[frame * channels + c]!;
-            const signed: Float64Array = entries[c]!;
-            for (let i: number = 0; i < count; ++i)
-              source[i] = source[i]! + signed[i]! * sample;
-          }
-        } else if (frame === fed + 1) source.fill(0);
+          for (let c: number = 0; c < channels; ++c)
+            source[1 + c] = input ? input[c]! : samples[frameBase + c]!;
+          transformEntries(source);
+        }
         for (let i: number = 0; i < count; ++i) {
           const line = lines[i];
           if (!line) continue;
           const place: number = places[i]!;
-          const lower: number = feedback[i]! * state[i]! + entry[i]! * source[i]!;
+          const injected: number = feeding ? source[i & entryMask]! : 0;
+          const lower: number = feeding
+            ? feedback[i]! * state[i]! + entry[i]! * injected
+            : feedback[i]! * state[i]!;
           if (upper === null) line[place] = lower;
           else {
             // A = z^-1 (z^-1 - c) / (1 - c z^-1) has unit magnitude,
             // +1 at DC and -1 at the upper centre. Mixing (L+H)/2 with
             // A (L-H)/2 bounds feedback by max(L,H), even if one is zero.
-            const higher: number = upper[0][i]! * state[i]! + upper[1][i]! * source[i]!;
+            const higher: number = feeding
+              ? upper[0][i]! * state[i]! + upper[1][i]! * injected
+              : upper[0][i]! * state[i]!;
             const shifted: number = older[i]! - cosine * previous[i]!;
             older[i] = previous[i]! + cosine * shifted;
             previous[i] = (lower - higher) / 2;
@@ -233,13 +238,24 @@ const MINIMUM_DELAY_LINES: number = 16;
  */
 const DELAY_SPAN_RATIO: number = 4;
 
-/** A row of the Hadamard matrix. */
-function signs(count: number, row: number): Float64Array {
-  return Float64Array.from({ length: count }, (_, i): number => {
-    let sign: number = 1;
-    for (let bits: number = row & i; bits; bits &= bits - 1) sign = -sign;
-    return sign;
-  });
+/** Sign `(-1)^popcount(row)` connecting `mix` outputs to Hadamard rows. */
+function rowSign(row: number): number {
+  let sign: number = 1;
+  for (let bits: number = row; bits !== 0; bits &= bits - 1) sign = -sign;
+  return sign;
+}
+
+/** In-place Walsh-Hadamard transform over one period of the entry rows. */
+function transformEntries(values: Float64Array): void {
+  const length: number = values.length;
+  for (let half: number = 1; half < length; half *= 2)
+    for (let start: number = 0; start < length; start += 2 * half)
+      for (let i: number = start; i < start + half; ++i) {
+        const a: number = values[i]!;
+        const b: number = values[i + half]!;
+        values[i] = a + b;
+        values[i + half] = a - b;
+      }
 }
 
 /**
@@ -262,5 +278,12 @@ function mix(state: Float64Array, invSqrt: number): void {
 }
 
 function divisor(a: number, b: number): number {
-  return b ? divisor(b, a % b) : a;
+  let left: number = a;
+  let right: number = b;
+  while (right !== 0) {
+    const remainder: number = left % right;
+    left = right;
+    right = remainder;
+  }
+  return left;
 }
