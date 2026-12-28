@@ -20,6 +20,7 @@ import { passesObstacle } from "./passesObstacle";
  *
  * @param surfaces What the cloth lies on.
  * @param near Metres that count as nothing.
+ * @param clearances Optional per-surface minimum signed distance from each unraised surface that a suspended chord must keep (metres).
  */
 export function suspendGarment(
   { seams, particles }: Pick<IAutoMovieGarmentTopology, "seams" | "particles">,
@@ -27,6 +28,7 @@ export function suspendGarment(
   copies: IOpenGarment["copies"],
   surfaces: readonly IGarmentDistance[],
   near: number,
+  clearances?: readonly number[],
 ): IGarmentLevel[] {
   const heights: Map<number, number | null> = new Map();
   const levels: IGarmentLevel[] = [];
@@ -62,7 +64,7 @@ export function suspendGarment(
     ): GarmentPoint =>
       [positions[3 * draw]!, height, positions[3 * draw + 2]!]);
     return others.some((other: GarmentPoint): boolean =>
-      passesObstacle(surfaces, first!, other, near),
+      passesObstacle(surfaces, first!, other, near, clearances),
     )
       ? null
       : height;

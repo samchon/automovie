@@ -138,11 +138,20 @@ export function wearGarment(
     tell(`pieces[${topology.panels[above[0]!]!}].placement`, side,
       `overlay ${id} lies on the ${side} face of ${topology.panels[below[0]!]!}, and the piece does not start on that side`);
 
+  const measured = AutoMovieGeometryGarment.measureThickness(
+    topology,
+    pattern,
+    fabric.thickness,
+  );
+  const near: number = readGarmentNear(fabric.thickness);
+  const clothRadius: number = (measured.maximum + near) / 2;
+  const varies: boolean = measured.faces !== undefined;
   const obstacles: IGarmentObstacle[] = [
     prepareWearerObstacle(wearer, clearance),
     ...under,
   ];
   const surfaces: ReturnType<typeof prepareGarmentDistance>[] = [];
+  const surfaceClearances: number[] = [];
   let skin: ReturnType<typeof prepareGarmentDistance> | undefined;
   for (const [index, obstacle] of obstacles.entries()) {
     if (!obstacle.indices.length) continue;
@@ -152,6 +161,30 @@ export function wearGarment(
       const distance = prepareGarmentDistance(obstacle, true);
       if (index === 0) skin = distance;
       surfaces.push(distance);
+      // Match the maximum outward shift of `raiseObstacles` + `raiseSurface`
+      // (`by / SHARPEST`, with `SHARPEST = 1/2`) plus the cloth particle radius,
+      // so `suspendGarment` never pins a horizontal seam chord into a raised solid.
+      if (index === 0 && varies) {
+        const by: number = deviation + near / 2;
+        const solidClearance: number = Math.max(0, obstacle.clearance - deviation + near / 2);
+        surfaceClearances.push(2 * by + Math.max(clothRadius, solidClearance));
+      } else {
+        const lowerFaces = obstacle.thickness?.faces;
+        let maxLower: number = obstacle.thickness?.base ?? 0;
+        if (lowerFaces)
+          for (let f: number = 0; f < lowerFaces.length; ++f) {
+            const faceThickness: number = lowerFaces[f]!;
+            if (faceThickness > maxLower) maxLower = faceThickness;
+          }
+        const lowerExtra: number = lowerFaces
+          ? (maxLower - obstacle.thickness!.base) / 2
+          : 0;
+        const by: number = Math.max(
+          0,
+          obstacle.clearance + (near - measured.base) / 2 + lowerExtra,
+        );
+        surfaceClearances.push(2 * by + clothRadius);
+      }
     } catch (error) {
       if (
         !(error instanceof
@@ -180,11 +213,6 @@ export function wearGarment(
   );
   const heights: ReadonlySet<number> = new Set(
     levels.map(({ particle }) => particle),
-  );
-  const measured = AutoMovieGeometryGarment.measureThickness(
-    topology,
-    pattern,
-    fabric.thickness,
   );
   const wrapped: boolean = rings !== undefined && Placement.wrapGarment({
     topology,
@@ -420,7 +448,8 @@ export function wearGarment(
             placed,
             open.copies,
             surfaces,
-            readGarmentNear(fabric.thickness),
+            near,
+            surfaceClearances,
           );
     const drawing: IAutoMovieStagingResult<Float64Array, Float64Array> = settleGarment(
       cut,

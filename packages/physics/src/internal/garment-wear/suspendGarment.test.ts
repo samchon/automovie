@@ -55,3 +55,36 @@ it("lets go of a seam only where something stands between its copies at their he
   // 1 mm below the tip the way lies within the block by 1 mm over the root of three.
   assert.deepEqual([held([0.099, 0.099], 0, 0.0007), held([0.099, 0.099], 0, 0.0003)], [2, 0]);
 });
+
+it("releases a seam whose horizontal chord enters an obstacle's raised clearance band without overshooting clear chords", (): void => {
+  const block: IGarmentDistance = prepareGarmentDistance({
+    positions: [0.1, 0, 0, -0.1, 0, 0, 0, 0.1, 0, 0, -0.1, 0, 0, 0, 0.1, 0, 0, -0.1],
+    indices: [4, 0, 2, 4, 2, 1, 4, 1, 3, 4, 3, 0, 5, 2, 0, 5, 1, 2, 5, 3, 1, 5, 0, 3],
+  }, false);
+  let calls: number = 0;
+  const counted: IGarmentDistance = (point) => {
+    ++calls;
+    return block(point);
+  };
+  const topology = {
+    particles: [0, 0],
+    seams: [{ id: "crest", a: [0], b: [1], notches: [null] }],
+  };
+  // Height 0.101 lies 1 mm above the octahedron's tip: clear of the raw surface,
+  // but inside a 2.5 mm raised obstacle + cloth clearance band.
+  const grazing = Float64Array.of(0, 0.101, 0.2, 0, 0.101, -0.2);
+  assert.equal(suspendGarment(topology, grazing, [[0, 1]], [counted], 0.00025, [0.0025]).length, 0);
+  // Height 0.104 clears the 2.5 mm band and retains both assembly height holds.
+  calls = 0;
+  const cleared = Float64Array.of(0, 0.104, 0.2, 0, 0.104, -0.2);
+  const kept = suspendGarment(topology, cleared, [[0, 1]], [counted], 0.00025, [0.0025]);
+  assert.equal(kept.length, 2);
+  // Far above the tip, one sphere-trace query certifies the entire chord without extra steps.
+  calls = 0;
+  const high = Float64Array.of(0, 0.6, 0.05, 0, 0.6, -0.05);
+  assert.equal(suspendGarment(topology, high, [[0, 1]], [counted], 0.00025, [0.0025]).length, 2);
+  assert.equal(calls, 1);
+  // An endpoint itself lying inside the clearance band is still caught.
+  const endpointGrazing = Float64Array.of(0, 0.101, 0.02, 0, 0.101, 0);
+  assert.equal(suspendGarment(topology, endpointGrazing, [[0, 1]], [counted], 0.00025, [0.0025]).length, 0);
+});
