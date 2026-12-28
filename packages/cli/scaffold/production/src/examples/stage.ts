@@ -101,8 +101,8 @@ export interface IPerson {
 export interface IThing {
   readonly model: IAutoMovieModelDeclaration | IAutoMoviePartModel;
 
-  /** Its origin. `null`, an act holds it from the first moment on. */
-  readonly at: (ISpot & { readonly y: number }) | null;
+  /** Its origin in the world or on another body. With `null` an act holds it from the start. */
+  readonly at: (ISpot & { readonly y: number }) | IAutoMovieFrameReference | null;
 
   /** Whether nothing moves it. */
   readonly fixed: boolean;
@@ -135,7 +135,7 @@ function lying({ model, at, fixed }: IThing): IAutoMovieStagingBody {
       ? {}
       : {
           start: {
-            in: beside(
+            in: "type" in at ? at : beside(
               { type: "world" },
               { x: at.x, y: at.y, z: at.z },
               turned("y", at.facing),
