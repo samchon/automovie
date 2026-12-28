@@ -13,6 +13,7 @@ import { describe, test } from "vitest";
 import { keepRests } from "../contact-resting/keepRests";
 import { listRests } from "../contact-resting/listRests";
 import { frameMotion } from "../frame-moving/frameMotion";
+import { turnSite } from "../frame-moving/turnSite";
 import { groundMovement } from "../root-carrying/groundMovement";
 import { layBase } from "../root-carrying/layBase";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
@@ -77,6 +78,43 @@ const play = <Value>(staging: IAutoMovieStaging, work: (world: IWorld, timed: IT
 const { angle } = TRIAL_SETTING.tolerance;
 
 describe("A site that fits at several turns", (): void => {
+  test.each([12, 24])("%i coaxial choices use the first matching relative turn", (count) => {
+    const staging = drive(90, count, [stands("stands", "half", "end")]);
+    const at = { position: { x: 0, y: 0.2, z: 2 }, rotation: turnBy("y", 90) };
+    withTimed({
+      ...staging, bodies: staging.bodies.map((one) => {
+        if (one.id === "crate") return { ...one, start: { ...one.start!, place: at } };
+        if (one.id !== "cart" || !("links" in one.rig)) return one;
+        return { ...one, rig: {
+          ...one.rig,
+          sites: one.rig.sites!.map((site) => ({ ...site, turns: { about: { x: 0, y: 1, z: 0 }, count } })),
+        } };
+      }),
+    }, (timed) => {
+      const { pieces } = valueOf(layBase(timed));
+      let reads = 0;
+      const counted: ITimed = { ...timed, passes: { ...timed.passes,
+        prepareSurfaces(stage) {
+          const prepared = timed.passes.prepareSurfaces(stage);
+          return new Proxy(prepared, {
+            get(target, key, receiver) {
+              if (key === "statements") ++reads;
+              return Reflect.get(target, key, receiver);
+            },
+          });
+        },
+      } };
+      const result = valueOf(settleTurns(counted, pieces, [FIRST]));
+      const before = timed.staging.statements[FIRST]!.frames;
+      const after = result.staging.statements[FIRST]!.frames;
+      assert.equal(after[0], before[0]);
+      assert.notEqual(after[1], before[1]);
+      // The site below the crate faces down, so the positive turn cancels its yaw.
+      assert.deepEqual(after[1], turnSite(timed.staging, before[1]!, count / 4));
+      assert.ok(reads <= count, String(reads));
+    });
+  });
+
   test("meets at the nearest one, whether its body stood before or begins there", (): void => {
     for (const [from, degrees, count, met] of [
       ["begin", 160, 2, 180], ["begin", -100, 4, -90],

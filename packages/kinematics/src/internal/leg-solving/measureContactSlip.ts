@@ -60,13 +60,12 @@ export function measureContactSlip(
     y: 0.5 * (fromLocal.y + toLocal.y),
     z: 0.5 * (fromLocal.z + toLocal.z),
   };
-  const aw: IAutoMovieVector3 = applyTransform(from, midpoint);
-  const bw: IAutoMovieVector3 = applyTransform(to, midpoint);
-  const materialSlip: IAutoMovieVector3 = projectTangent(
-    bw.x - aw.x,
-    bw.y - aw.y,
-    bw.z - aw.z,
-  );
+  // Compare the computed midpoint, since adding equal inputs can overflow.
+  const aw = samePoint(fromLocal, midpoint) ? au : applyTransform(from, midpoint);
+  const bw = samePoint(toLocal, midpoint) ? bv : applyTransform(to, midpoint);
+  const materialSlip = aw === au && bw === bv
+    ? patchDisplacement
+    : projectTangent(bw.x - aw.x, bw.y - aw.y, bw.z - aw.z);
 
   // Exact residual decomposition: patchMigration = patchDisplacement - materialSlip.
   const patchMigration: IAutoMovieVector3 = {
@@ -78,18 +77,21 @@ export function measureContactSlip(
   const invDt: number = duration > 0 ? 1 / duration : 0;
   const materialSlipDistance: number = vectorLength(materialSlip);
   const patchMigrationDistance: number = vectorLength(patchMigration);
-  const patchDisplacementDistance: number = vectorLength(patchDisplacement);
+  const patchDisplacementDistance = materialSlip === patchDisplacement
+    ? materialSlipDistance
+    : vectorLength(patchDisplacement);
 
   let maxCandidateDistance: number = materialSlipDistance;
   let candidateEvaluations: number = 0;
   for (let i: number = 0; i < candidates.length; ++i) {
     const local: IAutoMovieVector3 = candidates[i]!;
-    const a: IAutoMovieVector3 = applyTransform(from, local);
-    const b: IAutoMovieVector3 = applyTransform(to, local);
+    ++candidateEvaluations;
+    if (samePoint(local, midpoint)) continue;
+    const a = samePoint(local, fromLocal) ? au : applyTransform(from, local);
+    const b = samePoint(local, toLocal) ? bv : applyTransform(to, local);
     const tangent: IAutoMovieVector3 = projectTangent(b.x - a.x, b.y - a.y, b.z - a.z);
     const dist: number = vectorLength(tangent);
     if (dist > maxCandidateDistance) maxCandidateDistance = dist;
-    ++candidateEvaluations;
   }
 
   return {
@@ -191,6 +193,10 @@ function rotateVector(
     y: v.y + q.w * ty + (q.z * tx - q.x * tz),
     z: v.z + q.w * tz + (q.x * ty - q.y * tx),
   };
+}
+
+function samePoint(a: IAutoMovieVector3, b: IAutoMovieVector3): boolean {
+  return a === b || (Object.is(a.x, b.x) && Object.is(a.y, b.y) && Object.is(a.z, b.z));
 }
 
 function vectorLength(v: IAutoMovieVector3): number {

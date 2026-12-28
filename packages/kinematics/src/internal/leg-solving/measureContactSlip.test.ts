@@ -19,6 +19,32 @@ function rotY(radians: number) {
 }
 
 describe("measureContactSlip", (): void => {
+  test.each([8, 16])("%i fixed patches transform each endpoint once and keep all candidate speeds", (count) => {
+    let transforms = 0;
+    const pose = (z: number) => ({
+      position: { x: 0, y: 0, z },
+      get rotation() { ++transforms; return IDENTITY_Q; },
+    });
+    for (let i = 1; i <= count; ++i) {
+      const local = { x: -0, y: -0.25, z: i / 16 };
+      const result = measureContactSlip({
+        from: pose(0), to: pose(0.25), normal: UP, duration: 0.125,
+        fromLocal: local, toLocal: { ...local }, candidates: [local, { ...local }],
+      });
+      assert.equal(result.materialSlipSpeed, 2);
+      assert.equal(result.patchMigrationDistance, 0);
+      assert.equal(result.maxCandidateSpeed, 2);
+      assert.equal(result.candidateEvaluations, 2);
+    }
+    assert.equal(transforms, 2 * count);
+    // Addition can overflow even when both endpoints are finite.
+    const huge = { x: Number.MAX_VALUE, y: 0, z: 0 };
+    const overflow = measureContactSlip({
+      from: pose(0), to: pose(0), normal: UP, duration: 1, fromLocal: huge, toLocal: huge,
+    });
+    assert.ok(Number.isNaN(overflow.materialSlipDistance));
+  });
+
   test("pure rolling separates contact-patch migration from near-zero material slip", (): void => {
     // Cylinder of radius R = 0.25 m rolling along +z by angle dTheta = 0.08 rad without slip.
     // Right-hand rotation +dTheta about +x moves bottom local point (0, -R, 0) backward by -R*dTheta
