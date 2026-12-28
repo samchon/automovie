@@ -125,7 +125,7 @@ export function declareObjectPart(input: IObjectPart): IAutoMoviePartAssembly {
     controls,
     sites,
     ...(Object.keys(bands).length > 0 ? { bands } : {}),
-    ...(input.kg !== undefined ? { totalKg: input.kg } : {}),
+    ...(typeof input.kg === "number" ? { totalKg: input.kg } : {}),
     ...(input.rig !== undefined ? { rig: input.rig } : {}),
     ...(input.outputs !== undefined ? { outputs: input.outputs } : {}),
   });

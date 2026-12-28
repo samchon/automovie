@@ -84,6 +84,7 @@ export function declareNecklacePart(
     }),
   };
 
+  const clasp: Record<string, IObjectPart.IPiece> = {};
   const moves: Record<string, IObjectPart.IMove> = {};
   const closing = form.clasp;
   if (closing !== null) {
@@ -91,12 +92,12 @@ export function declareNecklacePart(
     const gateR: Measure = times(closing.gate, claspLength);
     const gateLen: Measure = times(Math.abs(closing.tip - closing.hinge), claspLength);
     const gateMidX: Measure = times(0.5 * (closing.hinge + closing.tip), claspLength);
-    pieces["claspBody"] = rodPiece(bodyR, claspLength, {
+    clasp["claspBody"] = rodPiece(bodyR, claspLength, {
       matter: "steel",
       color: loopColor,
       turn: OBJECT_TURNS.Y_TO_POS_X,
     });
-    pieces["claspGate"] = rodPiece(gateR, gateLen, {
+    clasp["claspGate"] = rodPiece(gateR, gateLen, {
       matter: "steel",
       color: loopColor,
       at: [gateMidX, bodyR, 0],
@@ -112,9 +113,8 @@ export function declareNecklacePart(
   }
 
   const inner: IAutoMoviePartAssembly = declareObjectPart({
-    kg,
+    kg: kg === undefined ? undefined : "allocated",
     pieces: dressPieces(pieces, NECKLACE_DRESS),
-    moves,
     sites: {
       wear: {
         at: [0, 0, 0],
@@ -151,79 +151,63 @@ export function declareNecklacePart(
     },
   });
 
-  return {
-    type: "assembly",
-    base: "body",
-    uses: {
+  // Only the loop needs the ellipse solution. The clasp turns in the
+  // necklace's own frame and shares the measured mass with that loop.
+  return declareObjectPart({
+    kg,
+    pieces: dressPieces(clasp, NECKLACE_DRESS),
+    moves,
+    components: {
       body: {
-        part: inner,
-        bindings: {
-          necklaceLength: length,
-          necklaceBreadth: breadth,
-        },
-        draw: {
-          family: kind === "chain" ? "necklace" : "neckMedal",
-          units: {
-            necklaceLength: "m",
-            necklaceBreadth: "m",
-            necklaceSemiBreadth: "m",
-            necklaceSemiDepth: "m",
+        part: {
+          part: inner,
+          bindings: {
+            necklaceLength: length,
+            necklaceBreadth: breadth,
           },
-          laws: {
-            necklaceSemiBreadth: {
-              operator: "*",
-              left: 0.5,
-              right: { dimension: "necklaceBreadth" },
+          draw: {
+            family: kind === "chain" ? "necklace" : "neckMedal",
+            units: {
+              necklaceLength: "m",
+              necklaceBreadth: "m",
+              necklaceSemiBreadth: "m",
+              necklaceSemiDepth: "m",
             },
-            necklaceSemiDepth: {
-              type: "solve",
-              measure: {
-                outline: [
-                  {
-                    center: { x: 0, y: 0 },
-                    radii: {
-                      x: { dimension: "necklaceSemiBreadth" },
-                      y: { dimension: "necklaceSemiDepth" },
-                    },
-                    from: 0,
-                    to: 360,
-                  },
-                ],
-              },
-              value: { dimension: "necklaceLength" },
-              // No ellipse is shorter than four times one of its semi-axes.
-              minimum: 0,
-              maximum: {
+            laws: {
+              necklaceSemiBreadth: {
                 operator: "*",
-                left: 0.25,
-                right: { dimension: "necklaceLength" },
+                left: 0.5,
+                right: { dimension: "necklaceBreadth" },
+              },
+              necklaceSemiDepth: {
+                type: "solve",
+                measure: {
+                  outline: [
+                    {
+                      center: { x: 0, y: 0 },
+                      radii: {
+                        x: { dimension: "necklaceSemiBreadth" },
+                        y: { dimension: "necklaceSemiDepth" },
+                      },
+                      from: 0,
+                      to: 360,
+                    },
+                  ],
+                },
+                value: { dimension: "necklaceLength" },
+                // No ellipse is shorter than four times one of its semi-axes.
+                minimum: 0,
+                maximum: {
+                  operator: "*",
+                  left: 0.25,
+                  right: { dimension: "necklaceLength" },
+                },
               },
             },
           },
         },
+        sites: Object.fromEntries(Object.keys(inner.sites ?? {}).map((id) => [id, id])),
       },
     },
-    joins: {},
-    ...(inner.ports !== undefined
-      ? {
-          ports: Object.fromEntries(
-            Object.keys(inner.ports).map((id) => [id, { use: "body", name: id }]),
-          ),
-        }
-      : {}),
-    ...(inner.controls !== undefined
-      ? {
-          controls: Object.fromEntries(
-            Object.keys(inner.controls).map((id) => [id, { use: "body", name: id }]),
-          ),
-        }
-      : {}),
-    ...(inner.sites !== undefined
-      ? {
-          sites: Object.fromEntries(
-            Object.keys(inner.sites).map((id) => [id, { use: "body", name: id }]),
-          ),
-        }
-      : {}),
-  };
+  });
 }

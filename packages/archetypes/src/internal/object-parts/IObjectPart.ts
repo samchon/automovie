@@ -17,8 +17,8 @@ import type { MATTER_DENSITIES } from "./MATTER_DENSITIES";
  * coordinates, also on a part that moves.
  */
 export interface IObjectPart {
-  /** Mass of the whole object with everything on it, kilograms. Absent, each piece weighs by its matter. */
-  readonly kg?: number;
+  /** Total kilograms, or a share of the enclosing assembly's mass. Absent, pieces weigh by matter. */
+  readonly kg?: number | "allocated";
 
   /** The solids and drawn pieces. */
   readonly pieces: Readonly<Record<string, IObjectPart.IPiece>>;
