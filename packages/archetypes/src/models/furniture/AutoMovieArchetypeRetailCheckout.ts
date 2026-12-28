@@ -239,7 +239,10 @@ export namespace AutoMovieArchetypeRetailCheckout {
     /** Default `checkoutCounter`. */
     readonly kind?: Kind;
 
-    /** Places `slat0` and on along a counter's belt, evenly spaced over its length. Default 11. */
+    /**
+     * An explicit number of load patches on the straight run. When omitted,
+     * each rib carries a contact around the entire loop, including the return.
+     */
     readonly slats?: number;
 
     /** Its mass, kilograms. */
@@ -252,7 +255,8 @@ export namespace AutoMovieArchetypeRetailCheckout {
   /**
    * Declare a barcode scanner or a checkout counter as a part whose controls, ports and sites
    * carry the names of {@link Affordance}. Its `base` port is under its middle, and the control
-   * `run` of a counter goes from 0 to the length of the belt, metres.
+   * `run` is the travel in metres. An explicit `slats` layout limits travel to
+   * the length of the counter's belt.
    */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
     return declareRetailCheckoutPart(params);

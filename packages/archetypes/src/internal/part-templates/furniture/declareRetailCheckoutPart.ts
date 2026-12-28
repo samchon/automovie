@@ -41,7 +41,7 @@ const BELT_RIB = { pitch: 0.1, height: 0.001 } as const;
 export function declareRetailCheckoutPart(
   params: RetailCheckout.IPartParams = {},
 ): IAutoMoviePartAssembly {
-  const { kind = "checkoutCounter", slats = 11, mass, drawings, ...stated } = params;
+  const { kind = "checkoutCounter", slats, mass, drawings, ...stated } = params;
   const { mass: usual, ...reference } = RetailCheckout.REFERENCE[kind];
   const size: Size = sized<Dimension>(reference, stated);
   if (kind === "barcodeScanner")
@@ -177,7 +177,7 @@ function scanner(size: Size): Layout {
  * `run` drives the belt's moulded grip ribs around the oval course and carries `slat0` and on
  * along the upper side of the belt toward `+X`.
  */
-function counter(size: Size, slats: number): Layout {
+function counter(size: Size, slats: number | undefined): Layout {
   const { length, depth, height, toeKick, toeRecess, beltLength, beltWidth, ledgeDepth } = size;
   const x: PartMeasure = times(0.5, length);
   const z: PartMeasure = times(0.5, depth);
@@ -196,21 +196,32 @@ function counter(size: Size, slats: number): Layout {
   const hook: PartMeasure = minus(under, size.baggingRadius, wire);
   const straight: PartMeasure = minus(size.baggingReach, size.baggingRadius);
   const places: Record<string, IPartContact> = {};
-  for (let index = 0; index < slats; ++index)
+  for (let index = 0; slats !== undefined && index < slats; ++index)
     places[`slat${index}`] = padContact(
       [times(1 / slats, beltLength), beltWidth],
       [plus(tail, times((index + 0.5) / slats, beltLength)), height, 0],
       facing("+y"),
     );
 
+  const tread = { xyz: [0, 0, 0], xyzw: facing("-x", "+z") } as const;
+  const slat = { name: "slat", each: "copy" } as const;
   const ribPart: IAutoMoviePartAssembly = A.assemble({
     base: "mount",
     uses: {
       mount: A.use(
         A.frame({
+          tread: { frame: tread, accepts: "support" },
           origin: {
             frame: { xyz: [0.5 * BELT_RIB.height, 0, 0], xyzw: PART_FRAMES.IDENTITY },
             accepts: "support",
+          },
+        }, {
+          tread: {
+            frame: tread,
+            width: BELT_RIB.pitch,
+            depth: beltWidth,
+            surface: { type: "rectangle", width: BELT_RIB.pitch, depth: beltWidth },
+            material: "rubber",
           },
         }),
       ),
@@ -234,6 +245,8 @@ function counter(size: Size, slats: number): Layout {
       ),
     },
     joins: { rib: A.fixed(A.ref("mount", "origin"), A.ref("body", "origin")) },
+    ports: { tread: A.ref("mount", "tread") },
+    sites: { tread: A.ref("mount", "tread") },
   });
 
   const beltCourse: IAutoMoviePartAssembly = A.assemble({
@@ -248,15 +261,19 @@ function counter(size: Size, slats: number): Layout {
         course: {
           shape: { type: "oval", radius: beltRadius, lap: beltLap },
           spacing: { most: BELT_RIB.pitch },
-          travels: { by: "run", step: BELT_RIB.pitch, closed: true },
+          travels: { by: "run", step: "distance", closed: true },
         },
       }),
     },
     joins: {},
-    ports: { base: A.ref("anchor", "base") },
+    ports: { base: A.ref("anchor", "base"), slat: { use: "rib", name: "tread", each: "copy" } },
+    sites: { slat: { use: "rib", name: "tread", each: "copy" } },
     controls: { run: { channel: "run" } },
     rig: {
-      channels: [{ id: "run", unit: "m", range: { least: 0, most: beltLength }, rest: 0 }],
+      channels: [{
+        id: "run", unit: "m", rest: 0,
+        range: slats === undefined ? null : { least: 0, most: beltLength },
+      }],
     },
   });
 
@@ -327,16 +344,16 @@ function counter(size: Size, slats: number): Layout {
           ),
         },
       },
-      slatRun: {
+      ...(slats === undefined ? {} : { slatRun: {
         joint: {
-          type: "slide",
+          type: "slide" as const,
           at: [tail, height, 0],
           turn: facing("+x"),
           range: [0, beltLength],
-          drive: "follower",
+          drive: "follower" as const,
         },
         sites: places,
-      },
+      } }),
     },
     fixtures: {
       beltCourse: {
@@ -346,8 +363,9 @@ function counter(size: Size, slats: number): Layout {
           turn: facing("-z", "-y"),
         },
         controls: { run: "run" },
+        ...(slats === undefined ? { sites: { slat }, ports: { slat } } : {}),
       },
     },
-    couplings: [following("slatRun", "run", 1)],
+    couplings: slats === undefined ? [] : [following("slatRun", "run", 1)],
   };
 }

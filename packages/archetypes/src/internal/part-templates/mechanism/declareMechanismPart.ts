@@ -31,8 +31,8 @@ import { defaultPartDrawing } from "./defaultPartDrawing";
 export function declareMechanismPart(thing: IPartMechanism): IAutoMoviePartAssembly {
   const uses: Record<string, IAutoMoviePartUse> = {};
   const joins: Record<string, IAutoMoviePartAssembly["joins"][string]> = {};
-  const ports: Record<string, IAutoMoviePartRef> = {};
-  const sites: Record<string, IAutoMoviePartRef> = {};
+  const ports: Record<string, IAutoMoviePartRef | IAutoMoviePartAssembly.ICourseRef> = {};
+  const sites: Record<string, IAutoMoviePartRef | IAutoMoviePartAssembly.ICourseRef> = {};
   const controls: Record<string, IAutoMoviePartAssembly.Control> = {};
   const bands: Record<string, NonNullable<IAutoMoviePartAssembly["bands"]>[string]> = {};
   const frames: Record<string, Record<string, IAutoMoviePartPort>> = {};
@@ -142,8 +142,10 @@ export function declareMechanismPart(thing: IPartMechanism): IAutoMoviePartAssem
     uses[name] = asPartUse(fixture.part);
     hang(name, fixture.on ?? "body", fixture.by, A.ref(name, fixture.port ?? "base"));
     for (const [key, own] of Object.entries(fixture.controls ?? {})) controls[key] = A.ref(name, own);
-    for (const [key, own] of Object.entries(fixture.sites ?? {})) sites[key] = A.ref(name, own);
-    for (const [key, own] of Object.entries(fixture.ports ?? {})) ports[key] = A.ref(name, own);
+    for (const [key, own] of Object.entries(fixture.sites ?? {}))
+      sites[key] = typeof own === "string" ? A.ref(name, own) : { use: name, ...own };
+    for (const [key, own] of Object.entries(fixture.ports ?? {}))
+      ports[key] = typeof own === "string" ? A.ref(name, own) : { use: name, ...own };
     for (const [key, own] of Object.entries(fixture.bands ?? {})) bands[key] = A.ref(name, own);
     if (fixture.tread !== undefined) {
       const { port: axle, ...tread } = fixture.tread;

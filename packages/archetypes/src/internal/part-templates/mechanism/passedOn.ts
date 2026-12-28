@@ -18,12 +18,18 @@ export function passedOn(
 ): IAutoMoviePartAssembly {
   const forward = (table: object | undefined): Readonly<Record<string, IAutoMoviePartRef>> =>
     Object.fromEntries(Object.keys(table ?? {}).map((name) => [name, A.ref("drawn", name)]));
+  const places = (table: IAutoMoviePartAssembly["sites"]) =>
+    Object.fromEntries(Object.entries(table ?? {}).map(([name, ref]) => [
+      name, "each" in ref && ref.each === "copy"
+        ? { use: "drawn", name, each: "copy" as const }
+        : A.ref("drawn", name),
+    ]));
   return A.assemble({
     base: "drawn",
     uses: { drawn: A.use(part, options) },
     joins: {},
-    ports: forward(part.ports),
-    sites: forward(part.sites),
+    ports: places(part.ports),
+    sites: places(part.sites),
     controls: forward(part.controls),
     bands: forward(part.bands),
     boundaries: forward(part.boundaries),

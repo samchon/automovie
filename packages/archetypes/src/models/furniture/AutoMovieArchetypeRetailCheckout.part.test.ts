@@ -59,6 +59,39 @@ test("runs goods along the belt of a checkout counter", (): void =>
 test("refuses a checkout counter without a length of belt", (): void =>
   refusePart(RetailCheckout.part({ beltLength: 0 }), /positive/));
 
+test("moves each default contact with its rib through the return and closing seam", () => {
+  const fixture = openPartFixture({ counter: RetailCheckout.part() });
+  try {
+    // The belt wraps two rollers of 5 mm radius, 1.09 m apart.
+    const lap = 2 * 1.09 + Math.PI * 0.01;
+    const count = 23;
+    const pitch = lap / count;
+    const slat = (i: number, run: number) => fixture.port("counter", `slat${i}`, { run });
+    const ids = fixture.sites("counter").filter((id) => id.startsWith("slat"));
+    assert.deepEqual(ids.sort(), Array.from({ length: count }, (_, i) => `slat${i}`).sort());
+    const belt = fixture.port("counter", "belt");
+    // The upper tangent starts half a straight run before the belt centre.
+    const tail = -0.4 - 1.09 / 2;
+    const head = -0.4 + 1.09 / 2;
+    for (const run of [0, pitch / 2, 0.1, 1.09 / 2, lap / 2, lap]) {
+      const patch = slat(0, run);
+      const returning = run === lap / 2;
+      const x = returning ? head : tail + (run === lap ? 0 : run);
+      assertTriple(patch.at, [x, returning ? 0.94 : 0.95, 0], "running belt");
+      assertTriple(patch.out, [0, returning ? -1 : 1, 0], "outward face");
+      assert.deepEqual(fixture.port("counter", "belt", { run }), belt);
+    }
+    for (let i = 0; i < count; i++) {
+      const next = slat((i + 1) % count, 0);
+      const moved = slat(i, pitch);
+      assertTriple(moved.at, next.at, `slat${i} position`);
+      assertTriple(moved.out, next.out, `slat${i} normal`);
+    }
+  } finally {
+    fixture.close();
+  }
+});
+
 test("carries belt grip ribs around the closed oval course as run advances", (): void => {
   const fixture: IPartFixture = openPartFixture({ counter: RetailCheckout.part() });
   try {
