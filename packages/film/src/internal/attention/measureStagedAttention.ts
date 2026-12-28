@@ -78,28 +78,6 @@ export function measureStagedAttention(
   for (let i: number = 0; i < motion.bodies.length; ++i)
     bodyIndexById.set(motion.bodies[i]!.id, i);
 
-  // Restrict the motion player to the bodies named in `subjects` so bystanders
-  // outside the attention query are never evaluated.
-  const requestedIndices: number[] = [];
-  const requestedSet: Set<number> = new Set();
-  for (const subject of subjects) {
-    const number: number | undefined = bodyIndexById.get(subject);
-    if (number !== undefined && !requestedSet.has(number)) {
-      requestedSet.add(number);
-      requestedIndices.push(number);
-    }
-  }
-  const prepared: ReturnType<typeof AutoMovieKinematicsMotionPlaying.prepare> =
-    AutoMovieKinematicsMotionPlaying.prepare({
-      motion,
-      ...(requestedIndices.length < motion.bodies.length
-        ? { bodies: Int32Array.from(requestedIndices) }
-        : {}),
-    });
-  if (!prepared.success) return refuse("film.attention", "service", ["motion"], motion.staging,
-    prepared.errors[0]!.expected, prepared.errors[0]!.reason, prepared.errors[0]!.fix);
-  const { value: player } = prepared;
-
   const errors: IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>[] = [];
   const spans: IAutoMovieCompilerFilm.IAttentionSpan[] = [];
 
@@ -141,6 +119,8 @@ export function measureStagedAttention(
     | { readonly kind: "task"; readonly taskIndex: number }
   )[] = [];
   const tasks: IAttentionSubjectTask[] = [];
+  const requestedIndices: number[] = [];
+  let links: Map<IAutoMovieStagedBody["rig"], ReadonlyMap<string, IAutoMovieRigLink>> | undefined;
   const rightQueries: Map<number, ISampleTarget[]> = new Map();
   const leftQueries: Map<number, ISampleTarget[]> = new Map();
   const seenSubjects: Set<string> = new Set();
@@ -215,6 +195,7 @@ export function measureStagedAttention(
     }
     subjectHolds.length = used;
     const freeTasks: IAttentionFreeTask[] = [];
+    let linksById: ReadonlyMap<string, IAutoMovieRigLink> | undefined;
     let first: number = 0;
     let lastStart: number = -Infinity;
     let ends: Set<number> | undefined;
@@ -234,6 +215,19 @@ export function measureStagedAttention(
         ) {
           freeTasks.push({ free, staticStill: true, speeds: null });
           continue;
+        }
+        // Only an unheld moving span needs a player and a mass lookup.
+        if (!linksById) {
+          requestedIndices.push(number);
+          links ??= new Map();
+          linksById = links.get(body.rig);
+          if (!linksById) {
+            const indexed = new Map<string, IAutoMovieRigLink>();
+            for (const declared of body.rig.rig.links)
+              indexed.set(declared.id, declared);
+            links.set(body.rig, indexed);
+            linksById = indexed;
+          }
         }
         const count: number = Math.max(
           1,
@@ -261,9 +255,6 @@ export function measureStagedAttention(
         freeTasks.push({ free, staticStill: false, speeds });
       }
     }
-    const linksById: Map<string, IAutoMovieRigLink> = new Map();
-    for (const declared of body.rig.rig.links)
-      linksById.set(declared.id, declared);
     tasks.push({
       index,
       subject,
@@ -279,6 +270,7 @@ export function measureStagedAttention(
 
   // Phase 2: evaluate each unique (second, side) once for all active subjects.
   function runQueryBatch(
+    player: ReturnType<typeof AutoMovieKinematicsMotionPlaying.prepare>["value"],
     queries: ReadonlyMap<number, readonly ISampleTarget[]>,
     left: boolean,
   ): void {
@@ -312,8 +304,18 @@ export function measureStagedAttention(
       }
     }
   }
-  runQueryBatch(rightQueries, false);
-  runQueryBatch(leftQueries, true);
+  if (requestedIndices.length) {
+    const prepared = AutoMovieKinematicsMotionPlaying.prepare({
+      motion,
+      ...(requestedIndices.length < motion.bodies.length
+        ? { bodies: Int32Array.from(requestedIndices) }
+        : {}),
+    });
+    if (!prepared.success) return refuse("film.attention", "service", ["motion"], motion.staging,
+      prepared.errors[0]!.expected, prepared.errors[0]!.reason, prepared.errors[0]!.fix);
+    runQueryBatch(prepared.value, rightQueries, false);
+    runQueryBatch(prepared.value, leftQueries, true);
+  }
 
   // Phase 3: extract still spans and findings in exact subject order.
   for (const entry of entries) {
@@ -412,7 +414,7 @@ interface IAttentionSubjectTask {
   readonly subject: string;
   readonly number: number;
   readonly body: IAutoMovieStagedBody;
-  readonly linksById: ReadonlyMap<string, IAutoMovieRigLink>;
+  readonly linksById: ReadonlyMap<string, IAutoMovieRigLink> | undefined;
   readonly size: number;
   failed: string | null;
   readonly freeTasks: IAttentionFreeTask[];
