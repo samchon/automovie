@@ -31,7 +31,8 @@ export function writeImpactShares(
     ([{ body, link, answers }, sign]) => {
       const { origin: own, linear, angular } = bodies[body].links[link];
       const spin: Vector = V.scale(angular, Math3.radians(1));
-      const base: Vector = V.add(linear, V.cross(V.subtract(own, origin), spin));
+      const arm: Vector = V.subtract(own, origin);
+      const base: Vector = V.add(linear, V.cross(arm, spin));
       const one: IImpactBody | null = prepared[body];
       const read: Float64Array = Float64Array.from(
         one?.movements ?? [],
@@ -40,10 +41,18 @@ export function writeImpactShares(
             ? sign * (V.dot(turn, move.turn) + V.dot(way, move.way))
             : 0,
       );
+      const scale: number =
+        Math.abs(turn.x * spin.x) +
+        Math.abs(turn.y * spin.y) +
+        Math.abs(turn.z * spin.z) +
+        Math.abs(way.x * base.x) +
+        Math.abs(way.y * base.y) +
+        Math.abs(way.z * base.z);
       return {
         body,
         read,
         speed: sign * (V.dot(turn, spin) + V.dot(way, base)),
+        scale,
         moved: null,
         half: needHalf && one ? solveHalfSymmetric(one.mass, read) : null,
         diag: needHalf && one ? (one.mass.diag ?? null) : null,

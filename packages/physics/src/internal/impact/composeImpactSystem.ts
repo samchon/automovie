@@ -150,7 +150,10 @@ export function composeImpactSystem(
       sides.reduce((sum, { speed }) => sum + speed, 0),
     ),
     scales: Float64Array.from(rows, (sides) =>
-      Math.max(0, ...sides.map(({ speed }) => Math.abs(speed))),
+      Math.max(
+        0,
+        ...sides.map(({ speed, scale }) => Math.max(Math.abs(speed), scale ?? 0)),
+      ),
     ),
   };
 }

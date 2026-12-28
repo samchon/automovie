@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryMath as Math3,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
@@ -110,6 +111,18 @@ export function resolveImpact(
   const joinOf = joins.flatMap(({ speeds }, index) =>
     Array.from(speeds, () => index),
   );
+  const joinRowGeometry: readonly (readonly [pureTurnMag: number, wayMag: number, lever: number])[] =
+    joins.flatMap(({ point, rows: held, speeds }) => {
+      const lever: number = V.length(V.subtract(point, origin));
+      return Array.from({ length: speeds.length }, (_, index) => {
+        const [rx, ry, rz, x, y, z] = held.subarray(6 * index, 6 * index + 6);
+        return [
+          Math.sqrt(rx! * rx! + ry! * ry! + rz! * rz!),
+          Math.sqrt(x! * x! + y! * y! + z! * z!),
+          lever,
+        ] as const;
+      });
+    });
   const statements = joinOf.map((index) => joins[index]!.statement);
   const groups = groupImpactRows(bodies.length, touches.length, rows).map(
     ([label, indices]) => {
@@ -118,13 +131,60 @@ export function resolveImpact(
       const held: readonly number[] = indices.filter((index) => index >= free).map(
         (index) => index - free,
       );
+      const count: number = indices.length - held.length;
+      // Seed each held row's rounding scale with its connected group's dimensionally matching
+      // kinematic speed scale (rad/s for pure angular holds, m/s for linear holds) so
+      // orthogonal/spline rounding dust on a stiff or stationary link does not trigger false conflicts.
+      if (held.length > 0) {
+        const seenBodies: Set<number> = new Set();
+        let groupLinear: number = 0;
+        let groupSpin: number = 0;
+        let groupSpan: number = 0;
+        for (const rowShares of local)
+          for (const { body } of rowShares) seenBodies.add(body);
+        for (const bodyIndex of seenBodies)
+          for (const link of bodies[bodyIndex]!.links) {
+            const linMag: number = V.length(link.linear);
+            const spinMag: number = V.length(link.angular) * Math3.radians(1);
+            if (linMag > groupLinear) groupLinear = linMag;
+            if (spinMag > groupSpin) groupSpin = spinMag;
+            const dOrigin: number = V.length(V.subtract(link.origin, origin));
+            const dCentre: number = V.length(V.subtract(link.centre, origin));
+            const traceI: number = link.inertia[0]! + link.inertia[1]! + link.inertia[2]!;
+            const gyration: number =
+              link.mass !== null && link.mass > 0 && traceI > 0
+                ? Math.sqrt(traceI / (3 * link.mass))
+                : 0;
+            groupSpan = Math.max(groupSpan, dOrigin, dCentre, gyration);
+          }
+        for (const joinRow of held) {
+          const lever: number = joinRowGeometry[joinRow]![2];
+          if (lever > groupSpan) groupSpan = lever;
+        }
+        const angularScale: number = Math.max(
+          groupSpin,
+          groupSpan > 0 ? groupLinear / groupSpan : 0,
+        );
+        const linearScale: number = Math.max(
+          groupLinear,
+          groupSpan * groupSpin,
+        );
+        for (let r: number = 0; r < held.length; ++r) {
+          const [pureTurnMag, wayMag, lever] = joinRowGeometry[held[r]!]!;
+          const rowScale: number =
+            pureTurnMag * angularScale +
+            wayMag * (linearScale + lever * angularScale);
+          if (rowScale > whole.scales[count + r]!)
+            whole.scales[count + r] = rowScale;
+        }
+      }
       return {
         label,
         indices,
         local,
         whole,
         held,
-        count: indices.length - held.length,
+        count,
         wanted: Float64Array.from(held, (index) => goals[index]!),
       };
     },
