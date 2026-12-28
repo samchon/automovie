@@ -80,6 +80,72 @@ function makeCourse(inner: IAutoMovieStagedCurve): IMassCourse {
   };
 }
 
+test.each([8, 16])("Check how uneven hull sampling affects the chosen support center at %i points", (count) => {
+  const inner: IAutoMovieStagedCurve = {
+    kind: "place", width: 3, times: Float64Array.of(0, 2), coefficients: new Float64Array(12),
+  };
+  const base = makeCourse(inner);
+  const initial = base.stretches[0]!;
+  const pad = initial.source.contacts[0]!.at;
+  for (const sign of [-1, 1]) {
+    const up = sign === 1 ? { x: 0, y: 1, z: 0 } : { x: 0, y: 0.8, z: 0.6 };
+    const frame = prepareLevelFrame(up);
+    const world = { ...makeWorld(), frame, gravity: frame.leave({ ...ZERO, y: -9.81 }) };
+    // The entire crown adds at most 1 mm to a symmetric 400 mm long sole.
+    // Its area is at most 1/400 of the rectangle's, all within 201 mm of centre.
+    const pressure = (crown: number) => {
+      let readings = 0;
+      const seen = new Set<string>();
+      const corner = (x: number, z: number) => frame.leave({ x, y: 0, z: z * sign });
+      const contacts = [
+        [corner(-0.2, -0.2), corner(0.2, -0.2)],
+        Array.from({ length: count }, (_, i) => {
+          const u = 2 * i / (count - 1) - 1;
+          return corner(0.2 * u, 0.2 + crown * (1 - u * u));
+        }),
+      ];
+      const stretches: IMassCourse["stretches"] = [0, 1].map((phase) => ({
+        ...initial, begin: phase, end: phase + 1,
+        source: {
+          ...initial.source, phase, interval: { start: phase, end: phase + 1 }, inner: null,
+          contacts: (phase ? contacts : [pad.corners.map(frame.leave)]).map((corners, relation) => ({
+            moves: null, at: { ...pad, relation, corners, normal: up },
+          })),
+          reaches: Array.from({ length: phase + 1 }, (_, branch) => ({
+            middle: inner, span: 2, fixed: true, branch,
+          })),
+        },
+      }));
+      const result = leanMass({
+        ...base, stretches, end: null,
+        wants: [{ second: 0.5, rank: 1, weight: 1, along: [{ direction: { ...ZERO, z: 1 }, place: 0 }] }],
+      }, world, (second, side) => {
+        ++readings;
+        const key = second + side;
+        assert.ok(!seen.has(key), key);
+        seen.add(key);
+        return [];
+      });
+      const before = readings;
+      const read = result[1]!.read(2, "left");
+      const centre = read.place.z + read.rate.z / Math.sqrt(world.fall);
+      assert.ok(before > 0);
+      // Both ends of each stretch and the two sides of the one wish.
+      const boundaries = [...seen].filter((key) => /^(0|0\.5|1|2)(left|right)$/.test(key));
+      assert.ok(boundaries.length <= 6);
+      assert.ok(seen.has("2left"));
+      for (let i = count; i >= 0; --i) result[1]!.read(1 + i / count, "left");
+      assert.equal(readings, before);
+      return centre;
+    };
+    const plain = pressure(0);
+    assert.ok(Math.abs(plain) < world.close, String(plain));
+    const raised = pressure(0.001);
+    assert.ok(Math.abs(raised) <= 0.201 / 400 + world.close, String(raised));
+    assert.equal(pressure(0), plain);
+  }
+});
+
 test.each([8, 16])("%i new contacts on an existing chain keep the last stated balance", (count) => {
   const middle: IAutoMovieStagedCurve = {
     kind: "place", width: 3, times: Float64Array.of(0, 2), coefficients: new Float64Array(12),

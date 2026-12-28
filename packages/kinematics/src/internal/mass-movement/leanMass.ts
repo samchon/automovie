@@ -1,5 +1,7 @@
 import {
   AutoMovieGeometryCubicPieceOperations as Cubic,
+  AutoMovieGeometryPlanarGeometry,
+  AutoMovieGeometryPlanarHull,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
@@ -1008,9 +1010,16 @@ export function leanMass(
     const region = regionOf(index, to, "left");
     const corners = (region?.habit ?? region?.whole)?.corners;
     if (!corners?.length) return null;
-    const mean = (axis: "x" | "z"): number =>
-      corners.reduce((sum, point) => sum + point[axis], 0) / corners.length;
-    return { x: mean("x"), y: 0, z: mean("z") };
+    // Corner intersections are unordered. A bevel may add many of them
+    // without materially changing the area carrying the standing load.
+    if (corners.length === 1) return { ...corners[0]!, y: 0 };
+    if (corners.length === 2)
+      return { x: (corners[0]!.x + corners[1]!.x) / 2, y: 0, z: (corners[0]!.z + corners[1]!.z) / 2 };
+    const outline = AutoMovieGeometryPlanarHull.prepareVertices("x", "z")(corners);
+    const centre = AutoMovieGeometryPlanarGeometry.outlineCentroid(
+      outline.map(({ x, z }) => ({ x, y: z })),
+    );
+    return { x: centre.x, y: 0, z: centre.y };
   }
 
   function wantedAt(second: number): boolean {
