@@ -1,5 +1,11 @@
 import { AutoMovieGeometryMath, AutoMovieGeometryRigidTransform } from "@automovie/geometry";
-import type { AutoMovieCompilerSide, IAutoMovieRig, IAutoMovieStagingAimMeasure, IAutoMovieStagingGoal } from "@automovie/interface";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieRig,
+  IAutoMovieStagingAimMeasure,
+  IAutoMovieStagingGoal,
+  IAutoMovieStagingMeeting,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { isDeepStrictEqual } from "node:util";
 import { test } from "vitest";
@@ -593,6 +599,133 @@ test.each([4, 8])("a carried payload probes only the paired links of %i obstacle
     for (let body = 1; body <= count + 1; ++body) assert.equal(sweeps.filter((item) => item === body).length, probes);
     const load = result.pose.bodies.find(({ body }) => body === 1)!;
     near(load.root.position.x, 0, TRIAL_SETTING.tolerance.distance, "the carrier brought its load");
+  }
+});
+
+/** Solve the second at which a slide closes on a block. The place of its joint is the room between both faces. */
+const closeSlide = (
+  meetings: readonly {
+    readonly from: string;
+    readonly to: string;
+    readonly law: IAutoMovieStagingMeeting["law"];
+  }[],
+  goal: IAutoMovieStagingGoal,
+  { rated, leaves = false }: {
+    readonly rated?: AutoMovieCompilerSide | "both";
+    /** Whether the block is loose, held by the bed of the slide until that has closed and free behind it. */
+    readonly leaves?: boolean;
+  } = {},
+): { readonly room: number; readonly gaps: readonly number[] } => {
+  const pad = createBlockRig({ id: "pad", half: { x: 0.01, y: 0.03, z: 0.03 }, mass: null, sites: [] });
+  const link = pad.links[0]!;
+  const slide: IAutoMovieRig = {
+    ...pad, id: "slide",
+    links: [{ id: "bed", mass: null, solids: [] }, link],
+    joints: [{
+      id: "jaw", parent: "bed", child: link.id,
+      frame: { ...TRIAL_ORIGIN, position: { x: 0.01, y: 0, z: 0 } },
+      motion: { type: "axes", axes: [{
+        id: "along", motion: "slide", direction: { x: 1, y: 0, z: 0 },
+        range: { least: -0.05, most: 0.1 }, rest: 0.08,
+      }] },
+    }],
+  };
+  const timed = timeStaging({
+    ...TRIAL_SETTING, id: "closing", clearance: null, end: atMoment("end"),
+    bodies: [
+      placeBody("slide", slide, {}, true),
+      placeBody("block", createBlockRig({
+        id: "block", half: { x: 0.02, y: 0.03, z: 0.03 }, mass: leaves ? 1 : null,
+        sites: [{ id: "face", frame: { ...TRIAL_ORIGIN, position: { x: 0.02, y: 0, z: 0 } } }],
+      }), { place: { ...TRIAL_ORIGIN, position: { x: -0.02, y: 0, z: 0 } } }, !leaves),
+    ],
+    statements: [
+      momentAt("begin", 0), momentAt("closed", 1), momentAt("end", 2),
+      ...(leaves ? [{
+        type: "relation" as const, id: "held", during: spanOf(atMoment("begin"), atMoment("closed")),
+        meet: "frames" as const, a: onBody("slide"), b: onBody("block", "face"),
+        hold: { turnX: { type: "open" as const }, turnY: { type: "open" as const }, turnZ: { type: "open" as const } },
+      }] : []),
+      ...meetings.map(({ from, to, law }, i): IAutoMovieStagingMeeting => ({
+        type: "meeting", id: `meets${i}`, during: spanOf(atMoment(from), atMoment(to)),
+        a: { bodies: ["slide"] }, b: { bodies: ["block"] }, law,
+      })),
+      goal,
+    ],
+  });
+  const { pieces } = acceptStaged(layBase(timed));
+  const closed = timed.schedule.seconds.indexOf(1);
+  let gaps: readonly number[] = [];
+  const knot = acceptStaged(solveSecond({
+    ...timed,
+    // A later step finds the free movement of the block.
+    ...(leaves ? { steps: [
+      { stretches: [{ body: 0, from: 0, to: 1 }, { body: 1, from: 0, to: closed }], runs: [], after: new Int32Array() },
+      { stretches: [{ body: 1, from: closed, to: 1 }], runs: [], after: Int32Array.of(0) },
+    ] } : {}),
+    passes: {
+      ...timed.passes,
+      solvePose: (unit, request) => {
+        gaps = (request.solids?.pairs ?? []).map(({ pair }) => pair.gap + 0);
+        return timed.passes.solvePose(unit, request);
+      },
+    },
+  }, {
+    unit: "closing", second: 1, pieces, solved: [], stated: () => true,
+    ...(rated === undefined ? {} : { rated }),
+    open: [{ body: 0, root: false, coordinates: Int32Array.of(0) }],
+    near: { bodies: [
+      { body: 0, root: TRIAL_ORIGIN, values: Float64Array.of(0.001), rates: Float64Array.of(0),
+        velocity: { linear: TRIAL_ORIGIN.position, angular: TRIAL_ORIGIN.position } },
+      { body: 1, root: { ...TRIAL_ORIGIN, position: { x: -0.02, y: 0, z: 0 } }, values: new Float64Array(),
+        rates: null, velocity: null },
+    ] },
+  }));
+  return { room: knot.pose.bodies[0]!.values[0]!, gaps };
+};
+
+const closes = (when: IAutoMovieStagingGoal["when"]): IAutoMovieStagingGoal => ({
+  type: "goal", id: "closes", when, by: [{ body: "slide", of: "jaw" }], roots: [],
+  aim: {
+    type: "measure", within: { most: 0 },
+    measure: { type: "clearance", a: { bodies: ["slide"] }, b: { bodies: ["block"] } },
+  },
+});
+
+const SOLID = { type: "solid", depth: 0 } as const;
+
+test.each([
+  ["at a moment", { type: "moment", at: atMoment("closed") }],
+  ["in a hold without length", spanOf(atMoment("closed"), atMoment("closed"))],
+] as const)("a slide that closes %s where its solid meeting ends stands as if the meeting went on", (_, when) => {
+  const goes = closeSlide([{ from: "begin", to: "end", law: SOLID }], closes(when));
+  const ends = closeSlide([{ from: "begin", to: "closed", law: SOLID }], closes(when));
+  assert.ok(goes.room > 0 && goes.room <= TRIAL_SETTING.tolerance.distance, String(goes.room));
+  assert.equal(ends.room, goes.room);
+  assert.deepEqual(ends.gaps, goes.gaps);
+  // Without the meeting only the pair of the goal is there.
+  assert.equal(closeSlide([], closes(when)).gaps.length, goes.gaps.length - 1);
+  // A block that comes free at that second is still held before it.
+  const left = closeSlide([{ from: "begin", to: "closed", law: SOLID }], closes(when), { leaves: true });
+  assert.equal(left.room, goes.room);
+});
+
+test("where one gap ends and another begins the pose keeps the wider one, and each side its own rates", () => {
+  const wide = { type: "clear", margin: 0.004 } as const;
+  // The wish lasts on both sides, so each of them asks for a rate.
+  const stays: IAutoMovieStagingGoal = {
+    ...goalOnValue({ id: "stays", at: atMoment("closed"), body: "slide", of: "jaw", axis: "along", value: 0, spread: 0.01 }),
+    when: spanOf(atMoment("begin")),
+  };
+  for (const [first, then] of [[wide, SOLID], [SOLID, wide]] as const) {
+    const meetings = [{ from: "begin", to: "closed", law: first }, { from: "closed", to: "end", law: then }];
+    const { room, gaps } = closeSlide(meetings, stays);
+    assert.deepEqual(gaps, [0.004]);
+    assert.ok(room >= 0.004 - 1e-9 && room <= 0.01, String(room));
+    const gapOf = ({ type }: typeof first): number => type === "clear" ? wide.margin : SOLID.depth;
+    assert.deepEqual(closeSlide(meetings, stays, { rated: "left" }).gaps, [gapOf(first)]);
+    assert.deepEqual(closeSlide(meetings, stays, { rated: "right" }).gaps, [gapOf(then)]);
+    assert.deepEqual(closeSlide(meetings, stays, { rated: "both" }).gaps, [0.004]);
   }
 });
 

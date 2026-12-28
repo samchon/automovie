@@ -93,10 +93,13 @@ export function solidsAt(
         (one) => moves.has(one.body) && isNow(one),
       ),
     );
+    // A body whose own movement begins at this second is still where somebody else has it before.
+    const goesOn = ({ interval: { start, end } }: Pick<IKeptGap, "interval">): boolean =>
+      start === end || (side === "left" ? start < second : second < end);
     const later: ReadonlySet<number> = new Set(
       step === -1
         ? []
-        : laterStretches(timed, step).filter((one) => isNow(one) && !moves.has(one.body)).map(
+        : laterStretches(timed, step).filter((one) => isNow(one) && goesOn(one) && !moves.has(one.body)).map(
             ({ body }) => body,
           ),
     );

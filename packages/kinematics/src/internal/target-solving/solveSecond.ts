@@ -50,6 +50,7 @@ import type { RepeatsAnswer } from "./RepeatsAnswer";
 import { approachOf } from "./approachOf";
 import { clearEntry } from "./clearEntry";
 import { followBearers } from "./followBearers";
+import { joinEnding } from "./joinEnding";
 import { listHung } from "./listHung";
 import { openOwnMoment } from "./openOwnMoment";
 import { partLeaders } from "./partLeaders";
@@ -343,9 +344,14 @@ export function solveSecond(
   );
   const guessPose: IAutoMovieResolvedPose | null =
     props.guess === undefined ? null : standLocked(props.guess, locked);
-  const solids: IPoseSolids | null = (
-    props.solids ?? solidsAt(timed, pieces, [])
-  )(second, side, openForOrder, carriedHolders.size ? new Set(carriedHolders.keys()) : undefined, passes.tell);
+  const solidsOf: ReturnType<typeof solidsAt> = props.solids ?? solidsAt(timed, pieces, []);
+  const solids: IPoseSolids | null = (rated === undefined ? joinEnding(timed, solidsOf) : solidsOf)(
+    second,
+    side,
+    openForOrder,
+    carriedHolders.size ? new Set(carriedHolders.keys()) : undefined,
+    passes.tell,
+  );
   const joinedMasses = props.masses?.filter(({ centre, edges }) =>
     edges.length > 0 || centre.some((value) => value !== null),
   ) ?? [];
