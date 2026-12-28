@@ -293,6 +293,14 @@ export interface IAutoMovieMaterial {
    * uniform.
    */
   wear?: IAutoMovieMaterialWear;
+
+  /**
+   * Planar specular reflection evaluated from a reflected camera clipped at a
+   * flat surface plane (one level deep). Curved surfaces report an unsupported
+   * finding instead of drawing a flat reflection. Omitted, no reflected camera
+   * pass is rendered for this material.
+   */
+  reflection?: IAutoMovieMaterial.IReflection;
 }
 
 /** Specular, sheen and subsurface lobes of a material. */
@@ -398,5 +406,31 @@ export namespace IAutoMovieMaterial {
      * @minimum 0
      */
     b: number;
+  }
+
+  /** Planar reflection parameters for flat reflective surfaces. */
+  export interface IReflection {
+    /**
+     * Share of reflected radiance in `[0, 1]`.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
+    readonly reflectance: number;
+
+    /**
+     * Greatest surface roughness in `[0, 1]` at which planar reflection applies.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
+    readonly maxRoughness: number;
+
+    /**
+     * Modulates reflected share by Fresnel angle dependence when `true`.
+     * Absent or `false` applies {@link reflectance} uniformly across viewing
+     * angles.
+     */
+    readonly fresnel?: boolean;
   }
 }

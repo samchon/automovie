@@ -1,5 +1,7 @@
+import type { IAutoMovieQuaternion } from "../geometry/primitive/IAutoMovieQuaternion";
 import type { IAutoMovieRigidTransform } from "../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
+import type { IAutoMovieRouteManner } from "./IAutoMovieRouteManner";
 
 /** Shared directed route topology connecting portals across spaces. */
 export interface IAutoMovieEnvironmentRouteGraph {
@@ -52,6 +54,12 @@ export namespace IAutoMovieEnvironmentRouteGraph {
 
     /** Moving fixture controlling passage, null for an unconditional link. */
     readonly fixtureId: string | null;
+
+    /**
+     * Unit rotation from the departure layer's `+Y` up frame to the arrival
+     * layer's `+Y` up frame. Absent, both layers share the same up direction.
+     */
+    readonly upTurn?: IAutoMovieQuaternion;
   }
 
   export interface ISection {
@@ -65,5 +73,16 @@ export namespace IAutoMovieEnvironmentRouteGraph {
     readonly height: number | null;
     /** Film seconds. Null indicates no static departure gate. */
     readonly availableStart: number | null;
+    /**
+     * Physical support carried along this section (`"floor"`, `"holds"`,
+     * `"fluid"`, `"carrier"`, or `"none"`). Absent defaults to `"carried"` for
+     * `kind: "carried"` and `"floor"` otherwise.
+     */
+    readonly support?: IAutoMovieRouteManner.Support;
+    /**
+     * Public contact sites on placed parts providing holds along this section,
+     * so moving parts carry their link. Absent when not hold-supported.
+     */
+    readonly sites?: readonly IAutoMovieRouteManner.ISiteRef[];
   }
 }

@@ -19,6 +19,11 @@ export namespace IAutoMovieEnvironment {
     readonly id: string;
     readonly path: readonly [string, ...string[]];
     readonly surfaces: readonly string[];
+    /**
+     * Layer-to-world rigid frame whose local `+Y` is up for bodies standing on
+     * this layer. Absent, the layer is upright in world axes.
+     */
+    readonly frame?: IAutoMovieRigidTransform;
   }
 
   /** Multiple occurrences can share one model publication. */

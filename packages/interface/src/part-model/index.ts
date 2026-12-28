@@ -2,6 +2,7 @@ export type * from "./IAutoMoviePart";
 export type * from "./IAutoMoviePartAssembly";
 export type * from "./IAutoMoviePartAttachment";
 export type * from "./IAutoMoviePartAxis";
+export type * from "./IAutoMoviePartBall";
 export type * from "./IAutoMoviePartBand";
 export type * from "./IAutoMoviePartBlocked";
 export type * from "./IAutoMoviePartBoundary";

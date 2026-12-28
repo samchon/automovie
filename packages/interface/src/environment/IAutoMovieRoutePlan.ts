@@ -2,6 +2,7 @@ import type { IAutoMovieQuaternion } from "../geometry/primitive/IAutoMovieQuate
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMoviePhysicalShape } from "../physics/IAutoMoviePhysicalShape";
 import type { IAutoMovieEnvironmentCollisionShape } from "./IAutoMovieEnvironmentCollisionShape";
+import type { IAutoMovieRouteManner } from "./IAutoMovieRouteManner";
 import type { IAutoMovieEnvironmentPlanPoint } from "./declaration/IAutoMovieEnvironmentPlanPoint";
 
 /**
@@ -128,6 +129,13 @@ export namespace IAutoMovieRoutePlan {
      * @minimum 0
      */
     readonly gap: number;
+
+    /**
+     * Travel manners supported by this body beside default floor traversal,
+     * each with its physical support and clearance limits. Absent traverses
+     * floor-supported links alone.
+     */
+    readonly manners?: readonly IAutoMovieRouteManner.IManner[];
   }
 
   /** The limits of turning. */
@@ -198,6 +206,9 @@ export namespace IAutoMovieRoutePlan {
 
     /** Turn about `+Y`, degrees, positive from `+Z` to `+X`; 0 is a line. */
     readonly turn: number;
+
+    /** Identifier of the body travel manner used on this piece, when selected from {@link IBody.manners}. */
+    readonly manner?: string;
   }
 
   /** A route that the body can take. */

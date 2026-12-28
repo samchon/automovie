@@ -52,8 +52,14 @@ export interface IAutoMovieMedium {
    */
   anisotropy: number;
 
-  /** The place that the medium fills. Absent fills the air of the whole scene. */
+  /** The place that the medium fills. Absent fills the air of the whole scene unless {@link layer} is stated. */
   within?: IAutoMovieMedium.IPlace;
+
+  /**
+   * Exponential height-decaying layer whose density falls as
+   * `exp(-(y - baseHeight) / scaleHeight)`. Mutually exclusive with {@link within}.
+   */
+  layer?: IAutoMovieMedium.ILayer;
 }
 
 export namespace IAutoMovieMedium {
@@ -71,5 +77,17 @@ export namespace IAutoMovieMedium {
 
     /** Half extents along the three axes in metres, each above zero. */
     radii: IAutoMovieVector3;
+  }
+
+  /** Horizontal layer whose optical density decays exponentially with height. */
+  export interface ILayer {
+    /** Reference elevation in metres where stated coefficients hold. */
+    readonly baseHeight: number;
+    /**
+     * Positive exponential decay scale height in metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly scaleHeight: number;
   }
 }

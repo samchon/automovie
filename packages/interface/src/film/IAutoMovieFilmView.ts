@@ -12,6 +12,7 @@ import type {
 } from "../environment";
 import type { IAutoMovieRigidTransform, IAutoMovieVector3 } from "../geometry";
 import type { IAutoMovieMesh } from "../model";
+import type { IAutoMovieMedium } from "../scene/IAutoMovieMedium";
 import type { IAutoMovieStagedMotion } from "../staging/compiled/IAutoMovieStagedMotion";
 import type { IAutoMovieStagedSample } from "../staging/compiled/IAutoMovieStagedSample";
 import type { IAutoMovieFontSource } from "../typography";
@@ -31,6 +32,8 @@ export interface IAutoMovieFilmView {
   readonly instances?: readonly IAutoMovieCompilerEnvironment.IInstances[];
   /** Selected or unfiltered lighting. Null for a shot with no illumination sources. */
   readonly lighting: Omit<IAutoMovieEnvironmentLightSet, "id"> | null;
+  /** Evaluated participating media at {@link shotSecond}. Absent or empty is clear air. */
+  readonly media?: readonly IAutoMovieMedium[];
   /** One evaluated surface per flame cue, including emitters currently off. */
   readonly flames: readonly IAutoMovieFilmView.IFlame[];
   /** Selected materials at the same shot second and limit side as the picture. */

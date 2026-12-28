@@ -2,8 +2,10 @@ import type { IAutoMovieCompilerNode } from "../../compiler";
 import type { IAutoMovieRigidTransform } from "../../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMoviePartSpace } from "../../part-model/IAutoMoviePartSpace";
 import type { IAutoMovieEnvironmentLightSet } from "../IAutoMovieEnvironmentLightSet";
+import type { IAutoMovieEnvironmentControlLimit } from "./IAutoMovieEnvironmentControlLimit";
 import type { IAutoMovieEnvironmentCoupling } from "./IAutoMovieEnvironmentCoupling";
 import type { IAutoMovieEnvironmentEntry } from "./IAutoMovieEnvironmentEntry";
+import type { IAutoMovieEnvironmentSight } from "./IAutoMovieEnvironmentSight";
 
 /**
  * Everything an author states about one place, as plain data. The environment
@@ -29,6 +31,19 @@ export interface IAutoMovieEnvironmentDeclaration extends IAutoMovieCompilerNode
    */
   readonly choices?: Readonly<Record<string, string>>;
 
+  /**
+   * Discrete state axes declared by this environment, each mapping an axis name
+   * to its admitted state values. Holds no time; staging changes switch states
+   * at solved instants. Absent, no discrete axes are declared.
+   */
+  readonly axes?: Readonly<Record<string, readonly [string, ...string[]]>>;
+
+  /**
+   * Bearing of true north in this environment's frame, degrees clockwise from
+   * `+Z` toward `+X`. Absent, north is unspecified.
+   */
+  readonly northBearingDeg?: number;
+
   /** World frame of the environment; the identity when absent. */
   frame?: IAutoMovieRigidTransform;
 
@@ -48,6 +63,12 @@ export interface IAutoMovieEnvironmentDeclaration extends IAutoMovieCompilerNode
 
   /** Joints of placed things that follow joints of others; none when absent. */
   readonly couplings?: readonly IAutoMovieEnvironmentCoupling[];
+
+  /** Concurrency limits bounding which placed controls may be active together; none when absent. */
+  readonly controlLimits?: readonly IAutoMovieEnvironmentControlLimit[];
+
+  /** Demanded sight relations between anchors or regions of this environment; none when absent. */
+  readonly sights?: readonly IAutoMovieEnvironmentSight[];
 
   /** Omitted or empty means there are no named light selections. */
   readonly lightSets?: readonly IAutoMovieEnvironmentDeclaration.ILightSet[];

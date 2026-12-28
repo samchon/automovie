@@ -1,7 +1,9 @@
 import type { IAutoMovieCompilerLocation } from "../compiler/IAutoMovieCompilerLocation";
 import type { IAutoMovieEnvironmentCarrier } from "../environment/declaration/IAutoMovieEnvironmentCarrier";
+import type { IAutoMovieEnvironmentControlLimit } from "../environment/declaration/IAutoMovieEnvironmentControlLimit";
 import type { IAutoMovieEnvironmentDeclaration } from "../environment/declaration/IAutoMovieEnvironmentDeclaration";
 import type { IAutoMovieEnvironmentEntry } from "../environment/declaration/IAutoMovieEnvironmentEntry";
+import type { IAutoMovieEnvironmentSight } from "../environment/declaration/IAutoMovieEnvironmentSight";
 import type { IAutoMovieRigidTransform } from "../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMovieModelDeclaration } from "../model/declaration/IAutoMovieModelDeclaration";
 import type { IAutoMovieModelDraw } from "../model/declaration/IAutoMovieModelDraw";
@@ -59,6 +61,15 @@ export interface IAutoMoviePartSpace {
 
   /** Typed expressions binding local named quantities from an enclosing space draw. */
   readonly bindings?: Readonly<Record<string, IAutoMovieModelDeclaration.IExpression<string>>>;
+
+  /** Discrete state axes declared by this space, each listing its admitted state names. */
+  readonly axes?: Readonly<Record<string, readonly [string, ...string[]]>>;
+
+  /** Concurrency limits bounding which controls inside this space may be active together. */
+  readonly controlLimits?: readonly IAutoMovieEnvironmentControlLimit[];
+
+  /** Demanded sight relations between anchors or regions of this space. */
+  readonly sights?: readonly IAutoMovieEnvironmentSight[];
 
   /** Authored source location carried for diagnostics. */
   readonly location?: IAutoMovieCompilerLocation;
