@@ -8,6 +8,30 @@ import { expandPartCourse } from "./expandPartCourse";
 
 type Stations = Parameters<typeof buildPartTravelChain>[3];
 
+test("invalid course counts are reported before generating or naming copies", () => {
+  for (const count of [0, -1, 1.5, NaN, Infinity, 2 ** 32]) {
+    const issues = new ModelIssues();
+    // Empty keys guard against materializing an oversized array if admission regresses.
+    assert.equal(expandPartCourse({
+      shape: { type: "circle" }, count, keys: [],
+    }, ["course"], issues), null);
+    assert.deepEqual(issues.errors.map(({ kind, segments }) => [kind, ...segments]), [["range", "course"]]);
+  }
+});
+
+test("nonfinite line inputs cannot enter placements", () => {
+  for (const spec of [
+    { spacing: NaN }, { spacing: Infinity }, { spacing: 1, pattern: [NaN] }, { spacing: 1, pattern: [Infinity] },
+  ]) {
+    const issues = new ModelIssues();
+    const line = expandPartCourse({
+      shape: { type: "line", along: "x", align: "min" }, count: 2, ...spec,
+    }, ["course"], issues);
+    assert.equal(line, null);
+    assert.deepEqual(issues.errors.map(({ kind, segments }) => [kind, ...segments]), [["range", "course"]]);
+  }
+});
+
 test("an open uniform line needs only its ends and each copy's rest station", () => {
   for (const count of [16, 32])
     for (const step of [0.5, -0.5, "distance"] as const) {

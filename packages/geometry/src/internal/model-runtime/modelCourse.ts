@@ -40,11 +40,11 @@ export function modelCourse(spec: IAutoMovieModelRepeat): {
       ? coursePath(course)
       : null;
   const closed: boolean = course.type === "circle" || !!path?.closed;
-  if (
-    spacing !== undefined &&
-    (typeof spacing === "number" ? spacing : "most" in spacing ? spacing.most : spacing.least) <= 0
-  )
-    throw new RangeError("A repeat needs a positive spacing");
+  if (spacing !== undefined) {
+    const size = typeof spacing === "number" ? spacing : "most" in spacing ? spacing.most : spacing.least;
+    if (!Number.isFinite(size) || size <= 0)
+      throw new RangeError("A repeat needs a positive spacing");
+  }
   let step: number = 0;
   if (path) {
     const { length } = path;
@@ -71,7 +71,7 @@ export function modelCourse(spec: IAutoMovieModelRepeat): {
     }
   } else if (course.type === "line") {
     const { length, space = "between" } = course;
-    if (length !== undefined && length <= 0)
+    if (length !== undefined && (!Number.isFinite(length) || length <= 0))
       throw new RangeError("Nonpositive line length");
     if (length !== undefined && count === undefined && spacing !== undefined) {
       if (typeof spacing === "number") {
@@ -103,12 +103,12 @@ export function modelCourse(spec: IAutoMovieModelRepeat): {
   if (
     count === undefined ||
     !Number.isSafeInteger(count) ||
-    count < 1
+    count < 1 || count >= 2 ** 32
   )
-    throw new RangeError("A repeat needs a whole number of copies, one at least");
+    throw new RangeError("A repeat needs a whole number of copies, one at least and at most 4294967295");
   const size = count;
   if (pattern && (course.type !== "line" || !spec.count || typeof spacing !== "number" ||
-    !pattern.length || pattern.some((k) => k <= 0))) throw new RangeError("Invalid line pattern");
+    !pattern.length || pattern.some((k) => !Number.isFinite(k) || k <= 0))) throw new RangeError("Invalid line pattern");
   if (numbers && (numbers.length !== size || new Set(numbers).size !== size ||
     spec.first !== undefined || spec.step !== undefined)) throw new RangeError("Invalid copy numbers");
   const distances: number[] = [0];
