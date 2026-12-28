@@ -231,7 +231,7 @@ export namespace AutoMovieMotionSign {
   /** A length between both palms. */
   export interface ISize extends Omit<
     IPoint,
-    "toward" | "side" | "with" | "within"
+    "toward" | "side" | "with" | "within" | "palmUp"
   > {
     /** Metres between the palms, true to what is meant. */
     readonly metres: number;

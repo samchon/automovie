@@ -1,6 +1,6 @@
 import type { IAutoMovieNumberSum, IAutoMovieStagingGroup, IAutoMovieStagingNumber } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, expectTypeOf, test } from "vitest";
 
 import { SIGNS } from "../../../internal/sign/SIGNS";
 import { at } from "../../../internal/statement/at";
@@ -355,6 +355,49 @@ describe("Signs by their names", (): void => {
     const onePass = AutoMovieMotionSign.give({ ...START, id: "onePass", sign: withFar, times: timesOf(withFar, { passes: 1 }) });
     assert.equal(reads, 2);
     assert.deepEqual(findStatement(onePass, "way/leadShape/arrival", "instant").bounds?.at(-1)?.after, at("@Sign/strokes/stroke1"));
+  });
+
+  test("a phrase keeps both eyes on its target while only its first sign smiles", (): void => {
+    const toward = worldAt({ x: 0.5, y: 1.6, z: 2 });
+    const phrase = AutoMovieMotionSign.phrase({
+      ...START, id: "speaks", toward,
+      signs: [
+        { sign: "raiseHand", times: timesOf("raiseHand"), face: { mouthSmileLeft: 0.75 } },
+        { sign: "tilt", times: timesOf("tilt"), face: null },
+      ],
+    });
+    for (const sign of [0, 1]) for (const eye of ["leftEye", "rightEye"]) {
+      const { aim } = findStatement(phrase, `way/eyes${sign}/way/${eye}/way/points`, "goal");
+      assert.ok(aim.type === "measure" && aim.measure.type === "angle" && aim.measure.b.type === "aimed");
+      assert.deepEqual(aim.measure.b.toward, toward);
+    }
+    const { keys } = findStatement(phrase, "way/shows/way/plays", "keys");
+    assert.deepEqual(keys.map(({ values }) => values.find(({ of }) => of === "mouthSmileLeft")?.value), [0, 0.75, 0.75, 0, 0, 0]);
+  });
+
+  test("point and a single size return to the stated palms unless asked to stay", (): void => {
+    expectTypeOf<AutoMovieMotionSign.ISize>().not.toHaveProperty("palmUp");
+    const stood = { ...STAGE_START, offset: 0.15 };
+    const start = { ...START, id: "shows", stood, arrives: 0.4, lasts: 0.25, back: 0.3 };
+    const point = AutoMovieMotionSign.point({
+      ...start, with: "index", toward: worldAt({ x: 0, y: 1.4, z: 2 }), within: { aim: 4 },
+    });
+    const single = (back: number | null) => AutoMovieMotionSign.size({
+      ...start, metres: 0.32, fingers: "flat", place: { up: 0.1, ahead: 0.45 }, back,
+    });
+    const size = single(0.3);
+    for (const [act, sides] of [[point, ["right"]], [size, ["left", "right"]]] as const)
+      for (const [index, side] of sides.entries()) {
+        const home = placed(act, `way/returns${index}/way/arrives`);
+        assert.ok(home.in?.type === "held" && home.in.at.type === "instant");
+        assert.deepEqual(home.in.frame, onPart("a", `${side}Palm`));
+        assert.equal(home.in.at.offset, stood.offset);
+      }
+    const stays = single(null);
+    assert.equal(idsOf(stays).includes("stroke1"), false);
+    assert.equal(idsOf(findStatement(stays, "way", "group")).some((id) => id.startsWith("returns")), false);
+    assert.equal(secondsOf(stays)("end"), secondsOf(stays)("left0"));
+    assert.equal(secondsOf(size)("end"), secondsOf(size)("left0") + 0.3);
   });
 
   test("a size is half of its metres to each side of the chest, and passes to the next one without a rest", (): void => {
