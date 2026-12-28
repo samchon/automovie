@@ -45,10 +45,39 @@ import { timeStaging } from "../test/trial/timeStaging";
 import { wishFrame } from "../test/wishFrame";
 import type { ISolvedKnot } from "./ISolvedKnot";
 import type { ISpanWork } from "./ISpanWork";
+import { carryHeldPose } from "./carryDifference";
 import { halveSpan } from "./halveSpan";
 import { joinSpan } from "./joinSpan";
 import { solveSpan } from "./solveSpan";
 import { solvedPrefix } from "./solvedPrefix";
+
+test.each([8, 16])("the held source skips %i independent roots and still returns the full current pose", (count) => {
+  const rig = createBlockRig({ id: "box", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] });
+  const timed = timeStaging({
+    ...TRIAL_SETTING, id: "carried", end: atMoment("end"),
+    bodies: Array.from({ length: count + 1 }, (_, i) => placeBody("b" + i, rig, { place: TRIAL_ORIGIN })),
+    statements: [momentAt("begin", 0), momentAt("end", 1)],
+  });
+  const { pieces } = acceptStaged(layBase(timed));
+  const pose = acceptStaged(readPose({ ...timed, pieces, bodies: [0], second: 0, side: "right" }));
+  const from = {
+    second: 0, asked: [], parts: [],
+    pose: { bodies: [{ ...pose.bodies[0]!, root: { ...TRIAL_ORIGIN, position: { x: 1, y: 0, z: 0 } } }] },
+  };
+  let reads = 0;
+  const watched = pieces.map((one) => one.body === 0 ? one : {
+    ...one, get place() { ++reads; return one.place; },
+  });
+  const current = acceptStaged(readPose({ ...timed, pieces: watched, bodies: timed.staging.bodies.keys(), second: 1, side: "left" }));
+  const once = reads;
+  assert.ok(once > 0);
+  reads = 0;
+  const actual = acceptStaged(carryHeldPose(timed, watched,
+    [{ body: 0, root: true, coordinates: new Int32Array() }], from, 1));
+  assert.equal(actual.bodies[0]!.root.position.x, 1);
+  assert.deepEqual(actual.bodies.slice(1), current.bodies.slice(1));
+  assert.equal(reads, once);
+});
 
 test("a continuing hold cannot carry a root offset into a declared base", (): void => {
   const arm: IAutoMovieRig = drawChain("arm", [{ length: 1 }]);
@@ -475,6 +504,91 @@ describe("solveSpan knot-reuse and O(N) lookup guards", (): void => {
         }
       }
     }
+  });
+
+  test.each([[4, false], [8, false], [4, true], [8, true]] as const)(
+    "%i adjacent fold excursions rejoin a planted chain without spending another split (kept %s)", (count, kept) => {
+    const end = 3 * count;
+    const timed = timeStaging({
+      ...TRIAL_SETTING, id: "bridges", end: atMoment("end"),
+      bodies: [placeBody("leg", createReachRig("leg", ["x", "x", "x", "x"], 0.15, 0), {}, true)],
+      statements: [
+        momentAt("begin", 0), momentAt("end", end),
+        {
+          type: "relation", id: "plant", meet: "frames",
+          a: { type: "world" }, b: onBody("leg", "tip"),
+          during: spanOf(atMoment("begin"), atMoment("end")),
+          hold: {
+            z: { type: "held", value: 0.45 },
+            ...(kept && { turnX: { type: "kept" as const, at: atMoment("begin") } }),
+          },
+        },
+      ],
+    });
+    const below = acceptStaged(playMovement(timed, {
+      ...acceptStaged(layBase(timed)), led: [], corrections: [], masses: [],
+    }));
+    const plant = timed.staging.statements.findIndex((one) => one.statement.id === "plant");
+    const frames = timed.staging.statements[plant]!.frames.filter((frame) => frame.type === "fixed" && frame.body === 0);
+    const interval = { start: 0, end };
+    const span: IAutoMovieResolvedSpan = {
+      interval, violated: interval, violations: new Int32Array(0), statements: Int32Array.of(plant),
+      worst: 0.5, seconds: Float64Array.from({ length: count + 1 }, (_, i) => 3 * i),
+      unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0, 1, 2, 3) }],
+    };
+    // Both folds sum to zero turn and put the tip 0.45 m ahead. The
+    // interpolant between them misses although the two interior poses agree.
+    const knots: ISolvedKnot[] = Array.from({ length: end + 1 }, (_, second) => ({
+      second, asked: [], parts: [],
+      pose: { bodies: [{
+        body: 0, root: TRIAL_ORIGIN,
+        values: second % 3 === 0 ? Float64Array.of(0, 60, -120, 60) : Float64Array.of(-60, 120, -60, 0),
+        rates: new Float64Array(4), velocity: { linear: TRIAL_ORIGIN.position, angular: TRIAL_ORIGIN.position },
+      }] },
+    }));
+    if (kept)
+      for (let i = 1; i < end; ++i)
+        if (i % 3) knots[i] = {
+          ...knots[i]!,
+          kept: [{ moment: timed.schedule.seconds.indexOf(0), pose: knots[0]!.pose }],
+        };
+    const prior = joinSpan(timed, span, below.pieces, knots, below);
+    const between = knots.map(({ second }) => second).filter((second) => second % 3 !== 0);
+    const work: ISpanWork = { ...prior, span, knots, between, halved: [interval, interval, interval], under: [] };
+    const sample = ({ corrections }: ISpanWork) => {
+      const { pieces } = acceptStaged(playMovement(timed, { ...below, corrections }));
+      return (second: number) => {
+        const pose = acceptStaged(readPose({ ...timed, pieces, bodies: [0], second, side: "right" }));
+        return acceptStaged(placeFramesIn({ ...timed, pose, frames, relations: [] }))[0]!.at.position.z;
+      };
+    };
+    const before = sample(work);
+    const misses = knots.slice(0, -1).flatMap(({ second }) => {
+      const worst = second + 0.5;
+      const value = before(worst) - 0.45;
+      return Math.abs(value) < TRIAL_SETTING.tolerance.distance ? [] : [{
+        of: { type: "statement" as const, statement: timed.staging.statements[plant]!.address },
+        statement: plant, bodies: Int32Array.of(0),
+        interval: { start: second, end: second + 1 }, worst, remains: { value, unit: "m" as const },
+      }];
+    });
+    assert.equal(misses.length, 2 * count);
+    let calls = 0;
+    const measured: ITimed = { ...timed, passes: { ...timed.passes, solvePose: (unit, props) => {
+      ++calls;
+      return timed.passes.solvePose(unit, props);
+    } } };
+    const next = halveSpan(work, misses, ["leg"]).work;
+    const repaired = acceptStaged(solveSpan(measured, below, next, []));
+    assert.deepEqual(repaired.between, between);
+    assert.deepEqual(repaired.halved, work.halved);
+    for (const i of span.seconds) assert.equal(repaired.knots[i], knots[i]);
+    const solves = calls;
+    const after = sample(repaired);
+    for (const { worst } of misses) near(after(worst), 0.45, 1e-12, "planted through both edges");
+    assert.equal(calls, solves);
+    assert.ok(calls <= 2 * count, String(calls));
+    assert.equal(halveSpan(repaired, misses, ["leg"]).work, repaired);
   });
 
   for (const [change, label] of [

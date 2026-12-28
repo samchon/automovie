@@ -112,6 +112,7 @@ export function halveSpan(
   const rateGaps = new Map<number, IAutoMovieMotionInterval>();
   const sides = new Map<number, Map<number, number>>();
   const missedBoth = new Map<number, number[]>();
+  const edges = new Map<number, Set<number>>();
   const rateLimits: { start: number; body: string; part: string }[] = [];
   let jointLimited: boolean = work.jointLimited === true;
   for (const violation of violations) {
@@ -158,6 +159,12 @@ export function halveSpan(
       : countPieces(violation, gap, tolerance);
     if (counted === 0) continue;
     const asked: number = stretched !== null ? 1 : counted;
+    if (!beside && violation.statement >= 0 && work.between.length && work.foldRuns === undefined &&
+      divided >= HALVINGS && bend === null && (violation.remains.unit === "m" || violation.remains.unit === "deg")) {
+      const seen = edges.get(violation.statement);
+      if (seen) seen.add(start);
+      else edges.set(violation.statement, new Set([start]));
+    }
     const preferred: number = stretched === "start"
       ? start + room
       : stretched === "end"
@@ -270,9 +277,27 @@ export function halveSpan(
   const acceleration = pair && violations.every((one) => splits!.get(one) === pair)
     ? { start: pair.start, end: pair.end }
     : undefined;
+  // A run of the other fold can have no miss in its interior. Only
+  // measured edges of the same statement can enclose such a run.
+  const foldRuns: (IAutoMovieMotionInterval & { statement: number })[] = [];
+  if (!seconds.length && edges.size) {
+    const generated = new Set(work.between);
+    for (const [statement, starts] of edges) {
+      if (starts.size < 2) continue;
+      let previous = -1;
+      for (let i = 0; i + 1 < solved.length; ++i) {
+        const at = solved[i]!;
+        if (!generated.has(at)) previous = -1;
+        if (!starts.has(at)) continue;
+        if (previous >= 0 && i > previous + 1)
+          foldRuns.push({ start: solved[previous]!, end: solved[i + 1]!, statement });
+        previous = i;
+      }
+    }
+  }
   return {
     work: seconds.length === 0
-      ? work
+      ? foldRuns.length ? { ...work, foldRuns } : work
       : {
           ...work,
           jointLimited,

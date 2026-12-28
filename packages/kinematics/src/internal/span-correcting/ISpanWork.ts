@@ -54,6 +54,9 @@ export interface ISpanWork {
   /** Generated seconds with a measured miss of the same statement on both sides. */
   readonly missedBoth?: ReadonlyMap<number, readonly number[]>;
 
+  /** The two measured edges of a generated run. Empty once the existing knots have been retried. */
+  readonly foldRuns?: readonly (IAutoMovieMotionInterval & { readonly statement: number })[];
+
   /** Actual acceleration limits that led to each divided gap, in report order. */
   readonly rateLimits?: readonly {
     readonly start: number;

@@ -39,7 +39,7 @@ import type { ISpanReach } from "./ISpanReach";
 import type { ISpanWork } from "./ISpanWork";
 import { bendStretched } from "./bendStretched";
 import { canKeepJoin } from "./canKeepJoin";
-import { carryDifference } from "./carryDifference";
+import { carryHeldPose } from "./carryDifference";
 import { correctionRoots } from "./correctionRoots";
 import { easeInteriorNear } from "./easeInteriorNear";
 import { findHeldSources } from "./findHeldSources";
@@ -132,15 +132,59 @@ export function solveSpan(
   // When both adjoining cubics slip, fit the new splits and the
   // intervening excursion from the surrounding solutions together.
   const folds = new Set<number>();
+  if (work.foldRuns?.length && knownBySecond.size) {
+    const positions = new Map(work.knots.map(({ second }, i) => [second, i]));
+    for (const { start, end, statement } of work.foldRuns) {
+      const a = positions.get(start);
+      const b = positions.get(end);
+      if (a === undefined || b === undefined || !knownBySecond.has(start) || !knownBySecond.has(end)) continue;
+      const held = staging.statements[statement]!;
+      if (held.statement.type !== "relation" || held.statement.meet !== "frames" ||
+        schedule.seconds[held.from]! > start || schedule.seconds[held.to]! < end) continue;
+      const inside = (t: number) => start < t && t < end;
+      const run = work.knots.slice(a + 1, b);
+      if (run.some(({ second, before, kept, openings }) =>
+        !knownBySecond.has(second) || targetAt.has(second) || before || openings?.length ||
+        kept?.some(({ moment }) => inside(schedule.seconds[moment]!))) ||
+        span.seconds.some(inside) || span.bends?.some(({ second }) => inside(second)) ||
+        below.locks?.some(({ interval }) => inside(interval.start) || inside(interval.end)) ||
+        span.statements.some((n) => {
+          const active = activeInterval(staging.statements[n]!, schedule);
+          return active !== null && (inside(active.start) || inside(active.end));
+        })) continue;
+      const separate = timed.reads.statements[statement]!.unknowns.some(({ body, coordinates }) => {
+        const values = (knot: ISolvedKnot) => knot.pose.bodies.find((one) => one.body === body)?.values;
+        const left = values(work.knots[a]!);
+        const right = values(work.knots[b]!);
+        if (!left || !right) return false;
+        const middle = run.map(values);
+        return coordinates.some((axis) => {
+          const from = left[axis]!;
+          const to = right[axis]!;
+          const width = Math.max(Math.abs(to - from),
+            coordinateTolerance(staging.bodies[body]!.rig, axis, staging.staging.tolerance));
+          return middle.every((v) => v && (v[axis]! < Math.min(from, to) - width ||
+            v[axis]! > Math.max(from, to) + width));
+        });
+      });
+      if (!separate) continue;
+      for (const { second } of run) {
+        folds.add(second);
+        knownBySecond.delete(second);
+      }
+    }
+  }
   if (work.missedBoth?.size && knownBySecond.size)
     for (let i = 1; i + 1 < work.knots.length; ++i) {
       const knot = work.knots[i]!;
       const { second } = knot;
       const missed = work.missedBoth.get(second);
       if (!missed || !knownBySecond.has(second) || targetAt.has(second) ||
-        knot.before || knot.kept?.length || knot.openings?.length) continue;
+        knot.before || knot.openings?.length) continue;
       const a = work.knots[i - 1]!;
       const b = work.knots[i + 1]!;
+      if (knot.kept?.some(({ moment }) =>
+        a.second < schedule.seconds[moment]! && schedule.seconds[moment]! < b.second)) continue;
       if (!missed.some((index) => {
         const one = staging.statements[index]!;
         if (one.statement.type !== "relation" || one.statement.meet !== "frames" ||
@@ -570,29 +614,9 @@ export function solveSpan(
       : solvedAt(source.from);
     if (source === undefined || from === undefined)
       return { success: true, value: null };
-    const poseAt = (
-      at: number,
-    ): IAutoMovieStagingResult<IAutoMovieResolvedPose> => readPose({
-      passes,
-      staging,
-      pieces: below.pieces,
-      bodies: staging.bodies.keys(),
-      second: at,
-      side: at === schedule.seconds[1] ? "left" : "right",
-    });
-    const [there, here] = [poseAt(source.from), poseAt(second)];
-    if (!there.success) return there;
-    if (!here.success) return here;
-    return {
-      success: true,
-      value: carryDifference(
-        staging,
-        roots.open(source.unknowns, second, source.from),
-        there.value,
-        from.pose,
-        here.value,
-      ),
-    };
+    return carryHeldPose(
+      timed, below.pieces, roots.open(source.unknowns, second, source.from), from, second,
+    );
   }
 
   const join = (
@@ -752,6 +776,7 @@ export function solveSpan(
         ...joined.value,
         knots,
         missedBoth: undefined,
+        foldRuns: work.foldRuns && [],
         rateGaps: undefined,
         rateLimits: undefined,
         under: relevantUnder,
