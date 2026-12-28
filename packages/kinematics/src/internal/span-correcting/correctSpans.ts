@@ -14,8 +14,10 @@ import type { IRetiming } from "../leg-solving/IRetiming";
 import type { ITimed } from "../leg-solving/ITimed";
 import { checkMovement } from "../leg-solving/checkMovement";
 import { compareScores } from "../leg-solving/compareScores";
+import { laterStretches } from "../leg-solving/laterStretches";
 import { playMovement } from "../leg-solving/playMovement";
 import { scoreMovement } from "../leg-solving/scoreMovement";
+import { stretchesOf } from "../leg-solving/stretchesOf";
 import { repeatSolve } from "../span-recalling/repeatSolve";
 import { tieCorners } from "../stated-ties/tieCorners";
 import type { IPosedTarget } from "../target-solving/IPosedTarget";
@@ -139,7 +141,8 @@ export function correctSpans(
       look.timing.splits,
       ({ unknowns }) => leastApart(timed.staging, unknowns),
     );
-    if (checked.untested.length || !checked.violations.length) best = undefined;
+    if (checked.untested.length || !checked.violations.length ||
+      (best && !plan.works && onlyLater(checked))) best = undefined;
     else if (works.length && (best || (plan.works && works.some(({ span }) =>
       span.statements.some((index) => timed.staging.statements[index]?.statement.type === "relation"))))) {
       const score = scoreMovement(timed.staging, checked);
@@ -298,6 +301,37 @@ export function correctSpans(
     if (!played.success) return stop(played, next[0]!);
     works = next;
     movement = played.value;
+  }
+
+  /**
+   * A stationary follower can make a poorer fit of its leader look better
+   * until the follower has had its own turn. Keep a fully solved leader
+   * when every remaining miss has a later owner. Leave the complete check
+   * with the movement so the next step still has to answer every miss.
+   */
+  function onlyLater({ spans, violations }: AutoMovieKinematicsBaseChecking.IChecked): boolean {
+    if (step + 1 >= timed.steps.length || !spans.length) return false;
+    const now = new Set(stretchesOf(timed, step).map(({ body }) => body));
+    const later = new Map<number, { start: number; end: number }[]>();
+    for (const { body, interval } of laterStretches(timed, step)) {
+      const list = later.get(body);
+      if (list) list.push(interval);
+      else later.set(body, [interval]);
+    }
+    const pending = new Set<number>();
+    for (const span of spans) {
+      if (!span.unknowns.length) return false;
+      for (const { body } of span.unknowns) {
+        const list = later.get(body);
+        if (!list || now.has(body)) return false;
+        for (const index of span.violations) {
+          const { worst } = violations[index]!;
+          if (!list.some(({ start, end }) => start <= worst && worst <= end)) return false;
+          pending.add(index);
+        }
+      }
+    }
+    return pending.size === violations.length;
   }
 }
 
