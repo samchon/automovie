@@ -25,9 +25,32 @@ export function appendCostFindings(
     pictures,
     limits,
     OWNERS,
+    false,
   );
-  for (const { cost: key, unit, limit, value, verdict, owners } of judged.value) {
+  // Reserve unknown paths first. A host may use any string as a cost name.
+  const used: Set<string> = new Set();
+  for (const row of packet?.coverage ?? [])
+    if (row.check === check) used.add(row.key);
+  const reserved: Set<string> = new Set(limits.map(({ cost }) => cost));
+  const next: Map<string, number> = new Map();
+  function claim(name: string): string {
+    let key: string = name;
+    let ordinal: number = next.get(name) ?? 1;
+    if (used.has(key)) {
+      do {
+        key = JSON.stringify([name, ++ordinal]);
+      } while (used.has(key) || reserved.has(key));
+    }
+    next.set(name, ordinal);
+    used.add(key);
+    return key;
+  }
+  const unknown = judged.success
+    ? []
+    : judged.errors.map((source) => ({ source, key: claim(source.path) }));
+  for (const { cost, unit, limit, value, verdict, owners } of judged.value) {
     if (limit === null) continue;
+    const key: string = claim(cost);
     if (value === null) {
       coverage.push({
         check,
@@ -36,7 +59,7 @@ export function appendCostFindings(
         success: false,
         type: "unsupported",
         code: "not-measured",
-        reason: `Nothing measured ${key} for this picture.`,
+        reason: `Nothing measured ${cost} for this picture.`,
       });
       continue;
     }
@@ -52,29 +75,27 @@ export function appendCostFindings(
       paths: [],
       category: limit.blocks === true ? "error" : "warning",
       confidence: "confirmed",
-      message: `${key} is ${value} ${unit}, over its limit ${limit.maximum}${by === "" ? "" : `. Most of it: ${by}`}.`,
+      message: `${cost} is ${value} ${unit}, over its limit ${limit.maximum}${by === "" ? "" : `. Most of it: ${by}`}.`,
       witness: {
         rank: value,
-        measurements: [{ name: key, value, limit: limit.maximum, unit }],
+        measurements: [{ name: cost, value, limit: limit.maximum, unit }],
       },
     });
   }
-  if (!judged.success)
-    for (const source of judged.errors) {
-      const key: string = source.path;
-      coverage.push({ check, key, required: false, success: true });
-      findings.push({
-        check,
-        key,
-        code: "unknown-cost",
-        paths: [],
-        category: "warning",
-        confidence: "confirmed",
-        message: source.reason,
-        witness: {},
-        source,
-      });
-    }
+  for (const { key, source } of unknown) {
+    coverage.push({ check, key, required: false, success: true });
+    findings.push({
+      check,
+      key,
+      code: "unknown-cost",
+      paths: [],
+      category: "warning",
+      confidence: "confirmed",
+      message: source.reason,
+      witness: {},
+      source,
+    });
+  }
   return {
     ...packet,
     scope: packet?.scope ?? scope,
