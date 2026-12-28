@@ -14,22 +14,21 @@ import { figurePart } from "./figurePart";
  * head. What is not known of a person has the proportions of one other head.
  */
 export function faceKeypoints(
-  { solids, joints, face }: Pick<IHumanFigure, "solids" | "joints" | "face">,
+  { solids, joints, face }: {
+    solids: Parameters<typeof figurePart>[0];
+    joints: Parameters<typeof eyeCentres>[0];
+    face: IHumanFigure["face"];
+  },
 ): ReadonlyMap<number, IAutoMovieVector3> {
   const { origin } = figurePart(solids, "head").carrier;
-  const shoulder = (side: "left" | "right"): IAutoMovieVector3 => figurePart(
-    solids,
-    `${side}UpperArm`,
-  ).carrier.origin;
-  const neck: IAutoMovieVector3 = V.subtract(
-    origin,
-    V.scale(V.add(shoulder("left"), shoulder("right")), 0.5),
-  );
+  const shoulders = [
+    figurePart(solids, "leftUpperArm").carrier.origin,
+    figurePart(solids, "rightUpperArm").carrier.origin,
+  ] as const;
+  const neck = V.subtract(origin, V.scale(V.add(...shoulders), 0.5));
   const measured = eyeCentres(joints);
 
-  const across: IAutoMovieVector3 = V.subtract(
-    ...(measured ?? [shoulder("left"), shoulder("right")] as const),
-  );
+  const across = V.subtract(...(measured ?? shoulders));
   const up: IAutoMovieVector3 = V.normalize(neck);
   const side: IAutoMovieVector3 = V.normalize(
     V.subtract(across, V.scale(up, V.dot(across, up))),
@@ -49,11 +48,14 @@ export function faceKeypoints(
       spacing,
     );
 
-  const assumed: IAutoMovieVector3 = offset({ side: 0, ...KEYPOINT_FACE.eyes });
-  const half: IAutoMovieVector3 = V.scale(side, spacing / 2);
   const [left, right] = measured
     ? [V.subtract(measured[0], origin), V.subtract(measured[1], origin)] as const
-    : [V.add(assumed, half), V.subtract(assumed, half)] as const;
+    : assumedEyes();
+  function assumedEyes() {
+    const assumed = offset({ side: 0, ...KEYPOINT_FACE.eyes });
+    const half = V.scale(side, spacing / 2);
+    return [V.add(assumed, half), V.subtract(assumed, half)] as const;
+  }
   const middle: IAutoMovieVector3 = V.scale(V.add(left, right), 0.5);
   const { nose, ear } = KEYPOINT_FACE;
   // The nose lies on the midline of the measured head. The midpoint of

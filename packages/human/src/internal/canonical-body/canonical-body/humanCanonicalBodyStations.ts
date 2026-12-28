@@ -14,26 +14,41 @@ export function humanCanonicalBodyStations(bind: readonly IBind[]): IStations {
   function reflect(v: IAutoMovieVector3): IAutoMovieVector3 {
     return { x: v.z, y: v.y, z: v.x };
   }
-  const children: Map<string, string[]> = new Map();
-  for (const bone of bind)
-    if (bone.parent !== null)
-      children.set(bone.parent, [
-        ...(children.get(bone.parent) ?? []),
-        bone.bone,
-      ]);
-  const position: Map<string, IAutoMovieVector3> = new Map();
-  const tip: Map<string, IAutoMovieVector3 | null> = new Map();
-  const turnOf: Map<string, IAutoMovieQuaternion> = new Map();
-  for (const bone of bind) {
-    position.set(bone.bone, reflect(bone.position));
-    tip.set(bone.bone, bone.tip === null ? null : reflect(bone.tip));
-    turnOf.set(bone.bone, AutoMovieGeometryQuaternion.identity());
+  const children = new Map<string, string[]>();
+  const position = new Map<string, IAutoMovieVector3>();
+  const tip = new Map<string, IAutoMovieVector3 | null>();
+  const turnOf = new Map<string, IAutoMovieQuaternion>();
+  const heels = new Map<string, { height: number; origin: number }>();
+  for (const { bone, parent, position: start, tip: end, heel } of bind) {
+    if (parent !== null) {
+      const siblings = children.get(parent);
+      if (siblings) siblings.push(bone);
+      else children.set(parent, [bone]);
+    }
+    position.set(bone, reflect(start));
+    tip.set(bone, end === null ? null : reflect(end));
+    turnOf.set(bone, AutoMovieGeometryQuaternion.identity());
+    if ((bone === "leftFoot" || bone === "rightFoot") && heel !== undefined)
+      heels.set(bone, { height: heel.y, origin: start.y });
   }
-  function descendants(root: string): string[] {
-    return [root, ...(children.get(root) ?? []).flatMap(descendants)];
+  if (heels.size !== 2)
+    throw new Error("A canonical body needs both feet's heel points");
+
+  // A preorder interval includes exactly the bones that turn with its root.
+  // The first turn of each limb indexes its nested pivots in bind order.
+  const order: string[] = [];
+  const ranges = new Map<string, { from: number; to: number }>();
+  function index(root: string): { from: number; to: number } {
+    const from = order.length;
+    order.push(root);
+    const branches = children.get(root);
+    if (branches) for (const child of branches) index(child);
+    const range = { from, to: order.length };
+    ranges.set(root, range);
+    return range;
   }
   function turn(
-    bones: readonly string[],
+    root: string,
     rotation: IAutoMovieQuaternion,
     pivot: IAutoMovieVector3,
   ): void {
@@ -46,7 +61,9 @@ export function humanCanonicalBodyStations(bind: readonly IBind[]): IStations {
         ),
       );
     }
-    for (const bone of bones) {
+    const { from, to } = ranges.get(root) ?? index(root);
+    for (let i = from; i < to; ++i) {
+      const bone = order[i]!;
       position.set(bone, move(position.get(bone)!));
       const end: IAutoMovieVector3 | null = tip.get(bone)!;
       tip.set(bone, end === null ? null : move(end));
@@ -64,7 +81,7 @@ export function humanCanonicalBodyStations(bind: readonly IBind[]): IStations {
   ): void {
     const pivot: IAutoMovieVector3 = position.get(`${side}${from}`)!;
     turn(
-      descendants(`${side}${from}`),
+      `${side}${from}`,
       AutoMovieGeometryMath.rotationBetween(
         AutoMovieGeometryVector3.subtract(position.get(`${side}${to}`)!, pivot),
         direction,
@@ -82,7 +99,7 @@ export function humanCanonicalBodyStations(bind: readonly IBind[]): IStations {
         i + 1 < chain.length ? position.get(chain[i + 1]!)! : tip.get(bone)!;
       if (end === null) return;
       turn(
-        descendants(bone),
+        bone,
         AutoMovieGeometryMath.rotationBetween(
           AutoMovieGeometryVector3.subtract(end, pivot),
           direction,
@@ -135,7 +152,7 @@ export function humanCanonicalBodyStations(bind: readonly IBind[]): IStations {
         180) /
       Math.PI;
     turn(
-      descendants(`${side}LowerArm`),
+      `${side}LowerArm`,
       AutoMovieGeometryQuaternion.prepareAxisAngle(lateral)(angle),
       position.get(`${side}LowerArm`)!,
     );
@@ -167,7 +184,7 @@ export function humanCanonicalBodyStations(bind: readonly IBind[]): IStations {
     align(side, "UpperLeg", "LowerLeg", down);
     align(side, "LowerLeg", "Foot", down);
     turn(
-      descendants(`${side}Foot`),
+      `${side}Foot`,
       AutoMovieGeometryQuaternion.inverse(turnOf.get(`${side}Foot`)!),
       position.get(`${side}Foot`)!,
     );
@@ -176,12 +193,8 @@ export function humanCanonicalBodyStations(bind: readonly IBind[]): IStations {
   // Floor: the bind's own floor, on which each heel point lies, moves to
   // Y = 0 with the lower foot.
   let floor: number = Infinity;
-  for (const bone of bind)
-    if (bone.heel !== undefined)
-      floor = Math.min(
-        floor,
-        position.get(bone.bone)!.y + bone.heel.y - bone.position.y,
-      );
+  for (const [foot, { height, origin }] of heels)
+    floor = Math.min(floor, position.get(foot)!.y + height - origin);
   if (floor === Infinity)
     throw new Error("A canonical body needs both feet's heel points");
   function lift(p: IAutoMovieVector3): IAutoMovieVector3 {
@@ -191,10 +204,10 @@ export function humanCanonicalBodyStations(bind: readonly IBind[]): IStations {
       z: p.z,
     };
   }
-  for (const bone of bind) {
-    position.set(bone.bone, lift(position.get(bone.bone)!));
-    const end: IAutoMovieVector3 | null = tip.get(bone.bone)!;
-    tip.set(bone.bone, end === null ? null : lift(end));
+  for (const [bone, point] of position) {
+    position.set(bone, lift(point));
+    const end = tip.get(bone)!;
+    if (end !== null) tip.set(bone, lift(end));
   }
   return { position, tip, turnOf };
 }

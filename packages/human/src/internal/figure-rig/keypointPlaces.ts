@@ -12,6 +12,7 @@ import { KEYPOINT_TOES } from "./KEYPOINT_TOES";
 import { faceKeypoints } from "./faceKeypoints";
 import { figurePart } from "./figurePart";
 import { jointTip } from "./jointTip";
+import { prepareFigureLookup } from "./prepareFigureLookup";
 
 /**
  * Where the keypoints of a figure lie on its links and sites: `body.<number>`,
@@ -24,13 +25,9 @@ export function keypointPlaces(figure: Pick<IHumanFigure, "solids" | "joints" | 
   readonly body: readonly IAutoMovieLandmarkSet.IPoint[];
   readonly toes: readonly IAutoMovieLandmarkSet.IPoint[];
 } {
-  const { solids, joints } = figure;
-  const face: ReadonlyMap<number, IAutoMovieVector3> = faceKeypoints(figure);
-  const limbs: ReadonlyMap<number, string> = new Map(
-    LIMB_LINKS.flatMap(
-      ([right, left, link]) => [[right, `right${link}`], [left, `left${link}`]] as const,
-    ),
-  );
+  const solids = prepareFigureLookup(figure.solids, ({ carrier }) => carrier.bone);
+  const joints = prepareFigureLookup(figure.joints, ({ bone }) => bone);
+  const face: ReadonlyMap<number, IAutoMovieVector3> = faceKeypoints({ solids, joints, face: figure.face });
   const toes: readonly IAutoMovieLandmarkSet.IPoint[] = KEYPOINT_TOES.map(
     ({ side }, index): IAutoMovieLandmarkSet.IPoint => {
       const middle: IAutoMovieVector3 = V.scale(
@@ -50,7 +47,10 @@ export function keypointPlaces(figure: Pick<IHumanFigure, "solids" | "joints" | 
   return {
     body: [
       { id: "body.1", source: FIGURE_SIDES.map((side) => ({ type: "joint", joint: `${side}UpperArm`, weight: 0.5 })) },
-      ...[...limbs].map(([number, link]) => at(`body.${number}`, link)),
+      ...LIMB_LINKS.flatMap(([right, left, link]) => [
+        at(`body.${right}`, `right${link}`),
+        at(`body.${left}`, `left${link}`),
+      ]),
       ...[...face].map(([number, offset]) => at(`body.${number}`, "head", offset)),
       ...FIGURE_SIDES.flatMap((side) => [
         at(`${side}Hand.0`, `${side}Hand`),

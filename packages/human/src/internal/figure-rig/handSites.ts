@@ -17,6 +17,7 @@ import { disc } from "./disc";
 import { figurePart } from "./figurePart";
 import { hullPoints } from "./hullPoints";
 import { jointTip } from "./jointTip";
+import { prepareFigureLookup } from "./prepareFigureLookup";
 import { rectangle } from "./rectangle";
 import { restingFace } from "./restingFace";
 
@@ -29,9 +30,11 @@ import { restingFace } from "./restingFace";
  * board. Palms look down in the T-pose.
  */
 export function handSites(
-  { solids, joints, palms }: Pick<IHumanFigure, "solids" | "joints" | "palms">,
+  { solids: parts, joints: links, palms }: Pick<IHumanFigure, "solids" | "joints" | "palms">,
   side: "left" | "right",
 ): readonly IAutoMovieRigSite[] {
+  const solids = prepareFigureLookup(parts, ({ carrier }) => carrier.bone);
+  const joints = prepareFigureLookup(links, ({ bone }) => bone);
   const { SITES, SKIN } = AutoMovieHumanRigIds;
   const hand: IHumanFigure["solids"][number] = figurePart(
     solids,

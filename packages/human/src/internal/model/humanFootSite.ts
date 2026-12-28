@@ -46,17 +46,22 @@ export function humanFootSite(
       ],
     };
   const { side, bone: carrierBone, kind }: HumanFootSiteSpec = spec;
+  // A second measured row invalidates just that joint. Keep the
+  // consumer order below so the first reported failure stays the same.
+  const selected = new Map<AutoMovieHumanJointName, Observation | null>();
   function read(joint: AutoMovieHumanJointName) {
-    const rows = observations.filter(
-      (row) => row.posture === "T" && row.joint === joint,
-    );
-    const item = rows[0];
+    const item = selected.get(joint);
     const frame = item && humanObservationFrame(item.frame);
-    if (rows.length !== 1 || !item?.source.trim() || !frame)
+    if (!item?.source.trim() || !frame)
       throw new Error(`Expected one attributed T observation for ${joint}.`);
     return { item, frame };
   }
   try {
+    for (const row of observations) {
+      if (row.posture !== "T") continue;
+      const { joint } = row;
+      selected.set(joint, selected.has(joint) ? null : row);
+    }
     const foot = read(`${side}Foot`);
     const distal = read(`${side}HalluxDistal`);
     const survey = foot.item.foot;

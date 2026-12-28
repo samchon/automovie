@@ -48,6 +48,23 @@ test("a measured palm bears on its own patch, and the unmeasured hand on its res
     assert.equal(sites.filter(({ surface }) => surface.type === "point").length, 5);
     return { outline: site.surface.outline, frame: site.on.frame };
   };
+  for (const count of [16, 32]) {
+    const expected = handSites({ solids, joints, palms: null }, "right");
+    let parts = 0;
+    let bones = 0;
+    const items = solids.slice();
+    const links = joints.slice();
+    solids.forEach((item, i) => Object.defineProperty(items, i, { get() { ++parts; return item; } }));
+    joints.forEach((joint, i) => Object.defineProperty(links, i, { get() { ++bones; return joint; } }));
+    for (let i = 0; i < count; ++i)
+      assert.deepEqual(handSites({ solids: items, joints: links, palms: null }, "right"), expected);
+    assert.deepEqual([parts, bones], [count * solids.length, count * joints.length]);
+  }
+  const missing = { ...joints[0]!, tip: null };
+  assert.throws(() => handSites({ solids, joints: [missing, ...joints], palms: null }, "right"),
+    /no measured tip of rightThumbDistal/);
+  assert.deepEqual(handSites({ solids, joints: [...joints, missing], palms: null }, "right"),
+    handSites({ solids, joints, palms: null }, "right"));
   const resting = palm(null);
   assert.equal(resting.outline.length, 4);
   assert.ok(Math.abs(area(resting.outline) - 0.008) < 1e-15);

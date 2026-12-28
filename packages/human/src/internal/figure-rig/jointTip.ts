@@ -7,10 +7,10 @@ import type { IHumanFigure } from "./IHumanFigure";
 
 /** The measured end of the last joint of a digit, in the T-pose. */
 export function jointTip(
-  joints: IHumanFigure["joints"],
+  joint: (name: string) => IHumanFigure["joints"][number] | undefined,
   bone: AutoMovieHumanJointName,
 ): IAutoMovieVector3 {
-  const tip = joints.find((joint) => joint.bone === bone)?.tip;
+  const tip = joint(bone)?.tip;
   if (!tip) throw new Error(`The figure has no measured tip of ${bone}.`);
   return { x: tip[0], y: tip[1], z: tip[2] };
 }
