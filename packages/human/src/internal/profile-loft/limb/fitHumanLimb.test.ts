@@ -2,11 +2,13 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test, vi } from "vitest";
 
+import { HUMAN_SQUARE_LIMITS } from "./HUMAN_SQUARE_LIMITS";
 import { HUMAN_TRUNK_FORM } from "./HUMAN_TRUNK_FORM";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbMeasures } from "./IHumanLimbMeasures";
 import type { IHumanLimbSkin } from "./IHumanLimbSkin";
 import { fitHumanLimb } from "./fitHumanLimb";
+import { shapeHumanLimb } from "./shapeHumanLimb";
 import { spanHumanSkin } from "./spanHumanSkin";
 import { tapeHumanSkin } from "./tapeHumanSkin";
 
@@ -568,6 +570,103 @@ describe("the skin of a trunk", (): void => {
     // The reach object's wall is read once per round (cut) plus setup and final return, never duplicated for whole.
     assert.ok(wallReads <= 20, `wall reads ${wallReads}`);
     near(tapeHumanSkin(at(skin, 1)), 640, 0.01);
+  });
+
+  test("a non-last rib trial replays its own corner relief after an edit and undo", () => {
+    const form: IHumanLimbForm = {
+      stations: [
+        station(0), station(1, { section: "waist" }),
+        station(1.7, { median: { front: null, behind: -96 } }),
+        station(2, { section: "chest", square: 0.25 }), station(2.7),
+      ],
+      swellings: {},
+      breast: { place: 1.95, half: 32, fold: 0.25, upper: 0.6 },
+      reach: { from: -0.1, root: 0, to: 2.8, depth: 0.1 },
+    };
+    // The 822 mm case reports a miss on the selected trial. The 837 mm
+    // case also wins early but has no missed tape to report.
+    const samples = [822, 837, 802, 822].map((girth) => {
+      const sizes: IHumanLimbMeasures = {
+        girths: [900, 672, girth, 797, 740], swellings: {},
+        sections: { 1: [241, 177] }, chest: [265, 225], breast: { width: 160, girth: 850 },
+      };
+      const notes: Told[] = [];
+      const skin = fitHumanLimb(form, sizes, (...row) => notes.push(row));
+      const rest = skin.rest!;
+      if (girth === 837) assert.deepEqual(notes, []);
+      if (girth === 822) {
+        const trial = /^Trial (\d+)\/(\d+)/.exec(notes[0]?.[4] ?? "");
+        assert.ok(trial && Number(trial[1]) < Number(trial[2]), JSON.stringify(notes));
+      }
+      const resumed = fitHumanLimb(form, sizes, undefined, rest);
+      assert.ok(resumed.rest!.rounds <= 60);
+      for (const fit of [skin, resumed]) {
+        // Replay the fitted rib using just the measured neighbours and
+        // the saved relief. A later trial can have different corners.
+        const { stations, radii, relief } = fit.rest!;
+        const low = stations[1]!;
+        const rib = stations[2]!;
+        const high = stations[3]!;
+        const t = (rib.place - low.place) / (high.place - low.place);
+        const back = (1 - t) * low.square + t * high.square;
+        const front = (1 - t) * (low.squareAhead ?? low.square) + t * (high.squareAhead ?? high.square);
+        const extra = Math.min(relief[2] ?? 0, HUMAN_SQUARE_LIMITS[1] - Math.max(back, front));
+        const rows = [...stations];
+        rows[2] = { ...rib, square: back + extra, squareAhead: front + extra };
+        assert.deepEqual(rows[2], rib);
+        const replay = shapeHumanLimb({ ...form, stations: rows }, radii, {}, fit.mound);
+        for (let turn = 0; turn < 360; ++turn)
+          assert.equal(replay.radius(rib.place, turn), fit.radius(rib.place, turn));
+      }
+      return { rest, notes, radii: Array.from({ length: 32 }, (_, i) => skin.radius(1.7, i * 360 / 32)) };
+    });
+    assert.notDeepEqual(samples[0]!.radii, samples[1]!.radii);
+    assert.notDeepEqual(samples[1]!.radii, samples[2]!.radii);
+    assert.deepEqual(samples[0], samples[3]);
+  });
+
+  test("Restore the relief of the winning limb trial and index edited chest rows once", () => {
+    const counts = [16, 32].map((n) => {
+      const step = 0.75 / (n + 1);
+      const form: IHumanLimbForm = {
+        ...FORM,
+        breast: { ...FORM.breast!, place: 2.01 },
+        reach: { ...FORM.reach, to: 2.8 },
+        stations: [
+          ...FORM.stations,
+          ...Array.from({ length: n }, (_, i) =>
+            station(2 + (i + 1) * step, { median: { front: null } })),
+          station(2.75, { level: "suprasternale" }),
+        ],
+      };
+      const sizes = {
+        girths: [900, 672, 797, ...Array.from({ length: n + 1 }, (_, i) => 797 - 60 * (i + 1) / (n + 1))],
+        swellings: { muscle: 0 }, chest: [265, 225] as const, breast: { width: 160, girth: 850 },
+      };
+      // Each intermediate notch row also has a floating front. The
+      // union of these edits must not scan the changing row list.
+      const edited = (rows: unknown): boolean => Array.isArray(rows) && Array.isArray(rows[0]) &&
+        rows[0].length === 3 && rows[0][0] === 2 && rows[0][1]?.section === "chest";
+      const look = vi.spyOn(Array.prototype, "findIndex");
+      const contains = vi.spyOn(Array.prototype, "some");
+      const result = (() => {
+        try {
+          const fast = fit(sizes, form);
+          const scans = look.mock.contexts.filter(edited).length + contains.mock.contexts.filter(edited).length;
+          return { fast, scans };
+        } finally {
+          contains.mockRestore();
+          look.mockRestore();
+        }
+      })();
+      const full = fit(sizes, { ...form, reach: { ...form.reach, wall: [1000, 1000, 1000, 1000] } });
+      assert.deepEqual(result.fast.told, full.told);
+      assert.deepEqual(result.fast.skin.rest, full.skin.rest);
+      for (let turn = 0; turn < 360; ++turn)
+        assert.equal(result.fast.skin.radius(2.01, turn), full.skin.radius(2.01, turn));
+      return result.scans;
+    });
+    assert.deepEqual(counts, [0, 0]);
   });
 
   test.each([1.95, 2.05])("chest trials at %s follow moving ribs on both sides of a fixed rear landmark", (place) => {
