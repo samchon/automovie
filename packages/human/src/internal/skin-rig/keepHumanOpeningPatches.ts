@@ -1,5 +1,3 @@
-import { visitHumanRimEdges } from "./visitHumanRimEdges";
-
 /**
  * Keep one connected patch for each opening and one for the skin outside.
  *
@@ -8,11 +6,13 @@ import { visitHumanRimEdges } from "./visitHumanRimEdges";
  *
  * @param labels Zero for outer skin or the opening's number, per vertex, changed
  *   in place.
+ * @param near Receives the triangles incident to the original openings in drawing order.
  * @returns Whether a patch changed sides.
  */
 export function keepHumanOpeningPatches(
   indices: ArrayLike<number>,
   labels: Int32Array,
+  near?: number[],
 ): boolean {
   const parents: Uint32Array = new Uint32Array(labels.length);
   const find = (v: number): number => {
@@ -31,11 +31,24 @@ export function keepHumanOpeningPatches(
   // after filling. Keep those edges in winding order to resolve ties.
   const border: number[] = [];
   for (let v = 0; v < labels.length; ++v) parents[v] = v;
-  visitHumanRimEdges(indices, (a, b) => {
-    if (labels[a] === labels[b]) join(a, b);
-    else if (labels[a] === 0) border.push(a, b);
-    else if (labels[b] === 0) border.push(b, a);
-  });
+  const connect = (a: number, b: number, left: number, right: number): void => {
+    if (left === right) join(a, b);
+    else if (left === 0) border.push(a, b);
+    else if (right === 0) border.push(b, a);
+  };
+  for (let t = 0; t < indices.length; t += 3) {
+    const a = indices[t]!;
+    const b = indices[t + 1]!;
+    const c = indices[t + 2]!;
+    const x = labels[a]!;
+    const y = labels[b]!;
+    const z = labels[c]!;
+    if (x || y || z) near?.push(a, b, c);
+    // Two edges already connect all three corners of a single patch.
+    connect(a, b, x, y);
+    connect(b, c, y, z);
+    if (x !== y || y !== z) connect(c, a, z, x);
+  }
 
   const sizes = new Uint32Array(labels.length);
   const measure = (): Map<number, number> => {

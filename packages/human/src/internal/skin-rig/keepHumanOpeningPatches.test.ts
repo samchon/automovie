@@ -3,6 +3,26 @@ import { test } from "vitest";
 
 import { keepHumanOpeningPatches } from "./keepHumanOpeningPatches";
 
+test.each([32, 64])("one label per corner identifies all edges on a closed belt of %i sides", (count) => {
+  const indices: number[] = [];
+  for (let i = 0; i < count; ++i) {
+    const next = (i + 1) % count;
+    indices.push(i, next, count, next, i, count + 1);
+  }
+  const labels = new Int32Array(count + 2);
+  let reads = 0;
+  const changed = keepHumanOpeningPatches(indices, new Proxy(labels, {
+    get(target, key) {
+      if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+      return Reflect.get(target, key);
+    },
+  }));
+  assert.equal(changed, false);
+  assert.ok(labels.every((v) => v === 0));
+  // The only root is looked up and stored once, then each vertex is checked for removal.
+  assert.ok(reads <= indices.length + 2 + labels.length, String(reads));
+});
+
 for (const island of [false, true])
   test(`one pass over the patch edges ${island ? "with" : "without"} an island`, () => {
     const labels = Int32Array.from([0, 0, 1, 1, island ? 0 : 1, 1]);

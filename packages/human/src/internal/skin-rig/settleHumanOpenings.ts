@@ -37,8 +37,10 @@ export function settleHumanOpenings(
     drawn[v] = numbers[coordinates[3 *
     v]!]!;
   const labels: Int32Array = drawn.slice();
-  const filled = keepHumanOpeningPatches(indices, labels);
-  const trimmed = trimHumanOpeningRims(indices, labels);
+  const near: number[] = [];
+  const filled = keepHumanOpeningPatches(indices, labels, near);
+  // Filling a skin island may introduce triangles outside the original rings.
+  const trimmed = trimHumanOpeningRims(indices, labels, filled ? undefined : near);
   if (filled || trimmed) keepHumanOpeningPatches(indices, labels);
 
   const changed: Set<number> = new Set();

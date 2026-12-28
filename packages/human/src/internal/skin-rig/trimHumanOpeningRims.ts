@@ -10,19 +10,25 @@
  *   around a vertex then form one ring.
  * @param labels Zero for outer skin or the opening's number, per vertex, changed
  *   in place.
+ * @param incident Triangles containing at least one opening vertex, when already collected.
  * @returns Whether a vertex left an opening.
  */
 export function trimHumanOpeningRims(
   indices: ArrayLike<number>,
   labels: Int32Array,
+  incident?: readonly number[],
 ): boolean {
-  const near: number[] = [];
+  const near: readonly number[] = incident ?? collect();
   let changed = false;
-  for (let t = 0; t < indices.length; t += 3) {
-    const a = indices[t]!;
-    const b = indices[t + 1]!;
-    const c = indices[t + 2]!;
-    if (labels[a] || labels[b] || labels[c]) near.push(a, b, c);
+  function collect(): number[] {
+    const result: number[] = [];
+    for (let t = 0; t < indices.length; t += 3) {
+      const a = indices[t]!;
+      const b = indices[t + 1]!;
+      const c = indices[t + 2]!;
+      if (labels[a] || labels[b] || labels[c]) result.push(a, b, c);
+    }
+    return result;
   }
   const corners = (visit: (v: number, a: number, b: number) => void): void => {
     for (let t = 0; t < near.length; t += 3)

@@ -32,7 +32,7 @@ function rows(labels: Int32Array): Float64Array {
 
 describe("openings of a closed skin", (): void => {
   for (const size of [SIZE, 2 * SIZE])
-    test(`a clean opening reads at most two passes over a grid of side ${size}`, (): void => {
+    test(`a clean opening reads at most one pass over a grid of side ${size}`, (): void => {
       const grid = createHumanClosedGrid(size);
       const coordinates = rows(Int32Array.from({ length: size * size }, (_, v) =>
         Number(block(Math.floor(v / size), v % size))));
@@ -50,7 +50,7 @@ describe("openings of a closed skin", (): void => {
       );
       assert.deepEqual(settled, coordinates);
       assert.deepEqual(notes, []);
-      assert.ok(reads <= 2 * grid.indices.length, `${reads} reads for ${grid.indices.length} corners`);
+      assert.ok(reads <= grid.indices.length, `${reads} reads for ${grid.indices.length} corners`);
     });
 
   test("a lost pocket takes the projected sketch row and carries the missing opening finding", () => {
@@ -126,6 +126,17 @@ describe("openings of a closed skin", (): void => {
         assert.ok(splitHumanOpeningRim(positions, links, [...links.keys()]));
       }
     }
+  });
+
+  test("an island wider than a rim can fill its interior and lose an adjacent tail", () => {
+    // None of the six faces at the centre touched an opening before filling.
+    const labels = paint((row, column) =>
+      (block(row, column) && !(row >= 8 && row <= 10 && column >= 8 && column <= 10)) ||
+      (row === 9 && column > 14 && column < 18));
+    const settled = settleHumanOpenings(
+      { positions, indices, coordinates: rows(labels), owners: ["trunk", "eye.pocket"] }, [["eye.pocket"]],
+    );
+    assert.deepEqual(Int32Array.from(labels, (_, v) => settled[3 * v]!), paint(block));
   });
 
   test("a changed vertex joins the opening at an address of its own and the drawn rows stay", (): void => {
