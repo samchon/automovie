@@ -7,7 +7,7 @@ import type {
 import { CONTACT_MODES } from "../contact-foley/CONTACT_MODES";
 import type { IProductionContactVoice } from "../contact-foley/IProductionContactVoice";
 import { productionContactVoice } from "../contact-foley/productionContactVoice";
-import { strikePulse } from "../contact-foley/strikePulse";
+import { strikePulse, strikePulseCount } from "../contact-foley/strikePulse";
 import { noiseStream } from "./noiseStream";
 import { prepareContactSampler } from "./prepareContactSampler";
 import { renderSoundGraph } from "./renderSoundGraph";
@@ -54,21 +54,43 @@ export function renderEventSignal(
   const stream: IAutoMovieRandom = noiseStream(event.seed);
   // An event may declare the impulse and the time of its strike as `sound.strike`.
   // Without them the pulse is one sample at the level of the impact speed.
-  const pulseCount: number = Math.max(
-    1,
-    Math.round((contact.strike?.seconds ?? 0) * sampleRate),
+  const pulseCount: number = strikePulseCount(contact.strike, sampleRate);
+  const pulse: Float64Array = strikePulse(
+    contact.strike,
+    sampleRate,
+    outLength,
+    pulseCount,
   );
-  const pulse: Float64Array = strikePulse(contact.strike, sampleRate, outLength);
   const sample: ReturnType<typeof prepareContactSampler> = prepareContactSampler(
     voice,
     sampleRate,
     stream,
     pulse,
-    { count: pulseCount, absSumUpper: 1 + pulseCount * Number.EPSILON },
+    outLength < pulseCount
+      ? {
+          count: pulseCount,
+          absSumLower: 1,
+          absSumUpper: 1 + 4 * pulseCount * Number.EPSILON,
+          exactAbsSum: (): number => {
+            const full: Float64Array = strikePulse(
+              contact.strike,
+              sampleRate,
+              pulseCount,
+              pulseCount,
+            );
+            let sum: number = 0;
+            for (let i: number = 0; i < full.length; ++i)
+              sum += Math.abs(full[i]!);
+            return sum;
+          },
+        }
+      : undefined,
   );
-  return Float64Array.from(
-    { length: outLength },
-    (_: unknown, index: number): number =>
-      voice.level * (sample(index) * CONTACT_MODES.ringLevel + (pulse[index] ?? 0) * CONTACT_MODES.pulseLevel),
-  );
+  const out: Float64Array = new Float64Array(outLength);
+  for (let index: number = 0; index < outLength; ++index)
+    out[index] =
+      voice.level *
+      (sample(index) * CONTACT_MODES.ringLevel +
+        (pulse[index] ?? 0) * CONTACT_MODES.pulseLevel);
+  return out;
 }

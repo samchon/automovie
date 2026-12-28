@@ -1,6 +1,14 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieEventSound } from "@automovie/interface";
 
+/** Number of samples in one strike pulse at `sampleRate`. */
+export function strikePulseCount(
+  strike: IAutoMovieEventSound.IStrike | undefined,
+  sampleRate: number,
+): number {
+  return Math.max(1, Math.round((strike?.seconds ?? 0) * sampleRate));
+}
+
 /**
  * The force of a strike on each sample of the contact, as shares of its impulse
  * that add up to one: `1 − cos(2πt / T)` over the contact time `T`. A strike that
@@ -14,11 +22,9 @@ export function strikePulse(
   strike: IAutoMovieEventSound.IStrike | undefined,
   sampleRate: number,
   maxLength?: number,
+  fullCount?: number,
 ): Float64Array {
-  const count: number = Math.max(
-    1,
-    Math.round((strike?.seconds ?? 0) * sampleRate),
-  );
+  const count: number = fullCount ?? strikePulseCount(strike, sampleRate);
   const length: number =
     maxLength === undefined
       ? count
