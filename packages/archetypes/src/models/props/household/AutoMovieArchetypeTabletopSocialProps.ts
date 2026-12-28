@@ -2,11 +2,20 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartModel,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { scaled } from "../../../internal/authored-measures/scaled";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareCardDeckPart } from "../../../internal/household-parts/declareCardDeckPart";
+import { declareCardHandPart } from "../../../internal/household-parts/declareCardHandPart";
+import { declareChessClockPart } from "../../../internal/household-parts/declareChessClockPart";
+import { declareDeckOfCards } from "../../../internal/household-parts/declareDeckOfCards";
+import { declareMatchStickPart } from "../../../internal/household-parts/declareMatchStickPart";
+import { declareMatchboxPart } from "../../../internal/household-parts/declareMatchboxPart";
+import { declareSingleCardPart } from "../../../internal/household-parts/declareSingleCardPart";
 import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import { CLOCK_SIGN } from "../../../internal/tabletop-social-props/CLOCK_SIGN";
 import { MATCH_HEAD } from "../../../internal/tabletop-social-props/MATCH_HEAD";
@@ -473,4 +482,166 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
       chessClock: true,
     }),
   } as const;
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What any prop states beside its sizes. */
+  export interface ISharedPartParams {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** Mass, kilograms. Absent, the prop of {@link REFERENCE} has its own and any other one weighs by its materials. */
+    readonly kg?: number;
+  }
+
+  /** How many cards lie in one stack. */
+  export interface IStackedCards {
+    /**
+     * How many cards there are, those of {@link REFERENCE} when absent.
+     *
+     * @type uint32
+     * @minimum 2
+     */
+    readonly cards?: number;
+  }
+
+  /** What differs from the deck of {@link REFERENCE}. */
+  export interface ICardDeckPartParams
+    extends
+      ISharedPartParams,
+      IStackedCards,
+      Readonly<Partial<Record<Exclude<CardDeckDimension, "mass">, PartMeasure>>> {
+    /** Selects the deck, also when absent. */
+    readonly kind?: "cardDeck";
+  }
+
+  /** What differs from the player's hand of cards of {@link REFERENCE}. */
+  export interface ICardHandPartParams
+    extends
+      ISharedPartParams,
+      IStackedCards,
+      Readonly<Partial<Record<Exclude<CardHandDimension, "mass">, PartMeasure>>> {
+    /** Selects the hand of cards. */
+    readonly kind: "cardHand";
+  }
+
+  /** What differs from the single card of {@link REFERENCE}. */
+  export interface ISingleCardPartParams
+    extends
+      ISharedPartParams,
+      Readonly<Partial<Record<Exclude<SingleCardDimension, "mass">, PartMeasure>>> {
+    /** Selects the single card. */
+    readonly kind: "singleCard";
+  }
+
+  /** What differs from the matchbox of {@link REFERENCE}. */
+  export interface IMatchboxPartParams
+    extends
+      ISharedPartParams,
+      Readonly<IMatched>,
+      Readonly<Partial<Record<Exclude<MatchboxDimension, "mass">, PartMeasure>>> {
+    /** Selects the matchbox. */
+    readonly kind: "matchbox";
+
+    /**
+     * How many matches lie side by side in the tray, those of {@link REFERENCE} when absent.
+     *
+     * @type uint32
+     */
+    readonly matches?: number;
+  }
+
+  /** What differs from the match of {@link REFERENCE}. */
+  export interface IMatchStickPartParams
+    extends
+      ISharedPartParams,
+      Readonly<IMatched>,
+      Readonly<Partial<Record<Exclude<MatchStickDimension, "mass">, PartMeasure>>> {
+    /** Selects the match. */
+    readonly kind: "matchStick";
+  }
+
+  /** What differs from the chess clock of {@link REFERENCE}. */
+  export interface IChessClockPartParams
+    extends
+      ISharedPartParams,
+      Readonly<Partial<Record<Exclude<ChessClockDimension, "mass">, PartMeasure>>> {
+    /** Selects the chess clock. */
+    readonly kind: "chessClock";
+
+    /** The time on the display under each button; `5:00` where it is absent. */
+    readonly reading?: Readonly<Partial<Record<"left" | "right", Reading>>>;
+
+    /** What differs of the display's signs from {@link SIGN}. */
+    readonly sign?: Readonly<Partial<ISign>>;
+  }
+
+  /** What any prop is made of as a part. */
+  export type IPartParams =
+    | ICardDeckPartParams
+    | ICardHandPartParams
+    | ISingleCardPartParams
+    | IMatchboxPartParams
+    | IMatchStickPartParams
+    | IChessClockPartParams;
+
+  /**
+   * Declare a prop that lies or stands on the origin, long edges, tray and match along `+Z`.
+   *
+   * - `cardDeck`: `leftHalf` and `rightHalf`, the lower and the upper half, and `topCard`. `cut`
+   *   slides the upper half toward `-X`. `fanPivot` turns the top card about the corner at `+X`
+   *   and `-Z`, and `card` with its number follows for every card between it and the lowest.
+   * - `cardHand`: `pinch` near the edge at `-Z` and `mouth` at the far edge of the top card.
+   *   `fan` opens it evenly to both sides, and the other cards follow by `card` and number.
+   * - `singleCard`: `rest`, `top`, `pivot`, `pivotTop`, `sides`, `ends` and `mouth`.
+   * - `matchbox`: `sleeve`, `strikeStrip` on its left side, and `trayPush` and `trayInside` on
+   *   the `tray`, which slides out.
+   * - `matchStick`: `grip` and `head`.
+   * - `chessClock`: facing `+Z`, with `leftButton` and `rightButton` as places and as controls.
+   *
+   * @param params The kind and what differs from {@link REFERENCE}.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    switch (params.kind) {
+      case undefined:
+      case "cardDeck":
+        return declareCardDeckPart(params, REFERENCE.cardDeck);
+      case "cardHand":
+        return declareCardHandPart(params, REFERENCE.cardHand);
+      case "singleCard":
+        return declareSingleCardPart(params, REFERENCE.singleCard);
+      case "matchbox":
+        return declareMatchboxPart(params, REFERENCE.matchbox, HEAD);
+      case "matchStick":
+        return declareMatchStickPart(params, REFERENCE.matchStick, HEAD);
+      case "chessClock":
+        return declareChessClockPart(params, REFERENCE.chessClock, SIGN);
+    }
+  }
+
+  /** What differs from the single card of {@link REFERENCE} for each card of a deck. */
+  export interface IDeckOfCardsPartParams extends Omit<ISingleCardPartParams, "kind"> {
+    /**
+     * How many cards lie in the deck.
+     *
+     * @type uint32
+     */
+    readonly cards: number;
+
+    /** What each card's id begins with, defaulting to `card`. */
+    readonly id?: string;
+  }
+
+  /**
+   * Declare a deck whose every card is a part model of its own, for a hand that takes, runs or
+   * fans them one by one. The ids are `id` and the card's number from 0, and the lowest card
+   * comes first. A scene stacks them: each `rest` on the `top` below it, or each `pivot` on the
+   * `pivotTop` below it for a fan.
+   *
+   * @param params How many cards, the ids' beginning and what differs from {@link REFERENCE}.
+   */
+  export function deckOfCards(params: IDeckOfCardsPartParams): readonly IAutoMoviePartModel[] {
+    return declareDeckOfCards(params, REFERENCE.singleCard);
+  }
 }
