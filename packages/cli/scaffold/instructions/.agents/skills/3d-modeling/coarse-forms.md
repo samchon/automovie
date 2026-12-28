@@ -8,6 +8,8 @@ Before adding detail, use the scene cameras to check the silhouette beside a fig
 
 ## Image scale
 
+<!-- @reference Construction, Representation. Parts and surfaces, Level of detail. -->
+
 At the depth of the part's nearest visible point, measure the detail's smallest feature and adjacent gap together in pixels.
 
-When choosing segments, keep round edges within one pixel of the curve in the closest view and within contact or clearance tolerance.
+Choose segments that meet the [construction limits on deviation, turn and final spatial error](crafting/construction.md#representation). Keep round edges within one pixel of the curve in the closest view and meet all contact and clearance requirements.
