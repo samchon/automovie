@@ -6,6 +6,8 @@ import type { IAutoMoviePartAxis } from "./IAutoMoviePartAxis";
 import type { IAutoMoviePartBand } from "./IAutoMoviePartBand";
 import type { IAutoMoviePartFixed } from "./IAutoMoviePartFixed";
 import type { IAutoMoviePartGuide } from "./IAutoMoviePartGuide";
+import type { IAutoMoviePartLight } from "./IAutoMoviePartLight";
+import type { IAutoMoviePartLine } from "./IAutoMoviePartLine";
 import type { IAutoMoviePartRef } from "./IAutoMoviePartRef";
 import type { IAutoMoviePartSeam } from "./IAutoMoviePartSeam";
 import type { IAutoMoviePartUse } from "./IAutoMoviePartUse";
@@ -50,6 +52,22 @@ export interface IAutoMoviePartAssembly {
    */
   readonly webs?: Readonly<
     Record<string, IAutoMovieModelDeclaration.IBind<IAutoMoviePartWeb, string>>
+  >;
+
+  /**
+   * Round or flat lines routed between child occurrence ports that can move against each
+   * other, by a local name that no use has. Absent, none.
+   */
+  readonly lines?: Readonly<
+    Record<string, IAutoMovieModelDeclaration.IBind<IAutoMoviePartLine, string>>
+  >;
+
+  /**
+   * Lights mounted on child occurrence ports, by a local light id referenced by `outputs`.
+   * Absent, none.
+   */
+  readonly lights?: Readonly<
+    Record<string, IAutoMovieModelDeclaration.IBind<IAutoMoviePartLight, string>>
   >;
 
   /**

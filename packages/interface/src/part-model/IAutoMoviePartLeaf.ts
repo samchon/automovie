@@ -1,3 +1,4 @@
+import type { IAutoMovieColor } from "../color/IAutoMovieColor";
 import type { IAutoMovieModelDeclaration } from "../model/declaration/IAutoMovieModelDeclaration";
 import type { IAutoMovieModelDrawing } from "../model/declaration/IAutoMovieModelDrawing";
 import type { IAutoMovieModelElement } from "../model/declaration/IAutoMovieModelElement";
@@ -97,13 +98,25 @@ export namespace IAutoMoviePartLeaf {
     readonly type: "allocated";
 
     /**
-     * Relative share of the mass that is left. Absent, the volume decides: the parts of the
-     * assembly without a share have one density and count as one share of 1 together. A part
-     * whose wall is too thin for a volume states its share.
+     * Relative share of the mass that is left, independent of volume. Mutually exclusive
+     * with {@link density}. Absent beside absent `density`, the measured volume with relative
+     * density 1 decides: volume-weighted parts of the assembly count as one share of 1
+     * together beside any parts that state `share`. A part whose wall is too thin for a
+     * volume states `share`.
      *
      * @exclusiveMinimum 0
      */
     readonly share?: number;
+
+    /**
+     * Dimensionless relative density multiplying the part's measured volume among the
+     * volume-weighted allocated parts of its enclosing assembly; 1 when neither `share` nor
+     * `density` is stated. Zero gives a weightless part that still has a collider. Mutually
+     * exclusive with {@link share}.
+     *
+     * @minimum 0
+     */
+    readonly density?: number;
   }
 
   /** Drawn-only leaf contributing neither mass nor collision solid. */
@@ -147,6 +160,18 @@ export namespace IAutoMoviePartLeaf {
      * @maximum 1
      */
     readonly roughness?: IAutoMovieModelElement["roughness"];
+
+    /**
+     * Linear emissive RGB multiplier adding surface radiance without creating a scene light,
+     * as on `IAutoMovieMaterial.emissive`. Absent, non-emitting.
+     */
+    readonly emissive?: IAutoMovieColor;
+
+    /**
+     * Marks a flush coat or graphic layer depth-biased toward the camera over its carrier,
+     * as on `IAutoMovieMaterial.decal`. Absent, ordinary surface depth.
+     */
+    readonly decal?: true;
     readonly weight: Weight;
 
     /**
