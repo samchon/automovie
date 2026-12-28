@@ -211,13 +211,13 @@ export const archetypeMigrationFixtures: readonly IArchetypeMigrationFixture[] =
       module: "models/architecture/interior/AutoMovieArchetypeMixer.ts",
       exportName: "AutoMovieArchetypeMixer",
       method: "compose",
-      variant: "default",
+      variant: "material=brass",
       owner: "AC33",
       target: "AC33:Mixer.compose",
       sharedBuilder:
         "internal/part-templates/declareMixerPart.ts#declareMixerPart",
       create: () => AutoMovieArchetypeMixer.compose(),
-      expectedAffordances: ["grip", "lift", "mount", "mouth", "tap"],
+      expectedAffordances: ["base", "grip", "lift", "mount", "mouth", "tap"],
       expectedBehavior:
         "Deck mixer carries serial lift on an empty turning turret frame while keeping the spout mouth fixed.",
     },
