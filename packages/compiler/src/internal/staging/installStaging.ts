@@ -5,17 +5,14 @@ import type {
   IAutoMovieCompilerRequest,
   IAutoMovieCompilerSelection,
   IAutoMovieCompilerStaging,
-  IAutoMovieStagedLoad,
   IAutoMovieStagedMotion,
   IAutoMovieStagingCompilation,
   IAutoMovieStagingContinuation,
-  IAutoMovieStagingResult,
 } from "@automovie/interface";
 
 import { AutoMovieCompilerRecording } from "../../services/AutoMovieCompilerRecording";
 import { AutoMovieCompilerRigReading } from "../../services/AutoMovieCompilerRigReading";
 import type { ICompilationInput } from "../motion-archive/ICompilationInput";
-import { findStaging } from "../motion-archive/findStaging";
 import { keepCompilation } from "../motion-archive/keepCompilation";
 import { locateCompilation } from "../motion-archive/locateCompilation";
 import { locateReport } from "../motion-archive/locateReport";
@@ -77,7 +74,7 @@ export function installStaging(
     passes,
     (context, staging) => resolveStagedControls(context, staging, () => openPartModelQueries(registry)),
   );
-  const recorded = recordCompilation(records, compile);
+  const recorded = recordCompilation(records, { compile });
   const ask = (
     context: IAutoMovieCompilerQueryContext,
     input: ICompilationInput,
@@ -105,21 +102,7 @@ export function installStaging(
     frozen: true,
     settled: true,
     identity: ({ id, scope }) => scopedDeclarationKey(id, scope),
-    compute(context, { id, scope, continues, demand }) {
-      const found: ReturnType<typeof findStaging> = findStaging(
-        context,
-        { id, scope },
-        "staging.motion",
-        false,
-      );
-      return found.success
-        ? motion(context, {
-            staging: found.value,
-            ...(continues && { continues }),
-            ...(demand && { demand }),
-          })
-        : found;
-    },
+    compute: motion,
   });
   const solve = recordSkins(
     records,
@@ -173,7 +156,7 @@ export function installStaging(
           context,
         ) => {
           const { input, told } = open(context, props);
-          return tellBeside(askMotion(context, input), told);
+          return tellBeside(askMotion(context, withReport(input)), told);
         });
         if (!answer.value || !props.continues) return answer;
         return { ...answer, value: continuedMotion(answer.value, props.continues) };
@@ -191,21 +174,7 @@ export function installStaging(
           context,
         ) => {
           const { input, told } = open(context, props);
-          const { continues, demand } = input;
-          const found: ReturnType<typeof findStaging> = findStaging(
-            context,
-            input,
-            "staging.prepareLoads",
-            false,
-          );
-          const prepared = found.success
-            ? prepareLoads(context, {
-                staging: found.value,
-                ...(continues && { continues }),
-                ...(demand && { demand }),
-              })
-            : found;
-          return tellBeside(prepared, told);
+          return tellBeside(prepareLoads(context, input), told);
         });
       },
       async keep(props, storage) {
@@ -229,26 +198,7 @@ export function installStaging(
           context,
         ) => {
           const { input, told } = open(context, props);
-          const { continues, demand } = input;
-          const found: ReturnType<typeof findStaging> = findStaging(
-            context,
-            input,
-            "staging.loads",
-            false,
-          );
-          const borne: IAutoMovieStagingResult<
-            readonly (IAutoMovieStagedLoad | null)[],
-            readonly (IAutoMovieStagedLoad | null)[] | null
-          > = found.success
-            ? loads(context, {
-                staging: found.value,
-                ...(continues && { continues }),
-                ...(demand && { demand }),
-                second,
-                side,
-              })
-            : found;
-          return tellBeside(borne, told);
+          return tellBeside(loads(context, { ...input, second, side }), told);
         });
       },
       skins(props) {
@@ -262,7 +212,7 @@ export function installStaging(
           (context) => {
             const { input: staging, told } = open(context, props);
             return tellBeside(
-              solve(context, { staging, body, model: nameModel(model), interval }),
+              solve(context, { staging: withReport(staging), body, model: nameModel(model), interval }),
               told,
             );
           },

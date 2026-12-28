@@ -8,6 +8,7 @@ import type {
 
 import type { AutoMovieCompilerStagingCompilation } from "../../services/AutoMovieCompilerStagingCompilation";
 import { scopedDeclarationKey } from "../records/scopedDeclarationKey";
+import { readStaging } from "../staging/readStaging";
 import { COMPILATION } from "./COMPILATION";
 import type { ICompilationInput } from "./ICompilationInput";
 import { findStaging } from "./findStaging";
@@ -18,10 +19,12 @@ import { findStaging } from "./findStaging";
  */
 export function recordCompilation(
   records: IAutoMovieCompilerRecords,
-  compile: (
-    context: IAutoMovieCompilerQueryContext,
-    request: AutoMovieCompilerStagingCompilation.IRequest,
-  ) => IAutoMovieStagingResult<IAutoMovieStagingCompilation, IAutoMovieStagingCompilation | null>,
+  service: AutoMovieCompilerStagingCompilation.ICompile | {
+    readonly compile: (
+      context: IAutoMovieCompilerQueryContext,
+      input: ICompilationInput,
+    ) => ReturnType<AutoMovieCompilerStagingCompilation.ICompile>;
+  },
 ): (
   context: IAutoMovieCompilerQueryContext,
   input: ICompilationInput,
@@ -33,19 +36,16 @@ export function recordCompilation(
     frozen: true,
     settled: true,
     identity: ({ id, scope }) => scopedDeclarationKey(id, scope),
-    compute(context, { id, scope, continues, demand }) {
-      const found: ReturnType<typeof findStaging> = findStaging(
-        context,
-        { id, scope },
-        "staging.compile",
-      );
-      return found.success
-        ? compile(context, {
-            staging: found.value,
-            ...(continues && { continues }),
-            ...(demand && { demand }),
-          })
-        : found;
+    compute(context, input) {
+      if (typeof service !== "function") return service.compile(context, input);
+      const { continues, demand } = input;
+      const found = findStaging(context, input, "staging.compile");
+      if (!found.success) return found;
+      return service(context, {
+        staging: readStaging(found.value),
+        ...(continues && { continues }),
+        ...(demand && { demand }),
+      });
     },
   });
 }

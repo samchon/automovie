@@ -12,7 +12,11 @@ import { describe, test } from "vitest";
 
 import { AutoMovieCompiler } from "./AutoMovieCompiler";
 import { AutoMovieCompilerStaging } from "./AutoMovieCompilerStaging";
+import { collectionKey } from "./internal/records/inputs/collectionKey";
+import { createSession } from "./internal/session/createSession";
+import { productionServices } from "./internal/session/productionServices";
 import { createStorage } from "./internal/test/createStorage";
+import { stageLimbWalk } from "./internal/test/trial/stageLimbWalk";
 
 const still = { x: 0, y: 0, z: 0, w: 1 };
 const origin = { position: { x: 0, y: 0, z: 0 }, rotation: still };
@@ -104,6 +108,110 @@ function askNew<Value>(declarations: readonly Declaration[], ask: (compiler: Aut
 }
 
 describe("Stagings of a session", (): void => {
+  test("a missing staging names the requesting product after removal and recovers on resubmission", () => {
+    const compiler = new AutoMovieCompiler();
+    const stage = falls("selected");
+    const request = { staging: stage.id };
+    const ask = () => [
+      compiler.staging.motion(request),
+      compiler.staging.compile(request),
+      compiler.staging.report(request),
+      compiler.staging.prepareLoads(request),
+      compiler.staging.loads({ ...request, second: 0, side: "right" }),
+    ] as const;
+    try {
+      assert.ok(compiler.replace([ball, stage]).success);
+      const before = ask();
+      assert.ok(before.every((answer) => answer.success));
+      assert.ok(compiler.replace([ball, falls("other")]).success);
+      const missing = ask();
+      assert.deepEqual(missing.map((answer) => {
+        assert.ok(!answer.success && answer.value === null);
+        return answer.errors.map(({ producer, kind, feasible }) => [producer, kind, feasible]);
+      }), ["motion", "compile", "report", "prepareLoads", "loads"].map((name) => [
+        ["staging." + name, "reference", { kind: "alternatives", values: ["other"] }],
+      ]));
+      assert.ok(compiler.replace([ball, stage]).success);
+      const after = ask();
+      assert.deepEqual(after.slice(0, 3), before.slice(0, 3));
+      assert.deepEqual(after[4], before[4]);
+      const at = { second: 0, side: "right" } as const;
+      assert.ok(before[3].value && after[3].value);
+      assert.deepEqual(after[3].value.read(at), before[3].value.read(at));
+    } finally {
+      compiler.close();
+    }
+  });
+
+  test.each([8, 16])("a walk shares one declaration read across reports and %i load samples", (count) => {
+    const walk = stageLimbWalk("flat", "walk");
+    const stage: IAutoMovieStaging = {
+      ...walk,
+      statements: [...walk.statements, ...Array.from({ length: count }, (_, index) => ({
+        type: "instant" as const, id: "mark-" + index, at: { type: "second" as const, second: index / count },
+      }))],
+    };
+    const executions: string[] = [];
+    const session = createSession({
+      observe({ type, name }) {
+        if (type === "execute") executions.push(name);
+      },
+    }, productionServices);
+    const { database } = session;
+    try {
+      const { staging } = session.open("");
+      const request = { staging: stage.id };
+      assert.ok(database.submit("", [stage]).success);
+      const member = database.snapshot("")!.collections.get(collectionKey("staging"))!.members.get(stage.id)!;
+      const fields = member.fields;
+      let reads = 0;
+      Object.defineProperty(member, "fields", {
+        get() {
+          ++reads;
+          return fields;
+        },
+      });
+      const compiled = staging.compile(request);
+      assert.ok(compiled.value);
+      const initial = reads;
+      const reader = AutoMovieKinematicsMotionPlaying.prepare({ motion: compiled.value.motion });
+      assert.ok(reader.success);
+      const sample = () => [1.4, 0, 1, 1.4].flatMap((second) =>
+        (["left", "right"] as const).map((side) => reader.value.read({ second, side, rates: true })));
+      const original = sample();
+      const loads = staging.prepareLoads(request);
+      assert.ok(loads.value);
+      const motion = staging.motion(request);
+      assert.deepEqual(motion.value, compiled.value.motion);
+      const report = staging.report(request);
+      assert.deepEqual(report, { ...compiled, value: compiled.value.report });
+      const afterProducts = reads;
+      const events = executions.length;
+      for (let i = 0; i < count; ++i) {
+        const at = { second: [1.4, 0, 1.4, 0.9][i % 4]!, side: i % 2 ? "left" as const : "right" as const };
+        assert.deepEqual(staging.loads({ ...request, ...at }), { ...loads, value: loads.value.read(at) });
+        assert.deepEqual(staging.motion({ ...request, demand: { report: i % 2 === 0 } }), motion);
+      }
+      const repeated = reads - afterProducts;
+      const calls = executions.slice(events);
+      const keys = [...database.store.records.values()].filter(({ query }) =>
+        query.name === "stagingCompilation.played" || query.name === "stagingCompilation.loadReader");
+      const retained = keys.reduce((total, row) => total + (row.inputObjects?.size ?? 0), 0);
+      assert.ok(database.submit("", [{ ...stage, report: ["corrections"] }]).success);
+      const edited = staging.compile(request);
+      assert.deepEqual(edited, askNew([{ ...stage, report: ["corrections"] }], (fresh) => fresh.staging.compile(request)));
+      assert.equal(executions.filter((name) => name === "stagingCompilation.played").length, 1);
+      assert.equal(executions.filter((name) => name === "stagingCompilation.loadReader").length, 1);
+      database.close();
+      assert.deepEqual(sample(), original);
+      // The two records need only the selection and its empty scope. No body or statement is a key.
+      assert.ok(initial > 0 && afterProducts === initial && repeated === 0 && retained <= 4 && calls.length === 0,
+        JSON.stringify({ initial, afterProducts, repeated, retained, calls }));
+    } finally {
+      database.close();
+    }
+  });
+
   test("a declared staging and the same one used in place have one motion", (): void => {
     const staging = new AutoMovieCompilerStaging();
     assert.ok(staging.replace([ball, falls("falls")]).success);
