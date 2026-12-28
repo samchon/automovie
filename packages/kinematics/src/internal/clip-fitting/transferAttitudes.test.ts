@@ -21,6 +21,7 @@ import { prepareClipFrames } from "./prepareClipFrames";
 import { prepareClipJoints } from "./prepareClipJoints";
 import { prepareClipLinks } from "./prepareClipLinks";
 import { prepareClipNeighbours } from "./prepareClipNeighbours";
+import { readCarrierTravel } from "./readCarrierTravel";
 import { readClipRange } from "./readClipRange";
 import { readRigNumber } from "./readRigNumber";
 import { reduceClipKeys } from "./reduceClipKeys";
@@ -86,6 +87,77 @@ test.each([16, 32])("turn refinement bounds one-sided winding rows over %i recor
   });
   assert.ok(costs.every(({ rows, smooth }) =>
     smooth >= 2 * count && rows <= 2 * smooth), JSON.stringify(costs));
+});
+
+test.each([16, 32])("key reduction visits the declared clock once for %i native velocities", (count) => {
+  const times = Array.from({ length: count + 1 }, (_, i) => i / count);
+  let reads = 0;
+  const props = request(ball(90), {
+    channel: { kind: "node", node: "root", path: "translation" }, interpolation: "cubicspline",
+    times: new Proxy(times, {
+      get(target, field, receiver) {
+        if (typeof field === "string" && /^\d+$/u.test(field)) ++reads;
+        return Reflect.get(target, field, receiver);
+      },
+    }),
+    values: times.flatMap((u) => [2 * u, 0, 0, u * u, 0, 0, 2 * u, 0, 0]),
+  });
+  const travel = readCarrierTravel(props.map, prepareClipLinks(props), 1, false, 1, props.tolerance.distance);
+  const setup = reads;
+  assert.deepEqual([...travel.firm], []);
+  for (const t of times) assert.deepEqual([...travel.read(t)], [2 * t, 0, 0]);
+  assert.equal(reads, setup);
+  // One copy including both endpoints and two domain checks.
+  assert.ok(setup <= times.length + 2, String(setup));
+  assert.equal(travel.read(0.25 / count)[0], 0.5 / count);
+});
+
+test.each([4, 16, 32])("key reduction leaves only the necessary corner beside %i held samples", (count) => {
+  for (const reverse of [false, true]) {
+    const value = (i: number) => Number(i !== (reverse ? count : 0));
+    let visits = 0;
+    const keys = reduceClipKeys([0, count], (a, b, i) => {
+      ++visits;
+      const u = (i - a) / (b - a);
+      return 4 * Math.abs(value(a) + (value(b) - value(a)) * u * u * (3 - 2 * u) - value(i));
+    });
+    // With only the two mandatory keys the midpoint misses by 1/2.
+    // The one added corner gives the exact cubic followed by a constant.
+    assert.deepEqual(keys, [0, reverse ? count - 1 : 1, count]);
+    assert.ok(visits <= 8 * count, String(visits));
+  }
+});
+
+test.each([16, 32])("key reduction reads no discarded coordinate differences at %i poses", (count) => {
+  const track: IAutoMovieTrack = {
+    channel: { kind: "node", node: "hand", path: "weights" }, interpolation: "linear", times: [0, 1], values: [0, 1],
+  };
+  const props = request(ball(90), track);
+  const empty = new Float64Array();
+  const firm = Array.from({ length: count }, (_, i) => i);
+  const frames = firm.map((i) => ({
+    time: i / count, jumps: false, places: empty, turns: empty, mirrors: empty, numbers: Float64Array.of(i / count),
+  }));
+  const reads = [0, 0, 0];
+  const poses = firm.map((i) => ({
+    root: Float64Array.of(0, 0, 0, 0, 0, 0, 1),
+    values: new Proxy(Float64Array.of(i / count, i * i, i), {
+      get(target, field) {
+        if (typeof field === "string" && /^\d+$/u.test(field)) ++reads[Number(field)]!;
+        return Reflect.get(target, field, target);
+      },
+    }),
+  }));
+  const sides = new Map(firm.map((i) => [i, new Map<number, -1 | 0 | 1>([[0, -1], [1, 1], [2, 0]])]));
+  const channels = [{ node: "hand", path: "weights" as const, component: 0, factor: 1, offset: 0, to: "glow", error: 0.001 }];
+  const result = keyClipPoses({ ...props, map: { ...props.map, channels } }, frames, poses,
+    () => assert.fail("unexpected sweep"), () => assert.fail("unexpected sweep"), firm, sides,
+    undefined, undefined, undefined, [{ track, component: 0, width: 1, error: 0.001 }],
+    undefined, [], undefined, [0]);
+  assert.deepEqual(result.kept, firm);
+  for (const [i, rate] of result.rates.entries()) assert.deepEqual([...rate.values], [1, 2 * i * count, count]);
+  // A sided derivative and a centered one each use two differences.
+  assert.deepEqual(reads, [0, 4 * count, 4 * count]);
 });
 
 test.each([16, 32])("key reduction balances smooth misses and bounds skewed work at %i samples", (count) => {

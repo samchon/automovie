@@ -45,6 +45,7 @@ import { recordWalk } from "../internal/test/clip-fitting/recordWalk";
 import { readStaged } from "../internal/test/readStaged";
 import { refuseStaged } from "../internal/test/refuseStaged";
 import { withTimed } from "../internal/test/trial/withTimed";
+import { watchHost } from "../internal/test/watchHost";
 import { AutoMovieKinematicsBaseLaying } from "./AutoMovieKinematicsBaseLaying";
 import { AutoMovieKinematicsClipFitting } from "./AutoMovieKinematicsClipFitting";
 import { AutoMovieKinematicsPathLaying } from "./AutoMovieKinematicsPathLaying";
@@ -1063,6 +1064,68 @@ describe("A recorded chain on a chain", (): void => {
       const play = playGlow(answer);
       assert.equal(play(1, "left").value, 2);
       assert.equal(play(1).value, 0);
+    });
+    test.each([1, 16, 32])("a declared carrier needs no sampler or rig sweeps for %i native pieces", (count) => {
+      const times = Array.from({ length: count + 1 }, (_, i) => i / count);
+      const [track] = curve((t) => [t * t * t, 0, 3 * t * t, 0], times);
+      let copies = 0;
+      let joints = 0;
+      const channel = new Proxy(track!.channel, {
+        ownKeys(target) { ++copies; return Reflect.ownKeys(target); },
+      });
+      const watched = { ...rig, rig: { ...rig.rig, joints: rig.rig.joints!.map((joint) => ({
+        ...joint, get frame() { ++joints; return joint.frame; },
+      })) } };
+      const run = (tracks: IAutoMovieClip["tracks"]) => watchHost(Set.prototype, "add", () =>
+        acceptStaged(AutoMovieKinematicsClipFitting.fit({
+          clip: { ...source.clip, duration: 1, tracks }, links: source.links, rig: watched, body: "chain",
+          from: { type: "instant", id: "start" }, tolerance: TOLERANCE,
+          map: mapOf([1], { carrier: "root" }),
+        })));
+      const direct = { ...track!, channel };
+      const read = run([direct]);
+      const stretches = read.calls.filter(([item]) => item && typeof item === "object" &&
+        "frame" in item && "middle" in item).length;
+      const cold = { copies, joints, stretches };
+      const fit = read.value;
+      // Endpoints are mandatory. Their Hermite cubic already is the entire path.
+      assert.equal(fit.report.keys, 2);
+      assert.deepEqual(fit.report.error, { distance: 0, angle: 0, time: 0 });
+      assert.deepEqual(fit.report.omitted, []);
+      const play = staged(fit);
+      for (let i = 2 * count; i >= 0; --i) {
+        const t = i / (2 * count);
+        assert.ok(Math.abs(play(t).x - t * t * t) <= TOLERANCE.distance);
+      }
+      assert.deepEqual({ copies, joints }, { copies: cold.copies, joints: cold.joints });
+      copies = 0;
+      const changed = run([direct, {
+        channel: { kind: "node", node: "root", path: "rotation" }, times: [0, 1],
+        interpolation: "linear", values: [0, 0, 0, 1, 0, 0, 1, 0],
+      }]);
+      assert.ok(copies > 0);
+      assert.ok(apart(staged(changed.value)(0.5).turn, about({ x: 0, y: 0, z: 1 }, 90)) <= TOLERANCE.angle);
+      copies = 0;
+      joints = 0;
+      assert.deepEqual(run([direct]).value, fit);
+      assert.deepEqual(cold, { copies: 0, joints: 0, stretches: 0 });
+      assert.deepEqual({ copies, joints }, { copies: 0, joints: 0 });
+    });
+    test.each([16, 32])("a direct cut keeps both limits without probing %i holds", (count) => {
+      const times = Array.from({ length: count + 1 }, (_, i) => i / count);
+      let copies = 0;
+      const channel = new Proxy(step.channel, {
+        ownKeys(target) { ++copies; return Reflect.ownKeys(target); },
+      });
+      const answer = acceptStaged(recording([{
+        ...step, channel, times, values: times.flatMap((_, i) => [i % 2, 1, 0]),
+      }], 1));
+      const play = staged(answer);
+      for (let i = 1; i <= count; ++i) {
+        assert.equal(play(times[i]!, "left").x, (i - 1) % 2);
+        assert.equal(play(times[i]!).x, i % 2);
+      }
+      assert.equal(copies, 0);
     });
     test.each([16, 32])("Bound retained clip keys as well as error callback work for smooth spans of %i pieces", (count) => {
       const times = Array.from({ length: count + 1 }, (_, i) => i / 1024);

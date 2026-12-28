@@ -94,8 +94,14 @@ export function readCarrierTravel(
     return world(derivative(0), derivative(1), derivative(2));
   };
   if (!fixed) {
-    const knots = pieces ? [0, ...pieces.map((piece) => piece.end)]
+    // On a complete native clock the two derivatives are already stored
+    // beside each value. Only interior queries need a segment search.
+    const native = !pieces && !repeat && track?.interpolation === "cubicspline" &&
+      track.times[0] === 0 && track.times.at(-1) === duration ? track : undefined;
+    const knots = native ? [...native.times] : pieces ? [0, ...pieces.map((piece) => piece.end)]
       : [0, ...track!.times.filter((time) => time > 0 && time < duration), duration];
+    const tangent = (base: number) =>
+      world(native!.values[base]!, native!.values[base + 1]!, native!.values[base + 2]!);
     if (curved && pieces) for (const piece of pieces) {
       // Chord error is at most h/4 times the diameter of the
       // velocity enclosure. The endpoint Hermite correction costs
@@ -121,8 +127,9 @@ export function readCarrierTravel(
     }
     const length = (v: Float64Array) => M.hypot(v[0]!, v[1]!, v[2]!);
     for (const [i, t] of knots.entries()) {
-      const before = read(t === 0 && repeat ? duration : t, -1);
-      const after = read(t === duration && repeat ? 0 : t, 1);
+      const before = native ? (i ? tangent(9 * i) : zero) : read(t === 0 && repeat ? duration : t, -1);
+      const after = native ? (i + 1 < knots.length ? tangent(9 * i + 6) : zero)
+        : read(t === duration && repeat ? 0 : t, 1);
       const chosen = !repeat && t === 0 ? after : !repeat && t === duration ? before :
         length(before) <= length(after) ? before : after;
       shared.set(t, chosen);
@@ -130,7 +137,8 @@ export function readCarrierTravel(
         const next = knots[i + side];
         if (next === undefined) continue;
         const source = side < 0 ? before : after;
-        const mismatch = length(source.map((v, axis) => v - chosen[axis]!));
+        if (source === chosen) continue;
+        const mismatch = M.hypot(source[0]! - chosen[0]!, source[1]! - chosen[1]!, source[2]! - chosen[2]!);
         if (!mismatch) continue;
         // The absolute Hermite rate weights sum to h u(1-u) <= h/4.
         // Reserve the remaining distance budget for key reduction.

@@ -15,7 +15,8 @@ export function reduceClipKeys(
   firm: readonly number[],
   error: (from: number, to: number, at: number) => number,
 ): readonly number[] {
-  const kept: Set<number> = new Set(firm);
+  const required = new Set(firm);
+  const kept = new Set(firm);
   const open: (readonly [from: number, to: number])[] = firm.slice(1).map(
     (to, index) => [firm[index]!, to],
   );
@@ -39,5 +40,35 @@ export function reduceClipKeys(
     kept.add(split);
     open.push([from, split], [split, to]);
   }
-  return [...kept].sort((one, other) => one - other);
+  if (kept.size === firm.length) return firm;
+  const order = [...kept].sort((a, b) => a - b);
+  // A split can become redundant when a shorter child finds a corner
+  // next to a long hold. Join in the direction of growing gaps, proving
+  // every sample again. Charge each proposal to the untouched larger
+  // gap. These gaps are disjoint, so either pass costs at most 2N.
+  const join = (direction: -1 | 1): void => {
+    let prior = direction === 1 ? 0 : order.length - 1;
+    for (let i = prior + direction; i > 0 && i + 1 < order.length; i += direction) {
+      const current = order[i]!;
+      if (!kept.has(current)) continue;
+      let next = i + direction;
+      while (!kept.has(order[next]!)) next += direction;
+      const a = order[prior]!;
+      const b = order[next]!;
+      if (!required.has(current) && Math.abs(current - a) < Math.abs(b - current)) {
+        const start = Math.min(a, b);
+        const end = Math.max(a, b);
+        let at = start + 1;
+        while (at < end && error(start, end, at) <= 1) ++at;
+        if (at === end) {
+          kept.delete(current);
+          continue;
+        }
+      }
+      prior = i;
+    }
+  };
+  join(1);
+  join(-1);
+  return order.filter((i) => kept.has(i));
 }

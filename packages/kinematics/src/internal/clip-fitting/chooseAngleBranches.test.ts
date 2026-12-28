@@ -24,7 +24,24 @@ test.each([16, 32])("angle branch history bounds one-sided winding work at %i fr
     solves === count && transitions <= 4 * count && rows <= 4 * count), JSON.stringify(costs));
 });
 
-test("angle branch history matches exhaustive one-sided lifts through a late jump or limit", () => {
+test("angle branch history distinguishes the one-sided nearest rule from all bounded lifts", () => {
+  for (const sign of [1, -1]) {
+    const choose = (limit: number) => Array.from(chooseAngleBranches({
+      count: 2, start: [0], winds: [true],
+      ranges: [sign > 0 ? { least: 0, most: limit } : { least: -limit, most: 0 }],
+      solve: (i) => [{ angles: [i ? -10 * sign : 0], open: [false] }],
+    }));
+    // A single bound admits just the nearest feasible copy per predecessor.
+    // A second bound admits both initial copies, and 360 avoids a jump.
+    assert.deepEqual(choose(Infinity), [[0], [350 * sign]]);
+    const lifts = [0, 360].map((a) => [a * sign, 350 * sign]);
+    const shortest = lifts.filter(([a, b]) => Math.abs(a! - b!) <= 90);
+    assert.equal(shortest.length, 1);
+    assert.deepEqual(choose(360), shortest[0]!.map((a) => [a]));
+  }
+});
+
+test("angle branch history matches every one-sided nearest sequence through a late jump or limit", () => {
   const drift = Array.from({ length: 6 }, (_, i) => [-i, 180 - i]);
   for (const sign of [1, -1]) {
     for (const rows of [drift, [...drift, [0], [150]], [[0, 350], [10], [-10]], [...drift, [90]]]) {
@@ -59,6 +76,7 @@ test("angle branch history matches exhaustive one-sided lifts through a late jum
       assert.equal(chosen.reduce((total, row, i) => {
         const delta = Math.abs(row[0]! - (chosen[i - 1]?.[0] ?? 0));
         assert.ok(row[0]! >= range.least && row[0]! <= range.most);
+        assert.ok(rows[i]!.some((base) => (row[0]! - sign * base) % 360 === 0));
         return total + delta + (i && delta > 90 ? 10000 : 0);
       }, 0), best);
     }

@@ -33,6 +33,7 @@ export function measurePoseRate(
   sides?: ReadonlyMap<number, -1 | 0 | 1>,
   keys?: ReturnType<typeof prepareClipNeighbours>,
   native?: Float64Array,
+  analytic?: ReadonlySet<number>,
 ): IClipPoseRate {
   const neighbours: readonly IClipNeighbour[] = findClipNeighbours(
     frames,
@@ -68,13 +69,16 @@ export function measurePoseRate(
     weights,
   );
   const width: number = poses[index]!.values.length;
-  const values: Float64Array = measureClipRate(
+  // A native channel already has a derivative. For a sided coordinate
+  // compute only the requested stencil, never the discarded centered one.
+  const selected = !!sides?.size || !!analytic?.size;
+  const values = selected ? new Float64Array(width) : measureClipRate(
     (at) => poses[at]!.values,
     width,
     neighbours,
     weights,
   );
-  if (sides !== undefined && sides.size > 0) {
+  if (selected && analytic?.size !== width) {
     let leftNeighbours: readonly IClipNeighbour[] | null = null;
     let leftWeights: readonly number[] | null = null;
     let rightNeighbours: readonly IClipNeighbour[] | null = null;
@@ -93,7 +97,9 @@ export function measurePoseRate(
       }
       return sum;
     };
-    for (const [coordinate, side] of sides) {
+    for (let coordinate = 0; coordinate < width; ++coordinate) {
+      if (analytic?.has(coordinate)) continue;
+      const side = sides?.get(coordinate);
       if (side === -1) {
         if (leftNeighbours === null) {
           leftNeighbours = findClipNeighbours(frames, index, repeats, -1, keys);
@@ -106,7 +112,7 @@ export function measurePoseRate(
           rightWeights = weighClipNeighbours(rightNeighbours);
         }
         values[coordinate] = rateOf(coordinate, rightNeighbours, rightWeights!);
-      }
+      } else values[coordinate] = rateOf(coordinate, neighbours, weights);
     }
   }
   return {

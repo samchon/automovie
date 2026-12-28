@@ -21,6 +21,7 @@ import { joinClipPoses } from "./joinClipPoses";
 import { measurePoseRate } from "./measurePoseRate";
 import { orderClipLeaders } from "./orderClipLeaders";
 import { prepareClipBody } from "./prepareClipBody";
+import { prepareClipInterpolation } from "./prepareClipInterpolation";
 import { prepareClipNeighbours } from "./prepareClipNeighbours";
 import { prepareClipRoot } from "./prepareClipRoot";
 import { reduceClipKeys } from "./reduceClipKeys";
@@ -54,6 +55,7 @@ export function keyClipPoses(
   led: readonly ILedCoordinate[] = orderClipLeaders(rig),
   place = prepareClipBody(rig),
   resolved?: readonly number[],
+  translationOnly = false,
 ): IClipKeys {
   // A stated edge may differ from a native key only by the rounding
   // of a sum (for instance a phase added to a period). Preserve both
@@ -77,8 +79,19 @@ export function keyClipPoses(
   const targets = order ? order.map((i) => poses[i]!) : poses;
   const indexOf = order && new Map(order.map((i, k) => [i, k]));
   const neighbours = keyTimes && contactSides?.size ? prepareClipNeighbours(samples, keyTimes) : undefined;
+  const resolve = !resolved && map.channels.length ? findRigCoordinates(rig) : undefined;
+  const channels = map.channels.map(({ to, error }, i) => ({
+    coordinate: resolved ? resolved[i]! : resolve!({ of: to })!.coordinates[0]!,
+    error,
+  }));
+  let analytic: Set<number> | undefined;
+  numbers?.forEach(({ track }, i) => {
+    if (track.interpolation !== "step" && track.times.length > 1 &&
+      (track.channel.kind !== "node" || track.channel.path !== "rotation")) (analytic ??= new Set()).add(channels[i]!.coordinate);
+  });
+  const fixed = translationOnly ? { turning: new Float64Array(3), values: new Float64Array(rig.coordinates.length) } : undefined;
   const rates: readonly IClipPoseRate[] = frames.map((_, index) => {
-    const rate = measurePoseRate(
+    const rate = fixed && travel ? { ...fixed, travel: travel[index]! } : measurePoseRate(
       samples,
       targets,
       indexOf ? indexOf.get(aliases.get(index) ?? index)! : index,
@@ -86,22 +99,17 @@ export function keyClipPoses(
       contactSides?.get(index),
       neighbours,
       travel?.[index],
+      analytic,
     );
     if (!travel) return rate;
     const arrival = frames[index]!.jumps || frames[index - 1]?.jumps
       ? undefined : incoming?.get(frames[index]!.time);
     return arrival ? { ...rate, incomingTravel: arrival } : rate;
   });
-  const resolve = !resolved && map.channels.length ? findRigCoordinates(rig) : undefined;
-  const channels = map.channels.map(({ to, error }, i) => ({
-    coordinate: resolved ? resolved[i]! : resolve!({ of: to })!.coordinates[0]!,
-    error,
-  }));
-  // Scalar affine and Hermite tracks supply their rates. Even a piece too
+  // Mapped affine and Hermite tracks supply their rates. Even a piece too
   // short to split can have equal values and a substantial excursion.
   numbers?.forEach(({ track, width, component }, channel) => {
-    if (track.interpolation === "step" || track.times.length < 2 ||
-        (track.channel.kind === "node" && track.channel.path === "rotation")) return;
+    if (!analytic?.has(channels[channel]!.coordinate)) return;
     const { coordinate } = channels[channel]!;
     const { factor, offset } = map.channels[channel]!;
     const { least, most } = rig.coordinates[coordinate]!;
@@ -130,11 +138,11 @@ export function keyClipPoses(
   if (firm.length === frames.length) return { kept: firm, poses, rates, distance: 0, angle: 0 };
   // Precompute downstream lever-arm upper bounds per link so smooth spans skip full FK sweeps.
   // Returns `null` when non-link site offsets or unbounded prismatic slides cannot be bounded statically.
-  const reachFromLink: Float64Array | null = computeDownstreamReach(rig);
+  const reachFromLink: Float64Array | null = translationOnly ? null : computeDownstreamReach(rig);
   const rootReach: number = reachFromLink !== null
     ? reachFromLink[0]!
     : Infinity;
-  const coordCount: number = rig.coordinates.length;
+  const coordCount: number = translationOnly ? 0 : rig.coordinates.length;
   const coordLever: Float64Array = new Float64Array(coordCount);
   const coordIsTurn: Uint8Array = new Uint8Array(coordCount);
   if (reachFromLink !== null) {
@@ -168,6 +176,25 @@ export function keyClipPoses(
     at: number,
   ): { readonly distance: number; readonly angle: number; readonly channel: number } => {
     const start: number = frames[from]!.time;
+    // With fixed joints and attitude all links and sites acquire exactly
+    // the same displacement. Bound this one cubic in world coordinates.
+    if (translationOnly && travel) {
+      const span = frames[to]!.time - start;
+      const elapsed = frames[at]!.time - start;
+      const u = elapsed / span;
+      const read = prepareClipInterpolation(span, elapsed);
+      const a = poses[from]!.root;
+      const b = poses[to]!.root;
+      const l = travel[from]!;
+      const r = rates[to]!.incomingTravel ?? travel[to]!;
+      const offset = (i: number) => read(a[i]!, l[i]!, b[i]!, r[i]!) - poses[at]!.root[i]!;
+      const delta = (i: number) => 6 * u * (1 - u) * (b[i]! - a[i]!) / span +
+        (1 - u) * (1 - 3 * u) * l[i]! + u * (3 * u - 2) * r[i]! - travel[at]![i]!;
+      const width = Math.max(frames[at + 1]!.time - frames[at]!.time, frames[at]!.time - frames[at - 1]!.time);
+      const distance = M.hypot(offset(0), offset(1), offset(2));
+      const channel = (distance + width * M.hypot(delta(0), delta(1), delta(2)) / 3) / halfDistTol;
+      return { distance, angle: 0, channel };
+    }
     if (!root || first !== from || last !== to) {
       root = prepareClipRoot(poses[from]!, rates[from]!, poses[to]!, rates[to]!);
       first = from;
@@ -244,17 +271,29 @@ export function keyClipPoses(
   };
   // The last reading of a key goes to the next key that is kept, so it is the error between both.
   const errors: Map<number, { readonly to: number; distance: number; angle: number }> = new Map();
+  // Only a complete certificate replaces a previously accepted interval.
+  // A failed attempt to remove its end must leave the report unchanged.
+  let left = -1;
+  let right = -1;
+  let visits = 0;
+  let farthest = 0;
+  let widest = 0;
   const kept: readonly number[] = reduceClipKeys(firm, (from, to, at) => {
     const { distance, angle, channel } = measure(from, to, at);
-    const known = errors.get(from);
-    if (known?.to === to) {
-      known.distance = Math.max(known.distance, distance);
-      known.angle = Math.max(known.angle, angle);
-    } else errors.set(from, { to, distance, angle });
     const miss = Math.max(distance / tolerance.distance, angle / tolerance.angle, channel);
-    // Reduction splits on the first miss and never ranks rejected intervals.
-    if (miss > 1 || !fits) return miss;
-    return !fits(from, to, at - 1) || (at === to - 1 && !fits(from, to, at)) ? 2 : miss;
+    if (miss > 1) return miss;
+    if (fits && (!fits(from, to, at - 1) || (at === to - 1 && !fits(from, to, at)))) return 2;
+    if (left !== from || right !== to) {
+      left = from;
+      right = to;
+      visits = 0;
+      farthest = 0;
+      widest = 0;
+    }
+    farthest = Math.max(farthest, distance);
+    widest = Math.max(widest, angle);
+    if (++visits === to - from - 1) errors.set(from, { to, distance: farthest, angle: widest });
+    return miss;
   });
   let distance: number = 0;
   let angle: number = 0;
