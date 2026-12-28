@@ -56,16 +56,16 @@ export interface IAutoMoviePartLeaf {
 
 export namespace IAutoMoviePartLeaf {
   /**
-   * Solid shapes of a leaf part. A `from`, `to` or point of a shape is a place in the
-   * leaf's own frame, `{ part: null }`, and never names another part.
+   * Solid or patterned shapes of a leaf part. A `from`, `to` or point of a shape is a place
+   * in the leaf's own frame, `{ part: null }`, and never names another part.
    */
   export type Shape = Extract<
     IAutoMovieModelElement["shape"],
     {
       readonly type:
         | "bar" | "box" | "capsule" | "cone" | "convex" | "cylinder" | "dome" | "ellipsoid"
-        | "extrusion" | "loft" | "oval" | "path" | "plate" | "ring" | "sphere" | "stone"
-        | "strut" | "torus" | "tube";
+        | "extrusion" | "loft" | "oval" | "path" | "pattern" | "plate" | "ring" | "sphere"
+        | "stone" | "strut" | "torus" | "tube";
     }
   >;
 

@@ -28,8 +28,8 @@ export interface IAutoMoviePartAssembly {
   /** Rigid and articulated structural joins between child occurrence ports. */
   readonly joins: Readonly<Record<string, IAutoMoviePartFixed | IAutoMoviePartAxis>>;
 
-  /** Public ports forwarded from child occurrences. Absent exposes no ports. */
-  readonly ports?: Readonly<Record<string, IAutoMoviePartRef>>;
+  /** Public ports forwarded from child occurrences or expanded per course copy. Absent exposes no ports. */
+  readonly ports?: Readonly<Record<string, IAutoMoviePartRef | IAutoMoviePartAssembly.ICourseRef>>;
 
   /**
    * Public controls published by this assembly: a forwarded child control reference,
@@ -37,8 +37,8 @@ export interface IAutoMoviePartAssembly {
    */
   readonly controls?: Readonly<Record<string, IAutoMoviePartAssembly.Control>>;
 
-  /** Public usable sites forwarded from child occurrences. Absent exposes no sites. */
-  readonly sites?: Readonly<Record<string, IAutoMoviePartRef>>;
+  /** Public usable sites forwarded from child occurrences or expanded per course copy. Absent exposes no sites. */
+  readonly sites?: Readonly<Record<string, IAutoMoviePartRef | IAutoMoviePartAssembly.ICourseRef>>;
 
   /** Public visual boundaries forwarded from child occurrences. Absent exposes no boundaries. */
   readonly boundaries?: Readonly<Record<string, IAutoMoviePartRef>>;
@@ -122,9 +122,69 @@ export interface IAutoMoviePartAssembly {
 
   /** What local channels move in the picture, including part-level look channels. Absent, a channel moves only its own morphs. */
   readonly outputs?: readonly IAutoMoviePartOutput[];
+
+  /**
+   * Groups of child uses that leave together when a hit reaches `flight.outcome.fracture`.
+   * Absent, nothing breaks into fragments.
+   */
+  readonly fragments?: readonly IAutoMoviePartAssembly.IFragment[];
 }
 
 export namespace IAutoMoviePartAssembly {
+  /**
+   * Reference expanding every copy of a course-repeated child use (or nested course
+   * sub-assembly) into public ports or sites named `${entryKey}${copyKey}` without a separator.
+   */
+  export interface ICourseRef {
+    /** Local occurrence key in the enclosing assembly's `uses` map. */
+    readonly use: string;
+
+    /**
+     * Public export name on each copy of `use`, or exported prefix when forwarding an
+     * already copy-expanded child assembly.
+     */
+    readonly name: string;
+
+    /** Expands once per copy of `use`, publishing `${entryKey}${copyKey}`. */
+    readonly each: "copy";
+
+    /** Mutually exclusive with `each: "copy"`. */
+    readonly key?: never;
+  }
+
+  /**
+   * Child uses that leave together when a hit reaches `flight.outcome.fracture`.
+   */
+  export interface IFragment {
+    /** Fragment id, unique in the assembly. */
+    readonly id: string;
+
+    /**
+     * Local keys in `uses` (or `{ use, key }` for a specific copy) that leave together;
+     * each belongs to at most one fragment.
+     *
+     * @minItems 1
+     */
+    readonly uses: readonly (string | IFragmentUse)[];
+
+    /**
+     * Breaks the referenced `pattern` leaf uses into their loose solids (`loose` copies of
+     * a `pattern`), each leaving alone under its fragment id and ordinal. Takes no `sites`.
+     */
+    readonly each?: "loose";
+
+    /** Public sites that leave with this fragment. */
+    readonly sites?: readonly string[];
+  }
+
+  /** One copy of a repeated child use named by a fragment. */
+  export interface IFragmentUse {
+    /** Local occurrence key in the enclosing assembly's `uses` map. */
+    readonly use: string;
+
+    /** Explicit copy key within that repeated use. */
+    readonly key: string;
+  }
   /**
    * A measured plane that the centre of mass of the whole assembly lies in, with its joints
    * at rest. Within a group the mass goes by `share` or by volume. Where no split brings the
