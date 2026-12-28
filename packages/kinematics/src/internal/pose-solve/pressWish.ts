@@ -70,6 +70,8 @@ export function pressWish(
     size,
     weights: ease.bends,
     rounds: Math.max(200, 10 * (size + totalRows)),
+    // Matches stepRanks: relative to the unknowns on one linearized pose step.
+    tolerance: 1e-4,
     ranks: structuredRanks,
   });
   return { success: true, value: { room, stronger, program } };

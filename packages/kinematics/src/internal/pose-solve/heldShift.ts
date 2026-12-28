@@ -1,4 +1,3 @@
-import { RANKED_LIMITS } from "../ranked-program/RANKED_LIMITS";
 import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseRow } from "./IPoseRow";
 import type { IPoseState } from "./IPoseState";
@@ -113,7 +112,7 @@ export function heldShift(
           (freedoms[i]!.kind !== "turn" && freedoms[i]!.kind !== "spin" || value * value * curvature <= 1)) &&
           lines.every(({ terms, room }) => terms.reduce((sum, [i, factor]) => sum + factor * exact[i]!, 0) <= room) &&
           rows.every(({ change, lower }) => Math.abs(change.reduce((left, value, i) =>
-            left - value * exact[i]!, lower)) <= RANKED_LIMITS.missed))
+            left - value * exact[i]!, lower)) <= EXACT_RESIDUAL))
           return exact;
         const balance = prepareBalance(matrix, weights, free);
         const linked = add(balance.pull(balance.load(target)).slice(0, width));
@@ -149,3 +148,9 @@ export function heldShift(
   }
   return null;
 }
+
+/**
+ * Normalized pin residual (in units of declared contact tolerance) accepted for an exact tangent
+ * projection, matching `stepRanks`'s `1e-4` linearized solve tolerance (0.01% of contact tolerance).
+ */
+const EXACT_RESIDUAL: number = 1e-4;

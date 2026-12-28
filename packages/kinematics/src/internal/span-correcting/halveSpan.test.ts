@@ -536,6 +536,45 @@ describe("Dividing the time between solved seconds", (): void => {
     assert.deepEqual(halveSpan(work, [boundary, interior], IDS).work.between, [0.5]);
     assert.deepEqual(halveSpan(work, [interior, boundary], IDS).work.between, [0.5]);
   });
+
+  test("dominant bends silence adjacent eased-step jerk bends and read the bend list once", (): void => {
+    const plain: ISpanWork = spanOf([0, 1.8]);
+    // Four strong rate/acceleration bends paired with four nearby C2 eased-step jerk jumps
+    // whose stray across [0.5, 0.9] and [1.0, 1.4] collapses below 1 (~0.089) once the strong
+    // bends are placed, plus 40 outside bends to guard O(|bends|) filtering in bendsWithin.
+    const rawBends = [
+      { second: 0.5, rate: 500, acceleration: 2000, jerk: 0 },
+      { second: 0.50788, rate: 0, acceleration: 0, jerk: 50000 },
+      { second: 0.89212, rate: 0, acceleration: 0, jerk: 50000 },
+      { second: 0.9, rate: 500, acceleration: 2000, jerk: 0 },
+      { second: 1.0, rate: 500, acceleration: 2000, jerk: 0 },
+      { second: 1.00788, rate: 0, acceleration: 0, jerk: 50000 },
+      { second: 1.39212, rate: 0, acceleration: 0, jerk: 50000 },
+      { second: 1.4, rate: 500, acceleration: 2000, jerk: 0 },
+      ...Array.from({ length: 40 }, (_, i) => ({
+        second: 2 + i * 0.1, rate: 500, acceleration: 2000, jerk: 0,
+      })),
+    ];
+    let bendReads: number = 0;
+    const countedBends = new Proxy(rawBends, {
+      get(target, prop, receiver) {
+        if (typeof prop === "string" && /^\d+$/.test(prop)) ++bendReads;
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+    const work: ISpanWork = { ...plain, span: { ...plain.span, bends: countedBends } };
+    const allowed = { distance: 0.001, angle: 1 };
+    // Wide miss: old bendsWithin picked 0.50788 first and emitted all 8 interior bends.
+    const wide = { ...missOf(0, 1.8, 0.05), worst: 0.52 };
+    const wideOut = halveSpan(work, [wide], IDS, allowed).work.between;
+    assert.deepEqual(wideOut, [0.5, 0.9, 1.0, 1.4]);
+    // nearestBend reads rawBends once, bendsWithin filters rawBends once = 2 * |rawBends|
+    // (old code rescanned all 48 bends on every recursive sub-interval: >= 17 * 48 = 816 reads).
+    assert.equal(bendReads, 2 * rawBends.length);
+    // Narrow miss near 0.50788: dominant bend 0.5 wins over 0.50788 (old nearestBend picked 0.50788).
+    const narrow = { ...missOf(0.5, 0.54, 0.02), worst: 0.52 };
+    assert.deepEqual(halveSpan({ ...plain, span: { ...plain.span, bends: rawBends } }, [narrow], IDS, allowed).work.between, [0.5]);
+  });
 });
 
 const IDS: readonly string[] = ["a", "b"];

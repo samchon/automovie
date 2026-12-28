@@ -306,7 +306,7 @@ function nearestBend(
 ): number | null {
   const { start, end } = gap;
   const length: number = end - start;
-  let nearest: number | null = null;
+  const candidates: { readonly bend: IBend; readonly at: number }[] = [];
   for (const bend of bends) {
     if (!isBetween(bend.second, gap) || !straysAcross(bend, length, (bend.second - start) / length)) continue;
     const sharp: boolean = apart > 0 && straysAcross(bend, apart);
@@ -314,10 +314,49 @@ function nearestBend(
     const at: number = sharp
       ? bend.second
       : Math.min(end - apart, Math.max(start + apart, bend.second));
-    if (nearest === null || Math.abs(at - second) < Math.abs(nearest - second))
-      nearest = at;
+    candidates.push({ bend, at });
   }
-  return nearest;
+  if (candidates.length === 0) return null;
+  let best = candidates[0]!;
+  for (let index: number = 1; index < candidates.length; ++index) {
+    const candidate = candidates[index]!;
+    if (Math.abs(candidate.at - second) < Math.abs(best.at - second))
+      best = candidate;
+  }
+  // Prefer a bend that silences the nearest candidate without being silenced by it, so a weak
+  // nearby jerk transition never splits a gap before the stronger bend that eliminates it.
+  if (candidates.length > 1) {
+    for (let pass: number = 0; pass < candidates.length; ++pass) {
+      let dominant: typeof best | null = null;
+      for (const other of candidates) {
+        if (other === best) continue;
+        if (
+          !straysAfterSplit(best.bend, other.at, gap) &&
+          straysAfterSplit(other.bend, best.at, gap) &&
+          (dominant === null || Math.abs(other.at - second) < Math.abs(dominant.at - second))
+        ) {
+          dominant = other;
+        }
+      }
+      if (dominant === null) break;
+      best = dominant;
+    }
+  }
+  return best.at;
+}
+
+/** Whether a bend still strays across the side of `gap` containing it after splitting at `split`. */
+function straysAfterSplit(
+  bend: IBend,
+  split: number,
+  { start, end }: IAutoMovieMotionInterval,
+): boolean {
+  if (isOneSecond(bend.second, split)) return false;
+  const sub: IAutoMovieMotionInterval = bend.second < split
+    ? { start, end: split }
+    : { start: split, end };
+  const length: number = sub.end - sub.start;
+  return isBetween(bend.second, sub) && straysAcross(bend, length, (bend.second - sub.start) / length);
 }
 
 /** Whether a second lies in a time and names neither of its ends. */
@@ -350,17 +389,59 @@ function bendsWithin(
   second: number,
   apart: number,
 ): readonly number[] {
+  // Filter and sort once so sub-interval searches and pruning only touch bends inside `gap`.
+  const inGap: readonly IBend[] = bends
+    .filter((bend) => isBetween(bend.second, gap))
+    .sort((a, b) => a.second - b.second);
+  if (inGap.length === 0) return [];
+  const sliceOf = (start: number, end: number): readonly IBend[] => {
+    let low: number = 0;
+    let high: number = inGap.length;
+    while (low < high) {
+      const mid: number = (low + high) >>> 1;
+      if (inGap[mid]!.second <= start) low = mid + 1;
+      else high = mid;
+    }
+    const from: number = low;
+    high = inGap.length;
+    while (low < high) {
+      const mid: number = (low + high) >>> 1;
+      if (inGap[mid]!.second < end) low = mid + 1;
+      else high = mid;
+    }
+    return inGap.slice(from, low);
+  };
   const found: number[] = [];
   const open: (readonly [gap: IAutoMovieMotionInterval, second: number])[] = [[gap, second]];
   // Each bend is taken once, because no part can hold a second that divides it.
   for (let next = open.pop(); next !== undefined; next = open.pop()) {
     const [{ start, end }, near] = next;
-    const bend: number | null = nearestBend(bends, { start, end }, near, apart);
+    const bend: number | null = nearestBend(sliceOf(start, end), { start, end }, near, apart);
     if (bend === null) continue;
     found.push(bend);
     open.push([{ start, end: bend }, (start + bend) / 2], [{ start: bend, end }, (bend + end) / 2]);
   }
-  return found.sort((a, b) => a - b);
+  found.sort((a, b) => a - b);
+  // Drop any split that became redundant once neighbouring stronger bends were placed.
+  if (found.length > 1) {
+    const kept: number[] = [...found];
+    let pruned: boolean = true;
+    while (pruned && kept.length > 1) {
+      pruned = false;
+      for (let index: number = kept.length - 1; index >= 0; --index) {
+        const merged: IAutoMovieMotionInterval = {
+          start: index === 0 ? gap.start : kept[index - 1]!,
+          end: index + 1 === kept.length ? gap.end : kept[index + 1]!,
+        };
+        if (nearestBend(sliceOf(merged.start, merged.end), merged, kept[index]!, apart) === null) {
+          kept.splice(index, 1);
+          pruned = true;
+        }
+      }
+    }
+    return kept;
+  }
+  return found;
 }
 
 /** The time between two seconds in which another one lies, or `null` where it names one of them or lies outside. */
