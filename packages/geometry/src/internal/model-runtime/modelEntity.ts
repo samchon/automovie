@@ -71,6 +71,9 @@ export function modelEntity(
   const local: Map<string, IAutoMovieTransform> = new Map([
     [root, invertFrame(rest)],
   ]);
+  const jointsById: Map<string, IAutoMovieModelProducts.IJoint> = new Map(
+    joints.map((joint) => [joint.id, joint]),
+  );
   const sites: IAutoMovieEntity["sites"] = [];
   const requested: boolean = stem !== undefined ||
     joints.some((joint) => joint.kind === "ball");
@@ -324,9 +327,7 @@ export function modelEntity(
     if (bend === undefined) return end;
     if (bend.type !== "fold") return { ...end, bend };
     const frame: IAutoMovieTransform | undefined = frames.get(bend.joint);
-    const axis: IAutoMovieVector3 | undefined = joints.find(
-      ({ id }) => id === bend.joint,
-    )?.axes[0]?.direction;
+    const axis: IAutoMovieVector3 | undefined = jointsById.get(bend.joint)?.axes[0]?.direction;
     if (!frame || !axis) {
       issues.tell(
         "model.entity",

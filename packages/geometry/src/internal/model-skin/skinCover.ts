@@ -20,9 +20,19 @@ export function skinCover(
   part: (id: string) => IModelPlacement,
 ): void {
   const { parts, bones } = cover;
-  if (!parts.length || !bones.length || new Set(bones).size !== bones.length)
+  if (!parts.length || !bones.length)
     throw new RangeError("A cover needs solids and distinct bones");
-  const bars = bones.map((id) => skinBar(part(id)));
+  const boneNames: string[] = [];
+  const seenBones: Set<string> = new Set();
+  const bars: ReturnType<typeof skinBar>[] = [];
+  for (let i: number = 0; i < bones.length; ++i) {
+    const id: string = bones[i]!;
+    if (seenBones.has(id))
+      throw new RangeError("A cover needs solids and distinct bones");
+    seenBones.add(id);
+    boneNames.push(id);
+    bars.push(skinBar(part(id)));
+  }
   const placed: IAutoMovieVector3[] = [];
   for (const id of parts) {
     const { forms, frame } = part(id);
@@ -70,8 +80,13 @@ export function skinCover(
   }
   target.reserve(hull.vertices.length, triangles.length);
   const weights = coverWeights(hull, triangles, bars);
-  const vertices = hull.vertices.map((point, i): number => target.bind(
-    bones.map((id, j) => ({ part: id, weight: weights[j]![i]! })),
-  )(point));
+  const addVertex = target.bindPalette(boneNames);
+  const vertices: number[] = new Array<number>(hull.vertices.length);
+  for (let i: number = 0; i < hull.vertices.length; ++i) {
+    const rowWeights: number[] = new Array<number>(boneNames.length);
+    for (let j: number = 0; j < boneNames.length; ++j)
+      rowWeights[j] = weights[j]![i]!;
+    vertices[i] = addVertex(hull.vertices[i]!, rowWeights);
+  }
   for (const index of triangles) target.indices.push(vertices[index]!);
 }

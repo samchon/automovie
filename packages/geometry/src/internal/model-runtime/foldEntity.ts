@@ -39,6 +39,13 @@ export function foldEntity(
   const carriers: Map<string, ICarrier> = new Map([
     [root.id, { link: root.id, within: null }],
   ]);
+  const bodyPartsByLink: Map<string, string[]> = new Map();
+  for (const body of entity.bodies) {
+    const link: string = body.link;
+    let list: string[] | undefined = bodyPartsByLink.get(link);
+    if (!list) bodyPartsByLink.set(link, list = []);
+    for (const part of body.parts) list.push(part);
+  }
   const joints: IAutoMovieModelProducts.IJoint[] = [];
   let waiting: readonly (readonly [number, IAutoMovieSuppliedEntity.IJoint])[] = [
     ...entity.joints.entries(),
@@ -132,9 +139,7 @@ export function foldEntity(
       ...(link === root.id ? { parent: null, rest: placed } : { parent: link, rest }),
       ...suppliedJoint(motion, (reason) => tell(["joints", index, "motion"], reason, child)),
       motion,
-      parts: entity.bodies.filter((body) => body.link === child).flatMap(
-        ({ parts }) => parts,
-      ),
+      parts: bodyPartsByLink.get(child) ?? [],
     });
   }
 

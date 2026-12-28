@@ -42,7 +42,7 @@ export function skinForm(
     boneIndices,
     weights,
   };
-  const target: ISkinSurface = { indices, reserve, bind };
+  const target: ISkinSurface = { indices, reserve, bind, bindPalette };
   for (const tube of shape.tubes) {
     if (tube.type === "cover") {
       skinCover(target, tube, part);
@@ -132,19 +132,23 @@ export function skinForm(
       throw new RangeError("A skin vertex needs an influence");
     const slots: number[] = [];
     const values: number[] = [];
+    const seen: Set<number> | null = influences.length > 4 ? new Set() : null;
     let total: number = 0;
+    let nonzero: number = 0;
     for (const influence of influences) {
       const weight: number = influence.weight;
       if (weight < 0 || weight > 1)
         throw new RangeError("Skin weight outside [0,1]");
       const index: number = joint(influence.part);
-      if (slots.includes(index))
+      if (seen ? seen.has(index) : slots.includes(index))
         throw new RangeError(`Duplicate skin influence ${influence.part}`);
+      seen?.add(index);
       slots.push(index);
       values.push(weight);
       total += weight;
+      if (weight !== 0) ++nonzero;
     }
-    if (Math.abs(total - 1) > values.filter(Boolean).length * SKIN_WEIGHT_STEP)
+    if (Math.abs(total - 1) > nonzero * SKIN_WEIGHT_STEP)
       throw new RangeError("Skin weights must sum to one");
     width = Math.max(width, slots.length);
     const influence = { slots, values };
@@ -152,6 +156,45 @@ export function skinForm(
       const index: number = positions.length / 3;
       positions.push(point.x, point.y, point.z);
       held.push(influence);
+      return index;
+    };
+  }
+
+  function bindPalette(
+    parts: readonly string[],
+  ): (point: IAutoMovieVector3, rawWeights: readonly number[]) => number {
+    if (!parts.length)
+      throw new RangeError("A skin vertex needs an influence");
+    const slots: number[] = [];
+    const seen: Set<number> = new Set();
+    for (const id of parts) {
+      const index: number = joint(id);
+      if (seen.has(index))
+        throw new RangeError(`Duplicate skin influence ${id}`);
+      seen.add(index);
+      slots.push(index);
+    }
+    width = Math.max(width, slots.length);
+    return (
+      point: IAutoMovieVector3,
+      rawWeights: readonly number[],
+    ): number => {
+      if (rawWeights.length !== slots.length)
+        throw new RangeError("Skin weights must match bone palette");
+      let total: number = 0;
+      let nonzero: number = 0;
+      for (let i: number = 0; i < rawWeights.length; ++i) {
+        const weight: number = rawWeights[i]!;
+        if (weight < 0 || weight > 1)
+          throw new RangeError("Skin weight outside [0,1]");
+        total += weight;
+        if (weight !== 0) ++nonzero;
+      }
+      if (Math.abs(total - 1) > nonzero * SKIN_WEIGHT_STEP)
+        throw new RangeError("Skin weights must sum to one");
+      const index: number = positions.length / 3;
+      positions.push(point.x, point.y, point.z);
+      held.push({ slots, values: rawWeights });
       return index;
     };
   }

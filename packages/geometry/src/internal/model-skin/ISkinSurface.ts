@@ -11,4 +11,10 @@ export interface ISkinSurface {
   ): (
     point: IAutoMovieVector3,
   ) => number;
+  bindPalette(
+    parts: readonly string[],
+  ): (
+    point: IAutoMovieVector3,
+    weights: readonly number[],
+  ) => number;
 }

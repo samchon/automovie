@@ -82,7 +82,9 @@ export function modelState(
   }
   const order: string[] = [];
   const done: Set<string> = new Set();
-  for (const id of joints.keys()) visit(id, []);
+  const active: Set<string> = new Set();
+  const stack: string[] = [];
+  for (const id of joints.keys()) visit(id);
   return (
     input: IAutoMovieModelReader.IState,
     tell?: Tell,
@@ -182,16 +184,13 @@ export function modelState(
     function check(id: string, row: readonly number[]): void {
       for (const [index, axis] of joints.get(id)!.axes.entries()) {
         const x: number = row[index]!;
-        const reason: string = `Coordinate outside travel on ${id}.${axis.channel}`;
         // Ratio coupling division or multiplication can overflow to Infinity.
-        if (Math.abs(x) === Infinity) throw new RangeError(reason);
-        if (
-          !axis.range ||
-          (x >= axis.range[0] &&
-          x <= axis.range[1]) ||
-          past.has(reason)
-        )
+        if (Math.abs(x) === Infinity)
+          throw new RangeError(`Coordinate outside travel on ${id}.${axis.channel}`);
+        if (!axis.range || (x >= axis.range[0] && x <= axis.range[1]))
           continue;
+        const reason: string = `Coordinate outside travel on ${id}.${axis.channel}`;
+        if (past.has(reason)) continue;
         past.add(reason);
         miss([id, index], reason, x);
       }
@@ -200,24 +199,29 @@ export function modelState(
     function couple(leader: string, { ends, read }: IWay, x: number): number {
       if (!ends) return read(x);
       const [low, high] = ends;
-      const reason: string = `No transmission interval on ${leader}`;
-      if ((x < low || x > high) && !past.has(reason)) {
-        past.add(reason);
-        miss([leader], reason, x);
+      if (x < low || x > high) {
+        const reason: string = `No transmission interval on ${leader}`;
+        if (!past.has(reason)) {
+          past.add(reason);
+          miss([leader], reason, x);
+        }
+        return read(x < low ? low : high);
       }
-      return read(Math.max(low, Math.min(high, x)));
+      return read(x);
     }
   };
 
   /** Put a joint behind all that it follows. */
-  function visit(id: string, path: readonly string[]): void {
+  function visit(id: string): void {
     if (done.has(id)) return;
-    const first: number = path.indexOf(id);
-    if (first >= 0)
-      throw new RangeError(`Cyclic transmission through ${path.slice(first).join(", ")}`);
-    for (const leader of laws.get(id)?.leaders ??
-      [])
-      visit(leader, [...path, id]);
+    if (active.has(id))
+      throw new RangeError(`Cyclic transmission through ${stack.slice(stack.indexOf(id)).join(", ")}`);
+    active.add(id);
+    stack.push(id);
+    for (const leader of laws.get(id)?.leaders ?? [])
+      visit(leader);
+    stack.pop();
+    active.delete(id);
     order.push(id);
     done.add(id);
   }
@@ -287,15 +291,17 @@ function prepareStatedCoupling(extra: IStatedPoseCoupling): ILaw {
   const table = rows!;
   const xs: readonly number[] = table.map(({ leader: at }) => at);
   const ys: readonly number[] = table.map(({ follower }) => follower);
-  const interp: (x: number) => number = prepareInterpolateCoupling(xs, ys);
   const low: number = xs[0]!;
   const high: number = xs.at(-1)!;
-  let read: (x: number) => number = interp;
+  let read: (x: number) => number;
   if (repeats) read = prepareRepeatCoupling(xs, ys);
-  else if (oneWay === "greater") {
-    read = (x: number): number => Math.max(0, interp(x));
-  } else if (oneWay === "smaller") {
-    read = (x: number): number => Math.min(0, interp(x));
+  else {
+    const interp: (x: number) => number = prepareInterpolateCoupling(xs, ys);
+    if (oneWay === "greater")
+      read = (x: number): number => Math.max(0, interp(x));
+    else if (oneWay === "smaller")
+      read = (x: number): number => Math.min(0, interp(x));
+    else read = interp;
   }
   return {
     reversible: false,

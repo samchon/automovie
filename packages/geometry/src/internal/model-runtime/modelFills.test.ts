@@ -368,4 +368,33 @@ describe("What lies in the rooms of a model", (): void => {
       assert.equal(badIssues.errors.length, 1);
     }
   });
+
+  test("indexes parts once instead of scanning the parts list for each filled room", (): void => {
+    let idReads: number = 0;
+    const partCount: number = 160;
+    const fillCount: number = 80;
+    const parts: IAutoMovieModelPart[] = Array.from({ length: partCount }, (_, i) => {
+      const ownId: string = `room_${i}`;
+      return {
+        ...room,
+        get id(): string {
+          ++idReads;
+          return ownId;
+        },
+        name: ownId,
+      };
+    });
+    const outputs: IAutoMovieModelOutput[] = Array.from({ length: fillCount }, (_, i) => ({
+      channel: `fill_${i}`,
+      factor: 1,
+      to: { type: "fill", part: `room_${partCount - fillCount + i}`, share: 0.5, density: 1000 },
+    }));
+    const issues = new ModelIssues();
+    const fills = modelFills({ parts, outputs }, issues);
+    assert.deepEqual(issues.errors, []);
+    assert.equal(fills.length, fillCount);
+    assert.ok(nclose(fills[0]!.rows[8]!.mass.mass, 8, 1e-9));
+    // Old parts.find scanned ~120 parts per fill (~9,600 reads); indexing reads each part.id once (160).
+    assert.ok(idReads <= 320, `expected <= 320 part.id reads, got ${idReads}`);
+  });
 });

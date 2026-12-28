@@ -1,6 +1,5 @@
 import type { IClosure } from "./IClosure";
 import { findDeadCentre } from "./findDeadCentre";
-import { restsDead } from "./restsDead";
 
 /**
  * Follow one joint of a closed loop over the range of the other one, from rest to both ends.
@@ -12,11 +11,14 @@ import { restsDead } from "./restsDead";
  * last row of that side. A side also ends where steps of any length fail.
  */
 export function closureRows(loop: IClosure): IClosure.IResult {
-  const { miss, ends, within, met, most } = loop;
-  if (restsDead(loop)) return { rows: [[0, 0]], stops: [0] };
+  const { miss, ends, within, met, most, probe } = loop;
+  const driven: number = Math.abs(miss(probe, 0) - miss(-probe, 0));
+  const restDiff: number = miss(0, probe) - miss(0, -probe);
+  if (Math.abs(restDiff) <= Math.max(driven * REST_RANK, 2 * met))
+    return { rows: [[0, 0]], stops: [0] };
   const rows: IClosure.Row[] = [];
   const stops: number[] = [];
-  const resting: number = slopeAt(0, 0);
+  const resting: number = restDiff / (2 * probe);
   for (const [side, end] of ends.entries()) {
     const way: IClosure.Row[] = [[0, 0]];
     const longest: number = Math.abs(end) / STEPS;
@@ -128,3 +130,6 @@ const QUARTERS: readonly number[] = [0.25, 0.5, 0.75];
 
 /** Share of the longest step below which a side ends, since no step from there closes the loop. */
 const LEAST: number = 1 / 1_099_511_627_776;
+
+/** The part of the driving joint's effect below which the followed joint rests at a dead centre. */
+const REST_RANK: number = 1e-6;

@@ -65,6 +65,7 @@ export function placeAssembly(
   const at = { position: frame.translation, rotation: frame.rotation };
   const mount = prepareCompose(at);
   const point = preparePoint(at);
+  let featurePartByRoot: Map<string, string> | undefined;
   const physical = output.physical && !element.drawn;
   /** What gives way, by its new name. It may name parts that come after it. */
   const limp: Map<string, IAutoMovieModelYield> = new Map();
@@ -281,8 +282,19 @@ export function placeAssembly(
 
   /** The new name of a member of the child, or none, which is told. */
   function partId(name: string): [string] | [] {
-    const id = ids.get(name) ??
-      ids.get(child.features.find((row) => row.source.path[0] === name)?.partId ?? "");
+    let id: string | undefined = ids.get(name);
+    if (!id) {
+      if (!featurePartByRoot) {
+        featurePartByRoot = new Map();
+        for (const row of child.features) {
+          const rootName: string | undefined = row.source.path[0];
+          if (rootName !== undefined && !featurePartByRoot.has(rootName))
+            featurePartByRoot.set(rootName, row.partId);
+        }
+      }
+      const mapped: string | undefined = featurePartByRoot.get(name);
+      if (mapped !== undefined) id = ids.get(mapped);
+    }
     if (id) return [id];
     issues.tell(
       "model.assembly",

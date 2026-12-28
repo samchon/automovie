@@ -107,4 +107,26 @@ describe("The rows of a closed loop", () => {
     const ordinary = closureRows({ ...subnormal, miss: (a, b) => b - a, ends: [0, 1] });
     assert.equal(ordinary.rows.at(-1)![0], 1);
   });
+
+  test("closureRows reuses rest-slope probes instead of sampling (0, ±probe) twice", () => {
+    const probe: number = 1e-5;
+    let restFollowProbes: number = 0;
+    const loop: IClosure = {
+      miss: (a, b) => {
+        if (a === 0 && Math.abs(b) === probe) ++restFollowProbes;
+        return b - 0.5 * a;
+      },
+      ends: [0, 0.2],
+      within: 1e-3,
+      met: 1e-12,
+      most: Infinity,
+      probe,
+    };
+    const { rows, stops } = closureRows(loop);
+    assert.deepEqual(stops, []);
+    assert.ok(Math.abs(rows.at(-1)![1] - 0.1) <= 1e-12);
+    // Old closureRows called restsDead (2 probes) then slopeAt(0, 0) (2 more probes) = 4;
+    // reusing the central difference probes (0, ±probe) only twice.
+    assert.ok(restFollowProbes <= 2, `expected <= 2 rest follower probes, got ${restFollowProbes}`);
+  });
 });
