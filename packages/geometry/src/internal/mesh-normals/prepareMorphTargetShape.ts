@@ -22,7 +22,9 @@ import type { IMorphTargetShape } from "./IMorphTargetShape";
  *
  * @param mesh The rest surface with its area-weighted unit normals.
  * @returns The target of a shift per vertex, flat XYZ, and the vertices that it
- *   moves. The caller owns and clears the shifts.
+ *   moves. The caller owns and clears the shifts. An optional fourth argument
+ *   locates each shift in a packed buffer by triple index. A vertex without a
+ *   slot has zero shift, including neighbours shaded for a moved triangle.
  */
 export function prepareMorphTargetShape(mesh: {
   positions: ArrayLike<number>;
@@ -32,6 +34,7 @@ export function prepareMorphTargetShape(mesh: {
   shift: Float64Array,
   moved: readonly number[],
   pose?: IMorphTargetPose,
+  slot?: (vertex: number) => number | undefined,
 ) => IMorphTargetShape {
   const { positions, normals }: typeof mesh = mesh;
   const indices: Uint32Array = Uint32Array.from(mesh.indices);
@@ -96,10 +99,12 @@ export function prepareMorphTargetShape(mesh: {
     shift: Float64Array,
     moved: readonly number[],
     pose?: IMorphTargetPose,
+    slot?: (vertex: number) => number | undefined,
   ): IMorphTargetShape => {
+    if (!moved.length) return { indices: [], positions: [], normals: [] };
     const work: IScratch = idle.pop() ?? scratch();
     try {
-      return evaluate(work, shift, moved, pose);
+      return evaluate(work, shift, moved, pose, slot);
     } finally {
       idle.push(work);
     }
@@ -110,6 +115,7 @@ export function prepareMorphTargetShape(mesh: {
     shift: Float64Array,
     moved: readonly number[],
     pose?: IMorphTargetPose,
+    slot?: (vertex: number) => number | undefined,
   ): IMorphTargetShape {
     const { turned, placed, taken, place, sum, size, out, inBuf }: IScratch =
       work;
@@ -134,18 +140,26 @@ export function prepareMorphTargetShape(mesh: {
         sum[3 * v] = 0;
       }
 
+    // The pose supplies complete points. Otherwise remember just the occupied
+    // output slots encountered while laying the incident triangles.
+    const packed = slot && !pose ? new Map<number, number>() : undefined;
+
     /** The offset of a vertex's place, laid once in a call. */
     function lay(v: number): number {
       const o: number = 3 * v;
       if (placed[v] === call) return o;
       placed[v] = call;
-      if (pose === undefined)
-        for (let k: number = o; k < o + 3; ++k)
-          place[k] = positions[k]! + shift[k]!;
-      else {
+      if (pose) {
         pose.at(v, out);
         for (let k: number = 0; k < 3; ++k) place[o + k] = out[k]!;
-      }
+      } else if (slot) {
+        const row = slot(v);
+        if (row !== undefined && turned[v] === call) packed!.set(v, row);
+        for (let k = 0; k < 3; ++k)
+          place[o + k] = positions[o + k]! + (row === undefined ? 0 : shift[3 * row + k]!);
+      } else
+        for (let k: number = o; k < o + 3; ++k)
+          place[k] = positions[k]! + shift[k]!;
       return o;
     }
     for (const v of vertices)
@@ -202,8 +216,9 @@ export function prepareMorphTargetShape(mesh: {
         pose.back(v, inBuf, out);
         length = hypotBinary64(out[0]!, out[1]!, out[2]!);
       }
+      const row = !slot ? v : packed ? packed.get(v) : slot(v);
       for (let k: number = 0; k < 3; ++k, ++write) {
-        shape.positions[write] = shift[o + k]!;
+        shape.positions[write] = row === undefined ? 0 : shift[3 * row + k]!;
         shape.normals[write] =
           seen && length > 0 ? out[k]! / length - normals[o + k]! : 0;
       }
