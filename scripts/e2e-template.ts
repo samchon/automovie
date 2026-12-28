@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
+import { createRequire, findPackageJSON } from "node:module";
 import * as os from "node:os";
 import * as path from "node:path";
 
 import { packedEntryErrors } from "@automovie/config/packed-entry-errors";
 import { sdkArchiveErrors } from "@automovie/config/sdk-archive";
+import { installedConsumerErrors } from "@automovie/config/sdk-consumer";
 
 type IPackageManifest = Parameters<typeof sdkArchiveErrors>[0] & { private?: boolean };
 
@@ -33,11 +35,67 @@ function main(): void {
     // Keep the generated catalogs and bind only their package resolution.
     fs.appendFileSync(path.join(production, "pnpm-workspace.yaml"), overrides);
     pnpm(production, ["install", "--no-frozen-lockfile"]);
+    checkInstalledConsumer(workspace, production, archives);
     pnpm(production, ["run", "build"]);
     pnpm(production, ["run", "lint"]);
   } finally {
     fs.rmSync(temporary, { recursive: true });
   }
+}
+
+/** Resolve public entries from the production and dependencies from their installed owner. */
+function checkInstalledConsumer(
+  workspace: string,
+  production: string,
+  archives: ReadonlyMap<string, string>,
+): void {
+  const scaffold: string = path.join(workspace, "packages/cli/scaffold/production");
+  const read = (folder: string, file: string): string =>
+    fs.readFileSync(path.join(folder, file), "utf8");
+  const manifest = JSON.parse(read(scaffold, "package.json"));
+  const consumer = JSON.parse(read(production, "package.json"));
+  const base: string = path.join(production, "package.json");
+  const sdkNames = (dependencies: Record<string, string> = {}): string[] =>
+    Object.keys(dependencies).filter((name) => name === "automovie" || name.startsWith("@automovie/")).sort();
+  const names = sdkNames({ ...manifest.dependencies, ...manifest.devDependencies });
+  assert.deepEqual(sdkNames({ ...consumer.dependencies, ...consumer.devDependencies }), names);
+  assert.deepEqual(consumer.scripts, manifest.scripts);
+  const members: Parameters<typeof installedConsumerErrors>[0][number][] = [];
+  const queue = new Map(names.map((name) => [name, base]));
+  for (const [name, parent] of queue) {
+    assert.ok(archives.has(name), "Missing SDK archive " + name);
+    const source = JSON.parse(read(path.join(workspace, "packages",
+      name === "automovie" ? "cli" : name.slice("@automovie/".length)), "package.json"));
+    // Compiler does not expose package.json as a public entry.
+    const located = findPackageJSON(name, parent);
+    assert.ok(located, name);
+    const file: string = fs.realpathSync(located);
+    const load = createRequire(parent);
+    const folder: string = path.dirname(file);
+    const installed = JSON.parse(read(folder, "package.json"));
+    const resolved: Record<string, string> = {};
+    for (const [key, entry] of Object.entries(installed.exports as IPackageManifest["publishConfig"]["exports"])) {
+      if (typeof entry === "string") continue;
+      const specifier: string = name + key.slice(1);
+      resolved[specifier] = path.relative(folder, load.resolve(specifier)).split(path.sep).join("/");
+      if (entry.types && fs.existsSync(path.join(folder, entry.types)))
+        resolved[specifier + "#types"] = entry.types.replace(/^\.\//u, "");
+    }
+    if (installed.bin?.automovie && fs.existsSync(path.join(folder, installed.bin.automovie)))
+      resolved["bin"] = installed.bin.automovie;
+    const local = createRequire(file);
+    const dependencies = sdkNames(installed.dependencies).filter((dependency) =>
+      fs.existsSync(local.resolve(dependency)));
+    for (const dependency of dependencies)
+      if (!queue.has(dependency)) queue.set(dependency, file);
+    members.push({ source, installed, resolved, dependencies, expected: sdkNames(source.dependencies) });
+  }
+  assert.deepEqual(installedConsumerErrors(members, {
+    source: read(scaffold, "evidence.config.ts"),
+    installed: read(production, "evidence.config.ts"),
+    guide: read(production, ".agents/skills/production/SKILL.md"),
+    citations: read(production, ".agents/skills/production/citations.md"),
+  }), []);
 }
 
 /** Check the launcher tarball outside every SDK dependency tree. */

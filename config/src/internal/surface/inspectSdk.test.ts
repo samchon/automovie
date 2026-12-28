@@ -1,10 +1,14 @@
 import assert from "node:assert/strict";
+import * as fs from "node:fs";
 import path from "node:path";
 import { createFileSystem } from "typescript/fs";
 import { API, type Project, type Snapshot } from "typescript/sync";
 import { describe, it } from "vitest";
 
+import { installedConsumerErrors } from "../../sdk/installedConsumerErrors.ts";
+import { findWorkspaceRoot } from "../workspace/findWorkspaceRoot.ts";
 import type { ISdkInventory } from "./ISdkInventory";
+import type { ISdkManifest } from "./ISdkManifest";
 import { crossPackageImports } from "./crossPackageImports.ts";
 import { inspectSdk } from "./inspectSdk.ts";
 
@@ -52,6 +56,42 @@ function fixture(
 }
 
 describe("SDK boundaries", () => {
+  it("Verify ownership through installed consumers and reject invalid part spans", () => {
+    const root = findWorkspaceRoot(process.cwd());
+    const read = (file: string): string => fs.readFileSync(path.join(root, "packages", file), "utf8");
+    const skills = "cli/scaffold/instructions/.agents/skills/production/";
+    const source = read("cli/scaffold/production/evidence.config.ts");
+    const evidence = {
+      source, installed: source, guide: read(skills + "SKILL.md"), citations: read(skills + "citations.md"),
+    };
+    const members = ["cli", "host", "compiler", "exchange", "render", "evidence"].map((folder) => {
+      const manifest: ISdkManifest & { dependencies?: Record<string, string> } =
+        JSON.parse(read(folder + "/package.json"));
+      const installed = { name: manifest.name, ...manifest.publishConfig };
+      const resolved: Record<string, string> = {};
+      for (const [key, entry] of Object.entries(installed.exports)) {
+        if (typeof entry === "string") continue;
+        const specifier = manifest.name + key.slice(1);
+        resolved[specifier] = entry.default!.slice(2);
+        resolved[specifier + "#types"] = entry.types!.slice(2);
+      }
+      if (installed.bin?.automovie) resolved["bin"] = installed.bin.automovie;
+      const expected = Object.keys(manifest.dependencies ?? {}).filter((name) => name.startsWith("@automovie/"));
+      return { source: manifest, installed, resolved, expected, dependencies: [...expected] };
+    });
+    assert.deepEqual(installedConsumerErrors(members, evidence), []);
+    const [cli, host, compiler, , render] = members;
+    delete cli!.resolved["bin"];
+    delete host!.resolved["@automovie/host/executable"];
+    delete compiler!.resolved["@automovie/compiler#types"];
+    render!.dependencies.push("@automovie/host");
+    compiler!.dependencies.push("@automovie/render");
+    const errors = installedConsumerErrors(members, { ...evidence, installed: "", guide: "" });
+    for (const fault of ["launcher", "Host executable", "declaration @automovie/compiler",
+      "Host publication", "Compiler sessions", "evidence.config.ts", "citation link"])
+      assert.ok(errors.some((error) => error.includes(fault)), fault);
+  });
+
   it("reports an excluded barrel behind a barrel that the entry reaches", () => {
     fixture({
       "src/index.ts": 'export * from "./making";',
