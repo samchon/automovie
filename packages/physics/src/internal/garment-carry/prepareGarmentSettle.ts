@@ -46,6 +46,7 @@ import { prepareGarmentRows } from "./prepareGarmentRows";
  *   weights of the momentum. The other values are chosen here.
  *
  * @param props.fabric The material whose thickness sets the contact band.
+ * @param props.tolerance Maximum movement in metres for the sheet to be at rest.
  * @param props.chart Particles of the cloth on the neutral skin.
  * @param props.anchors Receives the neutral skin face that carries each particle.
  * @param props.indices Particle triples of its faces.
@@ -63,6 +64,7 @@ import { prepareGarmentRows } from "./prepareGarmentRows";
  */
 export function prepareGarmentSettle(props: {
   readonly fabric: Pick<IAutoMovieGarmentSolver.ICarried["fabric"], "thickness">;
+  readonly tolerance?: number;
   readonly chart: Float64Array;
   readonly anchors?: Uint32Array;
   readonly indices: ArrayLike<number>;
@@ -73,11 +75,12 @@ export function prepareGarmentSettle(props: {
   readonly ties: readonly (readonly [number, number])[];
   readonly under: readonly { readonly touch: IGarmentTouch; readonly gap: number; readonly solid: boolean }[];
 }): {
+  readonly tolerance: number;
   readonly addLayer: (touch: IGarmentTouch, gap: number) => void;
   readonly settle: (
     positions: Float64Array,
     pierced?: (face: number, other: number) => void,
-  ) => void;
+  ) => number;
 } {
   const { chart, indices } = props;
   const count: number = chart.length / 3;
@@ -113,7 +116,7 @@ export function prepareGarmentSettle(props: {
   // Reserve one ply beyond the requested gap for the rise between samples.
   // Distinguish a displacement to one part in a thousand of that band.
   const band: number = props.fabric.thickness;
-  const converged: number = band / 1000;
+  const converged: number = props.tolerance ?? band / 1000;
   // A projection can move a sample along an incident edge. Stitches between
   // distant points do not increase the reach of the surface itself.
   let span: number = band;
@@ -309,7 +312,7 @@ export function prepareGarmentSettle(props: {
   // Only a cloth that crosses itself ever needs a local pass.
   let incident: ReturnType<typeof prepareGarmentRows> | undefined;
   let connected: ReturnType<typeof prepareGarmentRows> | undefined;
-  return { addLayer, settle };
+  return { addLayer, settle, tolerance: converged };
 
   function addLayer(touch: IGarmentTouch, gap: number): void {
     under.push(prepare({ touch, gap, solid: false }));
@@ -318,7 +321,7 @@ export function prepareGarmentSettle(props: {
   function settle(
     positions: Float64Array,
     pierced?: (face: number, other: number) => void,
-  ): void {
+  ): number {
     const carried: Float64Array = positions.slice();
     const [last, before]: [Float64Array, Float64Array] = [
       positions.slice(),
@@ -327,6 +330,7 @@ export function prepareGarmentSettle(props: {
     const history = { before, last, displacement: 0 };
     const walls: readonly IGarmentWall[] = under.slice(0, 1);
     let weight: number = 1;
+    let movement = 0;
     aside.clear.fill(-1);
     // An incoming displacement into a stop is real. Remove it from both
     // histories before stretching the cloth, including the normal velocity.
@@ -374,15 +378,16 @@ export function prepareGarmentSettle(props: {
         last[i] = positions[i]!;
       }
       // Immediately at round 0 if already in equilibrium, or after at least one patch pass.
-      if (since === 0 && Math.max(maxDelta, history.displacement) <= converged) break;
+      movement = maxDelta;
+      if (since === 0 && movement <= converged) break;
     }
-    finish(positions, last);
+    movement = Math.max(movement, finish(positions, last));
     for (let turn: number = 0;; ++turn) {
       const { crossings } = meet(positions);
-      if (crossings.length === 0) return;
+      if (crossings.length === 0) return movement;
       if (turn === PARTS) {
         for (const { triangle, other } of crossings) pierced?.(triangle, other);
-        return;
+        return movement;
       }
       const around: number[] = surround(crossings);
       const moved: Set<number> = new Set(around);
@@ -397,7 +402,7 @@ export function prepareGarmentSettle(props: {
           for (const particle of rows) moved.add(particle);
         },
       });
-      finish(positions, last, moved);
+      movement = Math.max(movement, finish(positions, last, moved));
     }
   }
 
@@ -429,7 +434,8 @@ export function prepareGarmentSettle(props: {
     positions: Float64Array,
     last: Float64Array,
     loose?: Set<number>,
-  ): void {
+  ): number {
+    let movement = 0;
     let part: IPart = loose
       ? partOf(loose)
       : { samples: every, sides: undefined, faces, touched: particles };
@@ -446,23 +452,26 @@ export function prepareGarmentSettle(props: {
         for (const face of part.faces) limitGarmentFace(positions, face);
         push(positions, part.samples);
       }
-      let still: boolean = true;
+      movement = 0;
       let wider: boolean = false;
       for (const particle of part.touched) {
         const at: number = 3 * particle;
-        if (Math.abs(positions[at]! - last[at]!) <= converged &&
-          Math.abs(positions[at + 1]! - last[at + 1]!) <= converged &&
-          Math.abs(positions[at + 2]! - last[at + 2]!) <= converged) continue;
-        still = false;
-        if (!loose) break;
+        const delta = Math.max(
+          Math.abs(positions[at]! - last[at]!),
+          Math.abs(positions[at + 1]! - last[at + 1]!),
+          Math.abs(positions[at + 2]! - last[at + 2]!),
+        );
+        movement = Math.max(movement, delta);
+        if (delta <= converged || !loose) continue;
         if (loose.has(particle)) continue;
         loose.add(particle);
         wider = true;
       }
-      if (still) break;
+      if (movement <= converged) break;
       if (wider && loose) part = partOf(loose);
     }
     if (opposite) closeSlot(positions);
+    return movement;
   }
 
   /** Read each stop at the current sample, even beyond the search radius. */

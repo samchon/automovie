@@ -45,6 +45,32 @@ const upper = grid(8, 0.02, 0.006);
 const wide = grid(10, 0.02, 0.003);
 
 describe("garment carrying", () => {
+  it("reports a residual only for a pose that exhausted its requested accuracy", () => {
+    const support = grid(8, 0.04, 0);
+    const stretched = support.positions.map((v, i) => i % 3 === 0 ? 1.5 * v : v);
+    const sheet = wear(grid(4, 0.02, 0.003));
+    const carrier = prepareGarmentCarrying(support);
+    assert.ok(carrier.success);
+    for (const tolerance of [1e-24, 0.02]) {
+      const bound = carrier.value.bind({ ...sheet, tolerance });
+      assert.ok(bound.success);
+      const remaining: number[] = [];
+      const tell = (movement: number, limit: number): void => {
+        assert.equal(limit, tolerance);
+        assert.ok(movement > limit && Number.isFinite(movement));
+        remaining.push(movement);
+      };
+      const places = bound.value(stretched, [], undefined, undefined, tell);
+      assert.ok(places.every(Number.isFinite));
+      assert.equal(remaining.length, tolerance < 1e-20 ? 1 : 0);
+      remaining.length = 0;
+      const plain = bound.value(support.positions, [], undefined, undefined, tell);
+      assert.ok(plain.every(Number.isFinite));
+      assert.deepEqual(plain, sheet.positions);
+      assert.equal(remaining.length, 0);
+    }
+  });
+
   it("keeps distinct poses of repeated lower surfaces", () => {
     const support = grid(2, 0.04, 0);
     const bottom = grid(2, 0.02, 0.002);

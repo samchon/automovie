@@ -92,6 +92,36 @@ describe("Garment settle early convergence and hierarchical start clearing", ():
     assert.deepEqual(failures, []);
   });
 
+  test("a coarser rest tolerance saves contact passes on the same stretched positions", () => {
+    for (const side of [2, 4]) {
+      const skin = makeGrid(8, 0.04, 0);
+      const cloth = makeGrid(side, 0.02, 0.003);
+      const support = prepareGarmentTouch(prepareGarmentSheet(skin.indices, skin.positions.length / 3), skin.positions);
+      function work(tolerance: number): number {
+        let reads = 0;
+        const props = {
+          tolerance, fabric: { thickness: 0.001 }, chart: cloth.positions,
+          indices: cloth.indices, stretch: 0.5, held: [], ties: [],
+          flat: cloth.indices.map((i) => ({ x: cloth.positions[3 * i]!, y: cloth.positions[3 * i + 1]! })),
+          under: [{ gap: 0.001, solid: true, touch: {
+            ...support,
+            near(...args: Parameters<typeof support.near>): number {
+              ++reads;
+              return support.near(...args);
+            },
+          } }],
+        };
+        const { settle } = prepareGarmentSettle(props);
+        reads = 0;
+        settle(cloth.positions.map((v, i) => i % 3 === 0 ? 1.5 * v : v));
+        return reads;
+      }
+      const coarse = work(0.02);
+      const fine = work(1e-6);
+      assert.ok(coarse > 0 && coarse < fine, JSON.stringify({ coarse, fine }));
+    }
+  });
+
   test("prepareGarmentSettle exits early on an already-converged neutral cloth", (): void => {
     const skin = makeGrid(20, 0.02, 0);
     const cloth = makeGrid(4, 0.02, 0.003);

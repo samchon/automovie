@@ -15,10 +15,11 @@ import { prepareGarmentTouch } from "./prepareGarmentTouch";
 export const prepareGarmentCarrying: IAutoMovieGarmentSolver["prepareCarrying"] = (
   skin,
 ) => {
-  const sheet = prepareGarmentSheet(skin.indices, skin.positions.length / 3);
-  const root = boxGarmentSheet(sheet, skin.positions);
+  const neutral = Float64Array.from(skin.positions);
+  const sheet = prepareGarmentSheet(skin.indices, neutral.length / 3);
+  const root = boxGarmentSheet(sheet, neutral);
   const followed: ReturnType<typeof prepareGarmentFollow> = prepareGarmentFollow(
-    skin,
+    { ...skin, positions: neutral },
     sheet,
     root,
   );
@@ -26,7 +27,7 @@ export const prepareGarmentCarrying: IAutoMovieGarmentSolver["prepareCarrying"] 
   const follow = followed.value;
   const bearer: IGarmentTouch = prepareGarmentTouch(
     sheet,
-    skin.positions,
+    neutral,
     skin.thickness,
     root,
   );
@@ -85,10 +86,11 @@ export const prepareGarmentCarrying: IAutoMovieGarmentSolver["prepareCarrying"] 
     const anchors = skin.thickness?.faces
       ? undefined
       : new Uint32Array(chart.length / 3);
-    bearer.pose(skin.positions);
-    const { settle, addLayer } = prepareGarmentSettle({
+    bearer.pose(neutral);
+    const { settle, addLayer, tolerance } = prepareGarmentSettle({
       chart,
       fabric: cloth.fabric,
+      tolerance: cloth.tolerance,
       anchors,
       indices: cloth.indices,
       flat: cloth.flat,
@@ -112,7 +114,7 @@ export const prepareGarmentCarrying: IAutoMovieGarmentSolver["prepareCarrying"] 
     const carry = bound.value;
     return {
       success: true,
-      value: (posed, under, unturned, pierced) => {
+      value: (posed, under, unturned, pierced, unresolved) => {
         bearer.pose(posed);
         for (const [i, touch] of beneath.entries()) touch.pose(under[i]!);
         const places: Float64Array = new Float64Array(chart.length);
@@ -120,15 +122,19 @@ export const prepareGarmentCarrying: IAutoMovieGarmentSolver["prepareCarrying"] 
         // shared workspaces before delivering the reports in encounter order.
         let turns: number[] | undefined;
         let pairs: number[] | undefined;
-        carry(posed, places, unturned && ((face) => {
+        // The identity deformation is exact, even when barycentric sums
+        // round away from the bound positions. Lower layers can still move.
+        if (neutral.every((value, i) => value === posed[i])) places.set(chart);
+        else carry(posed, places, unturned && ((face) => {
           (turns ??= []).push(face);
         }));
-        settle(places, pierced && ((face, other) => {
+        const movement = settle(places, pierced && ((face, other) => {
           (pairs ??= []).push(face, other);
         }));
         if (unturned && turns) for (const face of turns) unturned(face);
         if (pierced && pairs)
           for (let i = 0; i < pairs.length; i += 2) pierced(pairs[i]!, pairs[i + 1]!);
+        if (movement > tolerance) unresolved?.(movement, tolerance);
         return places;
       },
     };
