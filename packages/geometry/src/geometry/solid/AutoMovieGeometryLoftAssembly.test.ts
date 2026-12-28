@@ -276,8 +276,8 @@ describe("AutoMovieGeometryLoftAssembly", () => {
   it("meshes a symmetric body as one half and its reflection", () => {
     // The two limbs cross the plane, touch it and stand apart from it.
     const trunk: Assembly.ISketch = ball([0, 0, 0], 8, 1.2);
-    // Samples lie half of a step between points apart here, and a place between them follows the angle to the second order.
-    const edge: number = Math.sqrt(2) * 8 * STEP / 2;
+    // Samples lie one step between points apart here when countLoftParts keeps parts = 1 within 2 * detail, and a place between them follows the angle to the second order.
+    const edge: number = Math.sqrt(2) * 8 * STEP;
     for (const at of [3, 5, 5.4]) {
       const limb: Assembly.ISketch = ball([at, 9, 1], 5, 0.8);
       const tree: Assembly.INode = {
