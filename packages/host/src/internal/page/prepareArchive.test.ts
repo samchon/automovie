@@ -1,9 +1,9 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
+import type { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMovieSequence } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { types } from "node:util";
 import { test } from "vitest";
 
+import { withHostCompiler } from "../compiler/withHostCompiler";
 import { prepareArchive } from "./prepareArchive";
 
 /** Count how often a value is asked for an intrinsic collection/buffer brand it does not have. */
@@ -38,8 +38,7 @@ function countRefusals(work: () => void): number {
   return count;
 }
 
-test("prepareArchive passes host brands to its compiler and refuses unknown producers cleanly", (): void => {
-  // Default production path without overrides constructs and closes its own compiler cleanly.
+test("prepareArchive refuses unknown producers cleanly", (): void => {
   assert.throws(
     () =>
       prepareArchive({
@@ -56,7 +55,9 @@ test("prepareArchive passes host brands to its compiler and refuses unknown prod
       );
     },
   );
+});
 
+test("a host compilation checks declaration brands without throwing and closes on failure", () => {
   let opened: AutoMovieCompiler | undefined;
   const declaration: IAutoMovieSequence = {
     type: "sequence",
@@ -68,20 +69,11 @@ test("prepareArchive passes host brands to its compiler and refuses unknown prod
   assert.equal(
     countRefusals(() => {
       assert.throws(() =>
-        prepareArchive(
-          { producer: "unknown-archive", preparation: { identity: "sha256:0" } },
-          {
-            openCompiler(props) {
-              assert.equal(props.brands, types);
-              const compiler = new AutoMovieCompiler(props);
-              opened = compiler;
-              const added = compiler.add(declaration);
-              if (!added.success) compiler.close();
-              assert.ok(added.success);
-              return compiler;
-            },
-          },
-        ), /"kind":"unsupported"/,
+        withHostCompiler((compiler) => {
+          opened = compiler;
+          assert.ok(compiler.add(declaration).success);
+          throw new Error("Interrupted compilation");
+        }), /Interrupted compilation/,
       );
     }),
     0,

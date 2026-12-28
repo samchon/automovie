@@ -1,15 +1,14 @@
 import {
-  AutoMovieCompiler,
   AutoMovieCompilerMotionLayout,
   AutoMovieCompilerMotionStoring,
 } from "@automovie/compiler";
 import type { IAutoMovieStagedMotion } from "@automovie/interface";
 import { mkdtemp, rename, rm, writeFile } from "node:fs/promises";
 import * as path from "node:path";
-import { types } from "node:util";
 
 import type { AutoMovieHostPhysics } from "../../physics/AutoMovieHostPhysics";
 import { checkInterruption } from "../command/checkInterruption";
+import { withHostCompiler } from "../compiler/withHostCompiler";
 import { readErrorCode } from "../file/readErrorCode";
 import type { IPublicationGuard } from "../publication/IPublicationGuard";
 import { assertUnlinkedDirectory } from "../publication/assertUnlinkedDirectory";
@@ -40,24 +39,16 @@ export async function writeStagedSimulation(props: {
   await checkInterruption(signal);
   const errors: AutoMovieHostPhysics.IFinding[] = [];
   const warnings: AutoMovieHostPhysics.IFinding[] = [];
-  const compiler: AutoMovieCompiler = new AutoMovieCompiler({ brands: types });
-  let compiled: ReturnType<AutoMovieCompiler["staging"]["compile"]>;
-  try {
+  const compilation = withHostCompiler((compiler) => {
     // The compiler keeps the sound declarations beside a wrong one, so the staging is compiled all the same.
-    for (
-      const answer of
-      [
-        compiler.replace(input.declarations),
-        (compiled = compiler.staging.compile({ staging: input.staging })),
-      ]
-    ) {
+    const replaced = compiler.replace(input.declarations);
+    const compiled = compiler.staging.compile({ staging: input.staging });
+    for (const answer of [replaced, compiled]) {
       warnings.push(...(answer.warnings ?? []));
       if (!answer.success) errors.push(...answer.errors);
     }
-  } finally {
-    compiler.close();
-  }
-  const { value: compilation } = compiled;
+    return compiled.value;
+  });
   if (compilation === null)
     return { success: false, value: null, errors, warnings };
   const stored: ReturnType<typeof AutoMovieCompilerMotionStoring.store> =
