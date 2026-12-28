@@ -14,7 +14,7 @@ Shares of a pass become instants through `shareOf`, and `act` puts the moments a
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionPassage.test.ts` observes two to six ends, a stand past a pass, a hanging end, a limb ramp, `symmetries` of an end, and a missed statement for a place out of reach. The case of four ends that take turns fails in kinematics. `AutoMovieMotionPassage.manner.test.ts` plays `shift`, but no small Passage case passes a `beside` entry, `before`, `after` or `hangs: "pass"`.
+`AutoMovieMotionPassage.test.ts` observes two to six ends, a stand past a pass, a hanging end, a limb ramp, `symmetries` of an end, and a missed statement for a place out of reach. `AutoMovieMotionPassage.manner.test.ts` plays `shift`, but no small Passage case passes a `beside` entry, `before`, `after` or `hangs: "pass"`.
 
 - satisfied: false
 
@@ -54,7 +54,7 @@ The moment of the air pose is declared as a share `between` `leave` and `land`. 
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionPassage.test.ts` observes a four-legged walker's parabola, its stand before the act, `turns`, finite `lasts`, empty `leaves` and `lands`, `named`, `joints` and `free` of the poses, and the finding for a landing that cannot be met, and `AutoMovieMotionPassage.manner.test.ts` passes `jump` under a manner after `34ed4975e13`. Seven cases in `AutoMovieMotionPassage.test.ts` were red on CI job 161406604693 and await CI verification on HEAD.
+`AutoMovieMotionPassage.test.ts` observes a four-legged walker's parabola, its stand before the act, `turns`, finite `lasts`, empty `leaves` and `lands`, `named`, `joints` and `free` of the poses, and the finding for a landing that cannot be met, and `AutoMovieMotionPassage.manner.test.ts` passes `jump` under a manner after `34ed4975e13`. Both files passed in CI job 161680065583 on `33a710d4480`. No case reads an effect of `named` or `joints` of a pose: the stated place of `named` is that of `root`, and the stated key of `joints` is the rest of its coordinate.
 
 - satisfied: false
 
@@ -74,7 +74,7 @@ Each beat counts from the one before by name. The builder maps beats, contacts a
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionPassage.test.ts` plays two hops of a walker on four legs with their poses, beats, flights and footholds, and the finding for beats or contacts that cannot be met. Playing `course` under a manner failed in kinematics in an earlier run (`touch0`..`touch3` missed by `0.0067..0.0091 m` on `y`; routed to kinematics), and no passing run on the current revision is established.
+`AutoMovieMotionPassage.test.ts` plays two hops of a walker on four legs with their poses, beats, flights and footholds, and the finding for beats or contacts that cannot be met. No case plays `course` under a manner.
 
 - satisfied: false
 

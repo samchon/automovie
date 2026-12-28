@@ -14,6 +14,6 @@
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`src/templates/interaction/handling/AutoMovieMotionGrip.test.ts` checks both hands, `opposes`, `depth`, `spread`, `parts`, `digits`, `later`, `open` and `closed` shapes through the public SDK, and `src/internal/handling/grip.bar.test.ts` passed 12/12 in CI job 161516427605. However, two cases in `src/templates/interaction/handling/AutoMovieMotionGrip.ball.test.ts` at scale 1.1 (`0.0368 m` and `0.0398 m`) remain red on `rightThumbProximal` obstruction, and no manner test directly varies `closes` parameters yet.
+`src/templates/interaction/handling/AutoMovieMotionGrip.test.ts` checks both hands, `opposes`, `depth`, `spread`, `parts`, `digits`, `later`, `open` and `closed` shapes through the public SDK, and `src/internal/handling/grip.bar.test.ts` and `AutoMovieMotionGrip.ball.test.ts` passed with it in CI job 161680065583 on `33a710d4480`. No manner test plays `closes`.
 
 - satisfied: false

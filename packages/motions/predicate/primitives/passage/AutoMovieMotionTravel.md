@@ -34,7 +34,7 @@ The delay is declared as a `delayed` frame and the offset as a shift; the builde
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionTravel.test.ts` plays `follow` through the public SDK covering finite `lasts`, `later: 0`, a bounded `hold`, `rolls` of a wheel member alongside a box body kind, and a fixed follower reporting a finding when it cannot keep its place. `AutoMovieMotionTravel.manner.test.ts` verifies under a manner that one seed repeats, another seed differs, required events hold and statements outside `of` stay unchanged. Broken: the case "a follower does the same as its leader, so many seconds later" fails in CI job 161541813975 on `2619dfed0b8`; a focused run of the working tree missed `z` by 0.5 m at 1.9 s. Repair: the delayed frame in kinematics.
+`AutoMovieMotionTravel.test.ts` plays `follow` through the public SDK covering finite `lasts`, `later: 0`, a bounded `hold`, `rolls` of a wheel member alongside a box body kind, and a fixed follower reporting a finding when it cannot keep its place. `AutoMovieMotionTravel.manner.test.ts` verifies under a manner that one seed repeats, another seed differs, required events hold and statements outside `of` stay unchanged. The case "a follower does the same as its leader, so many seconds later" passed with its file in CI job 161680065583 on `33a710d4480`. The stated `hold` bounds a place by 0.05 m, and the case reads the follower within 0.06 m of the leader, which it meets without `hold`, so the effect of `hold` is unobserved.
 
 - satisfied: false
 

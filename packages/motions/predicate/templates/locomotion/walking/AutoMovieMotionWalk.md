@@ -14,7 +14,7 @@ One course declares the still, every leaving, passing and landing with the passi
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionWalk.test.ts` reads from the declaration the order and the seconds of the beats, the parts of the soles that bear, `slope`, `waits`, `toes`, `passes`, `bobs`, `leans`, `arms`, `trunk` and `carries`. The same file also plays `walk`. Broken: cases of that file failed in CI job 161541813975 on `2619dfed0b8`, and no passing run on the current revision is established.
+`AutoMovieMotionWalk.test.ts` reads from the declaration the order and the seconds of the beats, the parts of the soles that bear, `slope`, `waits`, `toes`, `passes`, `bobs`, `leans`, `arms`, `trunk` and `carries`. The same file also plays `walk`. Broken: cases of that file failed in CI job 161680065583 on `33a710d4480`, and no passing run on the current revision is established.
 
 - satisfied: false
 
@@ -34,7 +34,7 @@ One call of `AutoMovieMotionPassage.steps` states the stand and the swing of eac
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionWalk.test.ts` reads from the declaration that ten passes state no more than one and when they end. The cases that play a walker take the same steps by `evenSteps`. In CI job 161662789157 on `bffd53af8bf` the case with twelve steps failed, and no passing run of it on the current revision is established.
+`AutoMovieMotionWalk.test.ts` reads from the declaration that ten passes state no more than one and when they end. The cases that play a walker take the same steps by `evenSteps`. In CI job 161680065583 on `33a710d4480` the case with four steps passed, the one with twelve failed, two cases with six were skipped, and the manner case of `evenly` in `AutoMovieMotionWalk.manner.test.ts` failed. No passing run of those on the current revision is established.
 
 - satisfied: false
 
@@ -56,7 +56,7 @@ It returns the arguments of `AutoMovieMotionPassage.steps`, for an act that take
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionWalk.test.ts` reads the parts of the soles, the shares, `limb`, the way back and the rest of the hips from the declaration, and plays a walker of two legs with `on` and `hold`. In CI job 161662789157 on `bffd53af8bf` its case with twelve even steps failed, and no passing run of it on the current revision is established.
+`AutoMovieMotionWalk.test.ts` reads the parts of the soles, the shares, `limb`, the way back and the rest of the hips from the declaration, and plays a walker of two legs with `on` and `hold`. In CI job 161680065583 on `33a710d4480` its case with four even steps passed, the one with twelve failed, two cases with six were skipped, and the manner case of `evenSteps` in `AutoMovieMotionWalk.manner.test.ts` failed. No passing run of those on the current revision is established.
 
 - satisfied: false
 
@@ -76,6 +76,6 @@ One course declares each leaving, passing and landing on a stated mark with the 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionWalk.test.ts` reads `ground`, `waits`, `lift`, `until`, the contacts and their beats from the declaration, and draws one step of a walker to show that an absent support holds no foot. The same file also plays `onMarks`. Broken: cases of that file failed in CI job 161541813975 on `2619dfed0b8`, and no passing run on the current revision is established.
+`AutoMovieMotionWalk.test.ts` reads `ground`, `waits`, `lift`, `until`, the contacts and their beats from the declaration, and draws one step of a walker to show that an absent support holds no foot. The same file also plays `onMarks`. Broken: cases of that file failed in CI job 161680065583 on `33a710d4480`, and no passing run on the current revision is established.
 
 - satisfied: false

@@ -14,7 +14,7 @@ One course declares each leaving, passing and footfall by name with the passing 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionDance.test.ts` reads from the declaration the times of the steps and that a foot bears from its footfall to its next step, a ball step on its toes until the dance closes. `AutoMovieMotionDance.bodies.test.ts` plays `steps`. Broken: cases of that file failed in CI job 161541813975 on `2619dfed0b8`, and no passing run on the current revision is established.
+`AutoMovieMotionDance.test.ts` reads from the declaration the times of the steps and that a foot bears from its footfall to its next step, a ball step on its toes until the dance closes. `AutoMovieMotionDance.bodies.test.ts` plays `steps`. Broken: cases of that file failed in CI job 161680065583 on `33a710d4480`, and no passing run on the current revision is established.
 
 - satisfied: false
 
@@ -34,7 +34,7 @@ The cycle positions are data of the action scaled by the authored `aside` and `s
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionDance.test.ts` reads from the declaration the cycle, the names of every beat and rise and which parts of the feet bear. `AutoMovieMotionDance.bodies.test.ts` and `AutoMovieMotionDance.manner.test.ts` play `sway`. Broken: cases of both files failed in CI job 161541813975 on `2619dfed0b8`, and no passing run on the current revision is established.
+`AutoMovieMotionDance.test.ts` reads from the declaration the cycle, the names of every beat and rise and which parts of the feet bear. `AutoMovieMotionDance.bodies.test.ts` and `AutoMovieMotionDance.manner.test.ts` play `sway`. Broken: cases of both files failed in CI job 161680065583 on `33a710d4480`, and no passing run on the current revision is established.
 
 - satisfied: false
 
