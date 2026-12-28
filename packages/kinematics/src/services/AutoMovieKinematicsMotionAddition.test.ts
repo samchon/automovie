@@ -30,7 +30,6 @@ import { atMoment } from "../internal/test/trial/atMoment";
 import { near } from "../internal/test/trial/near";
 import { nearAll } from "../internal/test/trial/nearAll";
 import { spanOf } from "../internal/test/trial/spanOf";
-import { AutoMovieKinematicsMotionAddition } from "./AutoMovieKinematicsMotionAddition";
 import { AutoMovieKinematicsPhaseCut } from "./AutoMovieKinematicsPhaseCut";
 import { AutoMovieKinematicsRigAdmission } from "./AutoMovieKinematicsRigAdmission";
 import { AutoMovieKinematicsTreeSweep } from "./AutoMovieKinematicsTreeSweep";
