@@ -46,14 +46,23 @@ export function readModelDrawn(
           ],
     );
   }
+  const entityProduct = model.product(key, { type: "entity" });
+  const fixedPartsProduct = model.product(key, { type: "fixedParts" });
+  const linesProduct = model.product(key, { type: "lines" });
   const source = {
     joints,
-    entity: model.product(key, { type: "entity" }).value,
-    fixedParts: model.product(key, { type: "fixedParts" }).value ?? [],
-    lines: model.product(key, { type: "lines" }).value ?? [],
+    entity: entityProduct.value,
+    fixedParts: fixedPartsProduct.value ?? [],
+    lines: linesProduct.value ?? [],
   };
   const scene = model.product(key, { type: "scene" });
-  const { errors, warnings } = queryFindings([scene]);
+  const { errors, warnings } = queryFindings([
+    jointsProduct,
+    entityProduct,
+    fixedPartsProduct,
+    linesProduct,
+    scene,
+  ]);
   if (scene.value === null) return rigAnswer({}, errors, warnings);
   return rigAnswer(
     AutoMovieKinematicsRigMaking.drawn({ source, rig, scene: scene.value }),

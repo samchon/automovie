@@ -1,10 +1,7 @@
-import type {
-  IAutoMovieCompilerModel,
-  IAutoMovieDeclaration,
-  IAutoMovieMotionInterval,
-} from "@automovie/interface";
+import type { IAutoMovieMotionInterval } from "@automovie/interface";
 
 import type { ICompilationInput } from "../motion-archive/ICompilationInput";
+import type { SkinModel } from "./SkinModel";
 
 /** Which skins are solved. */
 export interface ISkinInput {
@@ -15,12 +12,8 @@ export interface ISkinInput {
   readonly body: string;
 
   /** The declared model that draws the body. */
-  readonly model: ISkinInput.IModel;
+  readonly model: SkinModel;
 
   /** The seconds that are solved, on the clock of the staging. */
   readonly interval: IAutoMovieMotionInterval;
-}
-export namespace ISkinInput {
-  /** The name of a declared model. */
-  export type IModel = Exclude<IAutoMovieCompilerModel.ISource, IAutoMovieDeclaration>;
 }

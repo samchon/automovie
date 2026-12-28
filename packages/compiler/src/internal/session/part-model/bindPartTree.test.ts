@@ -390,6 +390,109 @@ describe("bindPartTree, the draw of a part", () => {
     }
   });
 
+  test("warns on missing high-detail drawings while keeping low/high physical parity and leaf form controls", () => {
+    const runs: string[] = [];
+    const compiler = new AutoMovieCompiler({
+      observe({ type, name }) {
+        if (type === "execute") runs.push(name);
+      },
+    });
+    try {
+      const boxLeaf = (form?: IAutoMoviePartLeaf["form"]): IAutoMoviePartLeaf => ({
+        type: "leaf",
+        element: {
+          shape: { type: "box", width: 0.4, height: 0.3, depth: 0.2 },
+          weight: { type: "measured", kg: 1 },
+          color: "#808080",
+          roughness: 0.5,
+        },
+        ports: {
+          end: { frame: { xyz: [0.2, 0.3, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+        },
+        ...(form ? { form } : {}),
+      });
+      const formLeaf: IAutoMoviePartLeaf = boxLeaf({
+        control: "flex",
+        rows: [
+          { at: 0 },
+          { at: 1, shape: { type: "box", width: 0.5, height: 0.25, depth: 0.2 } },
+        ],
+      });
+      assert.ok(
+        compiler.parts.replace([
+          { type: "part-model", id: "crate-low", root: { part: boxLeaf(), detail: "low" } },
+          { type: "part-model", id: "crate-high", root: { part: boxLeaf(), detail: "high" } },
+          { type: "part-model", id: "flex-leaf", root: { part: formLeaf } },
+        ]).success,
+      );
+
+      // Physical pose is identical across low and high detail, with zero missing-drawing warnings on prepare.
+      const lowReader = compiler.parts.prepare("crate-low", { ports: ["end"], controls: [] });
+      const highReader = compiler.parts.prepare("crate-high", { ports: ["end"], controls: [] });
+      assert.ok(lowReader.success && highReader.success);
+      assert.equal(highReader.warnings ?? undefined, undefined);
+      const lowPose = lowReader.value.pose({});
+      const highPose = highReader.value.pose({});
+      lowReader.value.close();
+      highReader.value.close();
+      assert.ok(lowPose.success && highPose.success);
+      assert.deepEqual(highPose.value, lowPose.value);
+
+      // High-detail appearance emits the missing-drawing warning and shares its cached query with model.product("scene").
+      runs.length = 0;
+      const lowApp = compiler.parts.appearance("crate-low");
+      const highApp = compiler.parts.appearance("crate-high");
+      const viaModel = compiler.model.product(
+        { type: "reference", target: "part-model", id: "crate-high" },
+        { type: "scene" },
+      );
+      assert.ok(lowApp.success && highApp.success && viaModel.success);
+      assert.equal((lowApp.warnings ?? []).some((w) => w.kind === "missing"), false);
+      assert.ok(
+        (highApp.warnings ?? []).some(
+          (w) => w.kind === "missing" && w.reason.includes("High detail requested"),
+        ),
+      );
+      assert.equal(viaModel.value.materials, highApp.value.materials);
+      assert.equal(runs.filter((n) => n === "partModel.appearance").length, 2);
+
+      // Leaf form control registers cleanly through compiler.parts.prepare with its warning preserved.
+      const flexReader = compiler.parts.prepare("flex-leaf", { ports: ["end"], controls: ["flex"] });
+      assert.ok(flexReader.success);
+      const flexPose = flexReader.value.pose({ flex: 0.5 });
+      flexReader.value.close();
+      assert.ok(flexPose.success);
+      assert.equal(flexPose.value.values.flex, 0.5);
+
+      // Leaf yields (77c5af6131f) publish through compiler.model.product("yields") on part-model references.
+      const softLeaf: IAutoMoviePartLeaf = {
+        ...boxLeaf(),
+        yields: {
+          type: "squeeze",
+          area: 0.01,
+          greatest: 0.05,
+          readings: [{ load: 20, depth: 0.02 }],
+          source: "test fixture",
+        },
+      };
+      assert.ok(
+        compiler.parts.replace([
+          { type: "part-model", id: "cushion", root: { part: softLeaf } },
+        ]).success,
+      );
+      const yieldsProduct = compiler.model.product(
+        { type: "reference", target: "part-model", id: "cushion" },
+        { type: "yields" },
+      );
+      assert.ok(yieldsProduct.success);
+      const yielded = Object.values(yieldsProduct.value);
+      assert.equal(yielded.length, 1);
+      assert.equal(yielded[0]?.type, "squeeze");
+    } finally {
+      compiler.close();
+    }
+  });
+
   test("warns of each size and choice that has no seed, once, and still refuses what is wrong", () => {
     const loose: Partial<IAutoMovieModelDraw> = {
       bands: { width: band(1, 2) },

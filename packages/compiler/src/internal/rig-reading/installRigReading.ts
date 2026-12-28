@@ -1,6 +1,7 @@
 import type { IAutoMovieStagingResult } from "@automovie/interface";
 
 import type { AutoMovieCompilerRigReading } from "../../services/AutoMovieCompilerRigReading";
+import { scopedDeclarationKey } from "../records/scopedDeclarationKey";
 import type { IDeclarationKey } from "./IDeclarationKey";
 import type { IMadeRig } from "./IMadeRig";
 import { distinctFindings } from "./distinctFindings";
@@ -21,8 +22,7 @@ export function installRigReading(
   // The place that names the declaration is no part of the key, so all uses share one record.
   const identity = (key: IDeclarationKey): string => JSON.stringify([
     key.target,
-    key.id,
-    key.scope ?? [],
+    scopedDeclarationKey(key.id, key.scope ?? []),
   ]);
   const read = props.records.record({
     name: "rigReading.rig",

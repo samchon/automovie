@@ -26,13 +26,14 @@ import { DRAWN_READERS } from "../rig-reading/DRAWN_READERS";
 import { isWornBy } from "../rig-reading/isWornBy";
 import { sessionRigReaders } from "../rig-reading/sessionRigReaders";
 import type { IServiceHost } from "../session/IServiceHost";
+import { WORN_RELATIONS } from "../session/WORN_RELATIONS";
 import { createPartModelDrawnReader } from "../session/part-model/createPartModelDrawnReader";
 import { recordStagingReport } from "../staging-compilation/recordStagingReport";
 import { registerPasses } from "../staging-compilation/registerPasses";
 import { registerStaging } from "../staging-compilation/registerStaging";
 import { tellWorn } from "../staging-compilation/tellWorn";
 import { withReport } from "../staging-compilation/withReport";
-import type { ISkinInput } from "../staging-skins/ISkinInput";
+import type { SkinModel } from "../staging-skins/SkinModel";
 import { recordSkins } from "../staging-skins/recordSkins";
 
 /**
@@ -67,7 +68,7 @@ export function installStaging(
         tellWorn(
           played.bodies,
           { motion: played.motion, timed: played.timed },
-          isWornBy(context),
+          isWornBy(context, WORN_RELATIONS),
         ),
     },
     passes,
@@ -256,12 +257,12 @@ export function installStaging(
 /** Name a model without the places and the content of its declaration. */
 function nameModel(
   model: IAutoMovieCompilerStaging.ISkinRequest["model"],
-): ISkinInput.IModel {
+): SkinModel {
   if (typeof model === "string") return model;
   if (!("target" in model))
-    return { target: model.type, id: model.id } as ISkinInput.IModel;
+    return { target: model.type, id: model.id } as SkinModel;
   const { target, id, scope } = model;
-  return { target, id, ...(scope && { scope }) } as ISkinInput.IModel;
+  return { target, id, ...(scope && { scope }) } as SkinModel;
 }
 
 function select(

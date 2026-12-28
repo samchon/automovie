@@ -175,8 +175,13 @@ function ownPlain(
     typeof value.value === "object" &&
     !valueOwners.has(value.value);
   if (valueHolder) valueOwners.set(value.value as object, value.bytes);
-  // The value keeps its owners apart, so the answer needs one map of its own.
-  const owners: Map<object, number> = new Map(valueOwners);
+  // Only allocate a separate answer-owner map when `value.value` will be newly
+  // registered in `store.kept` (which retains `valueOwners` apart from findings).
+  const needsOwnMap: boolean =
+    !kept && value.value !== null && typeof value.value === "object";
+  const owners: Map<object, number> = needsOwnMap
+    ? new Map(valueOwners)
+    : valueOwners;
   for (const [owner, size] of rest.owners) owners.set(owner, size);
   const restCharge: number = valueHolder || kept
     ? rest.bytes
