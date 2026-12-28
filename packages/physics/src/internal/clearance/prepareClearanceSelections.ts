@@ -36,6 +36,16 @@ export function prepareClearanceSelections(): ReturnType<typeof AutoMoviePhysics
     }
     singleAliases.set(list, saved);
   };
+  const rememberMultiList = (
+    list: readonly IAutoMovieRigSolid[],
+    saved: IPreparedList,
+  ): void => {
+    if (multiLists.size >= MAX_MULTI_LISTS && !multiLists.has(list)) {
+      const oldest: readonly IAutoMovieRigSolid[] | undefined = multiLists.keys().next().value;
+      if (oldest !== undefined) multiLists.delete(oldest);
+    }
+    multiLists.set(list, saved);
+  };
   return ({ links: stated }, temporary) => {
     const producer: string = "AutoMoviePhysicsClearancePreparing.prepare";
     const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
@@ -58,14 +68,17 @@ export function prepareClearanceSelections(): ReturnType<typeof AutoMoviePhysics
         });
       // A carrier changes which turns matter, but never the local shape.
       const transient = temporary?.size && own.solids.some((solid) => temporary.has(solid));
-      // Check list identity before reading own.solids[0] so a repeated singleton array is read once,
-      // while keeping wrapper-array aliases bounded and keying canonical cache entries by the solid.
+      // Check empty and list identity before reading own.solids[0] so repeated singleton arrays are read once,
+      // empty lists share one constant without retention, and wrapper-array caches remain bounded.
+      const isEmpty: boolean = own.solids.length === 0;
       const isSingle: boolean = !transient && own.solids.length === 1;
-      let prior: IPreparedList | undefined = transient
-        ? undefined
-        : isSingle
-          ? singleAliases.get(own.solids)
-          : multiLists.get(own.solids);
+      let prior: IPreparedList | undefined = isEmpty
+        ? EMPTY_PREPARED
+        : transient
+          ? undefined
+          : isSingle
+            ? singleAliases.get(own.solids)
+            : multiLists.get(own.solids);
       const single: IAutoMovieRigSolid | undefined =
         isSingle && prior === undefined ? own.solids[0] : undefined;
       if (single !== undefined) {
@@ -168,7 +181,7 @@ export function prepareClearanceSelections(): ReturnType<typeof AutoMoviePhysics
           singleLists.set(single, saved);
           rememberSingleAlias(own.solids, saved);
         } else {
-          multiLists.set(own.solids, saved);
+          rememberMultiList(own.solids, saved);
         }
       }
     }
@@ -218,6 +231,17 @@ export function prepareClearanceSelections(): ReturnType<typeof AutoMoviePhysics
 
 /** Maximum retained singleton wrapper-array aliases to bound memory without unbounded retention. */
 const MAX_SINGLE_ALIASES: number = 256;
+
+/** Maximum retained multi-solid wrapper-array entries to bound memory without unbounded retention. */
+const MAX_MULTI_LISTS: number = 256;
+
+/** Shared empty link preparation so fresh empty `solids: []` arrays are never retained. */
+const EMPTY_PREPARED: IPreparedList = {
+  solids: [],
+  trees: [],
+  cores: [],
+  ball: new Float64Array(4),
+};
 
 interface IShape {
   readonly tree: Float64Array | null;

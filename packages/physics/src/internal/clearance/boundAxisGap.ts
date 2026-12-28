@@ -1,7 +1,11 @@
-import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometryQuaternion,
+} from "@automovie/geometry";
 
 import type { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhysicsClearancePreparing";
 import type { IClearancePair } from "./IClearancePair";
+import type { IClearancePart } from "./IClearancePart";
 
 /**
  * Prove separation on a world axis when both link origins travel straight.
@@ -31,8 +35,8 @@ export function boundAxisGap(
   if (pair.type !== "apart" || pair.common >= 0 || gap < 0 ||
     !a.hull?.length || !b.hull?.length || !straight(a.link) || !straight(b.link))
     return -Infinity;
-  const left = extent(a.hull);
-  const right = extent(b.hull);
+  const left = extent(a);
+  const right = extent(b);
   const reach = (left[3] + right[3]) +
     (left[0] + left[1] + left[2] + right[0] + right[1] + right[2]);
   for (let axis = 0; axis < 3; ++axis) {
@@ -78,7 +82,37 @@ export function boundAxisGap(
     return !turns || !slides;
   }
 
-  function extent(hull: Float64Array): [number, number, number, number] {
+  function extent(part: IClearancePart): [number, number, number, number] {
+    const own = part.solids[0];
+    if (part.solids.length === 1 && own?.type === "convex" && own.solid.kind === "box") {
+      const { halfExtents: { x: hx, y: hy, z: hz }, transform: { position, rotation } } = own.solid;
+      if (hx >= 0 && hy >= 0 && hz >= 0) {
+        if (rotation.x === 0 && rotation.y === 0 && rotation.z === 0) {
+          const ex: number = Math.abs(position.x) + hx;
+          const ey: number = Math.abs(position.y) + hy;
+          const ez: number = Math.abs(position.z) + hz;
+          return [
+            position.x === 0 ? ex : ex + 4 * (Number.EPSILON * ex + Number.MIN_VALUE),
+            position.y === 0 ? ey : ey + 4 * (Number.EPSILON * ey + Number.MIN_VALUE),
+            position.z === 0 ? ez : ez + 4 * (Number.EPSILON * ez + Number.MIN_VALUE),
+            0,
+          ];
+        }
+        const u0 = AutoMovieGeometryQuaternion.rotateVector(rotation, { x: hx, y: 0, z: 0 });
+        const u1 = AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 0, y: hy, z: 0 });
+        const u2 = AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 0, y: 0, z: hz });
+        const ex: number = Math.abs(position.x) + Math.abs(u0.x) + Math.abs(u1.x) + Math.abs(u2.x);
+        const ey: number = Math.abs(position.y) + Math.abs(u0.y) + Math.abs(u1.y) + Math.abs(u2.y);
+        const ez: number = Math.abs(position.z) + Math.abs(u0.z) + Math.abs(u1.z) + Math.abs(u2.z);
+        return [
+          ex + 32 * (Number.EPSILON * ex + Number.MIN_VALUE),
+          ey + 32 * (Number.EPSILON * ey + Number.MIN_VALUE),
+          ez + 32 * (Number.EPSILON * ez + Number.MIN_VALUE),
+          0,
+        ];
+      }
+    }
+    const hull = part.hull!;
     const size: [number, number, number, number] = [0, 0, 0, 0];
     for (let i = 0; i < hull.length; ++i)
       size[i % 4] = Math.max(size[i % 4]!, Math.abs(hull[i]!));

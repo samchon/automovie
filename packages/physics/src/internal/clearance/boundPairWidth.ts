@@ -1,4 +1,8 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+} from "@automovie/geometry";
+import type { IAutoMovieRigSolid } from "@automovie/interface";
 
 import type { IClearanceGround } from "./IClearanceGround";
 import type { IClearancePair } from "./IClearancePair";
@@ -98,10 +102,13 @@ export function boundPairWidth(
   }
   /** How far a side reaches along `+dir` and `-dir` in a single corner pass. */
   function reachBoth(
-    { link, hull }: IClearancePart,
+    part: IClearancePart,
     places: Float64Array,
   ): readonly [number, number] {
+    const { link, hull } = part;
     if (hull === null || !hull.length) return [Infinity, Infinity];
+    const box = singleBox(part);
+    if (box !== null) return boxReachBoth(box, link, 7 * a.link, places, x, y, z, scratch, false);
     let pos: number = -Infinity;
     let neg: number = -Infinity;
     for (let at: number = 0; at < hull.length; at += 4) {
@@ -125,10 +132,11 @@ export function boundPairWidth(
   }
   /** How far a side reaches along the direction, or against it. */
   function reach(
-    { link, hull, solids }: IClearancePart,
+    part: IClearancePart,
     places: Float64Array,
     sign: 1 | -1,
   ): number {
+    const { link, hull, solids } = part;
     let most: number = -Infinity;
     if (hull === null) {
       for (const solid of solids) {
@@ -143,6 +151,11 @@ export function boundPairWidth(
       return most;
     }
     if (!hull.length) return Infinity;
+    const box = singleBox(part);
+    if (box !== null) {
+      const [pos, neg] = boxReachBoth(box, link, 7 * a.link, places, x, y, z, scratch, ground !== undefined);
+      return sign === 1 ? pos : neg;
+    }
     for (let at: number = 0; at < hull.length; at += 4) {
       let error: number = 0;
       if (ground) placePoint(places, 7 * link, hull, at, scratch);
@@ -163,6 +176,68 @@ export function boundPairWidth(
     }
     return most;
   }
+}
+
+type IBoxSolid = Extract<IAutoMovieRigSolid, { readonly kind: "box" }>;
+
+function singleBox({ solids }: IClearancePart): IBoxSolid | null {
+  const own = solids[0];
+  if (solids.length !== 1 || own?.type !== "convex" || own.solid.kind !== "box")
+    return null;
+  const { x, y, z } = own.solid.halfExtents;
+  return x >= 0 && y >= 0 && z >= 0 ? own.solid : null;
+}
+
+/**
+ * Closed-form support of a single-solid box along `+d` and `-d` without projecting
+ * or reading its 8-corner hull array.
+ */
+function boxReachBoth(
+  box: IBoxSolid,
+  linkIndex: number,
+  anchor: number,
+  places: Float64Array,
+  x: number,
+  y: number,
+  z: number,
+  scratch: Float64Array,
+  groundMode: boolean,
+): readonly [number, number] {
+  const link: number = 7 * linkIndex;
+  turnDirection(places, link, -1, x, y, z, scratch);
+  let lx: number = scratch[0]!;
+  let ly: number = scratch[1]!;
+  let lz: number = scratch[2]!;
+  const { rotation, position } = box.transform;
+  if (rotation.x !== 0 || rotation.y !== 0 || rotation.z !== 0) {
+    const r = AutoMovieGeometryQuaternion.rotateVector(
+      { x: -rotation.x, y: -rotation.y, z: -rotation.z, w: rotation.w },
+      { x: lx, y: ly, z: lz },
+    );
+    lx = r.x; ly = r.y; lz = r.z;
+  }
+  const { x: hx, y: hy, z: hz } = box.halfExtents;
+  const radius: number = Math.abs(lx) * hx + Math.abs(ly) * hy + Math.abs(lz) * hz;
+  const dx: number = groundMode ? places[link]! : places[link]! - places[anchor]!;
+  const dy: number = groundMode ? places[link + 1]! : places[link + 1]! - places[anchor + 1]!;
+  const dz: number = groundMode ? places[link + 2]! : places[link + 2]! - places[anchor + 2]!;
+  let cx: number = dx;
+  let cy: number = dy;
+  let cz: number = dz;
+  if (position.x !== 0 || position.y !== 0 || position.z !== 0) {
+    turnDirection(places, link, 1, position.x, position.y, position.z, scratch);
+    cx += scratch[0]!;
+    cy += scratch[1]!;
+    cz += scratch[2]!;
+  }
+  const centerDot: number = x * cx + y * cy + z * cz;
+  const scale: number =
+    Math.abs(dx) + Math.abs(dy) + Math.abs(dz) +
+    Math.abs(position.x) + Math.abs(position.y) + Math.abs(position.z) +
+    2 * (hx + hy + hz);
+  const error: number = (groundMode ? 64 : 512) * (Number.EPSILON * scale + Number.MIN_VALUE);
+  const pad: number = radius + error;
+  return [centerDot + pad, -centerDot + pad];
 }
 
 function findGround(
