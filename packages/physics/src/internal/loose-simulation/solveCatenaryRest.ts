@@ -19,6 +19,7 @@ export function solveCatenaryRest(
   one: ILooseCase,
   state: ILooseState,
   status?: { exact: boolean },
+  math: Pick<typeof Math3, "exp" | "log"> = Math3,
 ): ILooseState {
   if (status) status.exact = false;
   const { cords, strung, solids, holds, bends, curls, laws, pushes, pieces, lengths, ties, props: { gravity, interval } } = one;
@@ -238,6 +239,40 @@ export function solveCatenaryRest(
       const slackFloor: number = Math.min(1e-6, 1e-3 * one.distance);
       if (totalLen <= spanDist + slackFloor) continue;
 
+      // Two fixed endpoints with exactly 2 links: exact closed-form discrete triangle equilibrium
+      // (avoids continuum-catenary sag error on taut 2-link V-shapes with zero exp/log calls).
+      if (chain.length === 3 && spanDist > 0) {
+        const l1: number = segLengths[0]!;
+        const l2: number = segLengths[1]!;
+        if (l1 + l2 > spanDist + slackFloor && Math.abs(l1 - l2) < spanDist) {
+          const cx: number = rx / spanDist;
+          const cy: number = ry / spanDist;
+          const cz: number = rz / spanDist;
+          const dDotC: number = dx * cx + dy * cy + dz * cz;
+          const px: number = dx - dDotC * cx;
+          const py: number = dy - dDotC * cy;
+          const pz: number = dz - dDotC * cz;
+          const pMag: number = Math3.hypot(px, py, pz);
+          const along: number = (l1 * l1 - l2 * l2 + spanDist * spanDist) / (2 * spanDist);
+          const drop: number = Math.sqrt(Math.max(0, l1 * l1 - along * along));
+          const midPt: number = chain[1]!;
+          if (pMag > 0) {
+            const nx: number = px / pMag;
+            const ny: number = py / pMag;
+            const nz: number = pz / pMag;
+            places[3 * midPt] = x0 + along * cx + drop * nx;
+            places[3 * midPt + 1] = y0 + along * cy + drop * ny;
+            places[3 * midPt + 2] = z0 + along * cz + drop * nz;
+          } else {
+            places[3 * midPt] = x0 + l1 * dx;
+            places[3 * midPt + 1] = y0 + l1 * dy;
+            places[3 * midPt + 2] = z0 + l1 * dz;
+          }
+          ++solvedStrands;
+          continue;
+        }
+      }
+
       // Vertical displacement along `up = -down`.
       const upX: number = -dx;
       const upY: number = -dy;
@@ -268,58 +303,69 @@ export function solveCatenaryRest(
       const rad: number = Math.sqrt(Math.max(0, square - deltaY * deltaY));
       const targetRatio: number = rad / dh;
       if (targetRatio <= 1 + 1e-12) continue;
-      // Solve sinh(z) / z = targetRatio via safeguarded Newton to within the caller's distance tolerance.
-      const relativeTol: number = Math.max(
-        1e-9,
-        Math.min(1e-6, (0.01 * one.distance) / Math.max(totalLen, one.distance)),
-      );
+      // Solve sinh(z) / z = targetRatio via safeguarded Newton using a direct caller-space
+      // spatial sag bound (`0.5 * totalLen * |dz| / max(1, z) <= 0.1 * one.distance`).
       const excess: number = targetRatio - 1;
-      let z: number =
-        targetRatio < 3
-          ? Math.sqrt((6 * excess) / (1 + 0.3 * excess))
-          : Math3.log(2 * targetRatio) + Math3.log(Math3.log(2 * targetRatio));
+      let z: number;
+      if (targetRatio < 3) {
+        z = Math.sqrt((6 * excess) / (1 + 0.3 * excess));
+      } else {
+        const ln2r: number = math.log(2 * targetRatio);
+        z = ln2r + math.log(ln2r);
+      }
       let low: number = 0;
       let high: number = 0;
+      let expZ: number = 0;
+      let invZ: number = 0;
+      let hasExpZ: boolean = false;
       for (let iter: number = 0; iter < 12; ++iter) {
-        const expZ: number = Math3.exp(z);
-        const invZ: number = 1 / expZ;
+        expZ = math.exp(z);
+        invZ = 1 / expZ;
+        hasExpZ = true;
         const sinhIter: number = 0.5 * (expZ - invZ);
         const f: number = sinhIter - targetRatio * z;
-        if (Math.abs(f) <= relativeTol * targetRatio * z) break;
+        const df: number = 0.5 * (expZ + invZ) - targetRatio;
+        if (df > 0 && 0.5 * totalLen * Math.abs(f / df) <= 0.01 * one.distance)
+          break;
         if (f < 0) low = z;
         else high = z;
-        const df: number = 0.5 * (expZ + invZ) - targetRatio;
         const cand: number = df > 0 ? z - f / df : 0;
         if (cand > low && (high === 0 || cand < high)) {
           z = cand;
+          hasExpZ = false;
         } else {
           if (high === 0) {
             high = Math.max(z * 2, 1);
-            while (sinhOf(high) < targetRatio * high && high < 700) high *= 2;
+            while (sinhWith(math.exp, high) < targetRatio * high && high < 700) high *= 2;
           }
           z = 0.5 * (low + high);
+          hasExpZ = false;
         }
       }
       const aParam: number = dh / (2 * z);
       if (aParam <= 0 || Math.abs(deltaY) >= totalLen) continue;
-      const tParam: number = 0.5 *
-        Math3.log((totalLen + deltaY) / (totalLen - deltaY));
+      const tParam: number = deltaY === 0
+        ? 0
+        : 0.5 * math.log((totalLen + deltaY) / (totalLen - deltaY));
       const xm: number = 0.5 * dh - aParam * tParam;
       // Scaling the horizontal offset can overflow near a vertical span.
       if (Math3.overflowsBinary64(xm)) continue;
-      const expZ: number = Math3.exp(z);
-      const invZ: number = 1 / expZ;
+      if (!hasExpZ) {
+        expZ = math.exp(z);
+        invZ = 1 / expZ;
+      }
       const sinhZ: number = 0.5 * (expZ - invZ);
       const coshZ: number = 0.5 * (expZ + invZ);
-      const exp0: number = Math3.exp(-xm / aParam);
-      const inv0: number = 1 / exp0;
+      // Level pins have xm = dh / 2 = a * z, so exp(-xm / a) = invZ and cosh0 = coshZ with 0 extra exp/log calls.
+      const exp0: number = deltaY === 0 ? invZ : math.exp(-xm / aParam);
+      const inv0: number = deltaY === 0 ? expZ : 1 / exp0;
       // Analytic identity `a * sinh(t - z) = 0.5 * (deltaY * coth(z) - totalLen)` keeps symmetric pins exact.
       const s0: number = deltaY === 0
         ? -0.5 * totalLen
         : sinhZ > 0
           ? 0.5 * ((deltaY * coshZ) / sinhZ - totalLen)
           : aParam * 0.5 * (exp0 - inv0);
-      const cosh0: number = 0.5 * (exp0 + inv0);
+      const cosh0: number = deltaY === 0 ? coshZ : 0.5 * (exp0 + inv0);
       // The hyperbolic functions can overflow before the heights are subtracted.
       if (Math3.overflowsBinary64(s0) || cosh0 === Infinity) continue;
       const ux: number = hx / dh;
@@ -335,7 +381,7 @@ export function solveCatenaryRest(
         const h: number = Math3.hypot(v, 1);
         // Branch on sign of v to prevent catastrophic cancellation when v << -1.
         const asinhV: number =
-          v >= 0 ? Math3.log(v + h) : -Math3.log(-v + h);
+          v >= 0 ? math.log(v + h) : -math.log(-v + h);
         const xi: number = xm + aParam * asinhV;
         // cosh(asinh(v)) = sqrt(v^2 + 1) = h avoids two exp() calls per interior point.
         const yi: number = aParam * (h - cosh0);
@@ -369,24 +415,9 @@ export function solveCatenaryRest(
         places[3 * pt + 1] = nextCoords[slot + 1]!;
         places[3 * pt + 2] = nextCoords[slot + 2]!;
       }
-      // Verify discrete chord lengths match rest segment lengths within tolerance/4
-      // before certifying a 2-pin catenary as exact discrete equilibrium.
-      if (exactDiscrete) {
-        const tol: number = one.distance / 4;
-        for (let i: number = 0; i < chain.length - 1; ++i) {
-          const p0: number = 3 * chain[i]!;
-          const p1: number = 3 * chain[i + 1]!;
-          const chord: number = Math3.hypot(
-            places[p1]! - places[p0]!,
-            places[p1 + 1]! - places[p0 + 1]!,
-            places[p1 + 2]! - places[p0 + 2]!,
-          );
-          if (Math.abs(chord - segLengths[i]!) > tol) {
-            exactDiscrete = false;
-            break;
-          }
-        }
-      }
+      // A continuum catenary on N >= 3 discrete links differs from the discrete polygon equilibrium
+      // by O(h^2 / (8a)) even when chord residuals are small; keep it as a warm start for settling.
+      exactDiscrete = false;
       ++solvedStrands;
     }
   }
@@ -455,7 +486,7 @@ export function solveCatenaryRest(
   return { ...state, places, before: places, rest: places };
 }
 
-function sinhOf(x: number): number {
-  const e: number = Math3.exp(x);
+function sinhWith(exp: (x: number) => number, x: number): number {
+  const e: number = exp(x);
   return 0.5 * (e - 1 / e);
 }

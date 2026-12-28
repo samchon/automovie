@@ -14,6 +14,7 @@ const { writeSineCosine } = AutoMovieGeometryBinary64Operations;
  *
  * @param whole Length of the arc (nonzero local reference extent).
  * @param apart Distance of both ends, at most `whole`.
+ * @param tolerance Maximum allowed chord endpoint mismatch in metres before safeguarded Newton polishing.
  * @param readTrig Optional deterministic `(sin, cos)` evaluator seam.
  * @returns For the way along the arc its share of the chord and how far it lies beside it, metres
  *   both.
@@ -21,10 +22,12 @@ const { writeSineCosine } = AutoMovieGeometryBinary64Operations;
 export function layArc(
   whole: number,
   apart: number,
+  tolerance: number = 0.005 * whole,
   readTrig: typeof writeSineCosine = writeSineCosine,
 ): (
   way: number,
 ) => readonly [along: number, deep: number] {
+  if (!(whole > 0)) return () => [0, 0];
   if (apart >= whole) return (way) => [(way * apart) / whole, 0];
   // Half of the angle over which the arc goes: sin(x) / x is the distance over the length.
   const trig: Float64Array = new Float64Array(2);
@@ -45,10 +48,30 @@ export function layArc(
       high = Math.PI - u * (1 + ratio * (DEEP_C1 + ratio * (DEEP_C2 + ratio * DEEP_C3)));
     }
   }
-  const radius: number = whole / (2 * high);
   readTrig(high, trig, 0);
-  const sinHigh: number = trig[0]!;
-  const cosHigh: number = trig[1]!;
+  let sinHigh: number = trig[0]!;
+  let cosHigh: number = trig[1]!;
+  // Polish with safeguarded Newton only when the caller's chord/shortest-piece tolerance
+  // is tighter than the closed-form seed's endpoint mismatch.
+  if (apart > 0 && tolerance > 0) {
+    let low: number = 0;
+    let upper: number = Math.PI;
+    for (let polish: number = 0; polish < 6; ++polish) {
+      const f: number = sinHigh * whole - apart * high;
+      if (Math.abs(f) <= tolerance * high) break;
+      if (f > 0) low = high;
+      else upper = high;
+      const df: number = cosHigh * whole - apart;
+      const cand: number = df < 0 ? high - f / df : 0;
+      const next: number = cand > low && cand < upper ? cand : 0.5 * (low + upper);
+      if (next === high) break;
+      high = next;
+      readTrig(high, trig, 0);
+      sinHigh = trig[0]!;
+      cosHigh = trig[1]!;
+    }
+  }
+  const radius: number = whole / (2 * high);
   const oneMinusCosHigh: number = cosHigh >= 0
     ? (sinHigh * sinHigh) / (1 + cosHigh)
     : 1 - cosHigh;

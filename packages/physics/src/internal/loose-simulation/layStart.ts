@@ -191,7 +191,7 @@ export function layStart(
     { points },
   ) => owners[points[0]] === number), distance);
 
-  for (const { index, first, count, start, cord } of cords) {
+  for (const { index, first, count, start, pieces: cordPieces, cord } of cords) {
     const own: readonly number[] = Array.from({ length: count }, (_, point) => first + point).filter(
       (point) => spots.has(point),
     );
@@ -203,7 +203,15 @@ export function layStart(
         ),
       );
     }
-    if (own.length === 0 || Math.max(...own.map(miss)) <= distance) {
+    let minCordPiece: number = Infinity;
+    for (let piece: number = start; piece < start + cordPieces; ++piece) {
+      const pieceLen: number = lengths[piece]!;
+      if (pieceLen > 0 && pieceLen < minCordPiece) minCordPiece = pieceLen;
+    }
+    const snapLimit: number = minCordPiece < Infinity
+      ? Math.min(distance, 0.005 * minCordPiece)
+      : distance;
+    if (own.length === 0 || Math.max(...own.map(miss)) <= snapLimit) {
       for (const point of own) places.set(spots.get(point)!, 3 * point);
       continue;
     }
@@ -240,11 +248,13 @@ export function layStart(
         chord[0] * chord[0] + chord[1] * chord[1] + chord[2] * chord[2],
       );
       let whole: number = 0;
-      for (let point: number = from; point < to; ++point)
-        whole += lengths[start +
-        ((point -
-        first) %
-        count)];
+      let minPiece: number = Infinity;
+      for (let point: number = from; point < to; ++point) {
+        const pieceLen: number = lengths[start + ((point - first) % count)]!;
+        whole += pieceLen;
+        if (pieceLen > 0 && pieceLen < minPiece) minPiece = pieceLen;
+      }
+      if (!(whole > 0)) continue;
       const deep: number = Math.sqrt(Math.max(0, whole * whole - apart * apart)) /
         2;
       const down: readonly number[] = sag(chord, apart, [
@@ -252,7 +262,14 @@ export function layStart(
         gravity.y,
         gravity.z,
       ]);
-      const arc = cord.bend > 0 ? layArc(whole, apart) : null;
+      // Bound endpoint chord mismatch by the shortest affected piece and caller distance tolerance
+      // so pinning the final endpoint does not tilt or stretch a short last edge beyond 0.5 deg / 0.5%.
+      const arcTolerance: number = Math.min(
+        0.005 * whole,
+        distance / 4,
+        minPiece < Infinity ? 0.005 * minPiece : 0.005 * whole,
+      );
+      const arc = cord.bend > 0 ? layArc(whole, apart, arcTolerance) : null;
       if (arc && deep > distance && to < from + count)
         report.tell("missing", [bodies[index].body, to - from], "a state at the begin, where several rests are possible", `Cord "${cord.id}" of body ${bodies[index].body} resists a bend, and between points ${from - first} and ${(to - first) % count} it is ${whole - apart} metres longer than its holds are apart. It may rest on more than one side. That to which the weight pulls is taken, or any where the weight pulls along it.`, "Give the state at the begin on the side that is wanted.");
       const ahead: readonly number[] = apart > 0

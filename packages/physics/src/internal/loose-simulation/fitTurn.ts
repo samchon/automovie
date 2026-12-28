@@ -19,25 +19,23 @@ const NEWTON_TRUST: number = 0.75;
 /** Fallback scalar-damped stopping threshold when the Hessian is singular/semidefinite. */
 const FITS: number = 1 / 1_073_741_824;
 
-/**
- * Relative negative-eigenvalue threshold for `H = tr(M) I - sym(M)`.
- * A `180 deg` flip around the unit eigenvector `u` of `λ_min(H) < 0` strictly increases
- * `tr(R S^T)` by `-2 λ_min(H) > 0`, escaping all saddle points, local minima, and near-half-turns.
- */
-const NEGATIVE_HESSIAN: number = 1e-12;
+/** Maximum 180 deg axis flips allowed to reach the positive singular-value octant (at most 2 suffice in 3D). */
+const MAX_FLIPS: number = 3;
 
 /**
  * Find the turn that brings some points of a shape nearest to their places.
  *
  * Uses exact `3x3` symmetric `SO(3)` Lie-algebra Newton steps (`H = tr(M) I - sym(M)`),
- * escapes non-PSD Hessians (half-turns, near-half-turns, and saddle stationary points)
- * via exact `180 deg` flips about the minimum eigenvector of `H`, and stops once the
- * quadratic Newton step certifies final shortest orientation error within `<= 0.5 deg`.
+ * escapes non-PSD Hessians (half-turns, near-half-turns, thin full-rank shapes, and saddle
+ * stationary points) via cancellation-free exact `180 deg` flips about principal axes of `H`
+ * whenever `Δtr > 0`, and stops once the quadratic Newton step certifies final shortest
+ * orientation error within `<= 0.5 deg`.
  *
  * @param from Places on the shape, three numbers for each point.
  * @param to Places in the world.
  * @param turn A turn from which the search begins.
  * @param stepTurn Optional deterministic axis-angle quaternion seam.
+ * @param readAxes Optional deterministic symmetric 3x3 eigensolver seam.
  * @returns A unit quaternion.
  * @reference Müller, Bender, Chentanez and Macklin, A robust method to extract the rotational
  *   part of deformations, Motion in Games 2016.
@@ -47,6 +45,7 @@ export function fitTurn(
   to: Float64Array,
   turn: readonly number[],
   stepTurn: typeof turnAbout = turnAbout,
+  readAxes: typeof readPrincipal = readPrincipal,
 ): readonly number[] {
   const count: number = from.length / 3;
   if (count === 0) return turn;
@@ -103,6 +102,7 @@ export function fitTurn(
   }
 
   let found: readonly number[] = turn;
+  let flips: number = 0;
   for (let round: number = 0; round < ROUNDS; ++round) {
     const qx: number = found[0]!;
     const qy: number = found[1]!;
@@ -194,28 +194,70 @@ export function fitTurn(
       }
     }
     if (!spd) {
-      // Non-SPD Hessian: check if H has a strictly negative eigenvalue (saddle, local minimum, or >90 deg).
+      // Non-SPD Hessian: test exact cancellation-free Δtr(u) along principal axes of H
+      // so thin full-rank shapes (e.g. ε = 2^-22, H_min = -4ε^2) escape 180 deg saddles
+      // while true rank-deficient shapes (collinear/planar, Δtr <= 0) never flip spuriously.
       const mScale: number =
         Math.abs(m00) + Math.abs(m11) + Math.abs(m22) +
         Math.abs(m01) + Math.abs(m10) + Math.abs(m02) +
         Math.abs(m20) + Math.abs(m12) + Math.abs(m21);
       if (mScale === 0) break;
-      const { values, axes } = readPrincipal(
-        Float64Array.of(h00, h01, h02, 0, h11, h12, 0, 0, h22),
-      );
-      let minIdx: number = 0;
-      if (values[1] < values[minIdx]!) minIdx = 1;
-      if (values[2] < values[minIdx]!) minIdx = 2;
-      if (values[minIdx]! < -NEGATIVE_HESSIAN * mScale) {
-        // Exact 180 deg flip around the minimum eigenvector strictly increases tr(R S^T) by -2 * λ_min.
-        found = multiplyTurns(
-          [axes[minIdx]!, axes[3 + minIdx]!, axes[6 + minIdx]!, 0],
-          found,
+      const zeroSkew: boolean = mx === 0 && my === 0 && mz === 0;
+      if (flips < MAX_FLIPS) {
+        const { values, axes } = readAxes(
+          Float64Array.of(h00, h01, h02, 0, h11, h12, 0, 0, h22),
         );
-        continue;
+        const r0DotS0: number = r0x * s00 + r0y * s01 + r0z * s02;
+        const r1DotS1: number = r1x * s10 + r1y * s11 + r1z * s12;
+        const r2DotS2: number = r2x * s20 + r2y * s21 + r2z * s22;
+        let bestIdx: number = -1;
+        let bestDelta: number = 0;
+        let minVal: number = values[0];
+        let minIdx: number = 0;
+        if (values[1] < minVal) {
+          minVal = values[1];
+          minIdx = 1;
+        }
+        if (values[2] < minVal) {
+          minVal = values[2];
+          minIdx = 2;
+        }
+        for (let k: number = 0; k < 3; ++k) {
+          if (!zeroSkew && k !== minIdx && values[k]! >= 0) continue;
+          const ux: number = axes[k]!;
+          const uy: number = axes[3 + k]!;
+          const uz: number = axes[6 + k]!;
+          const ur0: number = ux * r0x + uy * r0y + uz * r0z;
+          const us0: number = ux * s00 + uy * s01 + uz * s02;
+          const ur1: number = ux * r1x + uy * r1y + uz * r1z;
+          const us1: number = ux * s10 + uy * s11 + uz * s12;
+          const ur2: number = ux * r2x + uy * r2y + uz * r2z;
+          const us2: number = ux * s20 + uy * s21 + uz * s22;
+          // Exact 180 deg flip gain: Δtr = 2 * Σ ((u·r_k)(u·s_k) - r_k·s_k).
+          const delta: number = 2 * (
+            (ur0 * us0 - r0DotS0) +
+            (ur1 * us1 - r1DotS1) +
+            (ur2 * us2 - r2DotS2)
+          );
+          if (delta > bestDelta) {
+            bestDelta = delta;
+            bestIdx = k;
+          }
+        }
+        const certified: boolean =
+          bestIdx >= 0 &&
+          (values[bestIdx]! < 0 || bestDelta > 64 * Number.EPSILON * mScale);
+        if (certified) {
+          ++flips;
+          found = multiplyTurns(
+            [axes[bestIdx]!, axes[3 + bestIdx]!, axes[6 + bestIdx]!, 0],
+            found,
+          );
+          continue;
+        }
       }
       // Positive semidefinite degenerate Hessian (e.g. collinear/planar shape) with zero skew is globally optimal.
-      if (mx === 0 && my === 0 && mz === 0) break;
+      if (zeroSkew) break;
       const size: number = Math.abs(m00 + m11 + m22);
       if (size === 0) break;
       sx = mx / size;

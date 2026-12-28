@@ -1,13 +1,21 @@
+import { qclose } from "@automovie/config";
 import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { fitTurn } from "./fitTurn";
 import { layAttitudes } from "./layAttitudes";
+import { multiplyTurns } from "./multiplyTurns";
+import { readPrincipal } from "./readPrincipal";
 import { turnAbout } from "./turnAbout";
 import { turnVectorBy } from "./turnVectorBy";
 
 const ROTATION_LIMIT_DEG: number = 0.5;
+const ROTATION_LIMIT_RAD: number = Math3.radians(ROTATION_LIMIT_DEG);
+
+function toQuatObj(q: readonly number[]): { readonly x: number; readonly y: number; readonly z: number; readonly w: number } {
+  return { x: q[0]!, y: q[1]!, z: q[2]!, w: q[3]! };
+}
 
 /** Shortest orientation error between two unit quaternions, in degrees. */
 function shortestAngleDeg(a: readonly number[], b: readonly number[]): number {
@@ -18,7 +26,21 @@ function shortestAngleDeg(a: readonly number[], b: readonly number[]): number {
   return Math3.degrees(2 * Math3.acos(dot));
 }
 
-const passesRotationPolicy = (deg: number): boolean => deg <= ROTATION_LIMIT_DEG;
+/** Rotate every point in a flat 3N cloud by quaternion `q` and optionally shift by `offset`. */
+function rotateCloud(
+  from: Float64Array,
+  q: readonly number[],
+  offset: readonly [number, number, number] = [0, 0, 0],
+): Float64Array {
+  const out: Float64Array = new Float64Array(from.length);
+  for (let i: number = 0; i < from.length; i += 3) {
+    const r = turnVectorBy(q, [from[i]!, from[i + 1]!, from[i + 2]!]);
+    out[i] = r[0]! + offset[0];
+    out[i + 1] = r[1]! + offset[1];
+    out[i + 2] = r[2]! + offset[2];
+  }
+  return out;
+}
 
 /** Cross-covariance columns `S[col][row] = Σ (to_row - now_row) * (from_col - then_col)`. */
 function covariance(from: Float64Array, to: Float64Array): readonly (readonly [number, number, number])[] {
@@ -71,14 +93,13 @@ function measureOptimality(
 
 /**
  * Fully independent exact global polar-rotation reference via Horn (1987) 4x4 symmetric
- * Davenport K-matrix maximum eigenvector (Jacobi eigendecomposition, zero calls to `fitTurn`).
+ * Davenport K-matrix maximum eigenvector (scale-normalized Jacobi eigendecomposition,
+ * zero calls to `fitTurn`).
  */
 function referenceHornTurn(
   from: Float64Array,
   to: Float64Array,
 ): readonly [number, number, number, number] {
-  // B_{ab} = Σ (from_a - then_a) * (to_b - now_b) = S[a][b].
-  // Maximize q^T K q for quaternion [x, y, z, w] where R(q) maximizes Σ (R(q) f_i) . t_i.
   const s = covariance(from, to);
   const sxx = s[0]![0];
   const sxy = s[0]![1];
@@ -96,6 +117,12 @@ function referenceHornTurn(
     [szx + sxz, syz + szy, -sxx - syy + szz, sxy - syx],
     [syz - szy, szx - sxz, sxy - syx, sxx + syy + szz],
   ];
+  let kScale: number = 0;
+  for (let p: number = 0; p < 4; ++p)
+    for (let q: number = 0; q < 4; ++q)
+      if (Math.abs(k[p]![q]!) > kScale) kScale = Math.abs(k[p]![q]!);
+  if (kScale === 0) return [0, 0, 0, 1];
+  const cutoff: number = 1e-15 * kScale;
   const v: number[][] = [
     [1, 0, 0, 0],
     [0, 1, 0, 0],
@@ -108,7 +135,7 @@ function referenceHornTurn(
       for (let q: number = p + 1; q < 4; ++q) {
         const apq: number = k[p]![q]!;
         if (Math.abs(apq) > maxOff) maxOff = Math.abs(apq);
-        if (Math.abs(apq) <= 1e-15) continue;
+        if (Math.abs(apq) <= cutoff) continue;
         const tau: number = (k[q]![q]! - k[p]![p]!) / (2 * apq);
         const t: number = (tau >= 0 ? 1 : -1) / (Math.abs(tau) + Math.sqrt(1 + tau * tau));
         const c: number = 1 / Math.sqrt(1 + t * t);
@@ -134,7 +161,7 @@ function referenceHornTurn(
           v[r]![q] = sn * vrp + c * vrq;
         }
       }
-    if (maxOff <= 1e-15) break;
+    if (maxOff <= cutoff) break;
   }
   let best: number = 0;
   for (let i: number = 1; i < 4; ++i)
@@ -144,12 +171,73 @@ function referenceHornTurn(
   return [q[0] / len, q[1] / len, q[2] / len, q[3] / len];
 }
 
+/** Matched pre-optimization Müller scalar-damped control (64 rounds, 2^-30 stop) for same-input work comparisons. */
+function oldMullerFitTurn(
+  from: Float64Array,
+  to: Float64Array,
+  turn: readonly number[],
+): { readonly turn: readonly number[]; readonly rounds: number } {
+  const s = covariance(from, to);
+  let found: readonly number[] = turn;
+  let rounds: number = 0;
+  const fits: number = 1 / 1_073_741_824;
+  for (let round: number = 0; round < 64; ++round) {
+    const r0 = turnVectorBy(found, [1, 0, 0]);
+    const r1 = turnVectorBy(found, [0, 1, 0]);
+    const r2 = turnVectorBy(found, [0, 0, 1]);
+    const m00: number = r0[0]! * s[0]![0] + r1[0]! * s[1]![0] + r2[0]! * s[2]![0];
+    const m01: number = r0[0]! * s[0]![1] + r1[0]! * s[1]![1] + r2[0]! * s[2]![1];
+    const m02: number = r0[0]! * s[0]![2] + r1[0]! * s[1]![2] + r2[0]! * s[2]![2];
+    const m10: number = r0[1]! * s[0]![0] + r1[1]! * s[1]![0] + r2[1]! * s[2]![0];
+    const m11: number = r0[1]! * s[0]![1] + r1[1]! * s[1]![1] + r2[1]! * s[2]![1];
+    const m12: number = r0[1]! * s[0]![2] + r1[1]! * s[1]![2] + r2[1]! * s[2]![2];
+    const m20: number = r0[2]! * s[0]![0] + r1[2]! * s[1]![0] + r2[2]! * s[2]![0];
+    const m21: number = r0[2]! * s[0]![1] + r1[2]! * s[1]![1] + r2[2]! * s[2]![1];
+    const m22: number = r0[2]! * s[0]![2] + r1[2]! * s[1]![2] + r2[2]! * s[2]![2];
+    const mx: number = m12 - m21;
+    const my: number = m20 - m02;
+    const mz: number = m01 - m10;
+    const size: number = Math.abs(m00 + m11 + m22) + 1e-9;
+    const sx: number = mx / size;
+    const sy: number = my / size;
+    const sz: number = mz / size;
+    ++rounds;
+    found = multiplyTurns(turnAbout(sx, sy, sz), found);
+    if (sx * sx + sy * sy + sz * sz <= fits * fits) break;
+  }
+  return { turn: found, rounds };
+}
+
+/** Count both `stepTurn` and `readPrincipal` work performed inside `fitTurn`. */
+function fitTurnCounted(
+  from: Float64Array,
+  to: Float64Array,
+  turn: readonly number[],
+): { readonly turn: readonly number[]; readonly stepCalls: number; readonly axesCalls: number; readonly totalOps: number } {
+  let stepCalls: number = 0;
+  let axesCalls: number = 0;
+  const out = fitTurn(
+    from,
+    to,
+    turn,
+    (x, y, z) => {
+      ++stepCalls;
+      return turnAbout(x, y, z);
+    },
+    (given) => {
+      ++axesCalls;
+      return readPrincipal(given);
+    },
+  );
+  return { turn: out, stepCalls, axesCalls, totalOps: stepCalls + axesCalls };
+}
+
 describe("fitTurn SO(3) Newton rotation extraction under <= 0.5 deg policy", (): void => {
-  test("escapes exact and near half-turn saddle points including composed layAttitudes path", (): void => {
+  test("escapes exact, thin full-rank (eps = 2^-22), and near half-turn saddles including composed layAttitudes path", (): void => {
     const id = [0, 0, 0, 1] as const;
+    const halfTurnX = [1, 0, 0, 0] as const;
 
     // 1. Exact half-turn counterexample: rest ordered +X,-X,+Y,-Y,+Z,-Z, target rotated 180 deg around X.
-    //    First edge (+X -> -X) is unchanged, so identity seed yields diagonal saddle covariance diag(2, -2, -2) with zero skew.
     const restAxes = Float64Array.of(
       1, 0, 0,
       -1, 0, 0,
@@ -158,31 +246,91 @@ describe("fitTurn SO(3) Newton rotation extraction under <= 0.5 deg policy", ():
       0, 0, 1,
       0, 0, -1,
     );
-    const halfTurnX = [1, 0, 0, 0] as const;
-    const targetHalfX = Float64Array.of(
+    const targetHalfX = rotateCloud(restAxes, halfTurnX);
+    const halfRes = fitTurnCounted(restAxes, targetHalfX, id);
+    const refHalfX = referenceHornTurn(restAxes, targetHalfX);
+    assert.ok(qclose(toQuatObj(refHalfX), toQuatObj(halfTurnX), 1e-12));
+    assert.ok(
+      qclose(toQuatObj(halfRes.turn), toQuatObj(halfTurnX), ROTATION_LIMIT_RAD),
+      `exact half-turn X missed: err=${shortestAngleDeg(halfRes.turn, halfTurnX)} deg`,
+    );
+    const optHalfX = measureOptimality(halfRes.turn, covariance(restAxes, targetHalfX));
+    assert.ok(Math.abs(optHalfX.trace - 6) <= 1e-12, `expected global max trace 6, got ${optHalfX.trace}`);
+    assert.equal(halfRes.stepCalls, 0);
+    assert.equal(halfRes.axesCalls, 1, "exact saddle flip uses 1 eigensolve and 0 trig steps");
+
+    // 2. Full-rank thin shape counterexample: ±X, ±εY, ±εZ with ε = 2^-22, target X half-turn, identity seed.
+    //    M = diag(2, -2ε², -2ε²), H_min = -4ε² ≈ -2.27e-13: must escape the 180 deg saddle across scales and translations.
+    const eps: number = 1 / 4_194_304;
+    const thinBase = Float64Array.of(
       1, 0, 0,
       -1, 0, 0,
-      0, -1, 0,
-      0, 1, 0,
-      0, 0, -1,
-      0, 0, 1,
+      0, eps, 0,
+      0, -eps, 0,
+      0, 0, eps,
+      0, 0, -eps,
     );
-    let halfCalls: number = 0;
-    const foundHalfX = fitTurn(restAxes, targetHalfX, id, (x, y, z) => {
-      ++halfCalls;
-      return turnAbout(x, y, z);
-    });
-    const refHalfX = referenceHornTurn(restAxes, targetHalfX);
-    assert.ok(shortestAngleDeg(refHalfX, halfTurnX) <= 1e-12);
-    assert.ok(
-      passesRotationPolicy(shortestAngleDeg(foundHalfX, halfTurnX)),
-      `exact half-turn X missed: err=${shortestAngleDeg(foundHalfX, halfTurnX)} deg`,
-    );
-    const optHalfX = measureOptimality(foundHalfX, covariance(restAxes, targetHalfX));
-    assert.ok(Math.abs(optHalfX.trace - 6) <= 1e-12, `expected global max trace 6, got ${optHalfX.trace}`);
-    assert.equal(halfCalls, 0, "exact saddle flip requires 0 trig stepTurn calls");
+    for (const scale of [1e-4, 1, 1e4]) {
+      const scaledFrom = Float64Array.from(thinBase, (v) => v * scale);
+      const scaledTo = rotateCloud(scaledFrom, halfTurnX, [1000, -500, 250]);
+      const thinRes = fitTurnCounted(scaledFrom, scaledTo, id);
+      const thinRef = referenceHornTurn(scaledFrom, scaledTo);
+      assert.ok(qclose(toQuatObj(thinRef), toQuatObj(halfTurnX), 1e-10), `Horn ref failed at scale=${scale}`);
+      assert.ok(
+        qclose(toQuatObj(thinRes.turn), toQuatObj(halfTurnX), ROTATION_LIMIT_RAD),
+        `thin ε=2^-22 half-turn scale=${scale} missed: err=${shortestAngleDeg(thinRes.turn, halfTurnX)} deg`,
+      );
+      assert.equal(thinRes.stepCalls, 0);
+      assert.equal(thinRes.axesCalls, 1);
+    }
 
-    // 2. Near half-turns (179.9, 179, 175, 150 deg) around cardinal and tilted axes on isotropic & 30:1 anisotropic shapes.
+    // Tilted full-rank thin shape (general rotation Q applied before the 180 deg flip about Q e_x).
+    const qTilt = turnAbout(0.7, -0.5, 0.9);
+    const tiltedThinFrom = rotateCloud(thinBase, qTilt);
+    const tiltAxis = turnVectorBy(qTilt, [1, 0, 0]);
+    const qHalfTilt = [tiltAxis[0]!, tiltAxis[1]!, tiltAxis[2]!, 0] as const;
+    const tiltedThinTo = rotateCloud(tiltedThinFrom, qHalfTilt);
+    const tiltedThinRes = fitTurnCounted(tiltedThinFrom, tiltedThinTo, id);
+    assert.ok(
+      qclose(toQuatObj(tiltedThinRes.turn), toQuatObj(qHalfTilt), ROTATION_LIMIT_RAD),
+      `tilted thin ε=2^-22 half-turn missed: err=${shortestAngleDeg(tiltedThinRes.turn, qHalfTilt)} deg`,
+    );
+    assert.ok(tiltedThinRes.totalOps <= 4, `tilted thin took ${tiltedThinRes.totalOps} total ops`);
+
+    // 3. Composed layAttitudes path on BOTH normal and thin (ε = 2^-22) curled cords with invariant first edge (+X).
+    for (const side of [1, eps]) {
+      const cordBases = Float64Array.of(
+        0, 0, 0,
+        1, 0, 0,
+        1, side, 0,
+        1, side, side,
+      );
+      const cordPlaces = Float64Array.of(
+        0, 0, 0,
+        1, 0, 0,
+        1, -side, 0,
+        1, -side, -side,
+      );
+      const attitudes = layAttitudes(
+        {
+          cords: [{ first: 0, count: 4, start: 0, pieces: 3 } as never],
+          curls: [{ pieces: [0, 1, 2] } as never],
+          pieces: Uint32Array.of(0, 1, 1, 2, 2, 3),
+        },
+        cordBases,
+        cordPlaces,
+        new Map(),
+      );
+      for (let piece: number = 0; piece < 3; ++piece) {
+        const q = [attitudes[4 * piece]!, attitudes[4 * piece + 1]!, attitudes[4 * piece + 2]!, attitudes[4 * piece + 3]!];
+        assert.ok(
+          qclose(toQuatObj(q), toQuatObj(halfTurnX), ROTATION_LIMIT_RAD),
+          `composed layAttitudes side=${side} piece ${piece} missed 180 deg half-turn X: err=${shortestAngleDeg(q, halfTurnX)} deg`,
+        );
+      }
+    }
+
+    // 4. Near half-turns (150..180 deg) around cardinal and tilted axes on isotropic & 30:1 anisotropic shapes.
     const tilted = [0.3, 0.8, Math.sqrt(1 - 0.09 - 0.64)] as const;
     for (const aspect of [1, 15, 30]) {
       const from = Float64Array.from(
@@ -195,70 +343,90 @@ describe("fitTurn SO(3) Newton rotation extraction under <= 0.5 deg policy", ():
         for (const deg of [150, 175, 179, 179.9, 180]) {
           const rad: number = Math3.radians(deg);
           const qTrue = turnAbout(axis[0] * rad, axis[1] * rad, axis[2] * rad);
-          const to = new Float64Array(from.length);
-          for (let i: number = 0; i < from.length; i += 3) {
-            const r = turnVectorBy(qTrue, [from[i]!, from[i + 1]!, from[i + 2]!]);
-            to[i] = r[0]!;
-            to[i + 1] = r[1]!;
-            to[i + 2] = r[2]!;
-          }
-          let calls: number = 0;
-          const found = fitTurn(from, to, id, (x, y, z) => {
-            ++calls;
-            return turnAbout(x, y, z);
-          });
-          const err: number = shortestAngleDeg(found, qTrue);
+          const to = rotateCloud(from, qTrue);
+          const res = fitTurnCounted(from, to, id);
           assert.ok(
-            passesRotationPolicy(err),
-            `near-half-turn aspect=${aspect} axis=[${axis.join(",")}] deg=${deg}: err=${err} deg > 0.5`,
+            qclose(toQuatObj(res.turn), toQuatObj(qTrue), ROTATION_LIMIT_RAD),
+            `near-half-turn aspect=${aspect} axis=[${axis.join(",")}] deg=${deg}: err=${shortestAngleDeg(res.turn, qTrue)} deg > 0.5`,
           );
-          assert.ok(calls <= 12, `near-half-turn aspect=${aspect} deg=${deg} took ${calls} calls`);
+          assert.ok(res.totalOps <= 14, `near-half-turn aspect=${aspect} deg=${deg} took ${res.totalOps} total ops`);
         }
     }
+  });
 
-    // 3. Composed path via layAttitudes: unclamped curled cord whose first edge (+X -> -X) is invariant
-    //    under a 180 deg half-turn around X, so layAttitudes.ts:46 seeds identity into fitTurn.
-    const cordBases = Float64Array.of(
-      0, 0, 0,
-      1, 0, 0,
-      1, 1, 0,
-      1, 1, 1,
+  test("distinguishes true rank loss, zero/empty/unchanged clouds, and scaling/translation invariance", (): void => {
+    const id = [0, 0, 0, 1] as const;
+
+    // 1. True rank-1 collinear (±X): aligned stays optimal with 0 steps; reversed (-X) aligns +X -> -X.
+    const collinear = Float64Array.of(1, 0, 0, -1, 0, 0);
+    const colAligned = fitTurnCounted(collinear, collinear, id);
+    assert.equal(colAligned.stepCalls, 0);
+    assert.equal(colAligned.axesCalls, 1);
+    const colImage = turnVectorBy(colAligned.turn, [1, 0, 0]);
+    assert.ok(Math.abs(colImage[0]! - 1) <= 1e-12 && Math.abs(colImage[1]!) <= 1e-12 && Math.abs(colImage[2]!) <= 1e-12);
+
+    const colReversed = Float64Array.of(-1, 0, 0, 1, 0, 0);
+    const colFlip = fitTurnCounted(collinear, colReversed, id);
+    const flippedX = turnVectorBy(colFlip.turn, [1, 0, 0]);
+    assert.ok(Math.abs(flippedX[0]! + 1) <= 1e-12 && Math.abs(flippedX[1]!) <= 1e-12 && Math.abs(flippedX[2]!) <= 1e-12);
+    assert.equal(colFlip.stepCalls, 0);
+    assert.equal(colFlip.axesCalls, 2);
+
+    // 2. True rank-2 planar (±X, ±Y): aligned is strictly SPD (0 steps, 0 eigensolves); X half-turn flips cleanly.
+    const planar = Float64Array.of(1, 0, 0, -1, 0, 0, 0, 1, 0, 0, -1, 0);
+    const planarSame = fitTurnCounted(planar, planar, id);
+    assert.equal(planarSame.totalOps, 0);
+    assert.ok(qclose(toQuatObj(planarSame.turn), toQuatObj(id), 1e-12));
+
+    const planarHalfX = fitTurnCounted(planar, rotateCloud(planar, [1, 0, 0, 0]), id);
+    assert.ok(qclose(toQuatObj(planarHalfX.turn), toQuatObj([1, 0, 0, 0]), 1e-12));
+    assert.equal(planarHalfX.stepCalls, 0);
+    assert.equal(planarHalfX.axesCalls, 1);
+
+    // 3. Zero-extent coincident cloud and empty cloud preserve seed with 0 work.
+    const coincident = Float64Array.of(5, -3, 2, 5, -3, 2, 5, -3, 2);
+    const seed = turnAbout(0.2, -0.3, 0.4);
+    const zeroRes = fitTurnCounted(coincident, coincident, seed);
+    assert.equal(zeroRes.totalOps, 0);
+    assert.ok(qclose(toQuatObj(zeroRes.turn), toQuatObj(seed), 1e-12));
+
+    const emptyRes = fitTurnCounted(new Float64Array(0), new Float64Array(0), seed);
+    assert.equal(emptyRes.totalOps, 0);
+    assert.ok(qclose(toQuatObj(emptyRes.turn), toQuatObj(seed), 1e-12));
+
+    // 4. Scale and translation invariance on a sheared 3D cloud (with normalized Horn reference).
+    const base = Float64Array.of(
+      1, 0.2, -0.3,
+      -0.8, 1.1, 0.4,
+      0.3, -0.9, 1.2,
+      -0.5, -0.4, -1.1,
     );
-    const cordPlaces = Float64Array.of(
-      0, 0, 0,
-      1, 0, 0,
-      1, -1, 0,
-      1, -1, -1,
-    );
-    const attitudes = layAttitudes(
-      {
-        cords: [{ first: 0, count: 4, start: 0, pieces: 3 } as never],
-        curls: [{ pieces: [0, 1, 2] } as never],
-        pieces: Uint32Array.of(0, 1, 1, 2, 2, 3),
-      },
-      cordBases,
-      cordPlaces,
-      new Map(),
-    );
-    for (let piece: number = 0; piece < 3; ++piece) {
-      const q = [attitudes[4 * piece]!, attitudes[4 * piece + 1]!, attitudes[4 * piece + 2]!, attitudes[4 * piece + 3]!];
-      const err: number = shortestAngleDeg(q, halfTurnX);
+    const qTrue = turnAbout(0.4, -0.7, 0.5);
+    const baseSheared = new Float64Array(base.length);
+    for (let i: number = 0; i < base.length; i += 3) {
+      const r = turnVectorBy(qTrue, [base[i]! + 0.15 * base[i + 1]!, base[i + 1]! * 1.08, base[i + 2]!]);
+      baseSheared[i] = r[0]!;
+      baseSheared[i + 1] = r[1]!;
+      baseSheared[i + 2] = r[2]!;
+    }
+    const unitRef = referenceHornTurn(base, baseSheared);
+    for (const scale of [1e-4, 1, 1e4]) {
+      const f = Float64Array.from(base, (v, idx) => v * scale + (idx % 3 === 0 ? 100 : -200) * scale);
+      const t = Float64Array.from(baseSheared, (v, idx) => v * scale + (idx % 3 === 1 ? 500 : -300) * scale);
+      const refScaled = referenceHornTurn(f, t);
+      const refOpt = measureOptimality(refScaled, covariance(f, t));
+      assert.ok(refOpt.skewNorm <= 1e-11 * refOpt.scale, `normalized Horn skew ${refOpt.skewNorm} at scale=${scale}`);
+      assert.ok(qclose(toQuatObj(refScaled), toQuatObj(unitRef), 1e-10));
+      const res = fitTurnCounted(f, t, id);
       assert.ok(
-        passesRotationPolicy(err),
-        `composed layAttitudes piece ${piece} missed 180 deg half-turn X: err=${err} deg`,
+        qclose(toQuatObj(res.turn), toQuatObj(refScaled), ROTATION_LIMIT_RAD),
+        `scale=${scale} err=${shortestAngleDeg(res.turn, refScaled)} deg`,
       );
     }
   });
 
-  test("passes shortest orientation error <= 0.5 deg with discriminating controls, independent Horn reference, zero-rotation handling, reduced rounds, and nonzero approximation", (): void => {
-    // Discriminating boundary controls (below, at inclusive 0.5 deg, above 0.5 deg).
+  test("passes measured pose orientation controls below/at/above 0.5 deg and proves reduced total work vs matched old Müller control", (): void => {
     const id = [0, 0, 0, 1] as const;
-    assert.equal(passesRotationPolicy(shortestAngleDeg(id, turnAbout(Math3.radians(0.49), 0, 0))), true);
-    assert.equal(passesRotationPolicy(shortestAngleDeg(id, turnAbout(Math3.radians(0.5), 0, 0))), true);
-    assert.equal(passesRotationPolicy(shortestAngleDeg(id, turnAbout(Math3.radians(0.51), 0, 0))), false);
-    // Shortest orientation distance treats q and -q as identical (0 deg, not 360 deg).
-    assert.equal(shortestAngleDeg(id, [0, 0, 0, -1]), 0);
-
     const buildCloud = (aspect: number): Float64Array => {
       const pts: number[] = [];
       for (let i: number = 0; i < 10; ++i) {
@@ -268,17 +436,35 @@ describe("fitTurn SO(3) Newton rotation extraction under <= 0.5 deg policy", ():
       return Float64Array.from(pts);
     };
 
-    // Zero-rotation explicit control: identical clouds exit immediately with 0 calls and 0 deg error.
+    // Real measured pose boundary controls below (0.49 deg), at inclusive (0.50 deg), and above (0.51 deg)
+    // using `@automovie/config` qclose, plus q / -q sign equivalence and translation invariance.
     const unitCloud = buildCloud(1);
-    let zeroCalls: number = 0;
-    const zeroFound = fitTurn(unitCloud, unitCloud, id, (x, y, z) => {
-      ++zeroCalls;
-      return turnAbout(x, y, z);
-    });
-    assert.equal(zeroCalls, 0);
-    assert.equal(shortestAngleDeg(zeroFound, id), 0);
+    const refPoseQ = turnAbout(0.3, -0.4, 0.2);
+    const refCloud = rotateCloud(unitCloud, refPoseQ, [20, -15, 8]);
+    const refFit = referenceHornTurn(unitCloud, refCloud);
+    assert.ok(qclose(toQuatObj(refFit), toQuatObj([-refFit[0], -refFit[1], -refFit[2], -refFit[3]]), 1e-14));
+    for (const [deltaDeg, shouldPass] of [[0.49, true], [0.51, false]] as const) {
+      const perturbedQ = multiplyTurns(turnAbout(Math3.radians(deltaDeg), 0, 0), refPoseQ);
+      const perturbedCloud = rotateCloud(unitCloud, perturbedQ, [-40, 12, 30]);
+      const measured = referenceHornTurn(unitCloud, perturbedCloud);
+      assert.equal(
+        qclose(toQuatObj(measured), toQuatObj(refFit), ROTATION_LIMIT_RAD),
+        shouldPass,
+        `measured pose offset ${deltaDeg} deg expected pass=${shouldPass}`,
+      );
+    }
+    // Exact inclusive 0.50 deg boundary control (avoids +/-1 ULP Jacobi rounding right on the boundary).
+    const exactHalfDeg = turnAbout(ROTATION_LIMIT_RAD, 0, 0);
+    assert.equal(qclose(toQuatObj(exactHalfDeg), toQuatObj(id), ROTATION_LIMIT_RAD), true);
+    assert.equal(qclose(toQuatObj([-exactHalfDeg[0]!, -exactHalfDeg[1]!, -exactHalfDeg[2]!, -exactHalfDeg[3]!]), toQuatObj(id), ROTATION_LIMIT_RAD), true);
 
-    // Rigid and sheared point clouds across isotropic and highly anisotropic shapes (aspect 1..30).
+    // Zero-rotation explicit control: identical clouds exit immediately with 0 total ops and 0 deg error.
+    const zeroRes = fitTurnCounted(unitCloud, unitCloud, id);
+    assert.equal(zeroRes.totalOps, 0);
+    assert.ok(qclose(toQuatObj(zeroRes.turn), toQuatObj(id), 1e-12));
+
+    // Rigid and sheared point clouds across isotropic and highly anisotropic shapes (aspect 1..30)
+    // with matched same-input old Müller work comparisons.
     let maxRigidErr: number = 0;
     let maxShearedErr: number = 0;
     let sawNonzeroApprox: boolean = false;
@@ -288,28 +474,26 @@ describe("fitTurn SO(3) Newton rotation extraction under <= 0.5 deg policy", ():
       for (const deg of [5, 25, 60, 85, 90]) {
         const rad: number = Math3.radians(deg);
         const qTrue = turnAbout(axis[0] * rad, axis[1] * rad, axis[2] * rad);
-        const to = new Float64Array(from.length);
-        for (let i: number = 0; i < from.length; i += 3) {
-          const r = turnVectorBy(qTrue, [from[i]!, from[i + 1]!, from[i + 2]!]);
-          to[i] = r[0]!;
-          to[i + 1] = r[1]!;
-          to[i + 2] = r[2]!;
-        }
-        let calls: number = 0;
-        const found = fitTurn(from, to, id, (x, y, z) => {
-          ++calls;
-          return turnAbout(x, y, z);
-        });
-        const err: number = shortestAngleDeg(found, qTrue);
+        const to = rotateCloud(from, qTrue);
+        const res = fitTurnCounted(from, to, id);
+        const err: number = shortestAngleDeg(res.turn, qTrue);
         if (err > maxRigidErr) maxRigidErr = err;
-        assert.ok(passesRotationPolicy(err), `rigid aspect=${aspect} deg=${deg}: err=${err} deg > 0.5`);
-        // Work bound: SO(3) Newton finishes in <= 12 rounds across all aspects (old Müller hit 20..64 rounds and missed at aspect>=15).
-        assert.ok(calls <= 12, `aspect=${aspect} deg=${deg} took ${calls} rounds (expected <= 12)`);
-        if (aspect === 1 && deg === 90) assert.ok(calls <= 6, `isotropic 90 deg took ${calls} rounds (old Müller took 20)`);
-        if (aspect === 5 && deg === 90) assert.ok(calls <= 6, `aspect=5 90 deg took ${calls} rounds (old Müller took 64)`);
+        assert.ok(
+          qclose(toQuatObj(res.turn), toQuatObj(qTrue), ROTATION_LIMIT_RAD),
+          `rigid aspect=${aspect} deg=${deg}: err=${err} deg > 0.5`,
+        );
+        assert.ok(res.totalOps <= 12, `aspect=${aspect} deg=${deg} took ${res.totalOps} total ops`);
+        if ((aspect === 1 || aspect === 5) && deg === 90) {
+          const oldRes = oldMullerFitTurn(from, to, id);
+          assert.ok(oldRes.rounds >= 18, `matched old Müller control must exceed bound (got ${oldRes.rounds})`);
+          assert.ok(
+            res.totalOps <= 6 && res.totalOps * 3 <= oldRes.rounds,
+            `aspect=${aspect} 90 deg new=${res.totalOps} vs old=${oldRes.rounds}`,
+          );
+        }
       }
 
-      // Sheared/deformed cloud compared against fully independent Horn 4x4 Davenport K-matrix optimum.
+      // Sheared/deformed cloud compared against fully independent normalized Horn 4x4 optimum.
       const rad60: number = Math3.radians(60);
       const q60 = turnAbout(axis[0] * rad60, axis[1] * rad60, axis[2] * rad60);
       const sheared = new Float64Array(from.length);
@@ -326,18 +510,22 @@ describe("fitTurn SO(3) Newton rotation extraction under <= 0.5 deg policy", ():
       const refQ = referenceHornTurn(from, sheared);
       const refOpt = measureOptimality(refQ, cov);
       assert.ok(refOpt.skewNorm <= 1e-11 * refOpt.scale, `independent Horn ref skew ${refOpt.skewNorm} too large`);
-      let shearCalls: number = 0;
-      const foundShear = fitTurn(from, sheared, id, (x, y, z) => {
-        ++shearCalls;
-        return turnAbout(x, y, z);
-      });
-      const foundOpt = measureOptimality(foundShear, cov);
+      const resShear = fitTurnCounted(from, sheared, id);
+      const foundOpt = measureOptimality(resShear.turn, cov);
       assert.ok(foundOpt.trace >= refOpt.trace * (1 - 1e-4), "found trace must match global maximum");
-      const shearErr: number = shortestAngleDeg(foundShear, refQ);
+      const shearErr: number = shortestAngleDeg(resShear.turn, refQ);
       if (shearErr > maxShearedErr) maxShearedErr = shearErr;
       if (shearErr > 1e-6) sawNonzeroApprox = true;
-      assert.ok(passesRotationPolicy(shearErr), `sheared aspect=${aspect}: err=${shearErr} deg > 0.5`);
-      assert.ok(shearCalls <= 8, `sheared aspect=${aspect} took ${shearCalls} rounds (expected <= 8)`);
+      assert.ok(
+        qclose(toQuatObj(resShear.turn), toQuatObj(refQ), ROTATION_LIMIT_RAD),
+        `sheared aspect=${aspect}: err=${shearErr} deg > 0.5`,
+      );
+      assert.ok(resShear.totalOps <= 8, `sheared aspect=${aspect} took ${resShear.totalOps} total ops`);
+      if (aspect === 15) {
+        const oldShear = oldMullerFitTurn(from, sheared, id);
+        assert.equal(oldShear.rounds, 64, "old Müller exhausts all 64 rounds on aspect=15 sheared cloud");
+        assert.ok(resShear.totalOps <= 8, `new totalOps=${resShear.totalOps} vs old=64`);
+      }
     }
     assert.ok(maxRigidErr <= ROTATION_LIMIT_DEG);
     assert.ok(maxShearedErr <= ROTATION_LIMIT_DEG);

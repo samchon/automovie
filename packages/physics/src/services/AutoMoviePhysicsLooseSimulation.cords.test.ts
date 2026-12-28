@@ -51,12 +51,39 @@ describe("Cords that hang, swing, bend, slide and stick", (): void => {
     assert.ok(read.success, read.success ? "" : read.errors[0].reason);
     return read.value;
   }
-  /** What is played although something is wrong with it, which has to be of these kinds alone. */
-  function told(props: Pick<IProps, "bodies"> & Partial<IProps>, kinds: readonly AutoMovieStagingFindingKind[], what: string = kinds.join()): ISimulated {
+  /** What is played although something is wrong with it, asserting exact ordered errors and warnings separately. */
+  function told(
+    props: Pick<IProps, "bodies"> & Partial<IProps>,
+    expected: {
+      readonly errors: readonly AutoMovieStagingFindingKind[];
+      readonly warnings?: readonly AutoMovieStagingFindingKind[];
+    },
+    what: string = [...expected.errors, ...(expected.warnings ?? [])].join(),
+  ): ISimulated {
     const read = ask(props);
-    const all = [...(read.success ? [] : read.errors), ...(read.warnings ?? [])];
-    assert.deepEqual([...new Set(all.map(({ kind }) => kind))].sort(), [...kinds].sort(), `${what}: ${all.map(({ reason }) => reason).join(" ")}`);
-    assert.equal(read.success, kinds.every((kind) => kind === "missing"), what);
+    const actualErrors: readonly AutoMovieStagingFindingKind[] = read.success
+      ? []
+      : read.errors.map(({ kind }) => kind);
+    const actualWarnings: readonly AutoMovieStagingFindingKind[] = (
+      read.warnings ?? []
+    ).map(({ kind }) => kind);
+    const expectedWarnings: readonly AutoMovieStagingFindingKind[] =
+      expected.warnings ?? [];
+    assert.equal(
+      read.success,
+      expected.errors.length === 0,
+      `${what}: expected success=${expected.errors.length === 0}`,
+    );
+    assert.deepEqual(
+      actualErrors,
+      expected.errors,
+      `${what}: errors ${read.success ? "" : read.errors.map(({ reason }) => reason).join(" | ")}`,
+    );
+    assert.deepEqual(
+      actualWarnings,
+      expectedWarnings,
+      `${what}: warnings ${(read.warnings ?? []).map(({ reason }) => reason).join(" | ")}`,
+    );
     return read.value;
   }
   /** The last stored places, three numbers for each point. */
@@ -506,7 +533,7 @@ describe("Cords that hang, swing, bend, slide and stick", (): void => {
     // It could rest on any side as well, so the choice is told.
     const found = last(told({
       bodies: [body(row(count, length), [], { bend: 0.01, twist: 0.01, fixed: [{ link: "root", points: Uint32Array.of(0, count), at: Float64Array.of(0, 0, 0, chord, 0, 0) }] })], gravity: zero,
-    }, ["missing"]));
+    }, { errors: [], warnings: ["missing"] }));
     // A stored place has 32 bits.
     near(found[3 * count], Math.fround(chord), 1e-9, "end");
     near(Math.sqrt(found[3 * (count / 2) + 1] ** 2 + found[3 * (count / 2) + 2] ** 2), height, 0.01 * height, "height");
@@ -597,9 +624,9 @@ describe("Cords that hang, swing, bend, slide and stick", (): void => {
       b: { type: "link", body: 1, link: 0, at: { position: { x: 1.1, y: 0, z: 0 }, rotation: still } },
     };
     const far = { ...plate(material), move: move([0, 0, 0]), solid: { ...plate(material).solid, transform: { position: { x: 0, y: -40, z: 0 }, rotation: still } } } as AutoMoviePhysicsLooseSimulation.ILed;
-    const drawn = last(told({ bodies: [hung], led: [far], holds: [hold] }, ["conflict"], "ends farther apart than the cord is long"));
+    const drawn = last(told({ bodies: [hung], led: [far], holds: [hold] }, { errors: ["conflict"] }, "ends farther apart than the cord is long"));
     for (const [axis, wanted] of [1.1, 0, 0].entries()) near(drawn[30 + axis], wanted, 0.001, "the held end is where it is held");
-    const alone = last(told({ bodies: [hung], holds: [{ ...hold, b: { type: "link", body: 9, link: 0, at: { position: zero, rotation: still } } }] }, ["reference"], "a hold on nothing"));
+    const alone = last(told({ bodies: [hung], holds: [{ ...hold, b: { type: "link", body: 9, link: 0, at: { position: zero, rotation: still } } }] }, { errors: ["reference"] }, "a hold on nothing"));
     near(alone[31], -1, 0.002, "without the hold it hangs down");
     const low = row(4, 0.2, [0, 0.01, 0]);
     const strange = ask({ bodies: [body(low, [])], led: [plate(null)], start: lay(low) });
@@ -607,10 +634,10 @@ describe("Cords that hang, swing, bend, slide and stick", (): void => {
     assert.match(strange.warnings?.[0].reason ?? "", /friction is not known. 0.5 is assumed/);
     assert.deepEqual(strange.value.end, simulate({ bodies: [body(low, [])], led: [plate(material)], contacts: [rubs(0.5)], start: lay(low) }).end, "as with a stated friction of 0.5");
     const inside = row(4, 0.2, [0, -0.1, 0]);
-    const deep = last(told({ bodies: [body(inside, [])], led: [plate(material)], contacts: [rubs(0.5)], start: lay(inside) }, ["conflict"], "an overlap at the begin"));
+    const deep = last(told({ bodies: [body(inside, [])], led: [plate(material)], contacts: [rubs(0.5)], start: lay(inside) }, { errors: ["conflict"] }, "an overlap at the begin"));
     near(deep[1], -0.1, 0.002, "it stays where it was laid");
-    told({ bodies: [body(low, [], { damping: 1 })], start: lay(low) }, ["range"]);
-    assert.deepEqual(last(told({ bodies: [body(low, [])], start: lay(low), most: 10 }, ["undecided"], "too few operations")), last(simulate({ bodies: [body(low, [])], start: lay(low), gravity: zero })), "it stands");
+    told({ bodies: [body(low, [], { damping: 1 })], start: lay(low) }, { errors: ["range"] });
+    assert.deepEqual(last(told({ bodies: [body(low, [])], start: lay(low), most: 10 }, { errors: ["undecided"] }, "too few operations")), last(simulate({ bodies: [body(low, [])], start: lay(low), gravity: zero })), "it stands");
     // The first round is not begun, and the finding names how many operations it lacks.
     const few = ask({ bodies: [body(low, [])], start: lay(low), most: 10 });
     assert.ok(!few.success);
@@ -619,16 +646,24 @@ describe("Cords that hang, swing, bend, slide and stick", (): void => {
     const less = ask({ bodies: [body(low, [])], start: lay(low), most: 9 });
     assert.ok(!less.success);
     assert.ok(less.errors.some(({ reason }) => reason.includes(`lacks ${lacks + 1}.`)));
-    const falls = last(told({ bodies: [body(low, [])] }, ["undecided"], "nothing on which it can rest"));
+    const falls = last(told({ bodies: [body(low, [])] }, { errors: ["undecided"] }, "nothing on which it can rest"));
     near(falls[1], 0.01 - (G * 0.25 * 0.25) / 2, 0.001, "it falls from where it was laid");
 
     // Two points in one place are set apart by less than the tolerance, and the cord falls as any other.
     const flat: readonly (readonly [number, number, number])[] = [[0, 0, 0], [0, 0, 0], [0.1, 0, 0]];
-    const dropped = last(told({ bodies: [body(flat, [])], start: lay(flat) }, ["range"], "a piece without a length"));
+    const dropped = last(told({ bodies: [body(flat, [])], start: lay(flat) }, { errors: ["range"] }, "a piece without a length"));
     for (const point of [0, 1, 2]) near(dropped[3 * point + 1], -(G * 0.25 * 0.25) / 2, 0.001, `height of point ${point}`);
-    const light = last(told({ bodies: [body(low, [], { density: 0 })], start: lay(low) }, ["range"], "no density"));
+    const light = last(told({ bodies: [body(low, [], { density: 0 })], start: lay(low) }, { errors: ["range"] }, "no density"));
     near(light[1], 0.01 - (G * 0.25 * 0.25) / 2, 0.001, "it falls as if it were of water");
     const stranger = lay(low) as readonly AutoMoviePhysicsLooseSimulation.IState[];
-    told({ bodies: [body(low, [])], start: [...stranger, { ...stranger[0], part: { body: 4, link: null, loose: 0 } }] }, ["reference"], "a state of nothing");
+    told({ bodies: [body(low, [])], start: [...stranger, { ...stranger[0], part: { body: 4, link: null, loose: 0 } }] }, { errors: ["reference"] }, "a state of nothing");
+
+    // Mixed faults preserve separate exact ordered errors and warnings alongside usable simulation output.
+    const mixed = last(told(
+      { bodies: [body(low, [], { damping: 1 })], led: [plate(null)], start: lay(low) },
+      { errors: ["range"], warnings: ["missing", "missing"] },
+      "invalid damping error alongside unknown friction and restitution warnings",
+    ));
+    near(mixed[1], 0.004, 1e-3, "cord still settles onto the plate despite mixed findings");
   });
 });
