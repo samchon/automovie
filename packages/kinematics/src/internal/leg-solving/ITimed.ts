@@ -19,6 +19,7 @@ import type { IPreparedRoots } from "../root-carrying/IPreparedRoots";
 import type { IAskedDuration } from "../schedule-setting/IAskedDuration";
 import type { IFreeContact } from "../schedule-setting/IFreeContact";
 import type { IReplay } from "../span-recalling/IReplay";
+import type { strikesAt } from "../strike-resolving/strikesAt";
 import type { IRigWeight } from "../target-solving/IRigWeight";
 import type { IPlayedWay } from "../way-playing/IPlayedWay";
 import type { IPasses } from "./IPasses";
@@ -117,6 +118,9 @@ export interface ITimed {
 
   /** Touches that no statement foresaw, as far as earlier rounds have shown them. Absent, none. */
   readonly touches?: readonly ITouch[];
+
+  /** Impacts shared by readers of this clock and its unchanged contact declarations. */
+  readonly impacts?: ReturnType<typeof strikesAt.prepare>;
 
   /** Numbers of the statements whose movement lasts as short as a limit alone allows. */
   readonly hurried: readonly number[];

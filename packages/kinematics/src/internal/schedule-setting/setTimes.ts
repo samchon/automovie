@@ -24,6 +24,7 @@ import { hasPassed } from "../moment-times/hasPassed";
 import { prepareRoots } from "../root-carrying/prepareRoots";
 import { momentKeys } from "../staging-opening/momentKeys";
 import { silenceReading } from "../staging-opening/silenceReading";
+import { strikesAt } from "../strike-resolving/strikesAt";
 import { rigWeights } from "../target-solving/rigWeights";
 import type { IPlayedWay } from "../way-playing/IPlayedWay";
 import type { IWay } from "../way-playing/IWay";
@@ -292,6 +293,7 @@ function runSetTimes(
   const still: ITimed = prepareRoots({
     passes,
     staging: settled,
+    impacts: strikesAt.prepare(),
     weights,
     reads: reads.value,
     ...(props.demand === undefined ? {} : { demand: props.demand }),

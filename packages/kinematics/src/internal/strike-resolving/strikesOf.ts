@@ -34,9 +34,16 @@ import type { IStrike } from "./IStrike";
 export function strikesOf(
   timed: Pick<ITimed, "staging" | "holders" | "schedule" | "requests" | "touches">,
   statement: number,
+  touches: readonly ITouch[] = timed.touches ?? [],
 ): readonly IStrike[] {
   const { staging, schedule: { seconds } } = timed;
   const { statement: declared, frames } = staging.statements[statement]!;
+  if (declared.type === "goal") {
+    if (declared.aim.type !== "frame") return [];
+  } else if (declared.type === "relation") {
+    if (!touches.length && (declared.begin?.speed ?? 0) <= 0 && (declared.end?.speed ?? 0) <= 0)
+      return [];
+  } else if (declared.type !== "meeting" || !touches.length) return [];
   const { start, end }: IAutoMovieMotionInterval = statementInterval(
     staging,
     seconds,
@@ -58,7 +65,7 @@ export function strikesOf(
   );
 
   function touchesOf(): readonly IStrike[] {
-    return (timed.touches ?? []).flatMap(
+    return touches.flatMap(
       ({ meeting, relation, second, a, b }): readonly IStrike[] => {
         const { statement: met } = staging.statements[meeting]!;
         if (
@@ -168,6 +175,8 @@ export function strikesOf(
   function edgesOf(
     relation: AutoMovieResolvedNumbers<IAutoMovieStagingRelation>,
   ): readonly IStrike[] {
+    if ((relation.begin?.speed ?? 0) <= 0 && (relation.end?.speed ?? 0) <= 0)
+      return [];
     const [a, b] = [rigidFrame(frames[0]!), rigidFrame(frames[1]!)];
     if (a === null || b === null) return [];
     const { coordinates } = staging.statements[statement]!;
