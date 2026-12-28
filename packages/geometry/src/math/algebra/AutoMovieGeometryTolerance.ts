@@ -6,6 +6,7 @@ import type {
 
 import { atan2Binary64 } from "../../internal/binary64/binary64Operations/atan2Binary64";
 import { hypotBinary64 } from "../../internal/binary64/binary64Operations/hypotBinary64";
+import { DEG2RAD } from "../../internal/rotation/quaternion/DEG2RAD";
 import { RAD2DEG } from "../../internal/rotation/quaternion/RAD2DEG";
 
 /**
@@ -25,14 +26,7 @@ export namespace AutoMovieGeometryTolerance {
     maxRelativeSize: 0.005,
   });
 
-  /**
-   * Shortest orientation difference between two quaternions, in degrees.
-   *
-   * Uses the half-angle chord `2 * atan2(|u - s*v|, |u + s*v|)` so equal and
-   * antipodal (including non-axis and scaled) quaternions evaluate to exact `0`
-   * without `acos(1 - eps)` loss. Returns `NaN` when either quaternion cannot be normalized.
-   */
-  export function rotationErrorDegrees(
+  function rotationErrorRadians(
     actual: IAutoMovieQuaternion,
     expected: IAutoMovieQuaternion,
   ): number {
@@ -58,30 +52,29 @@ export namespace AutoMovieGeometryTolerance {
     const ey: number = expected.y / eScale;
     const ez: number = expected.z / eScale;
     const ew: number = expected.w / eScale;
-    const aNorm: number = Math.sqrt(ax * ax + ay * ay + az * az + aw * aw);
-    const eNorm: number = Math.sqrt(ex * ex + ey * ey + ez * ez + ew * ew);
-    if (!(aNorm > 0 && eNorm > 0)) return NaN;
-    const ux: number = ax / aNorm;
-    const uy: number = ay / aNorm;
-    const uz: number = az / aNorm;
-    const uw: number = aw / aNorm;
-    const vx: number = ex / eNorm;
-    const vy: number = ey / eNorm;
-    const vz: number = ez / eNorm;
-    const vw: number = ew / eNorm;
-    const s: number = ux * vx + uy * vy + uz * vz + uw * vw < 0 ? -1 : 1;
-    const dx: number = ux - s * vx;
-    const dy: number = uy - s * vy;
-    const dz: number = uz - s * vz;
-    const dw: number = uw - s * vw;
-    const sx: number = ux + s * vx;
-    const sy: number = uy + s * vy;
-    const sz: number = uz + s * vz;
-    const sw: number = uw + s * vw;
-    const diff: number = Math.sqrt(dx * dx + dy * dy + dz * dz + dw * dw);
-    const sum: number = Math.sqrt(sx * sx + sy * sy + sz * sz + sw * sw);
-    if (diff === 0) return 0;
-    return 4 * atan2Binary64(diff, sum) * RAD2DEG;
+    // Relative quaternion conj(expected) * actual: norms cancel identically in atan2(|vec|, |w|)
+    // with zero 1 - cos(h) cancellation and exact 0 for equal/antipodal non-axis scaled inputs.
+    const rx: number = ax * ew - ay * ez + az * ey - aw * ex;
+    const ry: number = ax * ez + ay * ew - az * ex - aw * ey;
+    const rz: number = -ax * ey + ay * ex + az * ew - aw * ez;
+    const rw: number = ax * ex + ay * ey + az * ez + aw * ew;
+    const sinHalf: number = hypotBinary64(rx, ry, rz);
+    if (sinHalf === 0) return 0;
+    return 2 * atan2Binary64(sinHalf, Math.abs(rw));
+  }
+
+  /**
+   * Shortest orientation difference between two quaternions, in degrees.
+   *
+   * Evaluates `2 * atan2(|vec(conj(expected) * actual)|, |w(conj(expected) * actual)|)`
+   * so equal and antipodal (including non-axis and scaled) quaternions evaluate to exact `0`
+   * without normalization or `1 - cos` cancellation loss. Returns `NaN` on invalid inputs.
+   */
+  export function rotationErrorDegrees(
+    actual: IAutoMovieQuaternion,
+    expected: IAutoMovieQuaternion,
+  ): number {
+    return rotationErrorRadians(actual, expected) * RAD2DEG;
   }
 
   /**
@@ -96,7 +89,7 @@ export namespace AutoMovieGeometryTolerance {
   ): boolean {
     if (!(maxDegrees >= 0 && maxDegrees <= POLICY.maxRotationDegrees))
       return false;
-    return rotationErrorDegrees(actual, expected) <= maxDegrees;
+    return rotationErrorRadians(actual, expected) <= maxDegrees * DEG2RAD;
   }
 
   /** Euclidean local-space positional displacement between two points. */

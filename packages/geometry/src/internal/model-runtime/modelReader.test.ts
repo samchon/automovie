@@ -1019,7 +1019,7 @@ describe("modelReader rest caching and O(1) lookups", (): void => {
     const base: IModelRecord = suppliedModel({
       id: "atlas-mix",
       name: "atlas-mix",
-      origin: "procedural",
+      origin: "generated",
       asset: null,
       parts: [
         {
@@ -1062,8 +1062,8 @@ describe("modelReader rest caching and O(1) lookups", (): void => {
         type: "crossings",
         parts: ["partial"],
         state: {},
-        from: { offset: { x: 0.5, y: 0.5, z: -1 } },
-        to: { offset: { x: 0.5, y: 0.5, z: 1 } },
+        from: { at: { x: 0.5, y: 0.5, z: -1 } },
+        to: { at: { x: 0.5, y: 0.5, z: 1 } },
       },
       { type: "mesh", part: "partial", state: {} },
     ] as const);

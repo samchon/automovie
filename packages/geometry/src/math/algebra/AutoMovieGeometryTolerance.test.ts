@@ -2,6 +2,7 @@ import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interfa
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieGeometryMath as M } from "./AutoMovieGeometryMath";
 import { AutoMovieGeometryTolerance as Tol } from "./AutoMovieGeometryTolerance";
 
 const turnY = (deg: number): IAutoMovieQuaternion => {
@@ -36,6 +37,28 @@ describe("AutoMovieGeometryTolerance", () => {
     // Exact angle calibration at 90 deg and 180 deg.
     assert.ok(Math.abs(Tol.rotationErrorDegrees(turnY(90), turnY(0)) - 90) < 1e-12);
     assert.ok(Math.abs(Tol.rotationErrorDegrees(turnY(180), turnY(0)) - 180) < 1e-12);
+
+    // Exact inclusive ±0.50 deg vs ±0.51 deg against identity via deterministic AutoMovieGeometryMath and ±q.
+    const id: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+    const negId: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: -1 };
+    const wrappedH: number = M.radians(M.shortestDegrees(720 - 0.5 - -360)) / 2;
+    const wrappedQ: IAutoMovieQuaternion = { x: 0, y: 0, z: M.sin(wrappedH), w: M.cos(wrappedH) };
+    assert.equal(Tol.withinRotation(wrappedQ, id), true);
+    assert.equal(Tol.withinRotation(wrappedQ, negId), true);
+    for (const deg of [-0.5, 0.5] as const) {
+      const h: number = M.radians(deg) / 2;
+      const q: IAutoMovieQuaternion = { x: 0, y: 0, z: M.sin(h), w: M.cos(h) };
+      const negQ: IAutoMovieQuaternion = { x: -q.x, y: -q.y, z: -q.z, w: -q.w };
+      assert.equal(Tol.withinRotation(q, id), true, `expected ${deg} deg vs id to pass`);
+      assert.equal(Tol.withinRotation(negQ, id), true, `expected -q at ${deg} deg vs id to pass`);
+    }
+    for (const deg of [-0.51, 0.51, -0.500001, 0.500001] as const) {
+      const h: number = M.radians(deg) / 2;
+      const q: IAutoMovieQuaternion = { x: 0, y: 0, z: M.sin(h), w: M.cos(h) };
+      const negQ: IAutoMovieQuaternion = { x: -q.x, y: -q.y, z: -q.z, w: -q.w };
+      assert.equal(Tol.withinRotation(q, id), false, `expected ${deg} deg vs id to fail`);
+      assert.equal(Tol.withinRotation(negQ, id), false, `expected -q at ${deg} deg vs id to fail`);
+    }
 
     // Measured poses below, near/at and above 0.5 deg inclusive.
     const below: IAutoMovieQuaternion = turnY(30.4999);
