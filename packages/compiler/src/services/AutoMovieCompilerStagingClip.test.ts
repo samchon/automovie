@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { createClippedWalk } from "../internal/test/clip/createClippedWalk";
-import type { IClippedWalk } from "../internal/test/clip/IClippedWalk";
+import type { IClippedWalkLeg } from "../internal/test/clip/IClippedWalkLeg";
 import type { ITrialReader } from "../internal/test/trial/ITrialReader";
 import { createTrialReader } from "../internal/test/trial/createTrialReader";
 
@@ -17,7 +17,7 @@ const NEAR: number = 0.001;
 const STILL: number = 0.01;
 
 /** Four legs in two pairs, or the first two of them. */
-const walker = (lengths: readonly number[]): readonly IClippedWalk.ILeg[] => lengths.map((length, index) => ({
+const walker = (lengths: readonly number[]): readonly IClippedWalkLeg[] => lengths.map((length, index) => ({
   id: `leg-${index}`, length, hip: { x: index % 2 ? 0.2 : -0.2, z: -0.8 * Math.floor(index / 2) },
   ahead: index < 2 ? 1 : -1, phase: (index % 2) / 2,
 }));
@@ -42,7 +42,7 @@ describe("A recorded walk through the whole compilation", (): void => {
   ];
   for (const [label, lengths] of bodies)
     test(`${label} stand without a slip while the recording stood`, (): void => {
-      const legs: readonly IClippedWalk.ILeg[] = walker(lengths);
+      const legs: readonly IClippedWalkLeg[] = walker(lengths);
       const { fit, staging, stances } = createClippedWalk(legs);
       const { scale } = fit.report;
       assert.ok(Math.abs(scale - lengths.reduce((sum, length) => sum + length, 0) / lengths.length) < 1e-9);

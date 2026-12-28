@@ -9,6 +9,7 @@ import type {
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
+import type { IBoundPartReference } from "./IBoundPartReference";
 import type { IBoundPartTree } from "./IBoundPartTree";
 import type { IPartGiven } from "./IPartGiven";
 import type { IPartModelSource } from "./IPartModelSource";
@@ -44,7 +45,7 @@ export function bindPartTree(
   const warnings: Finding[] = [];
   const told: Set<string> = new Set();
   const copies: Map<string, IAutoMoviePartUse> = new Map();
-  const references: Map<string, IBoundPartTree.IReference> = new Map();
+  const references: Map<string, IBoundPartReference> = new Map();
   const coursePaths: Set<string> = new Set();
   const bound: IAutoMoviePartUse = bindUse({
     use: root,
@@ -84,7 +85,7 @@ export function bindPartTree(
       const normalized = normalizeCoursePath(path);
       return normalized === null ? undefined : copies.get(normalized);
     },
-    referenceAt(path: readonly string[]): IBoundPartTree.IReference | undefined {
+    referenceAt(path: readonly string[]): IBoundPartReference | undefined {
       const direct = references.get(JSON.stringify(path));
       if (direct !== undefined) return direct;
       const normalized = normalizeCoursePath(path);
@@ -182,7 +183,7 @@ export function bindPartTree(
       readonly own: number | undefined;
       readonly seed: () => number | undefined;
     },
-  ): Pick<IBoundPartTree.IReference, "given"> {
+  ): Pick<IBoundPartReference, "given"> {
     const { cyclic, draws } = models.outline(model);
     // What contains itself is told by whoever compiles it, and has no sizes to give on.
     if (cyclic) return {};

@@ -12,6 +12,7 @@ import { AutoMovieKinematicsRigMaking } from "@automovie/kinematics";
 
 import type { IBoundedSolid } from "./IBoundedSolid";
 import type { IPlayedOpening } from "./IPlayedOpening";
+import type { IPlayedOpeningRest } from "./IPlayedOpeningRest";
 import { placedSolids } from "./placedSolids";
 import { reachesOpening } from "./reachesOpening";
 import { wallSolids } from "./wallSolids";
@@ -68,7 +69,7 @@ export function playedOpenings(
       const key: string = JSON.stringify(path);
       const body: string | null = standsFor.get(key) ?? null;
       const reaches = reachesOpening(opening);
-      const rests: readonly IPlayedOpening.IRest[] = [
+      const rests: readonly IPlayedOpeningRest[] = [
         {
           id: path.join("/"),
           solids: [
