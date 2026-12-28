@@ -30,6 +30,8 @@ export function appendSpaceLayout(
     state.anchors.push({ ...anchor, path: at(anchor.path) });
   for (const row of child.instances)
     state.instances.push({ ...row, path: at(row.path) });
+  if (child.instanceModels?.length && state.instanceModels)
+    state.instanceModels.push(...child.instanceModels);
   const { mechanism } = state;
   for (const joint of child.mechanism.joints)
     mechanism.joints.push({ ...joint, thing: at(joint.thing) });

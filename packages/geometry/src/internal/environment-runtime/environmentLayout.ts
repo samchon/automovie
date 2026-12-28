@@ -90,6 +90,7 @@ export function environmentLayout(
     drawings: [],
     terrain: [],
     instances: [],
+    instanceModels: [],
     props: [],
     fixtures: { next: new Map() },
     hosts: { next: new Map() },
@@ -119,6 +120,7 @@ export function environmentLayout(
       placements.push(placement);
     },
     qualify,
+    address,
     anchor,
     publish,
     lookup,
@@ -303,6 +305,11 @@ export function environmentLayout(
     return full.map((s: string): string => s.replaceAll("%", "%25").replaceAll("/", "%2F")).join(
       "/",
     );
+  }
+
+  function address(path: Path): string {
+    const full = namespace ? [...namespace.path, ...path] : path;
+    return full.join("/");
   }
 
   /**

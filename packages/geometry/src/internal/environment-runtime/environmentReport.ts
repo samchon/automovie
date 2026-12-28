@@ -40,6 +40,10 @@ export function environmentReport(state: Pick<IEnvironmentState, "patches" | "la
     state.props.filter((p) => p.placement).map((p) => p.node),
   );
   const terrain = new Set(state.terrain.map((t) => t.placement));
+  const terrainByPath = new Map<string, string>();
+  for (const placement of state.layout.placements)
+    if (terrain.has(placement.id))
+      terrainByPath.set(JSON.stringify(placement.path), placement.id);
   const mounts = new Map(state.mounts.map((m) => [m.node, m]));
   const groundOf = shareGroundRules();
   const under = collisionIndex(
@@ -66,12 +70,19 @@ export function environmentReport(state: Pick<IEnvironmentState, "patches" | "la
   });
   const nearby = collisionIndex(parts);
   return state.layout.placements.map((
-    { id, bounds },
+    { id, path, bounds },
   ): IAutoMovieSetPieceSupport => {
     if (declared.has(id))
       return { node: id, status: "declared", support: null, gap: null };
     if (terrain.has(id))
       return { node: id, status: "resting", support: id, gap: 0 };
+    if (path.length >= 4 && path[path.length - 3] === "plantings") {
+      const host: string | undefined = terrainByPath.get(
+        JSON.stringify(path.slice(0, -3)),
+      );
+      if (host !== undefined)
+        return { node: id, status: "resting", support: host, gap: 0 };
+    }
     if (!bounds)
       return { node: id, status: "unresolved", support: null, gap: null };
     const { min, max } = bounds;

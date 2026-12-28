@@ -1,8 +1,12 @@
 import type {
+  AutoMovieModelMaterial,
   IAutoMovieCompilerEnvironment,
   IAutoMovieEnvironmentPlanting,
   IAutoMovieEnvironmentSpecies,
+  IAutoMovieModelSubstance,
+  IAutoMoviePhysicalShape,
   IAutoMovieRigidTransform,
+  IAutoMovieWorldBounds,
 } from "@automovie/interface";
 
 import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
@@ -10,21 +14,28 @@ import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
 import { createRandom } from "../counter-random/createRandom";
 import { deriveSeed } from "../counter-random/deriveSeed";
+import { placedExtent } from "../family/placedExtent";
+import { partSolids } from "../model-relation/partSolids";
 import type { IPlantMisfit } from "../plant-footing/IPlantMisfit";
 import { footingFaults } from "../plant-footing/footingFaults";
 import { plantMisfits } from "../plant-footing/plantMisfits";
 import { slopeAngle } from "../plant-footing/slopeAngle";
+import { prepareCompose } from "../rigid-transforms/rigidTransform/prepareCompose";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
+import { of } from "../rigid-transforms/transform/of";
 import { multiply, prepareAxisAngle } from "../rotation/quaternion";
 import { prepareClosestPointOnSegmentXZ } from "../segment-geometry/segmentDistanceOperations/prepareClosestPointOnSegmentXZ";
 import type { IGroundRule } from "../surface-ground/IGroundRule";
 import { prepareSurfaceContainsPoint } from "../world-surface-height/prepareSurfaceContainsPoint";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
+import type { IEnvironmentInput } from "./IEnvironmentInput";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import type { ITerrainExclusion } from "./ITerrainExclusion";
 import { environmentDimension } from "./environmentDimension";
+import { environmentShape } from "./environmentShape";
 import { plantingPoints } from "./plantingPoints";
+import { scalePhysicalShape } from "./scalePhysicalShape";
 
 /**
  * Place the plants of a terrain. A row that asks for more than fit has those that do.
@@ -50,6 +61,7 @@ export function terrainPlantings(
   const { width, depth } = drawing.rule.extent;
   const { y } = frame.position;
   const world = preparePoint(frame);
+  const composeWorld = prepareCompose(frame);
   const zones = exclusions.map(({ ring, water }) => ({
     water,
     contains: prepareSurfaceContainsPoint(ring),
@@ -96,9 +108,19 @@ export function terrainPlantings(
       (s) => builder.attempt([...path, "species", s.id], () => [prepare(s)]) ?? [],
     );
 
+    interface ISpeciesSolid {
+      readonly part: string;
+      readonly index: number;
+      readonly shape: IAutoMoviePhysicalShape;
+      readonly anchored: boolean;
+      readonly surface: AutoMovieModelMaterial | null;
+      readonly substances: Readonly<Record<string, IAutoMovieModelSubstance>> | undefined;
+    }
+
     function prepare(s: IAutoMovieEnvironmentSpecies) {
       const key = [...path, "species", s.id];
-      const { publication } = builder.lookup(entry, s.model);
+      const model: IEnvironmentInput.IModel = builder.lookup(entry, s.model);
+      const { publication } = model;
       const trunk = environmentDimension(publication, s.trunk);
       const stature = s.stature === undefined
         ? undefined
@@ -133,7 +155,29 @@ export function terrainPlantings(
       const height = bounds(s.height, s.heights, stature);
       total += weight;
       widest = Math.max(widest, trunk * width.most);
-      return { s, tints, width, height, trunk, publication, end: total };
+      const extent: IAutoMovieWorldBounds | null = model.scene.parts.length
+        ? builder.extent(model)
+        : null;
+      const fixedSet: ReadonlySet<string> = new Set(model.fixed);
+      const { surfaces = {}, material = null, substances } = publication.model;
+      const solids: ISpeciesSolid[] = [];
+      const solidEntries = Object.entries(model.solids);
+      if (solidEntries.some(([, list]) => list.length > 0)) {
+        for (const [part, shapes] of solidEntries) {
+          const partAnchored: boolean = model.joints.length === 0 || fixedSet.has(part);
+          const surface: AutoMovieModelMaterial | null = surfaces[part] ?? material;
+          for (const [index, shape] of shapes.entries())
+            solids.push({ part, index, shape, anchored: partAnchored, surface, substances });
+        }
+      } else {
+        for (const part of model.scene.parts) {
+          const partAnchored: boolean = model.joints.length === 0 || fixedSet.has(part.id);
+          const surface: AutoMovieModelMaterial | null = surfaces[part.id] ?? material;
+          for (const [index, shape] of partSolids(part, model.solids).entries())
+            solids.push({ part: part.id, index, shape, anchored: partAnchored, surface, substances });
+        }
+      }
+      return { s, tints, width, height, trunk, publication, model, extent, solids, end: total };
 
       function bounds(relative?: IAutoMovieEnvironmentSpecies.IRange, absolute?: IAutoMovieEnvironmentSpecies.IRange,
         measure?: number): IAutoMovieEnvironmentSpecies.IRange {
@@ -206,9 +250,60 @@ export function terrainPlantings(
         const tilt = prepareAxisAngle({ x: cosBinary64(heading), y: 0, z: -sinBinary64(heading) });
         rotation = multiply(tilt(angle), rotation);
       }
-      transforms.push({ id: String(i), prototype: s.id, rotation, scale: { x: across, y: up, z: across },
-        translation: { ...point, y: ground.height(q.x, q.z) - under - y },
+      const plantKey: string = String(i);
+      const translation = { ...point, y: ground.height(q.x, q.z) - under - y };
+      const plantScale = { x: across, y: up, z: across };
+      transforms.push({ id: plantKey, prototype: s.id, rotation, scale: plantScale,
+        translation,
         ...(choice.tints.length ? { palette: choice.tints[Math.floor(tints.float(i) * choice.tints.length)]! } : {}) });
+      const plantPath: readonly [string, ...string[]] = [entry, "plantings", id, plantKey];
+      const plantAddress: string = builder.address(plantPath);
+      const worldPlantFrame: IAutoMovieRigidTransform = composeWorld({
+        position: translation,
+        rotation,
+      });
+      const plantBounds: IAutoMovieWorldBounds | null = choice.extent
+        ? placedExtent(
+            {
+              min: {
+                x: choice.extent.min.x * across,
+                y: choice.extent.min.y * up,
+                z: choice.extent.min.z * across,
+              },
+              max: {
+                x: choice.extent.max.x * across,
+                y: choice.extent.max.y * up,
+                z: choice.extent.max.z * across,
+              },
+            },
+            of(worldPlantFrame.position, worldPlantFrame.rotation),
+          )
+        : null;
+      builder.record({
+        id: plantAddress,
+        entryId: entry,
+        path: plantPath,
+        iterations: [],
+        frame: worldPlantFrame,
+        model: choice.publication,
+        bounds: plantBounds,
+        anchored: true,
+        anchoredParts: choice.model.fixed,
+      });
+      for (const solid of choice.solids) {
+        builder.state.collisions.push(
+          environmentShape(
+            plantAddress,
+            solid.part,
+            solid.index,
+            worldPlantFrame,
+            scalePhysicalShape(solid.shape, plantScale),
+            solid.anchored,
+            solid.surface,
+            solid.substances,
+          ),
+        );
+      }
       return true;
     }, count);
     // Where all that were asked for stand, the places that were passed over cost nothing.
@@ -225,6 +320,14 @@ export function terrainPlantings(
       report(new EnvironmentFault([...path, "count"], "Only " + transforms.length + " plants fit",
         transforms.length ? { kind: "range", minimum: 1, maximum: transforms.length, whole: true, unit: "" } : undefined,
         "Reduce the count or expand the planting area.", count));
+    if (builder.state.instanceModels) {
+      const seenKeys = new Set(builder.state.instanceModels.map(({ key }) => key));
+      for (const { publication, model } of options) {
+        if (seenKeys.has(publication.key)) continue;
+        seenKeys.add(publication.key);
+        builder.state.instanceModels.push({ key: publication.key, model: model.scene });
+      }
+    }
     builder.state.instances.push({
       path: [entry, "plantings", id],
       frame,

@@ -12,6 +12,7 @@ import type {
   IAutoMovieEnvironmentSupport,
   IAutoMovieEnvironmentTrack,
   IAutoMovieHeightRule,
+  IAutoMovieModel,
   IAutoMovieModelProducts,
   IAutoMovieModelReader,
   IAutoMoviePhysicalShapeBox,
@@ -43,6 +44,8 @@ export interface IEnvironmentState {
   readonly drawings: IAutoMovieCompilerEnvironment.IDraw[];
   readonly terrain: IEnvironmentState.ITerrain[];
   readonly instances: IAutoMovieCompilerEnvironment.IInstances[];
+  /** Drawn rest models for instanced prototypes, keyed by publication key. */
+  readonly instanceModels?: { readonly key: string; readonly model: IAutoMovieModel }[];
   readonly props: IAutoMoviePropSpec[];
   readonly fixtures: IPathTree<string, IAutoMovieEnvironmentMechanism>;
   /** Thickness of the wall in which the middle of each opening lies, metres, by the opening's path. */

@@ -1,0 +1,508 @@
+import type {
+  IAutoMovieEnvironmentRoomViews,
+  IAutoMovieModelPart,
+  IAutoMoviePhysicalShape,
+  IAutoMovieRoutePlan,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { pathNode } from "../path-tree/pathNode";
+import { planRoute } from "../route-plan/planRoute";
+import { digestTestContent } from "../test/model/digestTestContent";
+import type { EnvironmentFault } from "./EnvironmentFault";
+import type { IEnvironmentInput } from "./IEnvironmentInput";
+import type { IEnvironmentState } from "./IEnvironmentState";
+import { collisionIndex } from "./collisionIndex";
+import { environmentFrame } from "./environmentFrame";
+import { environmentLayout } from "./environmentLayout";
+import { environmentReport } from "./environmentReport";
+import { environmentScene } from "./environmentScene";
+import { placedModelPath } from "./placedModelPath";
+import { roomViews } from "./roomViews";
+
+const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
+const ONE = { x: 1, y: 1, z: 1 } as const;
+const FINISH = { color: "#778866" } as const;
+
+interface ITreeModelOptions {
+  readonly id: string;
+  readonly trunkRadius?: number;
+  readonly trunkHeight?: number;
+  readonly crownWidth?: number;
+  readonly crownHeight?: number;
+  readonly onPartsRead?: () => void;
+}
+
+/** Build a tree model with explicit trunk capsule and crown box solids and optional mesh-read counting. */
+function makeTreeModel(options: ITreeModelOptions): {
+  readonly ref: { readonly type: "reference"; readonly target: "model"; readonly id: string };
+  readonly model: IEnvironmentInput.IModel;
+} {
+  const {
+    id,
+    trunkRadius = 0.25,
+    trunkHeight = 2.0,
+    crownWidth = 1.6,
+    crownHeight = 1.6,
+    onPartsRead,
+  } = options;
+  const rawParts: readonly IAutoMovieModelPart[] = [
+    {
+      id: "trunk",
+      name: null,
+      material: null,
+      attachedBone: null,
+      geometry: {
+        type: "primitive",
+        shape: { type: "box", width: trunkRadius * 2, height: trunkHeight, depth: trunkRadius * 2 },
+      },
+      transform: { translation: { x: 0, y: trunkHeight / 2, z: 0 }, rotation: IDENTITY, scale: ONE },
+    },
+    {
+      id: "crown",
+      name: null,
+      material: null,
+      attachedBone: null,
+      geometry: {
+        type: "primitive",
+        shape: { type: "box", width: crownWidth, height: crownHeight, depth: crownWidth },
+      },
+      transform: {
+        translation: { x: 0, y: trunkHeight + crownHeight / 2, z: 0 },
+        rotation: IDENTITY,
+        scale: ONE,
+      },
+    },
+  ];
+  const parts: readonly IAutoMovieModelPart[] = onPartsRead
+    ? new Proxy(rawParts, {
+        get(target, prop, receiver) {
+          if (prop === Symbol.iterator) {
+            onPartsRead();
+          }
+          return Reflect.get(target, prop, receiver);
+        },
+      })
+    : rawParts;
+  const trunkSolid: IAutoMoviePhysicalShape = {
+    id: "trunk",
+    kind: "capsule",
+    material: "wood",
+    radius: trunkRadius,
+    halfLength: Math.max(0, trunkHeight / 2 - trunkRadius),
+    transform: { position: { x: 0, y: trunkHeight / 2, z: 0 }, rotation: IDENTITY },
+  };
+  const crownSolid: IAutoMoviePhysicalShape = {
+    id: "crown",
+    kind: "box",
+    material: "foliage",
+    halfExtents: { x: crownWidth / 2, y: crownHeight / 2, z: crownWidth / 2 },
+    transform: { position: { x: 0, y: trunkHeight + crownHeight / 2, z: 0 }, rotation: IDENTITY },
+  };
+  const scene = { id, name: id, parts, materials: [], affordances: [] };
+  const model = {
+    publication: {
+      key: `pub:${id}`,
+      model: {
+        id,
+        name: id,
+        parts: [{ id: "trunk" }, { id: "crown" }],
+        surfaces: { trunk: "wood", crown: "foliage" },
+        material: "wood",
+        affordances: [],
+        dimensions: { dbh: trunkRadius * 2, height: trunkHeight + crownHeight },
+        provenance: { units: { dbh: "m", height: "m" } },
+      },
+    },
+    scene,
+    fixed: ["trunk", "crown"],
+    joints: [],
+    laws: [],
+    solids: { trunk: [trunkSolid], crown: [crownSolid] },
+  } as unknown as IEnvironmentInput.IModel;
+  return {
+    ref: { type: "reference", target: "model", id },
+    model,
+  };
+}
+
+function layTerrain(
+  entries: IEnvironmentInput["source"]["entries"],
+  models: IEnvironmentInput["models"],
+  seed: number = 17,
+  namespace?: { readonly id: string; readonly path: readonly string[] },
+): { readonly state: IEnvironmentState; readonly faults: readonly EnvironmentFault[] } {
+  const faults: EnvironmentFault[] = [];
+  const state: IEnvironmentState = environmentLayout(
+    { source: { type: "environment", id: "park", seed, entries }, scope: [], models },
+    digestTestContent,
+    (fault) => {
+      faults.push(fault);
+    },
+    false,
+    namespace,
+  );
+  return { state, faults };
+}
+
+describe("terrainPlantings D1 (#8787)", () => {
+  test("publishes ten distinct plant addresses to instances, placements, contact index, route and single-plant replacement", () => {
+    const oak = makeTreeModel({ id: "oak", trunkRadius: 0.4, trunkHeight: 2.0 });
+    const models: IEnvironmentInput["models"] = { next: new Map() };
+    pathNode(models, placedModelPath("land", oak.ref)).value = oak.model;
+
+    const { state, faults } = layTerrain(
+      [
+        {
+          type: "place",
+          id: "land",
+          content: {
+            type: "terrain",
+            width: 40,
+            depth: 40,
+            tolerance: 0.01,
+            finish: FINISH,
+            relief: { type: "plane" },
+            plantings: [
+              {
+                id: "grove",
+                area: { type: "rectangle", x: 4, z: 4, width: 32, depth: 32 },
+                spacing: 4,
+                count: 10,
+                variation: 1,
+                species: [
+                  {
+                    id: "oak",
+                    model: oak.ref,
+                    trunk: 0.8,
+                    width: { least: 0.9, most: 1.3 },
+                    height: { least: 0.9, most: 1.4 },
+                  },
+                ],
+              },
+            ],
+          },
+        },
+      ],
+      models,
+    );
+    assert.deepEqual(faults, []);
+    assert.equal(state.instances.length, 1);
+    const [set] = state.instances;
+    assert.deepEqual(set!.path, ["land", "plantings", "grove"]);
+    assert.equal(set!.transforms.length, 10);
+
+    const addresses: readonly string[] = set!.transforms.map(
+      (item) => `${set!.path.join("/")}/${item.id}`,
+    );
+    assert.equal(new Set(addresses).size, 10);
+
+    // Every plant has a matching placement, anchored trunk & crown collision shapes, and resting support report.
+    const within = collisionIndex(state.collisions);
+    for (const [idx, item] of set!.transforms.entries()) {
+      const addr: string = addresses[idx]!;
+      const placement = state.layout.placements.find((p) => p.id === addr);
+      assert.ok(placement !== undefined, `missing placement for ${addr}`);
+      assert.deepEqual(placement.path, ["land", "plantings", "grove", item.id]);
+      assert.deepEqual(placement.iterations, []);
+      assert.ok(placement.bounds !== null);
+
+      const trunkProbe = {
+        min: { x: item.translation.x - 0.05, y: 0.5, z: item.translation.z - 0.05 },
+        max: { x: item.translation.x + 0.05, y: 1.0, z: item.translation.z + 0.05 },
+      };
+      const hits = within(trunkProbe).filter((s) => s.entryId === addr);
+      assert.ok(
+        hits.some((s) => s.partId === "trunk"),
+        `expected trunk collision shape at ${addr}`,
+      );
+      const crownShapes = state.collisions.filter((s) => s.entryId === addr && s.partId === "crown");
+      assert.equal(crownShapes.length, 1);
+      // Verify non-uniform scale applied to trunk radius (sx) and height (sy).
+      const trunkShape = hits.find((s) => s.partId === "trunk")!;
+      if (trunkShape.geometry.kind === "capsule") {
+        const expectedRadius: number = 0.4 * (item.scale?.x ?? 1);
+        assert.ok(
+          Math.abs(trunkShape.geometry.radius - expectedRadius) <= 1e-9,
+          `expected scaled trunk radius ${expectedRadius}, got ${trunkShape.geometry.radius}`,
+        );
+      }
+    }
+
+    // Distant box outside the terrain finds zero plant shapes.
+    const distant = within({
+      min: { x: 100, y: 0, z: 100 },
+      max: { x: 110, y: 5, z: 110 },
+    });
+    assert.equal(distant.length, 0);
+
+    // Support report accepts all 10 planted trees as resting on the terrain.
+    const report = environmentReport(state);
+    for (const addr of addresses) {
+      const row = report.find((entry) => entry.node === addr);
+      assert.ok(row !== undefined && row.status === "resting" && row.gap === 0, JSON.stringify(row));
+    }
+
+    // Route blocked directly at a tree trunk names that exact plant address, and replacing
+    // that single plant clears only its spot while keeping the other 9 trees intact.
+    const target = set!.transforms[0]!;
+    const targetAddress: string = addresses[0]!;
+    const walker: IAutoMovieRoutePlan.IBody = {
+      shapes: [
+        {
+          id: "runner",
+          material: "",
+          kind: "capsule",
+          radius: 0.3,
+          halfLength: 0.55,
+          transform: environmentFrame({ x: 0, y: 0.85, z: 0 }),
+        },
+      ],
+      contacts: [{ x: 0, z: 0 }],
+      turning: { radius: 0, courses: [0] },
+      slope: 0.5,
+      step: 0.2,
+      gap: 0.1,
+    };
+    const sceneAll = environmentScene(state, 0, new Map());
+    const hitStart = planRoute({
+      scene: sceneAll,
+      body: walker,
+      spacing: 0.25,
+      most: 64,
+      from: { position: { x: target.translation.x, y: 0, z: target.translation.z } },
+      to: { position: { x: target.translation.x + 1.5, y: 0, z: target.translation.z } },
+    });
+    assert.equal(hitStart.success, false);
+    assert.ok(
+      hitStart.errors.some((err) => err.solid !== null && err.solid.includes(targetAddress)),
+      `expected route error naming ${targetAddress}, got ${JSON.stringify(hitStart.errors)}`,
+    );
+
+    // Replace only targetAddress with no rest solid (e.g. replaced by a staged tree moved away):
+    // target spot becomes clear while the other 9 trees remain in the scene.
+    const sceneReplaced = environmentScene(state, 0, new Map([[targetAddress, []]]));
+    const remainingPlantEntries = new Set(
+      sceneReplaced
+        .filter((s) => s.entryId.startsWith("land/plantings/grove/"))
+        .map((s) => s.entryId),
+    );
+    assert.equal(remainingPlantEntries.has(targetAddress), false);
+    assert.equal(remainingPlantEntries.size, 9);
+    const cleared = planRoute({
+      scene: sceneReplaced,
+      body: walker,
+      spacing: 0.25,
+      most: 128,
+      from: { position: { x: target.translation.x, y: 0, z: target.translation.z } },
+      to: { position: { x: target.translation.x + 0.5, y: 0, z: target.translation.z } },
+    });
+    assert.equal(cleared.success, true, JSON.stringify(cleared));
+  });
+
+  test("reads one prototype mesh per species at N and 2N plants, skips distant rooms, and occludes adjacent views", () => {
+    const limits: IAutoMovieEnvironmentRoomViews.ILimits = {
+      spacing: 0.5,
+      reach: { minimum: 0.3, maximum: 8 },
+      incidence: (75 * Math.PI) / 180,
+      field: (35 * Math.PI) / 180,
+      clearance: 0.25,
+      candidates: 48,
+    };
+
+    // 1. Distant room reads zero plant meshes even with N=10 and 2N=20 planted trees.
+    for (const count of [10, 20]) {
+      let meshReads: number = 0;
+      const pine = makeTreeModel({
+        id: "pine",
+        trunkRadius: 0.3,
+        trunkHeight: 2,
+        onPartsRead: () => {
+          ++meshReads;
+        },
+      });
+      const models: IEnvironmentInput["models"] = { next: new Map() };
+      pathNode(models, placedModelPath("land", pine.ref)).value = pine.model;
+      const { state, faults } = layTerrain(
+        [
+          {
+            type: "place",
+            id: "land",
+            content: {
+              type: "terrain",
+              width: 50,
+              depth: 50,
+              tolerance: 0.01,
+              finish: FINISH,
+              relief: { type: "plane" },
+              plantings: [
+                {
+                  id: "woods",
+                  area: { type: "rectangle", x: 5, z: 5, width: 40, depth: 40 },
+                  spacing: 4,
+                  count,
+                  species: [{ id: "pine", model: pine.ref, trunk: 0.6 }],
+                },
+              ],
+            },
+          },
+          {
+            type: "place",
+            id: "cabin",
+            place: { offset: { x: 100, y: 0, z: 100 } },
+            content: {
+              type: "building",
+              wallThickness: 0.2,
+              slabThickness: 0.1,
+              finish: { color: "#ffffff" },
+              levels: [
+                {
+                  id: "low",
+                  height: 3,
+                  rooms: [{ id: "hall", outline: { type: "rectangle", x: 0, z: 0, width: 4, depth: 4 } }],
+                },
+              ],
+            },
+          },
+        ],
+        models,
+      );
+      assert.deepEqual(faults, []);
+      assert.equal(state.instances[0]!.transforms.length, count);
+      // Layout reads parts once for species extent; reset counter before roomViews.
+      meshReads = 0;
+      const views = roomViews(state, "park/cabin/low/hall", limits, (fault) => assert.fail(fault));
+      assert.ok(views.views.length > 0);
+      assert.equal(meshReads, 0, `distant room must read 0 plant meshes for count=${count}`);
+    }
+
+    // 2. Planted hedge inside a room's extent reads prototype mesh once across N=10 and 2N=20 bushes and occludes faces.
+    const readCounts: number[] = [];
+    for (const count of [10, 20]) {
+      let meshReads: number = 0;
+      const bush = makeTreeModel({
+        id: "hedge",
+        trunkRadius: 0.35,
+        trunkHeight: 2.8,
+        crownWidth: 0.8,
+        crownHeight: 0.2,
+        onPartsRead: () => {
+          ++meshReads;
+        },
+      });
+      const models: IEnvironmentInput["models"] = { next: new Map() };
+      pathNode(models, placedModelPath("land", bush.ref)).value = bush.model;
+      const { state, faults } = layTerrain(
+        [
+          {
+            type: "place",
+            id: "land",
+            content: {
+              type: "terrain",
+              width: 20,
+              depth: 20,
+              tolerance: 0.01,
+              finish: FINISH,
+              relief: { type: "plane" },
+              plantings: [
+                {
+                  id: "screen",
+                  area: { type: "rectangle", x: 0.5, z: 0.5, width: 10, depth: 10 },
+                  spacing: 1.2,
+                  count,
+                  species: [{ id: "hedge", model: bush.ref, trunk: 0.7 }],
+                },
+              ],
+            },
+          },
+          {
+            type: "place",
+            id: "studio",
+            content: {
+              type: "building",
+              wallThickness: 0.2,
+              slabThickness: 0.1,
+              finish: { color: "#ffffff" },
+              levels: [
+                {
+                  id: "low",
+                  height: 3,
+                  rooms: [{ id: "hall", outline: { type: "rectangle", x: 0, z: 0, width: 10, depth: 10 } }],
+                },
+              ],
+            },
+          },
+        ],
+        models,
+      );
+      assert.deepEqual(faults, []);
+      assert.equal(state.instances[0]!.transforms.length, count);
+      meshReads = 0;
+      const withHedge = roomViews(state, "park/studio/low/hall", limits, (fault) => assert.fail(fault));
+      const withoutHedge = roomViews(
+        { ...state, instances: [] },
+        "park/studio/low/hall",
+        limits,
+        (fault) => assert.fail(fault),
+      );
+      readCounts.push(meshReads);
+      assert.equal(meshReads, 1, `expected 1 prototype mesh read for count=${count}, got ${meshReads}`);
+      // Control: with opaque bushes inside the room, readable face area drops relative to the empty room.
+      assert.ok(
+        withHedge.read < withoutHedge.read || withHedge.unread.length > withoutHedge.unread.length,
+        `expected hedge to occlude room faces (with=${withHedge.read}, without=${withoutHedge.read})`,
+      );
+    }
+    assert.deepEqual(readCounts, [1, 1]);
+  });
+
+  test("preserves nested space prefix in plant addresses and keeps valid species beside a faulty one", () => {
+    const oak = makeTreeModel({ id: "oak", trunkRadius: 0.3, trunkHeight: 2.0 });
+    const bad = makeTreeModel({ id: "bad", trunkRadius: 0.3, trunkHeight: 2.0 });
+    const models: IEnvironmentInput["models"] = { next: new Map() };
+    pathNode(models, placedModelPath("land", oak.ref)).value = oak.model;
+    pathNode(models, placedModelPath("land", bad.ref)).value = bad.model;
+
+    const { state, faults } = layTerrain(
+      [
+        {
+          type: "place",
+          id: "land",
+          content: {
+            type: "terrain",
+            width: 30,
+            depth: 30,
+            tolerance: 0.01,
+            finish: FINISH,
+            relief: { type: "plane" },
+            plantings: [
+              {
+                id: "copse",
+                area: { type: "rectangle", x: 5, z: 5, width: 20, depth: 20 },
+                spacing: 4,
+                count: 3,
+                species: [
+                  { id: "bad", model: bad.ref, trunk: -1 },
+                  { id: "oak", model: oak.ref, trunk: 0.6 },
+                ],
+              },
+            ],
+          },
+        },
+      ],
+      models,
+      21,
+      { id: "world", path: ["estate"] },
+    );
+    assert.equal(faults.length, 1);
+    assert.deepEqual(faults[0]!.segments, ["entries", "land", "content", "plantings", "copse", "species", "bad"]);
+    assert.equal(state.instances.length, 1);
+    assert.equal(state.instances[0]!.transforms.length, 3);
+    for (const item of state.instances[0]!.transforms) {
+      const expected: string = `estate/land/plantings/copse/${item.id}`;
+      assert.ok(state.layout.placements.some((p) => p.id === expected), `missing nested placement ${expected}`);
+      assert.ok(state.collisions.some((c) => c.entryId === expected && c.partId === "trunk"));
+    }
+  });
+});

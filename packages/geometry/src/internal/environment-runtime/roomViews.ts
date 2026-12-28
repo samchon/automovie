@@ -1,15 +1,21 @@
 import type {
   IAutoMovieEnvironmentRoomViews,
+  IAutoMovieModel,
+  IAutoMovieModelPublication,
   IAutoMovieRegionTriangulation,
   IAutoMovieVector2,
   IAutoMovieVector3,
+  IAutoMovieWorldBounds,
 } from "@automovie/interface";
 
+import { placedExtent } from "../family/placedExtent";
+import { restExtent } from "../model-runtime/restExtent";
 import { combinePlanarRegions } from "../planar-region/combinePlanarRegions";
 import { inPlanarRegion } from "../planar-region/inPlanarRegion";
 import { partPlanarRegion } from "../planar-region/partPlanarRegion";
 import { triangulateRegion } from "../planar-region/triangulateRegion";
-import { preparePoint } from "../rigid-transforms/rigidTransform";
+import { prepareCompose, preparePoint } from "../rigid-transforms/rigidTransform";
+import { of } from "../rigid-transforms/transform/of";
 import { cross, dot, normalize, subtract } from "../vectors/vector3";
 import { chooseViewpoints } from "../viewpoint-choice/chooseViewpoints";
 import { EnvironmentFault } from "./EnvironmentFault";
@@ -26,7 +32,10 @@ import { sceneTriangles } from "./sceneTriangles";
  * @param tell Hears of a face or a part that has no triangles, which is then left out.
  */
 export function roomViews(
-  state: Pick<IEnvironmentState, "layout" | "drawings" | "rooms">,
+  state: Pick<IEnvironmentState, "layout" | "drawings" | "rooms"> & {
+    readonly instances?: IEnvironmentState["instances"];
+    readonly instanceModels?: IEnvironmentState["instanceModels"];
+  },
   spaceId: string,
   { stands, ...asked }: IAutoMovieEnvironmentRoomViews.ILimits,
   tell: (fault: EnvironmentFault) => void,
@@ -130,6 +139,74 @@ export function roomViews(
         tell(new EnvironmentFault([], `No faces of ${part} in ${id} can be read, so it hides nothing here`)))
     )
       add(triangle.map(point));
+  }
+  const instanceSets = state.instances ?? [];
+  const instanceModels = state.instanceModels ?? [];
+  if (instanceSets.length > 0 && instanceModels.length > 0) {
+    const modelByKey = new Map<string, IAutoMovieModel>();
+    for (const row of instanceModels) modelByKey.set(row.key, row.model);
+    const placementBounds = new Map<string, IAutoMovieWorldBounds | null>();
+    for (const placement of state.layout.placements)
+      placementBounds.set(placement.id, placement.bounds);
+    const prototypeExtents = new Map<IAutoMovieModel, IAutoMovieWorldBounds | null>();
+    const prototypeTriangles = new Map<
+      IAutoMovieModel,
+      readonly [V, V, V][]
+    >();
+    const missesRoom = (box: IAutoMovieWorldBounds): boolean =>
+      extent.some(({ axis, least, most }) => box.min[axis] >= most || box.max[axis] <= least);
+    for (const set of instanceSets) {
+      const setPath: string = set.path.join("/");
+      const composeSet = prepareCompose(set.frame);
+      const prototypes = new Map<string, IAutoMovieModelPublication>();
+      for (const proto of set.prototypes) prototypes.set(proto.id, proto.model);
+      for (const item of set.transforms) {
+        if (item.visible === false) continue;
+        const proto = prototypes.get(item.prototype);
+        const scene = proto ? modelByKey.get(proto.key) : undefined;
+        if (!scene) continue;
+        const fullPath: string = `${setPath}/${item.id}`;
+        const sx: number = item.scale?.x ?? 1;
+        const sy: number = item.scale?.y ?? 1;
+        const sz: number = item.scale?.z ?? 1;
+        let bounds: IAutoMovieWorldBounds | null | undefined = placementBounds.get(fullPath);
+        const worldFrame = composeSet({
+          position: item.translation,
+          rotation: item.rotation,
+        });
+        if (bounds === undefined) {
+          let localExtent = prototypeExtents.get(scene);
+          if (localExtent === undefined) {
+            localExtent = scene.parts.length ? restExtent(scene.parts) : null;
+            prototypeExtents.set(scene, localExtent);
+          }
+          bounds = localExtent
+            ? placedExtent(
+                {
+                  min: { x: localExtent.min.x * sx, y: localExtent.min.y * sy, z: localExtent.min.z * sz },
+                  max: { x: localExtent.max.x * sx, y: localExtent.max.y * sy, z: localExtent.max.z * sz },
+                },
+                of(worldFrame.position, worldFrame.rotation),
+              )
+            : null;
+        }
+        if (!bounds || missesRoom(bounds)) continue;
+        let triangles = prototypeTriangles.get(scene);
+        if (triangles === undefined) {
+          triangles = sceneTriangles(scene, (part) =>
+            tell(new EnvironmentFault([], `No faces of ${part} in ${fullPath} can be read, so it hides nothing here`)));
+          prototypeTriangles.set(scene, triangles);
+        }
+        const point = preparePoint(worldFrame);
+        for (const [a, b, c] of triangles) {
+          add([
+            point({ x: a.x * sx, y: a.y * sy, z: a.z * sz }),
+            point({ x: b.x * sx, y: b.y * sy, z: b.z * sz }),
+            point({ x: c.x * sx, y: c.y * sy, z: c.z * sz }),
+          ]);
+        }
+      }
+    }
   }
   const floor = room.faces.find((face) => face.kind === "floor")!;
   const plan = (ring: readonly V[]): IAutoMovieVector2[] => ring.map(

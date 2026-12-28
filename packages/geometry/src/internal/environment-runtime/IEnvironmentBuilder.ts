@@ -47,6 +47,8 @@ export interface IEnvironmentBuilder extends IModelBoxes {
     model: IEnvironmentInput.IModel,
   ): void;
   qualify(path: IAutoMovieEnvironmentAnchor["path"]): string;
+  /** Occurrence address in the environment's path space, matching instanced draw paths. */
+  address(path: IAutoMovieEnvironmentAnchor["path"]): string;
   anchor(path: IAutoMovieEnvironmentAnchor["path"]): IAutoMovieRigidTransform;
   publish(
     path: IAutoMovieEnvironmentAnchor["path"],
