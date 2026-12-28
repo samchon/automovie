@@ -17,7 +17,7 @@ Give general capability in this package. Finished and furnished places stay in p
 
 - In shipped source, import only `@automovie/interface`.
 - Never name `@automovie/archetypes` in a manifest, type, test or example here. The caller binds things to places through the types of `@automovie/interface`.
-- Move the place functions of `@automovie/archetypes` into this package in one change together with their tests. Delete them there in that change, without an alias or a re-export.
+- Move the place functions of `@automovie/archetypes` into this package together with their tests in one change that deletes them there, under [Replace a declaration](#replace-a-declaration).
 - Delete the evidence statements of a moved function with its old source. Write new ones from the new source after its tests pass, and copy none.
 
 ### Places and things
@@ -35,7 +35,7 @@ Tell a place from a thing by what a shot does with it, never by its size. The co
 
 Never perform a calculation or work around an engine defect in a declaration, directly or through helpers. Declare the dimension, relation, opening, link or required clear space, and fix the defect in the package that owns it.
 
-Trace every call from the function, including helpers, tables, callbacks and nested templates. Pass authored values and references through unchanged, even a value outside its limit. A value corrected beforehand leaves the compiler nothing to report.
+Trace every call from the function, including helpers, tables, callbacks and nested templates, and check that each passes [faulty values](#faulty-values) through.
 
 When a change to a supplied thing, the ground or a neighbor can change the result, declare the relation instead. For example, a running sum of appliance widths puts the next appliance inside a wider one that the caller supplies. Declare that each appliance stands beside the previous one.
 
@@ -46,6 +46,19 @@ Delete a hidden calculation whole, and never move one place's formula or data in
 - Place a piece by a frame or by a relation, never by both. Enter coordinates only when no relation expresses the intent.
 - Refer to a named support, opening or stop. A copied position stays behind when its source moves.
 - Leave a size to its owner. A place states its rooms and openings, and a supplied thing states its own bounds.
+
+## Faulty values
+
+Pass every authored value and reference through unchanged, even a value outside its limit. The compiler then draws the rest of the place beside the finding. A value corrected beforehand leaves it nothing to report.
+
+- Never throw for an authored value, and never drop, move or replace a piece to hide a fault.
+- Leave a thing absent only when a missing or invalid input makes it impossible. The finding must name that input.
+- Let an invalid count build none of its group. Never round or raise it.
+- Leave a strict refusal to the caller, who states it at admission.
+
+## Replace a declaration
+
+Choose the clearer contract, also when it breaks a public name or signature. Switch every caller, test and page in the same change, and leave no alias, second entry or adapter for an older caller. Keep each use of the older declaration, or retire it with a reason.
 
 ## When a capability is missing
 

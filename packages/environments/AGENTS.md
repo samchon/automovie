@@ -4,6 +4,6 @@
 
 | Task | Skill |
 | --- | --- |
-| Decide what belongs in this package, write a primitive or template, take things from the caller, or place and repeat contents | [Place design](.agents/skills/place-design/SKILL.md) |
+| Decide what belongs in this package, write or replace a primitive or template, take things from the caller, or place and repeat contents | [Place design](.agents/skills/place-design/SKILL.md) |
 | Test the promise of a primitive or template and state its verdict | [Environment contracts](.agents/skills/contracts/SKILL.md) |
-| Check a declaration under changed names, sizes, counts and contents | [Verification](.agents/skills/verification/SKILL.md) |
+| Check a declaration under changed names, sizes, counts and contents, or with a faulty value | [Verification](.agents/skills/verification/SKILL.md) |
