@@ -30,6 +30,7 @@ export function placeRests(
   movement: IMovement,
   step: number,
   inputs: { readonly relations: readonly number[]; readonly turns: readonly number[] } = contactsAt(read, step),
+  neighbours?: (requested: ReadonlySet<number>) => readonly number[],
 ): IAutoMovieStagingResult<ITimed> {
   const { passes, schedule } = read;
   const turned: IAutoMovieStagingResult<ITimed> = settleTurns(
@@ -50,6 +51,7 @@ export function placeRests(
     staging,
     schedule,
     pieces: movement.pieces,
+    ...(neighbours ? { relations: neighbours(resting) } : {}),
   });
   findingsOf(locateFindings(staging, staging.statements, places)).forEach(
     (finding) => passes.tell(finding),

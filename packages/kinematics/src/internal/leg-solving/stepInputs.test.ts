@@ -36,6 +36,29 @@ test.each([12, 24])("lagged steps visit the members of %i independent runs once"
   assert.equal(visits, count);
 });
 
+test.each([4, 8])("independent frame holds refresh only their own giver among %i bodies", (count) => {
+  const read = restingBodies(count);
+  let holders = 0;
+  const watched = new Proxy(read.holders, {
+    get(target, key, receiver) {
+      if (typeof key === "string" && /^\d+$/.test(key)) ++holders;
+      return Reflect.get(target, key, receiver);
+    },
+  });
+  let timed = prepareRoots({ ...read, holders: watched, roots: undefined });
+  assert.equal(holders, count);
+  const renew: (current: typeof read, changed: readonly number[]) => typeof read = prepareRoots;
+  for (let index = 2; index < count + 2; ++index) {
+    const statements = timed.staging.statements.slice();
+    statements[index] = holdRest(statements[index]!, new Float64Array(6));
+    const staging = { ...timed.staging, statements };
+    timed = renew({ ...timed, staging }, [index]);
+    assert.deepEqual(timed.roots!.sections, rootSections({ ...read, staging }, true));
+  }
+  // The clock and holders never changed. Only the six directions did.
+  assert.equal(holders, count);
+});
+
 test.each([12, 24])("independent steps visit the declarations and sections of %i bodies once", (count) => {
   const bodies = Array.from({ length: count }, (_, i) => placeBody("b" + i, drawRig([-1])));
   const read = timeStaging({
@@ -73,9 +96,9 @@ test.each([12, 24])("independent steps visit the declarations and sections of %i
     JSON.stringify(visits));
 });
 
-test.each([4, 8])("only the initial root list changes as %i frame holds settle", (count) => {
+function restingBodies(count: number) {
   const bodies = Array.from({ length: count }, (_, i) => placeBody("b" + i, drawRig([-1])));
-  const read = timeStaging({
+  return timeStaging({
     ...TRIAL_SETTING, id: "settle", end: atMoment("end"), bodies,
     statements: [
       momentAt("begin", 0), momentAt("end", 1),
@@ -86,8 +109,27 @@ test.each([4, 8])("only the initial root list changes as %i frame holds settle",
       })),
     ],
   });
+}
+
+test.each([4, 8])("only the initial root list changes as %i frame holds settle", (count) => {
+  const read = restingBodies(count);
+  let sections = 0;
+  const watch = (one: typeof read) => ({
+    ...one,
+    roots: {
+      ...one.roots!,
+      sections: new Proxy(one.roots!.sections, {
+        get(target, key, receiver) {
+          if (typeof key === "string" && /^\d+$/.test(key)) ++sections;
+          return Reflect.get(target, key, receiver);
+        },
+      }),
+    },
+  });
   let visits = 0;
-  const plan = prepareStepInputs.forPlay(read);
+  const plan = prepareStepInputs.forPlay(watch(read));
+  const renew: (one: typeof read, step: number) => void = plan.renew;
+  assert.equal(sections, count);
   assert.equal(plan.inputs.flatMap((one) => one.unplaced).length, count);
   const statements = read.staging.statements.slice();
   for (let index = 2; index < count + 2; ++index) {
@@ -100,9 +142,57 @@ test.each([4, 8])("only the initial root list changes as %i frame holds settle",
       },
     });
     const staging = { ...timed.staging, statements: watched };
-    plan.renew({ ...timed, staging, roots: { ...timed.roots!, staging } });
+    const step = plan.inputs.findIndex((one) => one.relations.includes(index));
+    renew(watch({ ...timed, staging, roots: { ...timed.roots!, staging } }), step);
     assert.deepEqual(plan.inputs, prepareStepInputs(timed));
   }
   assert.equal(visits, 0);
+  // One initial inventory and at most the changed first giver per hold.
+  assert.ok(sections <= 2 * count, JSON.stringify({ sections, renewals: sections - count }));
   assert.deepEqual(plan.inputs.flatMap((one) => one.unplaced), []);
+});
+
+test.each([4, 8])("each of %i independent rests places just its own row and reports its warning", (count) => {
+  const read = restingBodies(count);
+  const movement = acceptStaged(playMovement(read, {
+    ...acceptStaged(layBase(read)), led: [], corrections: [], masses: [],
+  }));
+  const answers: number[] = [];
+  const warnings: string[] = [];
+  let rows = 0;
+  let timed: typeof read = {
+    ...read,
+    passes: {
+      ...read.passes,
+      placeContacts(unit, props) {
+        // Count inside the service as well as at its boundary. A discarded
+        // neighbour costs a span read even if its answer is later filtered.
+        const statements = props.staging.statements.map((one) => ({
+          ...one,
+          get from() { if (one.statement.type === "relation") ++rows; return one.from; },
+        }));
+        const result = read.passes.placeContacts(unit, { ...props, staging: { ...props.staging, statements } });
+        answers.push(...result.value.map(({ statement }) => statement));
+        return result;
+      },
+      tell(finding) { warnings.push(finding.reason); },
+    },
+  };
+  const plan = prepareStepInputs.forPlay(timed);
+  const required: number[] = [];
+  for (const [step, input] of plan.inputs.entries()) {
+    assert.equal(input.relations.length, 1);
+    const number = input.relations[0]!;
+    required.push(number);
+    const previous = timed.staging.statements[number]!;
+    timed = acceptStaged(placeRests(timed, movement, step, input, plan.neighbours));
+    assert.deepEqual(timed.staging.statements[number], holdRest(previous, new Float64Array(6)));
+  }
+  // No two frames share an end. Each consumes a single span and has
+  // exactly one missing rest site to report, in consumption order.
+  assert.deepEqual({ rows, answers: answers.length, warnings: warnings.length },
+    { rows: count, answers: count, warnings: count });
+  assert.deepEqual(answers, required);
+  for (const [index, number] of required.entries())
+    assert.ok(warnings[index]!.includes(read.staging.statements[number]!.address.path.join("/")));
 });

@@ -89,19 +89,27 @@ export function placeContacts(
 
   /** Join what goes on under another statement, in the order of the first statement of each row. */
   function joinRows(all: readonly IContactSpan[]): readonly IRow[] {
-    const joined: IContactSpan[][] = [];
+    const joined: { spans: IContactSpan[]; first: number }[] = [];
+    const ending = new Map<number, number[]>();
     for (const span of all) {
-      const before: IContactSpan[] | undefined = joined.find((row) =>
-        goesOn(row.at(-1)!, span),
-      );
-      if (before) before.push(span);
-      else joined.push([span]);
+      // Only a row ending here can continue. The first created row wins,
+      // even if an older row was extended after a younger one was made.
+      let index = joined.length;
+      for (const candidate of ending.get(span.from) ?? [])
+        if (candidate < index && goesOn(joined[candidate]!.spans.at(-1)!, span))
+          index = candidate;
+      if (index === joined.length) joined.push({ spans: [], first: span.statement });
+      const row = joined[index]!;
+      row.spans.push(span);
+      row.first = Math.min(row.first, span.statement);
+      if (span.from === span.to) continue;
+      const previous = ending.get(span.to);
+      if (previous) previous.push(index);
+      else ending.set(span.to, [index]);
     }
-    return joined
-      .map((row): IRow => ({ spans: row, from: row[0]!.from, to: row.at(-1)!.to }))
-      .sort((a, b) => Math.min(...a.spans.map(({ statement }) => statement)) - Math.min(...b.spans.map((
-        { statement },
-      ) => statement)));
+    return joined.sort((a, b) => a.first - b.first).map(({ spans }) => ({
+      spans, from: spans[0]!.from, to: spans.at(-1)!.to,
+    }));
   }
 
   /**

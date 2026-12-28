@@ -27,10 +27,12 @@ import { derivedBearer } from "./derivedBearer";
  *
  * @param based Whether the bases are looked at. Without them the ways show on which a base
  *   lies.
+ * @param slots Collect the stable giver positions for an unsplit clock with rests.
  */
 export function rootSections(
   timed: ITimed,
   based: boolean,
+  slots?: Map<number, { index: number; held: IHeld }>,
 ): readonly IRootSection[] {
   const { staging, schedule, roots } = timed;
   if (
@@ -40,8 +42,9 @@ export function rootSections(
     return roots.sections;
   const holders: readonly IHeld[][] = staging.bodies.map((): IHeld[] => []);
   for (const held of timed.holders) holders[held.body]?.push(held);
+  const needs = slots && { rests: false };
   const bases: ReadonlyMap<number, readonly IAutoMovieMotionInterval[]> = based
-    ? listBases(timed)
+    ? listBases(timed, needs)
     : new Map();
   const sections: IRootSection[] = [];
   for (const body of staging.bodies.keys()) {
@@ -89,17 +92,59 @@ export function rootSections(
       }
     }
   }
-  return sections.sort(
+  sections.sort(
     (a, b) => a.interval.start - b.interval.start || a.depth - b.depth || a.body - b.body,
   );
+  if (slots && needs?.rests)
+    for (const [index, { body }] of sections.entries())
+      slots.set(body, { index, held: holders[body]![0]! });
+  return sections;
+}
+
+export namespace rootSections {
+  /**
+   * A turn of a fixed site and a numeric hold change neither the holder nor
+   * the dependency depth. In a single unsplit phase only the giver can change.
+   */
+  export function afterRest(timed: ITimed, changed: readonly number[]): readonly IRootSection[] | null {
+    const { roots, staging } = timed;
+    if (!roots?.slots?.size || roots.schedule !== timed.schedule || roots.ways !== timed.ways ||
+        roots.holders !== timed.holders || roots.staging.bodies !== staging.bodies) return null;
+    const affected = new Set<number>();
+    for (const number of changed) {
+      const one = staging.statements[number]!;
+      if (one === roots.staging.statements[number] || one.statement.type !== "relation" ||
+          one.statement.meet !== "frames") continue;
+      for (const frame of one.frames.slice(0, 2)) {
+        if (frame.type !== "fixed") return null;
+        if (frame.body >= 0) affected.add(frame.body);
+      }
+    }
+    let sections: IRootSection[] | undefined;
+    for (const body of affected) {
+      const slot = roots.slots.get(body);
+      if (!slot) continue;
+      const section = roots.sections[slot.index]!;
+      if (section.by === "base") continue;
+      const by = giverOf(timed, slot.held, [], section.interval, undefined);
+      if (by === section.by) continue;
+      sections ??= roots.sections.slice();
+      sections[slot.index] = { ...section, by };
+    }
+    return sections ?? roots.sections;
+  }
 }
 
 /** When a base states places of the root, by body. */
 function listBases(
   { staging, schedule }: ITimed,
+  needs?: { rests: boolean },
 ): ReadonlyMap<number, readonly IAutoMovieMotionInterval[]> {
   const bases: Map<number, IAutoMovieMotionInterval[]> = new Map();
   for (const [number, { statement, bodies }] of staging.statements.entries()) {
+    if (needs && !needs.rests && statement.type === "relation" && statement.meet === "frames" &&
+        statement.hold && Object.values(statement.hold).some((one) => one?.type === "rested"))
+      needs.rests = true;
     if (statement.type !== "base" || statement.root === undefined) continue;
     const interval: IAutoMovieMotionInterval = statementInterval(
       staging,

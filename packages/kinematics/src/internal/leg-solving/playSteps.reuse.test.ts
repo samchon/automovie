@@ -112,6 +112,8 @@ test.each([4, 8])("%i rests change the initial placement without rebuilding ever
     let stretches = 0;
     let statements = 0;
     let placed = 0;
+    const rows: number[] = [];
+    const spans: number[] = [];
     const steps = timed.steps.map((step) => ({
       ...step,
       get stretches() { ++stretches; return step.stretches; },
@@ -128,7 +130,16 @@ test.each([4, 8])("%i rests change the initial placement without rebuilding ever
         ...timed.passes,
         placeContacts: (...args: Parameters<ITimed["passes"]["placeContacts"]>) => {
           ++placed;
-          return timed.passes.placeContacts(...args);
+          const [unit, props] = args;
+          const statements = props.staging.statements.map((one, number) => ({
+            ...one, get from() {
+              if (one.statement.type === "relation") spans.push(number);
+              return one.from;
+            },
+          }));
+          const result = timed.passes.placeContacts(unit, { ...props, staging: { ...props.staging, statements } });
+          rows.push(...result.value.map(({ statement }) => statement));
+          return result;
         },
       },
     };
@@ -137,6 +148,9 @@ test.each([4, 8])("%i rests change the initial placement without rebuilding ever
     }, null);
     assert.equal(result.type, "played");
     assert.equal(placed, rest ? count : 0);
+    const necessary = rest ? bodies.map((_, index) => index + 2) : [];
+    assert.deepEqual(rows.slice().sort((a, b) => a - b), necessary);
+    assert.deepEqual(spans.slice().sort((a, b) => a - b), necessary);
     return { stretches, statements, checked: result.checked };
   });
   const fixed = run(false);

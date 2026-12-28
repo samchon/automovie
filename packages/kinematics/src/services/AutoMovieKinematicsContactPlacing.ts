@@ -23,6 +23,9 @@ export namespace AutoMovieKinematicsContactPlacing {
      * the movement of their mass. A body without an entry stands where it begins.
      */
     readonly pieces: readonly IAutoMovieResolvedPieces[];
+
+    /** A step can supply its closed set of contacts, including neighbours and continuations. */
+    readonly relations?: readonly number[];
   }
 
   /** What one relation keeps. */

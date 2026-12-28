@@ -406,16 +406,16 @@ export function playSteps(
       movement = madeOr(step, firstWay(timed, movement, step, input), movement);
       let rested: ITimed = madeOr(
         step,
-        placeRests(timed, movement, step, input),
+        placeRests(timed, movement, step, input, plan.neighbours),
         timed,
       );
       // A held thing hangs on the numbers that were chosen just now.
       if (rested !== timed) {
         // Share the new root givers with playback. The step order, frames
         // and clock still own exactly the same lists of declarations.
-        rested = prepareRoots(rested);
+        rested = prepareRoots(rested, timed.roots?.staging === timed.staging ? input.relations : undefined);
         movement = madeOr(step, playMovement(rested, movement), movement);
-        plan.renew(rested);
+        plan.renew(rested, step);
       }
       timed = rested;
 

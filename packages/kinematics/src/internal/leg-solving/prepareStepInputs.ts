@@ -1,3 +1,4 @@
+import { contactNeighbours } from "../contact-placing/contactNeighbours";
 import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
 import { rootSections } from "../root-carrying/rootSections";
 import type { IStepInputs } from "./IStepInputs";
@@ -16,11 +17,15 @@ export function prepareStepInputs(
 
 export namespace prepareStepInputs {
   /** Bind the step order and its clock for one play. Only the root givers can change at a rest. */
-  export function forPlay(timed: ITimed): {
+  export function forPlay(timed: ITimed, need: "all" | "contacts" = "all"): {
+    readonly neighbours?: ReturnType<typeof contactNeighbours>;
     readonly inputs: readonly IStepInputs[];
-    readonly renew: (rested: ITimed) => void;
+    readonly renew: (rested: ITimed, step: number) => void;
   } {
-    return planSteps(timed, "all");
+    const plan = planSteps(timed, need);
+    if (timed.steps.length < 2) return plan;
+    let select: ReturnType<typeof contactNeighbours> | undefined;
+    return { ...plan, neighbours: (requested) => (select ??= contactNeighbours(timed))(requested) };
   }
 }
 
@@ -76,7 +81,8 @@ function planSteps(timed: ITimed, need: "all" | "contacts") {
       }
     }
   }
-  const pending: number[] = [];
+  const pending = new Set<number>();
+  let slots = timed.roots?.slots;
   if (need === "contacts") return { inputs, renew };
   for (const [number, { from, to, prefers }] of staging.durations.entries()) {
     if (prefers === null || typeof prefers === "number" || prefers.type !== "reach") continue;
@@ -91,16 +97,54 @@ function planSteps(timed: ITimed, need: "all" | "contacts") {
   renew(timed);
   return { inputs, renew };
 
-  function renew(rested: ITimed): void {
-    for (const step of pending) inputs[step]!.unplaced.length = 0;
-    pending.length = 0;
-    for (const { body, by, interval } of rootSections(rested, true)) {
-      if (by !== "rest" || interval.start !== seconds[rested.staging.bodies[body]!.from]) continue;
-      for (const { start, step } of stretches[body]!) {
-        const { unplaced } = inputs[step]!;
-        if (start !== interval.start || unplaced.at(-1) === body) continue;
-        if (unplaced.length === 0) pending.push(step);
-        unplaced.push(body);
+  function renew(rested: ITimed, changed?: number): void {
+    const sections = rootSections(rested, true);
+    const current = slots;
+    if (changed !== undefined && current && rested.schedule === timed.schedule &&
+        rested.holders === timed.holders && rested.ways === timed.ways) {
+      const affected = new Set<number>();
+      for (const number of inputs[changed]!.relations) {
+        const { frames, statement } = staging.statements[number]!;
+        if (statement.type !== "relation" || statement.meet !== "frames") continue;
+        if (frames[0]!.type !== "fixed" || frames[1]!.type !== "fixed") return rebuild();
+        for (const frame of frames.slice(0, 2))
+          if (frame.type === "fixed" && frame.body >= 0) affected.add(frame.body);
+      }
+      for (const body of affected) {
+        const slot = current.get(body);
+        if (!slot) continue;
+        const section = sections[slot.index];
+        if (section?.body !== body) return rebuild();
+        for (const { start, step } of stretches[body]!) {
+          if (start !== section.interval.start || start !== seconds[staging.bodies[body]!.from]) continue;
+          const { unplaced } = inputs[step]!;
+          const index = unplaced.indexOf(body);
+          if (section.by === "rest" && index < 0) {
+            unplaced.push(body);
+            unplaced.sort((a, b) => current.get(a)!.index - current.get(b)!.index);
+            pending.add(step);
+          } else if (section.by !== "rest" && index >= 0) {
+            unplaced.splice(index, 1);
+            if (!unplaced.length) pending.delete(step);
+          }
+        }
+      }
+      return;
+    }
+    rebuild();
+
+    function rebuild(): void {
+      slots = rested.roots?.staging === rested.staging ? rested.roots.slots : undefined;
+      for (const step of pending) inputs[step]!.unplaced.length = 0;
+      pending.clear();
+      for (const { body, by, interval } of sections) {
+        if (by !== "rest" || interval.start !== seconds[rested.staging.bodies[body]!.from]) continue;
+        for (const { start, step } of stretches[body]!) {
+          const { unplaced } = inputs[step]!;
+          if (start !== interval.start || unplaced.at(-1) === body) continue;
+          if (unplaced.length === 0) pending.add(step);
+          unplaced.push(body);
+        }
       }
     }
   }
