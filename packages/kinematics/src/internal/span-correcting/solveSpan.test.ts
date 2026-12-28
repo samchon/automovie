@@ -45,7 +45,7 @@ import { timeStaging } from "../test/trial/timeStaging";
 import { wishFrame } from "../test/wishFrame";
 import type { ISolvedKnot } from "./ISolvedKnot";
 import type { ISpanWork } from "./ISpanWork";
-import { carryHeldPose } from "./carryDifference";
+import { carryHeldPose } from "./carryHeldPose";
 import { halveSpan } from "./halveSpan";
 import { joinSpan } from "./joinSpan";
 import { solveSpan } from "./solveSpan";

@@ -31,7 +31,7 @@ import { lookUntil } from "./lookUntil";
 import { mendableSpans } from "./mendableSpans";
 import { planSpans } from "./planSpans";
 import { prepareCorrections } from "./prepareCorrections";
-import { prepareSpanReach } from "./readSpanReach";
+import { prepareSpanReach } from "./prepareSpanReach";
 import { relevantCorrections } from "./relevantCorrections";
 import { sharedSolves } from "./sharedSolves";
 import { solveSpan } from "./solveSpan";

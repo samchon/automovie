@@ -17,6 +17,7 @@ import { isSameSeconds } from "../schedule-setting/isSameSeconds";
 import { markFound } from "../schedule-setting/markFound";
 import type { IPassState } from "./IPassState";
 import type { IRetiming } from "./IRetiming";
+import type { IStepInputs } from "./IStepInputs";
 import type { ITimed } from "./ITimed";
 import { prepareStepInputs } from "./prepareStepInputs";
 
@@ -45,7 +46,7 @@ export function settleSeconds(
   pieces: readonly IAutoMovieResolvedPieces[],
   bounds: readonly IAskedDuration[],
   solve: ((state: IPassState) => IAutoMovieStagingResult<ITimed>) | null,
-  inputs?: ReturnType<typeof prepareStepInputs>[number],
+  inputs?: IStepInputs,
 ): IAutoMovieStagingResult<IRetiming> {
   if (solve === null)
     return { success: true, value: { next: null, rounds: [] } };

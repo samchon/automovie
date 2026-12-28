@@ -15,8 +15,8 @@ import { createReachRig } from "../test/trial/createReachRig";
 import { momentAt } from "../test/trial/momentAt";
 import { placeBody } from "../test/trial/placeBody";
 import { withTimed } from "../test/trial/withTimed";
-import { prepareSpanReach, readSpanReach } from "./readSpanReach";
-
+import { prepareSpanReach } from "./prepareSpanReach";
+import { readSpanReach } from "./readSpanReach";
 describe("readSpanReach", (): void => {
   test.each([8, 16])("%i independent spans read the movement dependencies only once", (count) => {
     const rig = createReachRig("arm", ["x"], 1, 0);

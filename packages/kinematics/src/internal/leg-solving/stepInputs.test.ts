@@ -15,11 +15,10 @@ import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
 import { timeStaging } from "../test/trial/timeStaging";
 import { beginChanged } from "./beginChanged";
-import { withLagLeaders } from "./orderRequests";
 import { playMovement } from "./playMovement";
 import { prepareStepInputs } from "./prepareStepInputs";
 import { tellUnplaced } from "./tellUnplaced";
-
+import { withLagLeaders } from "./withLagLeaders";
 test.each([12, 24])("lagged steps visit the members of %i independent runs once", (count) => {
   let visits = 0;
   const requests: ILooseRequest[] = Array.from({ length: count }, (_, body) => {

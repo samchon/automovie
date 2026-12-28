@@ -1,17 +1,7 @@
 import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
 import { rootSections } from "../root-carrying/rootSections";
+import type { IStepInputs } from "./IStepInputs";
 import type { ITimed } from "./ITimed";
-
-/** Declaration numbers in their original order for one step of this schedule. */
-export interface IStepInputs {
-  readonly changes: readonly number[];
-  readonly relations: readonly number[];
-  readonly turns: readonly number[];
-  readonly durations: readonly number[];
-  readonly unplaced: readonly number[];
-  readonly wishes: ReadonlyMap<number, readonly number[]>;
-}
-
 /**
  * Decide who reads each declaration once for a play. A newly placed rest or a
  * body start changes the values, so readers take them from the current staging.

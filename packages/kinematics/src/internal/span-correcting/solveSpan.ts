@@ -39,7 +39,7 @@ import type { ISpanReach } from "./ISpanReach";
 import type { ISpanWork } from "./ISpanWork";
 import { bendStretched } from "./bendStretched";
 import { canKeepJoin } from "./canKeepJoin";
-import { carryHeldPose } from "./carryDifference";
+import { carryHeldPose } from "./carryHeldPose";
 import { correctionRoots } from "./correctionRoots";
 import { easeInteriorNear } from "./easeInteriorNear";
 import { findHeldSources } from "./findHeldSources";
