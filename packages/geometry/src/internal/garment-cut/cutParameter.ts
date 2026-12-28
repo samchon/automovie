@@ -6,8 +6,8 @@ import { polynomialUnitRoots } from "../exact-polynomials/polynomialUnitRoots";
 import { weldDistance } from "../mesh-topology/weldDistance";
 import { cutLength } from "./cutLength";
 
-/** Maximum bracketed Newton-bisection iterations for arc-length inversion. */
-const MAX_ITERATIONS: number = 16;
+/** One bisection per binary64 significand bit for a station near a zero-speed end. */
+const MAX_ITERATIONS: number = 53;
 
 /**
  * Relative garment station tolerance (`1e-5 * total`, 0.01 mm on a 1 m seam), matching
@@ -67,14 +67,19 @@ export function cutParameter(
   const polyLength: number = cutLength(control);
   if (!(polyLength > 0) || polyLength === Infinity) return undefined;
   const near: number = weldDistance(polyLength);
+  // Two stated lengths can set the ends of a narrow cut. Their difference
+  // must survive even where the whole edge is much longer than that cut.
+  const quadrature = (span: number): number => mode === "length"
+    ? near
+    : Math.max(QUADRATURE_TOLERANCE_SHARE * span, near);
   let total: number | undefined = length(
     0,
     1,
-    Math.max(QUADRATURE_TOLERANCE_SHARE * polyLength, near),
+    quadrature(polyLength),
   );
   if (total === undefined || total <= 0 || total === Infinity) return undefined;
-  if (polyLength > 2 * total) {
-    total = length(0, 1, Math.max(QUADRATURE_TOLERANCE_SHARE * total, near));
+  if (mode === "fraction" && polyLength > 2 * total) {
+    total = length(0, 1, quadrature(total));
     if (total === undefined || total <= 0 || total === Infinity) return undefined;
   }
   const target: number = mode === "length" ? amount : amount * total;
@@ -82,15 +87,13 @@ export function cutParameter(
   if (target === 0) return 0;
   if (target === total) return 1;
 
-  const stopTolerance: number = Math.max(STATION_TOLERANCE_SHARE * total, near);
-  const quadPerUnit: number = Math.max(QUADRATURE_TOLERANCE_SHARE * total, near);
+  const stopTolerance: number = mode === "length" ? near : Math.max(STATION_TOLERANCE_SHARE * total, near);
+  const quadPerUnit: number = quadrature(total);
   let low: number = 0;
   let lowDist: number = 0;
   let high: number = 1;
   let highDist: number = total;
   let t: number = 0.5;
-  let bestT: number = t;
-  let bestDiff: number = Infinity;
 
   // Safeguarded Newton with incremental quadrature over the shorter bracket half.
   for (let iteration: number = 0; iteration < MAX_ITERATIONS; ++iteration) {
@@ -105,13 +108,8 @@ export function cutParameter(
       distance = highDist - span;
     }
     const diff: number = Math.abs(distance - target);
-    if (diff < bestDiff) {
-      bestDiff = diff;
-      bestT = t;
-    }
     if (diff <= stopTolerance) return t;
-    if (t === low || t === high)
-      return bestDiff <= stopTolerance ? bestT : undefined;
+    if (t === low || t === high) return undefined;
     if (distance < target) {
       low = t;
       lowDist = distance;
@@ -124,7 +122,7 @@ export function cutParameter(
     const next: number = speed > 0 ? t - (distance - target) / speed : NaN;
     t = next > low && next < high ? next : (low + high) / 2;
   }
-  return bestT;
+  return undefined;
 
   function evaluateDerivative(u: number): [number, number, number] {
     if (degree === 1) {
