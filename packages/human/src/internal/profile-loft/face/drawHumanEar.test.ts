@@ -28,7 +28,14 @@ test("an inclined cheek supports the lobule without displacing the crown or trag
   const crown = level.place(level.edge(0.5));
   const side = (y: number): number => 65 + Math.min(0, y - 1500) / 3;
   for (const plateThickness of [4, 5]) {
-    const ear = shapeHumanEar({ tragion, side }, { length: 64, breadth: 30, protrusion: 16, plateThickness });
+    let cheekReads = 0;
+    const ear = shapeHumanEar({
+      tragion,
+      side: (y) => {
+        if (y < tragion[1]) ++cheekReads;
+        return side(y);
+      },
+    }, { length: 64, breadth: 30, protrusion: 16, plateThickness });
     assert.deepEqual(ear.place([0, 0, 0]), tragion);
     assert.deepEqual(ear.place(ear.edge(0.5)), crown);
     // On the 16–30–34 plate the transverse component of its normal
@@ -36,6 +43,10 @@ test("an inclined cheek supports the lobule without displacing the crown or trag
     const [x, y] = ear.place(ear.edge(0.95));
     assert.ok(nclose(x - side(y), plateThickness * 30 / 34, ROUND_OFF));
     assert.deepEqual(ear.edge(0.95), level.edge(0.95));
+    for (const n of [12, 24]) {
+      for (let i = 0; i < n; ++i) ear.place(ear.edge(0.9 + i / (10 * n)));
+      assert.equal(cheekReads, 1);
+    }
   }
 });
 

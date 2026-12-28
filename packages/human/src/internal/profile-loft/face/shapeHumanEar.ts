@@ -153,34 +153,6 @@ export function shapeHumanEar(
           CLOSE,
         );
   const thickness: number = plateThickness ?? form.thickness * wide;
-  // A swing fitted at the crown does not locate the lobule on a sloping
-  // cheek. Scan the front lobule margin (within 0.08 * wide behind tragion)
-  // and leave at most the transverse plate thickness over the cheek so the
-  // front lobule never stands off as a detached plate. Carry that smooth
-  // displacement through the shell and hollow, fading to zero at the tragion.
-  let excess: number = 0;
-  let lobeLevel: number = form.from * length;
-  for (let i: number = 0; i <= 12; ++i) {
-    const turn: number = form.root.lobule + (1 - form.root.lobule) * i / 12;
-    const sample: AutoMovieVector3Tuple = [...requested(turn), wide * line.edge.height(turn)];
-    const [lateralEdge, level, depth] = turnedBy(sample, turned);
-    if (tragion[2] - depth > 0.08 * wide) continue;
-    const standOff: number = lateralEdge - side(level, depth) - thickness * cos;
-    if (standOff > excess) {
-      excess = standOff;
-      lobeLevel = sample[1];
-    }
-  }
-  const place: IHumanEar["place"] = (point) => {
-    const placed = turnedBy(point, turned);
-    if (excess > 0 && point[1] < 0 && lobeLevel < 0) {
-      // Keep full cheek seating along the anterior lobule margin while releasing
-      // smoothly toward the posterior lobe edge so the rear root blends without a step.
-      const frontWeight: number = 1 - 0.65 * U.smoothstepBetween(0.3 * wide, 0.55 * wide, point[0]);
-      placed[0] -= excess * frontWeight * U.smoothstepBetween(0, 1, point[1] / lobeLevel);
-    }
-    return placed;
-  };
 
   // The concha has its own measures where they were taken. The intertragic notch is its lowest place.
   const [bottom, top, wall] = ends(line.rim.reach);
@@ -240,6 +212,36 @@ export function shapeHumanEar(
     const deficit: number = tube + ((rim[0] - target[0]) * dx + (rim[1] - target[1]) * dy) / span;
     if (deficit <= 0) return target;
     return [target[0] + deficit * dx / span, target[1] + deficit * dy / span];
+  };
+  // ESTIMATE: support the anterior lobe halfway from its attachment
+  // to the lowest ray. At that point the transverse gap may contain
+  // one plate thickness. Use the actual rim, including a widened helix.
+  const lobe: number = (1 + form.root.lobule) / 2;
+  const anchor: AutoMovieVector3Tuple = [...outer(lobe), wide * line.edge.height(lobe)];
+  const [left, level, depth] = turnedBy(anchor, turned);
+  const cheek: number = side(level, depth);
+  const excess: number = left - cheek - thickness * cos;
+  // Follow the slope of the cheek from tragion through the support.
+  // A translation alone leaves the lower rim standing off as the
+  // plate turns away. Fit the tilt on the chord to the bottom ray.
+  const bottomRay: AutoMovieVector3Tuple = [...outer(0), wide * line.edge.height(0)];
+  const [tip, lowLevel] = turnedBy(bottomRay, turned);
+  const run = bottomRay[0] - anchor[0];
+  const slope = level === tragion[1] ? 0 : (cheek - tragion[0]) / (level - tragion[1]);
+  const tilt = Math.max(0, Math.min(excess, tip - left - slope * (lowLevel - level)));
+  const place: IHumanEar["place"] = (point) => {
+    const placed = turnedBy(point, turned);
+    if (excess > 0 && point[1] < 0 && anchor[1] < 0) {
+      // Release the correction toward the free posterior edge and
+      // toward the tragion, tangent to the unmodified plate at both.
+      // The centred cubic has unit derivative at the support and
+      // becomes constant outside one and a half chord lengths.
+      const along = run > 0 ? (point[0] - anchor[0]) / run : 0;
+      const turn = 2 * U.smoothstepBetween(-1.5, 1.5, along) - 1;
+      const front = 1 - U.smoothstepBetween(bottomRay[0], form.breadth * wide, point[0]);
+      placed[0] -= (excess + tilt * turn) * front * U.smoothstepBetween(0, 1, point[1] / anchor[1]);
+    }
+    return placed;
   };
   const [[own], [end]] = [inner(BACK), outer(BACK)];
   // The conchal rim and inner side of the helix bound the available strip.
