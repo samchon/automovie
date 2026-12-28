@@ -19,8 +19,11 @@ import type { IModelInput } from "./IModelInput";
 import type { IModelRecord } from "./IModelRecord";
 import { ModelIssues } from "./ModelIssues";
 import { assembleModel } from "./assembleModel";
+import { modelCavity } from "./modelCavity";
 import { modelProduct } from "./modelProduct";
 import { modelReader } from "./modelReader";
+import { poseModel } from "./poseModel";
+import { prepareModelCores } from "./prepareModelCores";
 
 function buildWalkwayRecord(count: number): IModelRecord {
   const parts: IAutoMovieModelElement[] = [];
@@ -762,5 +765,71 @@ describe("modelReader rest caching and O(1) lookups", (): void => {
         e.reason.includes("Missing collider on spring"),
       ),
     );
+  });
+
+  test("modelCavity poses only the requested cavity site instead of all model affordances", () => {
+    const count: number = 12;
+    const parts: IAutoMovieModelElement[] = [];
+    const connections: IAutoMovieModelConnection[] = [];
+    const joints: IAutoMovieModelJoint[] = [];
+    const sites: IAutoMovieModelSite<string>[] = [];
+    for (let i: number = 0; i < count; ++i) {
+      parts.push({ id: `p_${i}`, shape: { type: "box", width: 0.4, height: 0.4, depth: 0.4 } });
+      connections.push({ parent: { part: null, offset: { x: i } }, child: { part: `p_${i}` } });
+      joints.push({ id: `j_${i}`, kind: "slider", at: { part: null }, carries: [`p_${i}`], travel: 1 });
+      sites.push({ id: `cav_${i}`, at: { part: `p_${i}` }, width: 0.4, depth: 0.4, height: 0.4 });
+    }
+    const issues = new ModelIssues();
+    const record: IModelRecord = assembleModel(
+      {
+        id: "cavities", family: "cavities", name: "cavities", stands: false,
+        dimensions: {}, provenance: { models: {}, bands: {}, figures: {}, units: {} },
+        parts, connections, joints, sites, materials: [], images: [], fragments: [], lines: [], physics: null,
+      },
+      (shape, physical, index) => issues.take(modelForms({ shape, physical }), ["parts", index, "shape"]),
+      issues,
+    );
+    assert.deepEqual(issues.errors, []);
+    const state: IAutoMovieModelReader.IState = Object.fromEntries(
+      Array.from({ length: count }, (_, i) => [`j_${i}`, [i === 0 ? 0.25 : 0]]),
+    );
+    const basePose = poseModel(record)(state);
+    let fullAffordancesRead: number = 0;
+    const trackedPose = {
+      ...basePose,
+      site: basePose.site,
+      get affordances(): readonly IAutoMovieModelPlace[] {
+        ++fullAffordancesRead;
+        return basePose.affordances;
+      },
+    };
+    const sample = modelCavity(
+      record,
+      prepareModelCores(record),
+      trackedPose,
+      state,
+      {
+        type: "cavity",
+        id: "cav_0",
+        state,
+        load: {
+          id: "item",
+          pose: { position: { x: 0, y: 0.1, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+          shapes: [{
+            kind: "box",
+            id: "box",
+            material: "wood",
+            halfExtents: { x: 0.05, y: 0.05, z: 0.05 },
+            transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+          }],
+        },
+      },
+      new ModelIssues(),
+    );
+    assert.equal(sample.type, "cavity");
+    assert.ok(sample.room.width > 0);
+    // Old modelCavity read posed.affordances.find, eagerly posing all 12 sites;
+    // resolving via posed.site(index) avoids touching posed.affordances (0 reads).
+    assert.equal(fullAffordancesRead, 0, `expected 0 full affordances reads, got ${fullAffordancesRead}`);
   });
 });

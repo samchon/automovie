@@ -490,7 +490,15 @@ export function modelReader(
         case "cavity":
           if (!sites.has(request.id))
             throw new RangeError(`Unprepared site ${request.id}`);
-          return modelCavity(record, cores, posed, resolved, request, told);
+          return modelCavity(
+            record,
+            cores,
+            posed,
+            resolved,
+            request,
+            told,
+            posedAffordance(posed, request.id),
+          );
       }
     }
   }

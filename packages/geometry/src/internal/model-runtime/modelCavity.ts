@@ -1,6 +1,7 @@
 import type {
   IAutoMovieModelCavityRequest,
   IAutoMovieModelCavitySample,
+  IAutoMovieModelPlace,
   IAutoMovieModelReader,
   IAutoMoviePhysicalShape,
   IAutoMovieRigidTransform,
@@ -36,9 +37,20 @@ import { touchDistance } from "./touchDistance";
 export function modelCavity(
   record: IModelRecord, cores: ReturnType<typeof prepareModelCores>, posed: ReturnType<ReturnType<typeof poseModel>>,
   state: IAutoMovieModelReader.IState, request: IAutoMovieModelCavityRequest, issues: ModelIssues,
+  resolvedSite?: IAutoMovieModelPlace,
 ): IAutoMovieModelCavitySample {
   const { id, load, transfer } = request;
-  const site = posed.affordances.find((item) => item.id === id);
+  let site: IAutoMovieModelPlace | undefined = resolvedSite;
+  if (!site) {
+    const index: number = record.model.affordances.findIndex((item) => item.id === id);
+    if (index >= 0) {
+      const candidate: IAutoMovieModelPlace | undefined = posed.site
+        ? posed.site(index)
+        : posed.affordances[index];
+      if (candidate?.id === id) site = candidate;
+    }
+    site ??= posed.affordances.find((item) => item.id === id);
+  }
   if (!site) throw new RangeError(`Missing cavity ${id}`);
   const { width, depth, height, gate } = site;
   if (!width || !height || !depth || Math.min(width, depth, height) <= 0)
