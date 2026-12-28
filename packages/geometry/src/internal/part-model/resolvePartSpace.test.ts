@@ -26,6 +26,43 @@ function near(actual: number, expected: number): void {
 }
 
 describe("resolvePartSpace", () => {
+  it("passes the distinct space segments to both readers when a name contains a slash", () => {
+    const crate = saloonSpace("room").places[0]!;
+    const made = assemblePartModel({ id: "crate", root: crate.use });
+    assert.ok(made.success);
+    const use: typeof crate.use = { part: {
+      type: "assembly", base: "base", joins: {},
+      uses: {
+        base: crate.use,
+        item: {
+          part: { type: "reference", target: "part-model", id: "crate" },
+          copies: [{ key: "one", frame: crate.frame }],
+        },
+      },
+    } };
+    const copies: string[][] = [];
+    const references: string[][] = [];
+    const result = resolvePartSpace({
+      space: {
+        type: "space", id: "pair", places: [{ ...crate, name: "a/b", use }],
+        children: [{ name: "a", frame: crate.frame, space: {
+          type: "space", id: "inside", places: [{ ...crate, name: "b", use }],
+        } }],
+      },
+      resolveCopy: (_, path) => {
+        copies.push([...path]);
+        return null;
+      },
+      resolveCompiled: (_, __, path) => {
+        references.push([...path]);
+        return made.value;
+      },
+    });
+    assert.ok(result.success);
+    assert.deepEqual(copies, [["a/b"], ["a", "b"]]);
+    assert.deepEqual(references, copies);
+  });
+
   it("takes settled assemblies at their own paths across replacement edits", () => {
     const space = row([saloonSpace("plan"), saloonSpace("plan")]);
     const kept = new Map<string, ReturnType<typeof assemblePartModel>>();

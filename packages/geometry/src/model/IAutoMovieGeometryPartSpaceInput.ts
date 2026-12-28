@@ -1,6 +1,7 @@
 import type { IAutoMoviePartSpace, IAutoMoviePartUse } from "@automovie/interface";
 
 import type { assemblePartModel } from "../internal/part-model/assemblePartModel";
+import type { IAutoMovieGeometryPartCompiled } from "./IAutoMovieGeometryPartCompiled";
 import type { IAutoMovieGeometryPartInput } from "./IAutoMovieGeometryPartInput";
 
 /**
@@ -28,12 +29,20 @@ export interface IAutoMovieGeometryPartSpaceInput {
   readonly resolve?: IAutoMovieGeometryPartInput["resolve"];
 
   /**
-   * Optional precompiled `part-model` reader invoked before resolving an inline tree.
+   * Read a compiled reference at an occurrence. The separate space path
+   * distinguishes a slash in a name from a boundary between names.
    */
-  readonly resolveCompiled?: IAutoMovieGeometryPartInput["resolveCompiled"];
+  readonly resolveCompiled?: (
+    id: string,
+    occurrencePath: readonly string[],
+    spacePath: readonly string[],
+  ) => IAutoMovieGeometryPartCompiled | null;
 
   /** Optional supplier of the bound use of one keyed copy, as an assembled part takes it. */
-  readonly resolveCopy?: IAutoMovieGeometryPartInput["resolveCopy"];
+  readonly resolveCopy?: (
+    occurrencePath: readonly string[],
+    spacePath: readonly string[],
+  ) => IAutoMoviePartUse | null;
 
   /** Optional supplier of the forms of one bound shape, as an assembled part takes it. */
   readonly formsOf?: IAutoMovieGeometryPartInput["formsOf"];

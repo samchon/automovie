@@ -252,11 +252,11 @@ function resolve(
       resolve,
       resolveCompiled: resolveCompiled && ((name, occurrence) => {
         pathDependent = true;
-        return resolveCompiled(name, occurrence);
+        return resolveCompiled(name, occurrence, path);
       }),
       resolveCopy: resolveCopy && ((occurrence) => {
         pathDependent = true;
-        return resolveCopy(occurrence);
+        return resolveCopy(occurrence, path);
       }),
       formsOf,
       bindings,
