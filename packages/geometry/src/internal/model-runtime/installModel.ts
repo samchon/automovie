@@ -49,6 +49,7 @@ import { MODEL_TABLES } from "./MODEL_TABLES";
 import { PUBLISH_PART } from "./PUBLISH_PART";
 import { admitModelAsset } from "./admitModelAsset";
 import { assembleModel } from "./assembleModel";
+import { assembledModelInput } from "./assembledModelInput";
 import { bindModel } from "./bindModel";
 import { contentProduct } from "./contentProduct";
 import { detachModelData } from "./detachModelData";
@@ -97,10 +98,38 @@ export function installModel(
     readonly key: () => string;
   };
   const publicationSlot: symbol = Symbol("model.publication");
-  const { kinds, archives } = indexProviders(registry, [
-    GARMENT_PROVIDER,
-    ...providers,
-  ]);
+  const providerHost: IAutoMovieCompilerModelProvider.IHost = {
+    assemble(context, input) {
+      const result: Relative<IModelRecord> = assembly(context, {
+        input: assembledModelInput(input),
+      });
+      const scene: IAutoMovieModel | null =
+        result.value !== null && result.value.scene.parts.length > 0
+          ? result.value.scene
+          : null;
+      const warnings = result.warnings && { warnings: result.warnings };
+      if (result.success && scene !== null)
+        return { success: true, value: scene, ...warnings };
+      const errors = result.success
+        ? [
+            familyFinding(
+              "model.assembly",
+              "range",
+              ["parts"],
+              null,
+              "A model needs at least one part.",
+              "Supply at least one readable part.",
+            ),
+          ]
+        : result.errors;
+      return { success: false, value: scene, errors, ...warnings };
+    },
+  };
+  const { kinds, archives } = indexProviders(
+    registry,
+    [GARMENT_PROVIDER, ...providers],
+    providerHost,
+  );
   type Lookup = {
     tag: "model" | "supplied-model"; id: string; scope: readonly IAutoMovieCompilerOwner[];
     fallback: boolean; seed?: number; mount?: IModelMount;

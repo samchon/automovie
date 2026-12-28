@@ -1,11 +1,15 @@
 import type {
   IAutoMovieCompiledModel,
+  IAutoMovieGeometry,
   IAutoMovieImage,
   IAutoMovieMaterial,
+  IAutoMovieMesh,
+  IAutoMovieMeshSkin,
   IAutoMovieModel,
   IAutoMovieModelFit,
   IAutoMovieModelFriction,
   IAutoMovieModelOutput,
+  IAutoMovieModelPart,
   IAutoMovieModelProducts,
   IAutoMovieModelSubstance,
   IAutoMovieModelYield,
@@ -17,16 +21,19 @@ import { renameLaw } from "../articulated-rig/renameLaw";
 import { prepareCompose } from "../rigid-transforms/rigidTransform/prepareCompose";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { compose, of } from "../rigid-transforms/transform";
+import { identity } from "../rigid-transforms/transform/identity";
 import { rotateVector } from "../rotation/quaternion";
 import type { IModelPiece } from "./IModelPiece";
 import type { IModelPlacement } from "./IModelPlacement";
 import type { IModelRecord } from "./IModelRecord";
 import type { INestedRig } from "./INestedRig";
+import type { INestedSkinRig } from "./INestedSkinRig";
 import type { ModelIssues } from "./ModelIssues";
 import { addSubstance } from "./addSubstance";
 import { invertFrame } from "./invertFrame";
 import type { modelJoints } from "./modelJoints";
 import { nestedMaterials } from "./nestedMaterials";
+import { scopeSkinRig } from "./scopeSkinRig";
 
 /**
  * Lay a nested model into the one that carries it. Its parts keep the path of their ancestors,
@@ -35,7 +42,7 @@ import { nestedMaterials } from "./nestedMaterials";
  * @reference [CadQuery](https://github.com/CadQuery/cadquery): a flattened assembly
  */
 export function placeAssembly(
-  { element, frame, forms }: IModelPlacement, child: IModelRecord,
+  { element, frame, forms, binding }: IModelPlacement, child: IModelRecord,
   output: {
     materialIds: Set<string>; imageIds: Set<string>;
     used: Set<string>; names: Set<string>; images: IAutoMovieImage[]; materials: IAutoMovieMaterial[];
@@ -46,6 +53,7 @@ export function placeAssembly(
     yields: Map<string, IAutoMovieModelYield>; physical: boolean;
     lightIds: Set<string>; lights: IAutoMovieModel.ILight[]; outputs: IAutoMovieModelOutput[];
     fits: IAutoMovieModelFit[];
+    skinRigs: INestedSkinRig[];
   },
   issues: ModelIssues, path: readonly (string | number)[],
 ): (
@@ -71,22 +79,63 @@ export function placeAssembly(
   const limp: Map<string, IAutoMovieModelYield> = new Map();
   if (physical && child.scene.body && !child.model.properties)
     issues.tell("model.mass", "reference", path, `Missing resolved member inertia for ${parent}`, parent);
+  for (const source of child.model.parts) {
+    ids.set(source.id, allocate(output.used, source.id));
+  }
+  const scopedRig = child.scene.rig
+    ? scopeSkinRig(
+        child.scene.rig,
+        (name: string): string => allocate(output.names, name),
+        (name: string): string => ids.get(name) ?? name,
+      )
+    : null;
+  if (scopedRig !== null) {
+    output.skinRigs.push({
+      rig: scopedRig.rig,
+      rootLink: scopedRig.rootLink,
+      ownerLink: binding?.attachedBone ?? null,
+      frame,
+      linkMap: scopedRig.linkMap,
+      coordMap: scopedRig.coordMap,
+    });
+  }
   for (const [index, source] of child.model.parts.entries()) {
-    const id = allocate(output.used, source.id);
-    ids.set(source.id, id);
+    const id = ids.get(source.id)!;
     const form = forms[index]!;
-    const transform = compose(frame, form.frame);
-    const part = {
+    const worldTransform: IAutoMovieTransform = compose(frame, form.frame);
+    let attachedBone: string | null = null;
+    let partTransform: IAutoMovieTransform | null = worldTransform;
+    if (source.attachedBone !== null) {
+      const mappedBone: string | undefined = scopedRig?.linkMap.get(
+        source.attachedBone,
+      );
+      if (mappedBone !== undefined) {
+        attachedBone = mappedBone;
+        partTransform = source.transform;
+      } else {
+        issues.tell(
+          "model.assembly",
+          "reference",
+          path,
+          `Missing assembly bone ${source.attachedBone}`,
+          source.attachedBone,
+        );
+      }
+    }
+    const geometry: IAutoMovieGeometry = rewritePartGeometry(source.geometry);
+    const part: IAutoMovieModelPart = {
       ...source,
       id,
-      transform,
+      geometry,
+      transform: partTransform,
       material: material(source.material),
+      attachedBone,
     };
     output.pieces.push({
       element,
       part,
       form,
-      frame: transform,
+      frame: worldTransform,
       member: source.id,
     });
     if (physical) {
@@ -109,7 +158,7 @@ export function placeAssembly(
     output.features.push({
       source: { path: [parent], feature: index },
       partId: id,
-      frame: transform,
+      frame: worldTransform,
       cells: output.cells.has(id) ? [index] : [],
     });
   }
@@ -148,8 +197,10 @@ export function placeAssembly(
   );
   for (const { channel, to, ...value } of child.scene.outputs ?? [])
     issues.attempt("model.output", path, () => {
+      const scopedChannel: string =
+        scopedRig?.coordMap.get(channel) ?? members.get(channel) ?? channel;
       const add = (to: IAutoMovieModelOutput["to"]): number =>
-        output.outputs.push({ ...value, channel: members.get(channel) ?? channel, to });
+        output.outputs.push({ ...value, channel: scopedChannel, to });
       if (to.type === "material")
         add({ ...to, material: material(to.material)! });
       else if (to.type === "light")
@@ -231,6 +282,12 @@ export function placeAssembly(
     }
     for (const { link, light } of child.scene.lights ?? []) {
       const id: string = lamps.get(light.id)!;
+      const rigLink: string | undefined =
+        link !== null ? scopedRig?.linkMap.get(link) : undefined;
+      if (rigLink !== undefined) {
+        output.lights.push({ link: rigLink, light: { ...light, id } });
+        continue;
+      }
       const joint: string | undefined = link === null || link === root
         ? undefined
         : contactId(link);
@@ -264,6 +321,87 @@ export function placeAssembly(
         }
       : null;
   };
+
+  function rewritePartGeometry(
+    geometry: IAutoMovieGeometry,
+  ): IAutoMovieGeometry {
+    if (geometry.type !== "mesh") return geometry;
+    const mesh: IAutoMovieMesh = geometry.mesh;
+    let skin: IAutoMovieMeshSkin | null = mesh.skin;
+    let changed: boolean = false;
+    if (skin !== null) {
+      if (skin.binds !== undefined) {
+        skin = {
+          ...skin,
+          joints: skin.joints.map((joint) => partId(joint)[0] ?? joint),
+          binds: skin.binds.map((bind) => compose(frame, bind ?? identity())),
+        };
+        changed = true;
+      } else if (scopedRig !== null) {
+        const joints: string[] = skin.joints.map((joint) => {
+          const mapped: string | undefined = scopedRig.linkMap.get(joint);
+          if (mapped === undefined) {
+            issues.tell(
+              "model.assembly",
+              "reference",
+              path,
+              `Missing assembly skin joint ${joint}`,
+              joint,
+            );
+            return joint;
+          }
+          return mapped;
+        });
+        const correctives = skin.correctives && {
+          ...skin.correctives,
+          folds: skin.correctives.folds.map((fold) => ({
+            ...fold,
+            swings: fold.swings.map((swing) => ({
+              ...swing,
+              bone: scopedRig.linkMap.get(swing.bone) ?? swing.bone,
+              parent: scopedRig.linkMap.get(swing.parent) ?? swing.parent,
+            })),
+          })),
+        };
+        skin = {
+          ...skin,
+          joints,
+          ...(correctives && { correctives }),
+        };
+        changed = true;
+      }
+    }
+    let targets = mesh.targets;
+    if (targets !== undefined && scopedRig !== null) {
+      const remappedTargets = targets.map((target) => {
+        if (!target.weight) return target;
+        changed = true;
+        return {
+          ...target,
+          weight: {
+            ...target.weight,
+            factors: target.weight.factors.map((factor) => ({
+              ...factor,
+              coordinate: {
+                ...factor.coordinate,
+                of: scopedRig.coordMap.get(factor.coordinate.of) ?? factor.coordinate.of,
+              },
+            })),
+          },
+        };
+      });
+      targets = remappedTargets;
+    }
+    if (!changed) return geometry;
+    return {
+      type: "mesh",
+      mesh: {
+        ...mesh,
+        skin,
+        ...(targets !== undefined && { targets }),
+      },
+    };
+  }
 
   function allocate(used: Set<string>, name: string): string {
     let id = JSON.stringify([parent, name]);

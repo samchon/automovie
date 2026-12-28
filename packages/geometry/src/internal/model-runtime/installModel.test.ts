@@ -1,12 +1,16 @@
 import type {
   IAutoMovieCompilerModel,
+  IAutoMovieCompilerModelProvider,
   IAutoMovieCompilerRegistry,
+  IAutoMovieMesh,
   IAutoMovieModelDeclaration,
   IAutoMoviePartLeaf,
+  IAutoMovieSkinRig,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import { AutoMovieGeometryModel } from "../../model/AutoMovieGeometryModel";
 import type { IEnvironmentInput } from "../environment-runtime/IEnvironmentInput";
 import { environmentKey } from "../environment-runtime/environmentKey";
@@ -736,5 +740,165 @@ describe("installModel products, findings, isolation, and caching", () => {
     // Old installModel called mountFrame once per solid, rebuilding the 40-bone map 27 times (~1,080 reads);
     // preparing the bone frame index once reads each bone name once (<= 80 reads).
     assert.ok(boneNameReads <= 80, `expected <= 80 bone name reads, got ${boneNameReads}`);
+  });
+
+  test("injects host.assemble into providers via model.assembly with rig and bone preservation and measured reuse", () => {
+    const unitMesh: IAutoMovieMesh = {
+      positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]),
+      normals: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]),
+      uvs: new Float32Array([0, 0, 1, 0, 0, 1]),
+      indices: new Uint32Array([0, 1, 2]),
+      skin: {
+        joints: ["root", "tip"],
+        boneIndices: new Uint16Array([0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0]),
+        weights: new Float32Array([0.75, 0.25, 0, 0, 0.5, 0.5, 0, 0, 1, 0, 0, 0]),
+      },
+      targets: [
+        {
+          name: "flex",
+          positions: new Float32Array([0, 0.1, 0, 0, 0.1, 0, 0, 0.1, 0]),
+          normals: null,
+        },
+      ],
+    };
+    const rig: IAutoMovieSkinRig = {
+      root: { position: { x: 0, y: 0.5, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      rig: {
+        type: "rig",
+        id: "armature",
+        links: [
+          { id: "root", mass: null, solids: [] },
+          { id: "tip", mass: null, solids: [] },
+        ],
+        joints: [
+          {
+            id: "hinge",
+            parent: "root",
+            child: "tip",
+            frame: { position: { x: 0, y: 0.25, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+            motion: { type: "axes", axes: [] },
+          },
+        ],
+        channels: [{ id: "flex", unit: "share", range: { least: 0, most: 1 }, rest: 0 }],
+      },
+    };
+    const material = {
+      id: "matte",
+      name: "matte",
+      baseColor: AutoMovieGeometryMath.srgbHexToLinearColor("#808080"),
+      metallic: 0,
+      roughness: 0.8,
+      emissive: null,
+      opacity: 1,
+      baseColorTexture: null,
+    };
+    let currentAssembly: IAutoMovieCompilerModelProvider.IAssembly = {
+      id: "rigged-gen",
+      name: "Rigged Gen",
+      materials: [material],
+      rig,
+      parts: [
+        {
+          id: "shell",
+          name: "shell",
+          geometry: { type: "mesh", mesh: unitMesh },
+          material: "matte",
+          attachedBone: null,
+          transform: null,
+        },
+        {
+          id: "cap",
+          name: "cap",
+          geometry: { type: "primitive", shape: { type: "box", width: 0.1, height: 0.1, depth: 0.1 } },
+          material: "matte",
+          attachedBone: "tip",
+          transform: {
+            translation: { x: 0, y: 0.05, z: 0 },
+            rotation: { x: 0, y: 0, z: 0, w: 1 },
+            scale: { x: 1, y: 1, z: 1 },
+          },
+        },
+      ],
+      outputs: [{ channel: "flex", factor: 1, to: { type: "scale", part: "cap", axis: "z" } }],
+      fits: [{ parts: ["shell", "cap"], depth: 0.01 }],
+    };
+    let receivedHost: IAutoMovieCompilerModelProvider.IHost | undefined;
+    const harness = createCachedModelHarness(undefined, [
+      {
+        products: { human: ["scene"] },
+        install(_registry, host) {
+          receivedHost = host;
+          return (request) => ({
+            product: ((_source: unknown, demand: { type: string }) => {
+              if (demand.type !== "scene") throw new Error(`unexpected ${demand.type}`);
+              return request.run({}, (context) => {
+                if (!host) throw new Error("Missing injected provider host");
+                return host.assemble(context, currentAssembly);
+              });
+            }) as IAutoMovieCompilerModel["product"],
+          });
+        },
+      },
+    ]);
+    const source = { target: "human" as const, id: "rigged-gen" };
+    const first = harness.view.product(source, { type: "scene" });
+    assert.ok(receivedHost?.assemble, "provider must receive host.assemble");
+    assert.ok(first.success);
+    assert.equal(harness.executions.get("model.assembly"), 1);
+    assert.equal(harness.executions.get("model.supplied") ?? 0, 0);
+    assert.equal(first.value.rig?.rig.links.length, 2);
+    assert.equal(first.value.parts[1]!.attachedBone, "tip");
+    assert.deepEqual(first.value.parts[1]!.transform?.translation, { x: 0, y: 0.05, z: 0 });
+    assert.equal(first.value.parts[0]!.geometry.type, "mesh");
+    assert.deepEqual(Array.from(first.value.parts[0]!.geometry.mesh.skin!.weights), Array.from(unitMesh.skin!.weights));
+    assert.equal(first.value.outputs?.length, 1);
+    assert.equal(first.value.fits?.length, 1);
+
+    // Warm repeat with unchanged assembly reuses model.assembly with zero extra executions.
+    const repeat = harness.view.product(source, { type: "scene" });
+    assert.ok(repeat.success);
+    assert.equal(harness.executions.get("model.assembly"), 1);
+
+    // Compile consumes provider scene without running model.assembly a second time.
+    const compiled = harness.view.compile(source);
+    assert.ok(compiled.success);
+    assert.equal(harness.executions.get("model.assembly"), 1);
+    assert.equal(compiled.value.model.parts[1]!.attachedBone, "tip");
+
+    // Edit invalidates and recomputes once; undo restores reuse (zero new assembly).
+    const original = currentAssembly;
+    currentAssembly = { ...original, name: "Rigged Gen Edited" };
+    const edited = harness.view.product(source, { type: "scene" });
+    assert.ok(edited.success);
+    assert.equal(edited.value.name, "Rigged Gen Edited");
+    assert.equal(harness.executions.get("model.assembly"), 2);
+    currentAssembly = original;
+    const undone = harness.view.product(source, { type: "scene" });
+    assert.ok(undone.success);
+    assert.equal(undone.value.name, "Rigged Gen");
+    assert.equal(harness.executions.get("model.assembly"), 2);
+
+    // Malformed partial assembly via host.assemble preserves usable parts + findings; empty assembly yields null.
+    currentAssembly = {
+      ...original,
+      parts: [
+        original.parts[0]!,
+        { ...original.parts[1]!, attachedBone: "missing_bone", material: "missing_mat" },
+      ],
+    };
+    const partial = harness.view.product(source, { type: "scene" });
+    assert.equal(partial.success, false);
+    assert.ok(partial.value !== null);
+    assert.equal(partial.value.parts.length, 2);
+    assert.equal(partial.value.parts[1]!.attachedBone, null);
+    assert.equal(partial.value.parts[1]!.material, null);
+    assert.ok(partial.errors.some((e) => e.kind === "reference" && e.segments.join(".") === "parts.1.material"));
+    assert.ok(partial.errors.some((e) => e.kind === "reference" && e.segments.join(".") === "parts.1.attachedBone"));
+
+    currentAssembly = { ...original, parts: [] };
+    const impossible = harness.view.product(source, { type: "scene" });
+    assert.equal(impossible.success, false);
+    assert.equal(impossible.value, null);
+    assert.ok(impossible.errors.some((e) => e.segments.join(".") === "parts"));
   });
 });

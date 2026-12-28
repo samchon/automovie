@@ -13,6 +13,7 @@ import type {
 import { holdsChoice as holdsChoiceInternal } from "../internal/family/holdsChoice";
 import { drawModel } from "../internal/model-draw/drawModel";
 import { modelForms } from "../internal/model-form/modelForms";
+import { assembleSceneModel } from "../internal/model-runtime/assembleSceneModel";
 import { installModel } from "../internal/model-runtime/installModel";
 import { modelFills } from "../internal/model-runtime/modelFills";
 import { modelFreedoms } from "../internal/model-runtime/modelFreedoms";
@@ -208,6 +209,21 @@ export namespace AutoMovieGeometryModel {
     parts: readonly Pick<IAutoMovieModelPart, "geometry" | "transform">[],
   ): IAutoMovieModelProducts.IExtent {
     return restExtentInternal(parts);
+  }
+
+  /**
+   * Assemble a generic generated model payload (parts, prebuilt meshes with skin/UV/morph
+   * attributes, materials, rig, bone attachments, outputs and fits) through the shared
+   * `assembleModel` kernel without requiring a compiler session.
+   *
+   * Handles any hierarchy, preserves vertex identity, skin weights and bone-local transforms,
+   * validates rig and reference consistency in one pass without mass aggregation, and returns
+   * a usable partial model beside ordered findings (or `null` when no readable part remains).
+   */
+  export function assembleModel(
+    input: IAutoMovieCompilerModelProvider.IAssembly,
+  ): ReturnType<typeof assembleSceneModel> {
+    return assembleSceneModel(input);
   }
 
   /**

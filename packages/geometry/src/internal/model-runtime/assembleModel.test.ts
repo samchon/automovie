@@ -18,9 +18,12 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import { AutoMovieGeometryModel } from "../../model/AutoMovieGeometryModel";
 
 import { modelForms } from "../model-form/modelForms";
+import { modelPartMatrices } from "../model-parts/modelPartMatrices";
+import { validateModel } from "../model-validation/validateModel";
 import { identity } from "../rigid-transforms/transform/identity";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import { cross, dot, length, subtract } from "../vectors/vector3";
@@ -2951,4 +2954,390 @@ test("enforces mass allocation budgets, radial fits, rolling bands, reversals, a
     (part) => part.geometry === wheelCompiled.value.model.parts[0]!.geometry,
   );
   assert.equal(wheelParts.length, 2);
+});
+
+test("nesting a rigged assembly preserves scene.rig, attachedBone, skin joints, and transforms", (): void => {
+  const childScene = {
+    id: "pod",
+    name: "pod",
+    origin: "generated" as const,
+    asset: null,
+    body: null,
+    materials: [
+      {
+        id: "alloy",
+        name: "alloy",
+        baseColor: AutoMovieGeometryMath.srgbHexToLinearColor("#666673"),
+        metallic: 0.5,
+        roughness: 0.4,
+        emissive: null,
+        opacity: 1,
+        baseColorTexture: null,
+      },
+    ],
+    rig: {
+      root: { position: { x: 0, y: 0.2, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      rig: {
+        type: "rig" as const,
+        id: "pod-rig",
+        links: [
+          { id: "hub", mass: null, solids: [] },
+          { id: "fin", mass: null, solids: [] },
+        ],
+        joints: [
+          {
+            id: "flap",
+            parent: "hub",
+            child: "fin",
+            frame: { position: { x: 0, y: 0.3, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+            motion: { type: "axes" as const, axes: [] },
+          },
+        ],
+        channels: [{ id: "spread", unit: "share" as const, range: { least: 0, most: 1 }, rest: 0 }],
+      },
+    },
+    parts: [
+      {
+        id: "casing",
+        name: "casing",
+        material: "alloy",
+        attachedBone: "fin",
+        transform: {
+          translation: { x: 0.1, y: 0, z: 0 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+          scale: { x: 1, y: 1, z: 1 },
+        },
+        geometry: { type: "primitive" as const, shape: { type: "box" as const, width: 0.2, height: 0.2, depth: 0.2 } },
+      },
+    ],
+    outputs: [{ channel: "spread", factor: 0.5, to: { type: "scale" as const, part: "casing", axis: "y" as const } }],
+  };
+  const childRecord = suppliedModel(childScene);
+  const parent = compile({
+    ...panel,
+    joints: [],
+    sites: [],
+    physics: null,
+    parts: [
+      { id: "stand", drawn: true, color: "#555555", roughness: 0.5, shape: { type: "box", width: 1, height: 1, depth: 1 } },
+      { id: "mounted", drawn: true, shape: { type: "assembly", model: { type: "reference", target: "model", id: "pod" } } },
+    ],
+    assemblies: { 1: childRecord },
+    connections: [
+      { parent: { part: "stand", offset: { x: 2, y: 1, z: 0 } }, child: { part: "mounted" } },
+    ],
+  });
+  assert.ok(parent.scene.rig, "parent scene must retain merged child rig");
+  const nestedPart = parent.scene.parts.find((part) => part.name === "casing");
+  assert.ok(nestedPart);
+  assert.ok(nestedPart.attachedBone !== null, "nested bone attachment must be preserved");
+  assert.ok(parent.scene.rig.rig.links.some((link) => link.id === nestedPart.attachedBone));
+  // Bone-local transform stays bone-local without double-composing the assembly translation.
+  assert.deepEqual(nestedPart.transform?.translation, { x: 0.1, y: 0, z: 0 });
+  assert.ok(vclose(parent.scene.rig.root.position, { x: 2, y: 1.2, z: 0 }, 1e-12));
+  assert.equal(parent.scene.outputs?.length, 1);
+  assert.ok(parent.scene.rig.rig.channels?.some((ch) => ch.id === parent.scene.outputs![0]!.channel));
+  assert.ok(validateModel({ model: parent.scene }).success);
+});
+
+test("standalone AutoMovieGeometryModel.assembleModel preserves skin/UV/morph data, rig, bone attachments, and reports missing or conflicting references with partial values", (): void => {
+  const mat = {
+    id: "shell-mat",
+    name: "shell-mat",
+    baseColor: AutoMovieGeometryMath.srgbHexToLinearColor("#998c80"),
+    metallic: 0,
+    roughness: 0.7,
+    emissive: null,
+    opacity: 1,
+    baseColorTexture: null,
+  };
+  const rig = {
+    root: { position: { x: 0, y: 1, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    rig: {
+      type: "rig" as const,
+      id: "figure-rig",
+      links: [
+        { id: "pelvis", mass: null, solids: [] },
+        { id: "head", mass: null, solids: [] },
+      ],
+      joints: [
+        {
+          id: "neck",
+          parent: "pelvis",
+          child: "head",
+          frame: { position: { x: 0, y: 0.5, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+          motion: { type: "axes" as const, axes: [] },
+        },
+      ],
+      channels: [{ id: "blink", unit: "share" as const, range: { least: 0, most: 1 }, rest: 0 }],
+    },
+  };
+  const mesh = {
+    positions: new Float32Array([0, 0, 0, 0.2, 0, 0, 0, 0.2, 0]),
+    normals: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]),
+    uvs: new Float32Array([0, 0, 1, 0, 0, 1]),
+    colors: new Float32Array([0.8, 0.7, 0.6, 0.8, 0.7, 0.6, 0.8, 0.7, 0.6]),
+    indices: new Uint32Array([0, 1, 2]),
+    skin: {
+      joints: ["pelvis", "head"],
+      boneIndices: new Uint16Array([0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0]),
+      weights: new Float32Array([0.6, 0.4, 0, 0, 0.5, 0.5, 0, 0, 1, 0, 0, 0]),
+    },
+    targets: [
+      {
+        name: "blink",
+        indices: new Uint32Array([2]),
+        positions: new Float32Array([0, -0.02, 0]),
+        normals: null,
+      },
+    ],
+  };
+
+  const assembled = AutoMovieGeometryModel.assembleModel({
+    id: "standalone-rigged",
+    name: null,
+    materials: [mat],
+    rig,
+    parts: [
+      {
+        id: "skin",
+        name: "skin",
+        geometry: { type: "mesh", mesh },
+        material: "shell-mat",
+        attachedBone: null,
+        transform: null,
+      },
+      {
+        id: "eye",
+        name: "eye",
+        geometry: { type: "primitive", shape: { type: "sphere", radius: 0.012 } },
+        material: null,
+        attachedBone: "head",
+        transform: {
+          translation: { x: 0.03, y: 0.05, z: 0.08 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+          scale: { x: 1, y: 1, z: 1 },
+        },
+      },
+    ],
+    outputs: [{ channel: "blink", factor: -1, to: { type: "scale", part: "eye", axis: "y" } }],
+    fits: [{ parts: ["skin", "eye"], depth: 0.005 }],
+  });
+  assert.ok(assembled.success);
+  assert.equal(assembled.value.name, null);
+  assert.equal(assembled.value.rig?.rig.links.length, 2);
+  assert.equal(assembled.value.parts[0]!.transform, null);
+  assert.equal(assembled.value.parts[0]!.geometry.type, "mesh");
+  assert.equal(assembled.value.parts[0]!.geometry.mesh.positions, mesh.positions);
+  assert.equal(assembled.value.parts[0]!.geometry.mesh.skin!.weights, mesh.skin.weights);
+  assert.equal(assembled.value.parts[0]!.geometry.mesh.targets![0]!.name, "blink");
+  assert.equal(assembled.value.parts[1]!.attachedBone, "head");
+  assert.equal(assembled.value.parts[1]!.material, null);
+  assert.deepEqual(assembled.value.parts[1]!.transform?.translation, { x: 0.03, y: 0.05, z: 0.08 });
+  assert.equal(assembled.value.outputs?.length, 1);
+  assert.equal(assembled.value.fits?.length, 1);
+  assert.ok(validateModel({ model: assembled.value }).success);
+
+  // Missing references (bone, material, output channel, fit part) + malformed mesh on sibling part preserve usable partial model.
+  const partial = AutoMovieGeometryModel.assembleModel({
+    id: "partial-rigged",
+    materials: [mat],
+    rig,
+    parts: [
+      {
+        id: "skin",
+        name: "skin",
+        geometry: {
+          type: "mesh",
+          mesh: {
+            ...mesh,
+            // One valid triangle plus one out-of-range triangle: vertex identity & weights preserved.
+            indices: new Uint32Array([0, 1, 2, 0, 1, 99]),
+          },
+        },
+        material: "shell-mat",
+        attachedBone: null,
+        transform: null,
+      },
+      {
+        id: "bad-mesh",
+        name: "bad-mesh",
+        geometry: {
+          type: "mesh",
+          mesh: {
+            positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]),
+            normals: new Float32Array([0, 0, 1]),
+            uvs: null,
+            indices: new Uint32Array([0, 1, 2]),
+            skin: null,
+          },
+        },
+        material: "shell-mat",
+        attachedBone: null,
+        transform: null,
+      },
+      {
+        id: "bad-refs",
+        name: "bad-refs",
+        geometry: { type: "primitive", shape: { type: "box", width: 0.1, height: 0.1, depth: 0.1 } },
+        material: "ghost-mat",
+        attachedBone: "ghost-bone",
+        transform: null,
+      },
+      {
+        id: "part-skin-conflict",
+        name: "part-skin-conflict",
+        geometry: {
+          type: "mesh",
+          mesh: {
+            positions: new Float32Array([0, 0, 0, 0.2, 0, 0, 0, 0.2, 0]),
+            normals: null,
+            uvs: null,
+            indices: new Uint32Array([0, 1, 2]),
+            skin: {
+              joints: ["bad-refs"],
+              binds: [identity()],
+              boneIndices: new Uint16Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
+              weights: new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]),
+            },
+          },
+        },
+        material: "shell-mat",
+        attachedBone: "head",
+        transform: null,
+      },
+    ],
+    outputs: [
+      { channel: "missing-ch", factor: 1, to: { type: "scale", part: "bad-refs", axis: "x" } },
+      { channel: "blink", factor: 1, to: { type: "scale", part: "bad-refs", axis: "y" } },
+    ],
+    fits: [{ parts: ["skin", "ghost-part"], depth: 0.01 }],
+  });
+  assert.equal(partial.success, false);
+  assert.ok(partial.value !== null);
+  assert.deepEqual(partial.value.parts.map((p) => p.id), ["skin", "bad-refs", "part-skin-conflict"]);
+  assert.equal(partial.value.parts[0]!.geometry.type, "mesh");
+  assert.equal(partial.value.parts[0]!.geometry.mesh.positions, mesh.positions);
+  assert.equal(partial.value.parts[0]!.geometry.mesh.skin!.weights, mesh.skin.weights);
+  assert.equal(partial.value.parts[0]!.geometry.mesh.indices!.length, 3);
+  assert.equal(partial.value.parts[1]!.material, null);
+  assert.equal(partial.value.parts[1]!.attachedBone, null);
+  assert.equal(partial.value.parts[2]!.attachedBone, null);
+  assert.equal(partial.value.outputs?.length, 1);
+  assert.equal(partial.value.outputs![0]!.channel, "blink");
+  assert.ok(
+    partial.errors.some(
+      (e) =>
+        e.producer === "model.form" &&
+        (e.via ?? []).some((hop) => hop.segments.join(".") === "parts.1.shape"),
+    ),
+  );
+  assert.ok(partial.errors.some((e) => e.kind === "reference" && e.segments.join(".") === "parts.2.material"));
+  assert.ok(partial.errors.some((e) => e.kind === "reference" && e.segments.join(".") === "parts.2.attachedBone"));
+  assert.ok(partial.errors.some((e) => e.kind === "conflict" && e.segments.join(".") === "parts.3.attachedBone"));
+  assert.ok(partial.errors.some((e) => e.kind === "reference" && e.segments.join(".") === "outputs.0.channel"));
+  assert.ok(partial.errors.some((e) => e.kind === "reference" && e.segments.join(".") === "fits.0.parts.1"));
+
+  // Empty parts or total part failure yields value: null.
+  const empty = AutoMovieGeometryModel.assembleModel({ id: "empty", materials: [], parts: [] });
+  assert.equal(empty.success, false);
+  assert.equal(empty.value, null);
+  assert.ok(empty.errors.some((e) => e.segments.join(".") === "parts"));
+});
+
+test("merging multiple nested rigged assemblies and applying root mount transforms preserves exact world placements without double transform", (): void => {
+  const pod = AutoMovieGeometryModel.assembleModel({
+    id: "pod",
+    materials: [],
+    rig: {
+      root: { position: { x: 0, y: 0.25, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      rig: {
+        type: "rig",
+        id: "pod-rig",
+        links: [
+          { id: "base", mass: null, solids: [] },
+          { id: "tip", mass: null, solids: [] },
+        ],
+        joints: [
+          {
+            id: "lift",
+            parent: "base",
+            child: "tip",
+            frame: { position: { x: 0, y: 0.5, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+            motion: { type: "axes", axes: [] },
+          },
+        ],
+      },
+    },
+    parts: [
+      {
+        id: "beacon",
+        name: "beacon",
+        geometry: { type: "primitive", shape: { type: "box", width: 0.1, height: 0.1, depth: 0.1 } },
+        material: null,
+        attachedBone: "tip",
+        transform: {
+          translation: { x: 0.1, y: 0, z: 0 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+          scale: { x: 1, y: 1, z: 1 },
+        },
+      },
+    ],
+  });
+  assert.ok(pod.success);
+  const podRecord = suppliedModel(pod.value);
+  const mounted = compile({
+    ...panel,
+    joints: [],
+    sites: [],
+    physics: null,
+    mount: {
+      translation: { x: 10, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+      scale: { x: 1, y: 1, z: 1 },
+    },
+    parts: [
+      { id: "deck", drawn: true, color: "#444444", roughness: 0.5, shape: { type: "box", width: 4, height: 0.2, depth: 1 } },
+      { id: "leftPod", drawn: true, shape: { type: "assembly", model: { type: "reference", target: "model", id: "pod" } } },
+      { id: "rightPod", drawn: true, shape: { type: "assembly", model: { type: "reference", target: "model", id: "pod" } } },
+    ],
+    assemblies: { 1: podRecord, 2: podRecord },
+    connections: [
+      { parent: { part: "deck", offset: { x: -1, y: 0.1, z: 0 } }, child: { part: "leftPod" } },
+      { parent: { part: "deck", offset: { x: 1, y: 0.1, z: 0 } }, child: { part: "rightPod" } },
+    ],
+  });
+  assert.ok(mounted.scene.rig);
+  assert.ok(validateModel({ model: mounted.scene }).success);
+  const beacons = mounted.scene.parts.filter((part) => part.name === "beacon");
+  assert.equal(beacons.length, 2);
+  assert.notEqual(beacons[0]!.attachedBone, beacons[1]!.attachedBone);
+  const matrices = modelPartMatrices(mounted.scene);
+  const worldPositions = beacons.map((part) => {
+    const m = matrices.get(part)!;
+    return { x: m[12]!, y: m[13]!, z: m[14]! };
+  });
+  // Left pod: mount(10,0,0) + conn(-1,0.1,0) + root(0,0.25,0) + joint(0,0.5,0) + local(0.1,0,0) = (9.1, 0.85, 0)
+  // Right pod: mount(10,0,0) + conn(1,0.1,0) + root(0,0.25,0) + joint(0,0.5,0) + local(0.1,0,0) = (11.1, 0.85, 0)
+  assert.ok(vclose(worldPositions[0]!, { x: 9.1, y: 0.85, z: 0 }, 1e-12));
+  assert.ok(vclose(worldPositions[1]!, { x: 11.1, y: 0.85, z: 0 }, 1e-12));
+
+  // Declared joint ownership conflicting with attachedBone reports conflict and preserves partial part.
+  const conflict = modelResult("model.assembly", (issues) =>
+    assembleModel(
+      {
+        ...panel,
+        physics: null,
+        parts: [{ id: "leaf", drawn: true, color: "#666666", roughness: 0.6, shape: { type: "box", width: 1, height: 1, depth: 1 } }],
+        partBindings: { 0: { attachedBone: "base" } },
+        skinRig: pod.value.rig!,
+      },
+      (shape, physical, index) => issues.take(modelForms({ shape, physical }), ["parts", index, "shape"]),
+      issues,
+    ),
+  );
+  assert.equal(conflict.success, false);
+  assert.ok(conflict.value !== null);
+  assert.equal(conflict.value.scene.parts[0]!.attachedBone, null);
+  assert.ok(conflict.errors.some((e) => e.kind === "conflict" && e.segments.join(".") === "parts.0.attachedBone"));
 });

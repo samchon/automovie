@@ -47,4 +47,31 @@ describe("Providers of model products", (): void => {
     assert.throws(() => twice({ products: { garment: ["cut"] } }), /Two model providers name "garment"/);
     assert.throws(() => twice({ products: {}, archives: ["skin"] }), /Two model providers name "skin"/);
   });
+
+  test("forwards the shared model host to provider.install on first bind", (): void => {
+    let seenHost: IAutoMovieCompilerModelProvider.IHost | undefined;
+    const host: IAutoMovieCompilerModelProvider.IHost = {
+      assemble: () => ({ success: false, value: null, errors: [] }),
+    };
+    const { kinds } = indexProviders(
+      registry,
+      [
+        {
+          products: { human: ["scene"] },
+          install: (_reg, received) => {
+            seenHost = received;
+            return () => ({
+              product: () => {
+                throw new Error("unused");
+              },
+            });
+          },
+        },
+      ],
+      host,
+    );
+    assert.equal(seenHost, undefined);
+    kinds.get("human")!.view(requestOf());
+    assert.equal(seenHost, host);
+  });
 });
