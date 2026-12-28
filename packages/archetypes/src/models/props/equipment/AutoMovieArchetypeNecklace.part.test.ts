@@ -1,10 +1,16 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { publishedSize } from "../../../internal/authored-measures/publishedSize";
+import { quantity } from "../../../internal/authored-measures/quantity";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
+import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
+import { portSites } from "../../../internal/test/parts/portSites";
 import { readObjects } from "../../../internal/test/parts/readObjects";
+import { AutoMovieArchetypePart as Part } from "../../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeNecklace as Necklace } from "./AutoMovieArchetypeNecklace";
 
 test.each(Necklace.KINDS)(
@@ -39,4 +45,137 @@ test("supports yielding cord matter and forward wear/face sockets", () => {
     assertTriple(site("neck", "wear").out, [0, 0, 1], "wear out");
     assertTriple(site("neck", "face").out, [0, 0, 1], "face out");
   });
+});
+
+test("solves the same ellipse for numeric and bound perimeter and breadth at both details", () => {
+  const numeric = portSites(Necklace.part({ kind: "chain", length: 0.5, breadth: 0.2 }));
+  const bound = portSites(
+    Necklace.part({
+      kind: "chain",
+      length: quantity("perimeter"),
+      breadth: quantity("width"),
+    }),
+  );
+  const draw = {
+    family: "necklace",
+    units: { perimeter: "m", width: "m" },
+    fixed: { perimeter: 0.5, width: 0.2 },
+  } as const;
+  const fixture = openPartFixture({
+    numericLow: { part: numeric, detail: "low" },
+    numericHigh: { part: numeric, detail: "high" },
+    boundLow: { part: bound, detail: "low", draw },
+    boundHigh: { part: bound, detail: "high", draw },
+  });
+  try {
+    for (const detail of ["Low", "High"] as const) {
+      const a = `numeric${detail}`;
+      const b = `bound${detail}`;
+      assert.deepEqual(fixture.extent(b), fixture.extent(a), `${detail} extent`);
+      for (const name of ["wear", "mouth", "face", "leftGrip", "rightGrip"] as const) {
+        assert.deepEqual(
+          fixture.port(b, `site:${name}`),
+          fixture.port(a, `site:${name}`),
+          `${detail} ${name}`,
+        );
+      }
+      const sitesA = requireArchetypeFixture(
+        fixture.compiler.model.product(
+          { type: "reference", target: "part-model", id: a },
+          { type: "affordances" },
+        ),
+      );
+      const sitesB = requireArchetypeFixture(
+        fixture.compiler.model.product(
+          { type: "reference", target: "part-model", id: b },
+          { type: "affordances" },
+        ),
+      );
+      assert.deepEqual(sitesB, sitesA, `${detail} affordances`);
+      const mouth = sitesA.find((site) => site.id === "mouth");
+      assert.ok(mouth !== undefined && mouth.surface?.type === "patch" && mouth.surface.outline.length === 4);
+      const zs = mouth.surface.outline.map(({ z }) => z);
+      const mouthDepth = Math.max(...zs) - Math.min(...zs);
+      const thread = Necklace.SIZES.chain.thread!;
+      const disc = publishedSize(Necklace.BANDS.chain.disc);
+      // For a = 0.10 m and perimeter 0.50 m, exact semi-depth b is ~0.05604 m (not 0.5/pi - 0.1 = 0.05915 m).
+      const semiDepth = (mouthDepth + 2 * thread) / 2;
+      const aSemi = 0.1;
+      const ratio = (aSemi - semiDepth) / (aSemi + semiDepth);
+      const h = ratio * ratio;
+      const solvedPerimeter =
+        Math.PI * (aSemi + semiDepth) * (1 + (3 * h) / (10 + Math.sqrt(4 - 3 * h)));
+      assert.ok(
+        Math.abs(solvedPerimeter - 0.5) <= 5e-4,
+        `solved semi-depth ${semiDepth} gives perimeter ${solvedPerimeter}`,
+      );
+      const faceZ = fixture.port(a, "site:face").at[2];
+      assert.ok(
+        Math.abs(faceZ - (2 * semiDepth + 0.5 * disc)) <= 1e-9,
+        `pendant face Z ${faceZ} matches solved semi-depth ${semiDepth}`,
+      );
+    }
+    const joints = requireArchetypeFixture(
+      fixture.compiler.model.product(
+        { type: "reference", target: "part-model", id: "numericLow" },
+        { type: "joints" },
+      ),
+    );
+    assert.equal(joints.length, 1, "chain necklace has one clasp joint");
+    const [clasp] = joints;
+    assert.ok(clasp !== undefined && clasp.axes.length === 1, "clasp has one hinge axis");
+    const [claspAxis] = clasp.axes;
+    assert.ok(claspAxis !== undefined && claspAxis.range !== null, "clasp has a bounded range");
+    assert.deepEqual(claspAxis.range, [0, Necklace.FORMS.chain.clasp!.opening]);
+    const reader = requireArchetypeFixture(
+      fixture.compiler.parts.prepare("numericLow", { ports: [], controls: ["clasp"] }),
+    );
+    try {
+      const posed = requireArchetypeFixture(
+        reader.pose({ clasp: Necklace.FORMS.chain.clasp!.opening }),
+      );
+      assert.equal(posed.values["clasp"], Necklace.FORMS.chain.clasp!.opening);
+    } finally {
+      reader.close();
+    }
+  } finally {
+    fixture.close();
+  }
+});
+
+test("reports a perimeter shorter than twice the breadth instead of clamping the ellipse", () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    const taken = compiler.parts.replace([
+      Part.model("tooShortNumeric", Part.use(Necklace.part({ kind: "chain", length: 0.35, breadth: 0.2 }))),
+      Part.model(
+        "tooShortBound",
+        Part.use(
+          Necklace.part({
+            kind: "chain",
+            length: quantity("perimeter"),
+            breadth: quantity("width"),
+          }),
+          {
+            draw: {
+              family: "necklace",
+              units: { perimeter: "m", width: "m" },
+              fixed: { perimeter: 0.35, width: 0.2 },
+            },
+          },
+        ),
+      ),
+    ]);
+    assert.ok(taken.success);
+    for (const id of ["tooShortNumeric", "tooShortBound"] as const) {
+      const compiled = compiler.model.product(
+        { type: "reference", target: "part-model", id },
+        { type: "restExtent" },
+      );
+      assert.ok(!compiled.success, `${id}: expected dimension finding for perimeter < 2 * breadth`);
+      assert.ok(compiled.errors.length > 0, `${id}: expected errors`);
+    }
+  } finally {
+    compiler.close();
+  }
 });

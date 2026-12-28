@@ -19,20 +19,6 @@ type Measure = IObjectPart.Measure;
 
 const { plus, less, times, sine, cosine } = MEASURE;
 
-/** Solve semi-depth `b` of an ellipse with semi-breadth `a` and perimeter `p` (Ramanujan). */
-function solveSemiDepth(a: number, p: number): number {
-  let lo: number = 1e-4;
-  let hi: number = Math.max(lo, 0.25 * p);
-  for (let i: number = 0; i < 32; ++i) {
-    const mid: number = 0.5 * (lo + hi);
-    const h: number = ((a - mid) * (a - mid)) / ((a + mid) * (a + mid));
-    const perim: number = Math.PI * (a + mid) * (1 + (3 * h) / (10 + Math.sqrt(4 - 3 * h)));
-    if (perim < p) lo = mid;
-    else hi = mid;
-  }
-  return 0.5 * (lo + hi);
-}
-
 /** An elliptical necklace lying in XZ with its back at the origin and pendant toward `+Z`. */
 export function declareNecklacePart(
   params: AutoMovieArchetypeNecklace.IPartParams,
@@ -60,11 +46,8 @@ export function declareNecklacePart(
   const matter = form.material === "fabric" ? "fabric" : "steel";
   const { length, breadth, disc, thread, hold, discThickness, claspLength } = size;
 
-  const semiBreadth: Measure = times(0.5, breadth);
-  const semiDepth: Measure =
-    typeof length === "number" && typeof breadth === "number"
-      ? solveSemiDepth(0.5 * breadth, length)
-      : less(times(1 / Math.PI, length), semiBreadth);
+  const semiBreadth: Measure = { dimension: "necklaceSemiBreadth" };
+  const semiDepth: Measure = { dimension: "necklaceSemiDepth" };
   const discR: Measure = times(0.5, disc);
   const holdDeg: Measure = less(hold, 90);
   const holdX: Measure = times(cosine(holdDeg), semiBreadth);
@@ -128,7 +111,7 @@ export function declareNecklacePart(
     };
   }
 
-  return declareObjectPart({
+  const inner: IAutoMoviePartAssembly = declareObjectPart({
     kg,
     pieces: dressPieces(pieces, NECKLACE_DRESS),
     moves,
@@ -167,4 +150,80 @@ export function declareNecklacePart(
       },
     },
   });
+
+  return {
+    type: "assembly",
+    base: "body",
+    uses: {
+      body: {
+        part: inner,
+        bindings: {
+          necklaceLength: length,
+          necklaceBreadth: breadth,
+        },
+        draw: {
+          family: kind === "chain" ? "necklace" : "neckMedal",
+          units: {
+            necklaceLength: "m",
+            necklaceBreadth: "m",
+            necklaceSemiBreadth: "m",
+            necklaceSemiDepth: "m",
+          },
+          laws: {
+            necklaceSemiBreadth: {
+              operator: "*",
+              left: 0.5,
+              right: { dimension: "necklaceBreadth" },
+            },
+            necklaceSemiDepth: {
+              type: "solve",
+              measure: {
+                outline: [
+                  {
+                    center: { x: 0, y: 0 },
+                    radii: {
+                      x: { dimension: "necklaceSemiBreadth" },
+                      y: { dimension: "necklaceSemiDepth" },
+                    },
+                    from: 0,
+                    to: 360,
+                  },
+                ],
+              },
+              value: { dimension: "necklaceLength" },
+              // No ellipse is shorter than four times one of its semi-axes.
+              minimum: 0,
+              maximum: {
+                operator: "*",
+                left: 0.25,
+                right: { dimension: "necklaceLength" },
+              },
+            },
+          },
+        },
+      },
+    },
+    joins: {},
+    ...(inner.ports !== undefined
+      ? {
+          ports: Object.fromEntries(
+            Object.keys(inner.ports).map((id) => [id, { use: "body", name: id }]),
+          ),
+        }
+      : {}),
+    ...(inner.controls !== undefined
+      ? {
+          controls: Object.fromEntries(
+            Object.keys(inner.controls).map((id) => [id, { use: "body", name: id }]),
+          ),
+        }
+      : {}),
+    ...(inner.sites !== undefined
+      ? {
+          sites: Object.fromEntries(
+            Object.keys(inner.sites).map((id) => [id, { use: "body", name: id }]),
+          ),
+        }
+      : {}),
+  };
 }
