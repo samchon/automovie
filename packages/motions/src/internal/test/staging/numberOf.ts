@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 /** What a number of a declaration comes to that is stated outright or as a sum of authored numbers. */
 export function numberOf(value: unknown): number {
   if (typeof value === "number") return value;
-  assert.ok(isSum(value), `${JSON.stringify(value)} is no authored number`);
+  if (!isSum(value)) assert.fail(`${JSON.stringify(value)} is no authored number`);
   const { by = [], ...own } = value;
   return by.reduce((product, group) => product * groupOf(group), groupOf(own));
 }

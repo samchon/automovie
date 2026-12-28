@@ -4,7 +4,43 @@ import { test } from "vitest";
 
 import { after } from "../../statement/after";
 import { at } from "../../statement/at";
+import { numberOf } from "./numberOf";
 import { secondsOf } from "./secondsOf";
+
+test.each([8, 16])("Format authored number failures only when the staging assertion rejects the input, %i phases", (count) => {
+  let reads = 0, formats = 0;
+  const period = {
+    type: "sum" as const,
+    terms: Array.from({ length: count }, (_, i) => ({
+      get value() { ++reads; return i + 1; },
+      factor: 0.5,
+    })),
+    by: [{ terms: [{ value: { type: "least" as const, terms: [{ value: 2 }, { value: 3 }] as const } }] }],
+    toJSON() { ++formats; return this.terms; },
+  };
+  const total = count * (count + 1) / 2;
+  assert.equal(numberOf(3), 3);
+  assert.equal(numberOf(period), total);
+  const direct = [reads, formats];
+  reads = formats = 0;
+  const clock = secondsOf({
+    type: "group", id: "walk", statements: [
+      { type: "instant", id: "begin" },
+      {
+        type: "cycle", id: "step", from: at("begin"), period: { least: period, most: period },
+        until: { type: "passes", count: 2 }, members: [{
+          phase: 0.25, statements: [after("plant", { type: "edge", statement: "step", side: "begin" }, 0.125)],
+        }],
+      },
+    ],
+  });
+  assert.equal(reads, 0);
+  for (const pass of [1, 0, 1, 0])
+    assert.equal(clock({ ...at("plant"), pass }), (pass + 0.25) * total + 0.125);
+  assert.throws(() => numberOf({ bad: true }), { name: "AssertionError", message: '{"bad":true} is no authored number' });
+  assert.throws(() => numberOf({ ...period, wrap: 360 }), { name: "AssertionError", message: /a heading is not read/ });
+  assert.deepEqual([direct, [reads, formats]], [[count, 0], [2 * count, 0]]);
+});
 
 test.each([8, 16])("a ladder of %i moments reads every bound once for all requested times", (count): void => {
   let reads = 0;
