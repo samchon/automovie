@@ -41,6 +41,8 @@ import { readCollisionWorldBox } from "./readCollisionWorldBox";
  *   each pair that lies deeper goes to `overlaps`; it stays a touching pair. A pair
  *   that may lie in each other at any depth, `Infinity`, is not measured.
  * @param asked Whether two parts, by uuid, are compared at all. Absent, all are.
+ * @param topologyOf Reads the mesh in its local axes. A fixed assembly may
+ *   share a reading while testing several placements of the same buffers.
  * @returns Each touching pair as `uuid|uuid`, the smaller first.
  */
 export function readAssemblyContacts(
@@ -48,6 +50,7 @@ export function readAssemblyContacts(
   stated?: (first: string, second: string) => number,
   overlaps: IAssemblyOverlap[] = [],
   asked?: (first: string, second: string) => boolean,
+  topologyOf: typeof readCollisionTopology = readCollisionTopology,
 ): ReadonlySet<string> {
   const budget: ICollisionSurfaceBudget = {
     posedVertices: null,
@@ -58,7 +61,7 @@ export function readAssemblyContacts(
     if (!(part instanceof THREE.Mesh) || part.constructor !== THREE.Mesh)
       continue;
     const topology: ICollisionTopology | null =
-      readCollisionTopology(part.geometry);
+      topologyOf(part.geometry);
     if (topology === null) continue;
     const box: IAutoMovieSubjectBox = readCollisionWorldBox(
       topology.bounds,

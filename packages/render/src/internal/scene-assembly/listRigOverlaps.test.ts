@@ -10,6 +10,7 @@ import type { IOwnedResource } from "./IOwnedResource";
 import { buildModelTemplate } from "./buildModelTemplate";
 import { listRigOverlaps } from "./listRigOverlaps";
 import { mountModelTemplate } from "./mountModelTemplate";
+import { prepareSceneModel } from "./prepareSceneModel";
 
 const EVEN = { x: 0, y: 0, z: 0, w: 1 } as const;
 const cube = { type: "box", width: 1, height: 1, depth: 1 } as const;
@@ -130,4 +131,60 @@ test("indexes rig links by id in listRigOverlaps without per-part links.findInde
   };
   // Old code called `links.findIndex` once per attached part (+12 calls for `many`).
   assert.equal(countFindIndex(many), countFindIndex(base));
+});
+
+test("reads one topology per shared mesh for rigid and moving groups", (): void => {
+  for (const count of [8, 16]) for (const split of [false, true]) {
+    const base = slider({ least: -1, most: 1.9 });
+    const model = { ...base, parts: Array.from({ length: count }, (_, i) => ({
+      ...primitivePart(`plate-${i}`, cube, at(i * 3)), attachedBone: split && i % 2 ? "frame" : "car",
+    })) };
+    const owned: IOwnedResource[] = [];
+    const template = buildModelTemplate(model, undefined, (resource) => {
+      owned.push(resource);
+      return resource;
+    });
+    try {
+      const visits: number[] = [];
+      for (const geometry of new Set(template.parts.map((one) => one.geometry))) {
+        if (!geometry) continue;
+        const index: number = visits.push(0) - 1;
+        const range = geometry.drawRange;
+        Object.defineProperty(geometry, "drawRange", { configurable: true, get() {
+          ++visits[index]!;
+          return range;
+        } });
+      }
+      assert.deepEqual(listRigOverlaps(model, template.parts), []);
+      assert.ok(visits.length > 0);
+      assert.ok(visits.every((n) => n <= 2), visits.join());
+    } finally {
+      for (const item of owned) item.dispose();
+    }
+  }
+});
+
+test("independent instances retain the prepared follower finding without rereading fits", (): void => {
+  const base = slider({ least: 0, most: 6.6 }, {}, true);
+  let visits: number = 0;
+  const model = { ...base, get fits() { ++visits; return base.fits ?? []; } };
+  const owner = prepareSceneModel(model);
+  try {
+    assert.ok(visits > 0);
+    const before = visits;
+    for (const count of [2, 4]) {
+      for (let i: number = 0; i < count; ++i) {
+        const copy = owner.instantiate();
+        try {
+          const faults = readDrawFaults(copy.model.object);
+          assert.ok(faults.some(({ message }) => /"tail" and "post".*joint "car"/.test(message)));
+        } finally {
+          copy.dispose();
+        }
+      }
+      assert.equal(visits, before);
+    }
+  } finally {
+    owner.dispose();
+  }
 });

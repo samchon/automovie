@@ -7,8 +7,10 @@ import type {
 import * as THREE from "three";
 
 import type { IAssemblyOverlap } from "../collision-inspection/IAssemblyOverlap";
+import type { ICollisionTopology } from "../collision-inspection/ICollisionTopology";
 import { bindCollisionGeometry } from "../collision-inspection/bindCollisionGeometry";
 import { readAssemblyContacts } from "../collision-inspection/readAssemblyContacts";
+import { readCollisionTopology } from "../collision-inspection/readCollisionTopology";
 import type { IDrawFault } from "../draw-faults/IDrawFault";
 import { applySceneObjectTransform } from "../skeletal-pose/applySceneObjectTransform";
 import type { IModelTemplate } from "./IModelTemplate";
@@ -69,9 +71,22 @@ export function listRigOverlaps(
     frameOf(rest, link).invert(),
   );
 
+  // Only placements change during this check. Keep the local reading within
+  // this template so edits and a different mesh revision always read afresh.
+  const surfaces = new Map<THREE.BufferGeometry, ICollisionTopology | null>();
+  function topologyOf(geometry: THREE.BufferGeometry): ICollisionTopology | null {
+    let known = surfaces.get(geometry);
+    if (known === undefined) {
+      known = readCollisionTopology(geometry);
+      surfaces.set(geometry, known);
+    }
+    return known;
+  }
   const built: IAssemblyOverlap[] = [];
   const touching: ReadonlySet<string> = read(rest, built);
   const faults: IDrawFault[] = [...tellPartOverlaps(model.id, built)];
+  const carriers = new Set(Array.from(parts.values(), ({ link }) => link));
+  if (carriers.size < 2) return faults;
 
   const led: ReadonlySet<number> = new Set(
     couplings.flatMap((one) => listLed(one)),
@@ -89,6 +104,15 @@ export function listRigOverlaps(
       const value: number = posed.values[number]!;
       if (value === values[number]) continue;
       const moves: readonly THREE.Matrix4[] = back.map((from, link) => frameOf(posed.frames, link).multiply(from));
+      // Compare the resolved movement, including every driven follower.
+      const firstMove = moves[parts.values().next().value!.link] ?? STILL;
+      let relative: boolean = false;
+      for (const link of carriers)
+        if (!firstMove.equals(moves[link] ?? STILL)) {
+          relative = true;
+          break;
+        }
+      if (!relative) continue;
       const parted = (a: number, b: number): boolean => a !== b && !isSame(moves[a] ?? STILL, moves[b] ?? STILL);
       if (
         couplings.some((one) => one.type === "loop" && parted(one.a.link, one.b.link))
@@ -129,6 +153,7 @@ export function listRigOverlaps(
       (first, second) => depthOf(parts.get(first)!.id, parts.get(second)!.id),
       found,
       asked,
+      topologyOf,
     );
     for (const { first, second, depth } of found)
       overlaps.push({ first: parts.get(first)!.id, second: parts.get(second)!.id, depth });
