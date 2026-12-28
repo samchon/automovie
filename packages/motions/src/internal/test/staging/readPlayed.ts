@@ -27,7 +27,8 @@ export function readPlayed({ motion, report, reader }: Required<Pick<IPlayedActs
     const reading = typeof at === "number" ? sampleAt(at, side) : at;
     const sample = reading.bodies[index];
     assert.ok(sample?.type === "present", `${id} is absent at ${reading.second}`);
-    return partFrames(rig, sample.frames, parts[index] ??= partFrames.prepare(rig));
+    parts[index] ??= partFrames.prepare(rig);
+    return partFrames(rig, sample.frames, parts[index]);
   };
   return {
     motion, report, reader, pose,
@@ -47,8 +48,8 @@ export function readPlayed({ motion, report, reader }: Required<Pick<IPlayedActs
       const requested = control?.axisId ?? axis;
       if (control?.axisId !== undefined && axis !== undefined)
         assert.equal(axis, control.axisId, `axis of ${joint}`);
-      const table = joints[index] ??= indexJoints(rig);
-      const match = table.get(of)?.get(requested);
+      joints[index] ??= indexJoints(rig);
+      const match = joints[index].get(of)?.get(requested);
       const count = match?.count ?? 0;
       assert.equal(count, 1, `${id} has ${count} coordinates ${joint} ${axis ?? ""}`);
       const sample = sampleAt(second, side).bodies[index];

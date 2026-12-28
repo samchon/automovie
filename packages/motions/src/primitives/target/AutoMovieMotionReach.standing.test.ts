@@ -97,7 +97,10 @@ describe("The reach of a body that stands on its soles", (): void => {
   /** A reach without a pose of its own, and the pose in which it has arrived. */
   let first: Required<IPlayedActs>;
   let rest: ReturnType<Required<IPlayedActs>["pose"]> | undefined;
-  const neutral = () => rest ??= playActs({ seconds: 0.1, gravity: 0, bodies: [BODY], statements: [] }).pose("a", 0);
+  const neutral = () => {
+    rest ??= playActs({ seconds: 0.1, gravity: 0, bodies: [BODY], statements: [] }).pose("a", 0);
+    return rest;
+  };
   let pose: IPose;
   beforeAll((): void => {
     first = reaching(TARGET);

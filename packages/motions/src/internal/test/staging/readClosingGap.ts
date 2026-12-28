@@ -83,7 +83,10 @@ export function readClosingGap(
       let linear = step === 0 || step === steps ? shown : undefined;
       return {
         second, shown,
-        get linear() { return linear ??= linearAt(step, sample(second, "right")); },
+        get linear() {
+          linear ??= linearAt(step, sample(second, "right"));
+          return linear;
+        },
       };
     };
     const rows = results.map(compare);

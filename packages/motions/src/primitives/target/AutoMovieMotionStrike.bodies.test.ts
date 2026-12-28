@@ -281,7 +281,8 @@ describe("One blow on bodies of every kind", (): void => {
   afterAll(() => { standing = undefined; });
 
   test.each([0, 0.4])("a person strikes from a front foot that stands %d m further ahead", (ahead): void => {
-    const { body, declaration, height, front, rear } = standing ??= standingPerson();
+    standing ??= standingPerson();
+    const { body, declaration, height, front, rear } = standing;
     checkHand(body, height, front, rear, ahead, [declaration]);
   });
 
@@ -411,7 +412,10 @@ describe("One blow on bodies of every kind", (): void => {
 describe("What the touch of a blow does", (): void => {
   // Both speed and place compare against the same two unaltered blows.
   let comparison: ReturnType<typeof compareBlows> | undefined;
-  const sent = () => comparison ??= compareBlows();
+  const sent = () => {
+    comparison ??= compareBlows();
+    return comparison;
+  };
   afterAll(() => { comparison = undefined; });
 
   test("the law changes nothing before the touch, and what is passed through stays", (): void => {
