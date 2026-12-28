@@ -57,6 +57,19 @@ export function traceBearings(
   const support = containing.find(({ path }) => path === first?.name);
   const axes = motion.bodies[index]?.rig.coordinates.flatMap(({ of, axis }, i) =>
     follow.includes(of) ? [{ of, axis, i }] : []) ?? [];
+  // Contrast the final curve boundaries with the named instants. The public
+  // motion does not label which pass of the solver added each knot.
+  const subject = motion.bodies[index];
+  const knots = (curve: number) => {
+    const times = motion.curves[curve]?.times;
+    return times && support ? Array.from(times.filter((second) => support.start <= second && second <= support.end)) : [];
+  };
+  const changesOfPose = !support || !subject || !axes.length ? [] : [
+    ...subject.placements.flatMap((part) => part.type === "free" &&
+      part.interval.start <= support.end && part.interval.end >= support.start
+      ? [{ name: "root", times: knots(part.place) }] : []),
+    ...axes.map(({ of, axis, i }) => ({ name: of, axis, times: knots(subject.coordinates[i]!) })),
+  ];
   const sweep = new Set<number>();
   if (support && axes.length && first) {
     const { start, end } = support;
@@ -76,7 +89,7 @@ export function traceBearings(
   const changes = report.corrections?.filter((one) => one.body === body && first &&
     one.interval.start <= first.interval.end && first.interval.start <= one.interval.end);
   return JSON.stringify({
-    earliest: missed[0], first, containing, axes, travel,
+    earliest: missed[0], first, containing, changesOfPose, axes, travel,
     coordinates: motion.bodies[index]?.rig.coordinates.map(({ of, axis }) => [of, axis]),
     samples,
     clock: motion.instants.map(({ statement, second }) => [statement.path.join("/"), second]),
