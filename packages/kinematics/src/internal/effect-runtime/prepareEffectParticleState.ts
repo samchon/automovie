@@ -10,7 +10,8 @@ import type {
 import type { IEffectParticleBlock } from "./IEffectParticleBlock";
 import type { IEffectParticleState } from "./IEffectParticleState";
 import { effectParticleBlock } from "./effectParticleBlock";
-import { effectValueFromDomain, prepareEffectDomain } from "./effectValue";
+import { effectValueFromDomain } from "./effectValueFromDomain";
+import { prepareEffectDomain } from "./prepareEffectDomain";
 
 const prepareLerp = AutoMovieGeometryKeyframesOperations.prepareLerp;
 

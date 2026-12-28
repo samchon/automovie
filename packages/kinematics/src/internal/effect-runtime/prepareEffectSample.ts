@@ -12,7 +12,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IEffectParticleState } from "./IEffectParticleState";
-import { effectValueFromDomain, prepareEffectDomain } from "./effectValue";
+import { effectValueFromDomain } from "./effectValueFromDomain";
+import { prepareEffectDomain } from "./prepareEffectDomain";
 import { prepareEffectParticleState } from "./prepareEffectParticleState";
 import { turnEffectParticle } from "./turnEffectParticle";
 

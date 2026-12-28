@@ -214,14 +214,16 @@ test("independent wanted edit prepares just the changed path and reselects span 
   for (const target of [moved, left]) {
     const divided = look([target, right], "all", split);
     const restored = look([moved, right], "all");
-    for (const number of [2, 3]) {
-      const cut = pathParts(divided, number);
-      const uncut = pathParts(restored, number);
-      assert.ok(cut.some(({ end }) => end === 0.4));
-      assert.ok(cut.some(({ start }) => start === 0.4));
-      assert.ok(uncut.some(({ start, end }) => start < 0.4 && end > 0.4));
-      assert.ok(uncut.every((part) => !cut.includes(part)));
-    }
+    // Only body 1 (statement 3) is split at 0.4; independent body 0 (statement 2) keeps its uncut parts.
+    const cutRight = pathParts(divided, 3);
+    const uncutRight = pathParts(restored, 3);
+    assert.ok(cutRight.some(({ end }) => end === 0.4));
+    assert.ok(cutRight.some(({ start }) => start === 0.4));
+    assert.ok(uncutRight.some(({ start, end }) => start < 0.4 && end > 0.4));
+    assert.ok(uncutRight.every((part) => !cutRight.includes(part)));
+    const cutLeft = pathParts(divided, 2);
+    assert.ok(cutLeft.every(({ start, end }) => start !== 0.4 && end !== 0.4));
+    assert.ok(cutLeft.some(({ start, end }) => start < 0.4 && end > 0.4));
   }
 
   const rising = lineCurve("place", 0, 0.5, [0, 0, 1], [0, 0, 2]);

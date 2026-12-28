@@ -4,6 +4,7 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
+  AutoMovieResolvedNumbers,
   IAutoMovieDirections,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedPose,
@@ -525,9 +526,10 @@ export function wishMass(
     { statement, frames }: IAutoMovieResolvedStatement,
     centre: IAutoMovieVector3,
   ): IAutoMovieStagingResult<IWish["along"]> {
-    const aim: IAutoMovieStagingAimFrame | undefined = statement.type === "goal" && statement.aim.type === "frame"
-      ? statement.aim
-      : undefined;
+    const aim: AutoMovieResolvedNumbers<IAutoMovieStagingAimFrame> | undefined =
+      statement.type === "goal" && statement.aim.type === "frame"
+        ? statement.aim
+        : undefined;
     const hold: IAutoMovieDirections = aim?.hold ?? {};
     const own: IAutoMovieResolvedStatement["frames"][number] = frames[1]!;
     const linear: IAutoMovieVector3 | undefined = second === end && own.type === "derived" && own.rule.type === "mass" &&

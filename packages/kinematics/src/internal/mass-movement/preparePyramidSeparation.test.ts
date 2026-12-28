@@ -180,7 +180,8 @@ test.each([4, 8])("round support projects the same force at %i heights without a
     { force, twist: 0 },
   ];
   const heights: readonly number[] = [1, 0.5, -0.2, 1, 0, -0.2, 0.5, 1];
-  const evidence: number[][] = [];
+  const coplanarEvidence: { readonly index: number; readonly row: readonly number[] }[] = [];
+  const steppedEvidence: number[][] = [];
   for (const incline of [0, 0.1]) {
     let reads: number = 0;
     const normal: Vector = V.normalize({ x: 0, y: 1, z: -incline });
@@ -208,11 +209,40 @@ test.each([4, 8])("round support projects the same force at %i heights without a
           prepareBearingReader([plate], gravity, tolerance).read(props, about),
         );
       }
-      evidence.push(row);
+      coplanarEvidence.push({ index, row });
+    }
+    // Non-coplanar pair (two heights) exercises the round-cone search on every case's first height
+    // and zero reads on every subsequent height.
+    let steppedReads: number = 0;
+    const upperPlate: Contact = {
+      ...plate,
+      relation: 1,
+      corners: plate.corners.map((point) => ({ x: 0.5 * point.x, y: point.y + 0.2, z: 0.5 * point.z })),
+    };
+    const steppedCounted: Vector = { ...normal, get x() { ++steppedReads; return normal.x; } };
+    const projectStepped = prepareRoundSupport([{ ...plate, normal: steppedCounted }, upperPlate], tolerance, false);
+    for (const [index, load] of cases.entries()) {
+      const row: number[] = [];
+      for (const height of heights.slice(0, count)) {
+        const before: number = steppedReads;
+        const actual = projectStepped({ force: { ...load.force }, twist: load.twist, height });
+        row.push(steppedReads - before);
+        const expected = measureSupportRegion({ ...load, height, contacts: [plate, upperPlate], near: 0 }, tolerance, false);
+        assert.deepEqual(actual, expected);
+        assert.equal(actual.bears, index !== cases.length - 2);
+      }
+      steppedEvidence.push(row);
     }
   }
-  assert.ok(evidence.every(([first, ...rest]) => first! > 0 && rest.every((one) => one === 0)),
-    JSON.stringify(evidence));
+  assert.ok(
+    coplanarEvidence.every(({ index, row: [first, ...rest] }) =>
+      ((index === 5 || index === 6) ? first! > 0 : first === 0) && rest.every((one) => one === 0)),
+    JSON.stringify(coplanarEvidence),
+  );
+  assert.ok(
+    steppedEvidence.every(([first, ...rest]) => first! > 0 && rest.every((one) => one === 0)),
+    JSON.stringify(steppedEvidence),
+  );
 });
 
 test("pyramid separation still measures the round cone and preserves the worst miss after warm loads", (): void => {

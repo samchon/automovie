@@ -16,7 +16,8 @@ import type {
 
 import { motionFinding } from "../motion/motionFinding";
 import { DEFAULT_EFFECT_STEP } from "./DEFAULT_EFFECT_STEP";
-import { admitEffectTransport, cloneEffectRecipe } from "./admitEffectTransport";
+import { admitEffectTransport } from "./admitEffectTransport";
+import { cloneEffectRecipe } from "./cloneEffectRecipe";
 
 /** Bind each cue on its own, so that one without a stream leaves the others theirs. */
 export function materializeCompiledEffects(

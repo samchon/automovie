@@ -1,5 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type { IAutoMovieStagedCurve, IAutoMovieStagingCourse, IAutoMovieStagingCourseRate, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieStagedCurve, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -224,7 +224,7 @@ describe("Ways of any size over time", (): void => {
 
 describe("A frame that leans and faces aside on its way", (): void => {
   type Curve = IAutoMovieStagedCurve;
-  type Course = Exclude<IAutoMovieStagingCourse, IAutoMovieStagingCourseRate>;
+  type Course = AutoMovieKinematicsPathLaying.ICourse["course"];
   type Legs = Extract<Course, { readonly type: "route" }>["pieces"];
   type Vector = readonly [x: number, y: number, z: number];
   const FALL: number = 9.81;

@@ -1,4 +1,5 @@
 import type {
+  AutoMovieResolvedNumbers,
   IAutoMovieEnvironmentGroundGeometry,
   IAutoMovieRigSolid,
   IAutoMovieRigSurface,
@@ -33,7 +34,9 @@ export namespace AutoMovieKinematicsPathLaying {
     readonly type: "course";
 
     /** The course. A coordinate at a rate has no way in space. */
-    readonly course: Exclude<IAutoMovieStagingCourse, IAutoMovieStagingCourseRate>;
+    readonly course: AutoMovieResolvedNumbers<
+      Exclude<IAutoMovieStagingCourse, IAutoMovieStagingCourseRate>
+    >;
 
     /** The frame that follows it as it is at the begin, in the course's frame. */
     readonly start: IEnd;

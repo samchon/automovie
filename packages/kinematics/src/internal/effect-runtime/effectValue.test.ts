@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { effectValue, effectValueFromDomain, prepareEffectDomain } from "./effectValue";
+import { effectValue } from "./effectValue";
+import { effectValueFromDomain } from "./effectValueFromDomain";
+import { prepareEffectDomain } from "./prepareEffectDomain";
 
 describe("effectValue", () => {
   test("is a deterministic unit value per seed, index and domain", () => {

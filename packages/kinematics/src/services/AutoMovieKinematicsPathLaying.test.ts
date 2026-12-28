@@ -3,8 +3,6 @@ import type {
   IAutoMovieFrameReference,
   IAutoMovieQuaternion,
   IAutoMovieStagedCurve,
-  IAutoMovieStagingCourse,
-  IAutoMovieStagingCourseRate,
   IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -20,7 +18,7 @@ const end = (x: number, y: number, z: number, along: IAutoMovieVector3 | null = 
   ({ at: { position: { x, y, z }, rotation: still }, along, bend: null, rate: null });
 const lay = (way: AutoMovieKinematicsPathLaying.IWay): IAutoMovieStagingResult<AutoMovieKinematicsPathLaying.ILaid, AutoMovieKinematicsPathLaying.ILaid | null> =>
   AutoMovieKinematicsPathLaying.lay({ way, tolerance: { distance: 1e-3, angle: 0.1, time: 1e-3 } });
-const course = (value: Exclude<IAutoMovieStagingCourse, IAutoMovieStagingCourseRate>, start = end(0, 0, 0, { x: 0, y: 0, z: 1 })): AutoMovieKinematicsPathLaying.ICourse =>
+const course = (value: AutoMovieKinematicsPathLaying.ICourse["course"], start = end(0, 0, 0, { x: 0, y: 0, z: 1 })): AutoMovieKinematicsPathLaying.ICourse =>
   ({ type: "course", course: value, start, seconds: null, keys: null, surface: null, solid: null, heights: null });
 const place = (curve: IAutoMovieStagedCurve, at: number, order: 0 | 1 | 2 = 0): readonly number[] => {
   const piece: number = Math.max(0, curve.times.subarray(0, -1).filter((time) => time <= at).length - 1);
@@ -94,7 +92,7 @@ describe("The shape of a way", (): void => {
 
 describe("Ways of every kind", (): void => {
   type End = AutoMovieKinematicsPathLaying.IEnd;
-  type Course = Exclude<IAutoMovieStagingCourse, IAutoMovieStagingCourseRate>;
+  type Course = AutoMovieKinematicsPathLaying.ICourse["course"];
   type Legs = Extract<Course, { readonly type: "route" }>["pieces"];
   type Point = Extract<Course, { readonly type: "points" }>["points"][number];
   const FREE = { type: "free" } as const;

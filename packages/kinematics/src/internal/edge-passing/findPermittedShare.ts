@@ -19,7 +19,7 @@ export function findPermittedShare(
 
   let low: number = 0;
   let high: number = 1;
-  let tol: number = shareTolerance > 0 ? shareTolerance : 0;
+  const tol: number = shareTolerance > 0 ? shareTolerance : 0;
   // Preserve the previous side to detect one-sided stalls for the Illinois weight halving.
   let staleSide: -1 | 0 | 1 = 0;
   let staleScale: number = 1;

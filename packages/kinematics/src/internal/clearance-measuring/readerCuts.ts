@@ -46,7 +46,7 @@ export function readerCuts(
     { start, end }: IAutoMovieMotionInterval,
   ): void {
     if (start >= end) return;
-    let covered: IAutoMovieMotionInterval[] | undefined = seenCurveIntervals.get(curve);
+    const covered: IAutoMovieMotionInterval[] | undefined = seenCurveIntervals.get(curve);
     if (covered !== undefined) {
       for (let i: number = 0; i < covered.length; ++i) {
         const one: IAutoMovieMotionInterval = covered[i]!;

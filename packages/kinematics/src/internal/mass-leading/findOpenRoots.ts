@@ -43,33 +43,52 @@ export function findOpenRoots(
   timed: ITimed,
   sections: readonly IRootSection[] = rootSections(timed, true),
 ): readonly IMovement.ILed[] {
+  if (sections.length === 0) return [];
   const { staging, schedule, rolling, requests, holders, reads } = timed;
-  const holdersByBody: Map<number, ITimed["holders"][number][]> = new Map();
-  for (const held of holders) {
-    let list: ITimed["holders"][number][] | undefined = holdersByBody.get(held.body);
-    if (list === undefined) {
-      list = [];
-      holdersByBody.set(held.body, list);
+  let holdersByBody: Map<number, ITimed["holders"][number][]> | undefined;
+  const holdersOf = (body: number): readonly ITimed["holders"][number][] => {
+    if (holdersByBody === undefined) {
+      holdersByBody = new Map();
+      for (const held of holders) {
+        const heldBody: number = held.body;
+        let list: ITimed["holders"][number][] | undefined = holdersByBody.get(
+          heldBody,
+        );
+        if (list === undefined) {
+          list = [];
+          holdersByBody.set(heldBody, list);
+        }
+        list.push(held);
+      }
     }
-    list.push(held);
-  }
-  const drivenByBody: Map<number, IMovement.ILed[]> = new Map();
-  const addDriven = (one: IMovement.ILed): void => {
-    let list: IMovement.ILed[] | undefined = drivenByBody.get(one.body);
-    if (list === undefined) {
-      list = [];
-      drivenByBody.set(one.body, list);
-    }
-    list.push(one);
+    return holdersByBody.get(body) ?? [];
   };
-  for (const one of rolling.led) addDriven(one);
-  for (const { members } of requests)
-    for (const { part, from, to } of members)
-      if (part.loose === null)
-        addDriven({
-          body: part.body,
-          interval: { start: schedule.seconds[from]!, end: schedule.seconds[to]! },
-        });
+  let drivenByBody: Map<number, IMovement.ILed[]> | undefined;
+  const drivenOf = (body: number): readonly IMovement.ILed[] => {
+    if (drivenByBody === undefined) {
+      drivenByBody = new Map();
+      const addDriven = (one: IMovement.ILed): void => {
+        let list: IMovement.ILed[] | undefined = drivenByBody!.get(one.body);
+        if (list === undefined) {
+          list = [];
+          drivenByBody!.set(one.body, list);
+        }
+        list.push(one);
+      };
+      for (const one of rolling.led) addDriven(one);
+      for (const { members } of requests)
+        for (const { part, from, to } of members)
+          if (part.loose === null)
+            addDriven({
+              body: part.body,
+              interval: {
+                start: schedule.seconds[from]!,
+                end: schedule.seconds[to]!,
+              },
+            });
+    }
+    return drivenByBody.get(body) ?? [];
+  };
   let approachCandidatesByBody: Map<number, number[]> | undefined;
   const approachCandidates = (body: number): readonly number[] => {
     if (approachCandidatesByBody === undefined) {
@@ -98,9 +117,9 @@ export function findOpenRoots(
     const { fixed, rig } = staging.bodies[body]!;
     if (by !== "rest" || fixed || !isWeighed(rig)) continue;
     const isJointed: boolean = rig.links.some(({ count }) => count > 0);
-    const free = unanchored(timed, holdersByBody.get(body) ?? [], interval, isJointed);
+    const free = unanchored(timed, holdersOf(body), interval, isJointed);
     if (free.length === 0) continue;
-    const baseDriven: readonly IMovement.ILed[] = drivenByBody.get(body) ?? [];
+    const baseDriven: readonly IMovement.ILed[] = drivenOf(body);
     const approaches: readonly IMovement.ILed[] = isJointed
       ? []
       : approachesOf(timed, body, interval.start, approachCandidates(body));

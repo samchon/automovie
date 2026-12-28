@@ -161,6 +161,17 @@ export function groupLoose(
       case "addition":
         readerStatements.push({ number, resolved });
         break;
+      case "base":
+      case "condition":
+      case "coupling":
+      case "instant":
+      case "keys":
+      case "lock":
+      case "manner":
+      case "release":
+      case "replace":
+      case "shape":
+        break;
     }
   }
 
