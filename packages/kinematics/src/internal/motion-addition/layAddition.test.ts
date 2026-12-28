@@ -17,8 +17,10 @@ import { spanOf } from "../test/trial/spanOf";
 import type { LaidAddition } from "./LaidAddition";
 import { constantPieces } from "./constantPieces";
 import { layAddition } from "./layAddition";
+import { prepareSwing } from "./prepareSwing";
 import { rampPieces } from "./rampPieces";
 import { scalarPieces } from "./scalarPieces";
+import { writeNoise } from "./writeNoise";
 
 type Sine = IAutoMovieStagingAdditionWave.ISine;
 
@@ -207,4 +209,80 @@ test("a shared quarter cycle advances successive harmonics by a quarter, a half 
     assert.ok(Math.abs(values[0]! - 2.5) < 1e-12);
     assert.ok(Math.abs(rates[0]! - 1.5 * Math.PI / periods.coefficients[0]!) < 1e-12);
   }
+});
+
+test("writeNoise sliding cell recurrence preserves exact values and rates across overlapping windows and prepareSwing skips early decay at zero speed", (): void => {
+  const { readStagedCurve } = AutoMovieGeometryCubicPieceOperations;
+  const noise = { type: "noise" as const, seed: 41, frequency: 1.5, parts: 3 };
+  const full = writeNoise(noise, -1.25, 3.5);
+  const sub = writeNoise(noise, 0.3, 2.2);
+  assert.ok(typeof full !== "number" && typeof sub !== "number");
+  const fullVal = new Float64Array(1);
+  const fullRate = new Float64Array(1);
+  const subVal = new Float64Array(1);
+  const subRate = new Float64Array(1);
+  for (const second of [0.3, 0.55, 0.875, 1.25, 1.75, 2.1, 2.2]) {
+    readStagedCurve(full, second, second === 2.2 ? "left" : "right", fullVal, fullRate);
+    readStagedCurve(sub, second, second === 2.2 ? "left" : "right", subVal, subRate);
+    assert.ok(Math.abs(fullVal[0]! - subVal[0]!) < 1e-13, `value drift at ${second}`);
+    assert.ok(Math.abs(fullRate[0]! - subRate[0]!) < 1e-12, `rate drift at ${second}`);
+  }
+
+  // Overdamped prepareSwing with speed === 0 matches closed form exactly across small and large gaps.
+  for (const damping of [1.25, 2.5]) {
+    const omega = 4;
+    const start = 1.75;
+    const fast = omega * (damping + Math.sqrt((damping - 1) * (damping + 1)));
+    const slow = (omega * omega) / fast;
+    const swingZero = prepareSwing(omega, damping, start, 0);
+    const swingMoving = prepareSwing(omega, damping, start, 0.5);
+    for (const t of [0, 1e-5, 0.1, 0.5, 2]) {
+      const [x, v] = swingZero(t);
+      const exactX = start * (fast * AutoMovieGeometryMath.exp(-slow * t) - slow * AutoMovieGeometryMath.exp(-fast * t)) / (fast - slow);
+      const exactV = -omega * omega * start * (AutoMovieGeometryMath.exp(-slow * t) - AutoMovieGeometryMath.exp(-fast * t)) / (fast - slow);
+      assert.ok(Math.abs(x - exactX) < 1e-13, `x at t=${t}: ${x} vs ${exactX}`);
+      assert.ok(Math.abs(v - exactV) < 1e-12, `v at t=${t}: ${v} vs ${exactV}`);
+      // Positive control: nonzero speed adds positive velocity contribution at t=0.
+      if (t === 0) assert.ok(Math.abs(swingMoving(0)[1] - 0.5) < 1e-14);
+    }
+  }
+
+  // layAddition hoists greatestSize(scale) out of the per-delay closure (setup-only scale range scan).
+  const findings: StagedFinding[] = [];
+  let scaleCoeffReads = 0;
+  const rawScale = rampPieces(0.25, 0, 1);
+  const trackedScale: IAutoMovieStagedCurve = {
+    ...rawScale,
+    get coefficients() {
+      ++scaleCoeffReads;
+      return rawScale.coefficients;
+    },
+  };
+  const laid = layAddition({
+    statement: 0,
+    addition: {
+      type: "addition", id: "delayed", ramp: 0,
+      during: { type: "interval", from: { type: "instant", id: "start" }, to: null },
+      law: { type: "noise", parts: 2, frequency: 1, seed: 7 },
+      on: [0, 0.1, 0.2, 0.3].map((delay) => ({
+        type: "coordinate" as const,
+        coordinate: { body: "b", of: "j" },
+        factor: 1,
+        delay,
+      })),
+    },
+    begin: 0, end: 1, given: null, scales: [trackedScale, rampPieces(0.25, 0, 1)], steps: 1,
+    uses: [], frames: [], ahead: null,
+  }, 1e-3, null, findings);
+  assert.ok(laid);
+  const setupReads = scaleCoeffReads;
+  assert.ok(setupReads > 0);
+  const d0 = laid(0);
+  const d1 = laid(0.1);
+  const d2 = laid(0.2);
+  const d3 = laid(0.3);
+  assert.ok(d0 && d1 && d2 && d3);
+  assert.equal(laid(0), d0);
+  // After setup, the input scale curve is never re-scanned per distinct delay.
+  assert.equal(scaleCoeffReads, setupReads);
 });

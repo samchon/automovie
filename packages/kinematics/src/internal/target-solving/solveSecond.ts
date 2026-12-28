@@ -320,16 +320,29 @@ export function solveSecond(
     { bodies: there.value.bodies.filter(({ body }) => bodies.includes(body)) },
     locked,
   );
+  let lockedByBody: Map<number, Set<number>> | undefined;
+  if (locked.length > 0) {
+    lockedByBody = new Map();
+    for (let i = 0; i < locked.length; ++i) {
+      const { body, coordinate } = locked[i]!;
+      let coords = lockedByBody.get(body);
+      if (!coords) lockedByBody.set(body, (coords = new Set()));
+      coords.add(coordinate);
+    }
+  }
   const open: readonly IAutoMovieResolvedPart.IUnknown[] = props.open.map((
     one,
-  ) => ({
-    ...one,
-    coordinates: one.coordinates.filter(
-      (coordinate) =>
-        !isRolled(timed, one.body, coordinate, second) && !isRated(timed, one.body, coordinate, second) &&
-        !locked.some(({ body, coordinate: stands }) => body === one.body && stands === coordinate),
-    ),
-  }));
+  ) => {
+    const bodyLocked = lockedByBody?.get(one.body);
+    return {
+      ...one,
+      coordinates: one.coordinates.filter(
+        (coordinate) =>
+          !isRolled(timed, one.body, coordinate, second) && !isRated(timed, one.body, coordinate, second) &&
+          !(bodyLocked?.has(coordinate) ?? false),
+      ),
+    };
+  });
   const presentBodies: ReadonlySet<number> = new Set(
     near.bodies.map(({ body }) => body),
   );

@@ -47,8 +47,9 @@ export function layAddition(
 ): LaidAddition | null {
   const { statement, addition: { law, on, ramp }, begin, end, given, scales, steps } = work;
   const each: number = steps === 0 ? 0 : tolerance / steps;
-  const most: number = scales.reduce(
-    (product, scale) => product * greatestSize(scale),
+  const scaleSizes: readonly number[] = scales.map(greatestSize);
+  const most: number = scaleSizes.reduce(
+    (product, scaleSize) => product * scaleSize,
     1,
   );
   if (most === 0) return null;
@@ -85,21 +86,28 @@ export function layAddition(
   const size: number = greatestSize(written);
   if (size === 0) return null;
   let scale: IAutoMovieStagedCurve = constantPieces(1, begin, end);
-  for (const one of scales) {
+  let greatest: number = 1;
+  for (let index: number = 0; index < scales.length; ++index) {
+    const one: IAutoMovieStagedCurve = scales[index]!;
+    if (index === 0) {
+      scale = one;
+      greatest = scaleSizes[0]!;
+      continue;
+    }
     const before: IAutoMovieStagedCurve = scale;
     const next: IAutoMovieStagedCurve | null = reach(
-      greatestSize(before) * greatestSize(one),
+      greatest * scaleSizes[index]!,
       each / size,
       (error) => multiplyPieces(before, one, error),
     );
     if (next === null) return null;
     scale = next;
+    greatest = greatestSize(scale);
   }
   const laid: Map<number, IAutoMovieStagedCurve | null> = new Map();
   return (delay) => {
     const known: IAutoMovieStagedCurve | null | undefined = laid.get(delay);
     if (known !== undefined) return known;
-    const greatest: number = greatestSize(scale);
     const held: IAutoMovieStagedCurve = spanPieces(
       shiftPieces(written, delay),
       begin,

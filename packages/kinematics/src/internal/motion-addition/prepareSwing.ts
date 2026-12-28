@@ -30,11 +30,14 @@ export function prepareSwing(
       const mean: number = gap < 1e-3
         ? 1 - gap / 2 + (gap * gap) / 6 - (gap * gap * gap) / 24
         : (1 - exp(-gap)) / gap;
-      const [late, early]: readonly [number, number] = [
-        exp(-slow * seconds),
-        exp(-fast * seconds),
-      ];
+      const late: number = exp(-slow * seconds);
       const answer: number = late * seconds * mean;
+      if (speed === 0)
+        return [
+          start * (late + slow * answer),
+          -omega * omega * start * answer,
+        ];
+      const early: number = exp(-fast * seconds);
       return [
         start * (late + slow * answer) + speed * answer,
         speed * (early - slow * answer) - omega * omega * start * answer,
