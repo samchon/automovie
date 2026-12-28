@@ -24,14 +24,8 @@ import type { IEnvironmentState } from "./IEnvironmentState";
 import { environmentGround } from "./environmentGround";
 import { environmentLayout } from "./environmentLayout";
 import { environmentPatch } from "./environmentPatch";
-import { isUprightFrame, layerUpTurn, quaternionAngleDeg } from "./isUprightFrame";
-import {
-  checkGravitySlope,
-  minimumRingFloors,
-  planTurnedLayerRoute,
-  prepareLayerGround,
-  ringChordSagitta,
-} from "./layerQuery";
+import { isUprightFrame } from "./isUprightFrame";
+import { layerQuery } from "./layerQuery";
 import { placedModelPath } from "./placedModelPath";
 import { planLinkRoute } from "./planLinkRoute";
 import { routeLink } from "./routeLink";
@@ -200,7 +194,7 @@ function buildRingState(
     const next: number = (i + 1) % count;
     const fromPortal = portals[2 * i + 1]!;
     const toPortal = portals[2 * next]!;
-    const upTurn = layerUpTurn(frames[i]!, frames[next]!);
+    const upTurn = isUprightFrame.upTurn(frames[i]!, frames[next]!);
     routeLink(
       state,
       `ring/seam/${i}`,
@@ -249,11 +243,11 @@ function buildRingState(
 describe("turnedLayer B4", () => {
   it("answers ground and route in the frame of a turned layer", () => {
     // 1. Numerical acceptance: 60 flat floors at R = 30 m -> 0.0411 m sagitta; 71 floors at R = 50 m for <= 0.05 m.
-    const sagitta60: number = ringChordSagitta(30, 60);
+    const sagitta60: number = layerQuery.ringChordSagitta(30, 60);
     assert.ok(Math.abs(sagitta60 - 0.04111456) < 1e-6, `Expected ~0.0411 m, got ${sagitta60}`);
-    assert.equal(minimumRingFloors(50, 0.05), 71);
-    assert.ok(ringChordSagitta(50, 70) > 0.05);
-    assert.ok(ringChordSagitta(50, 71) <= 0.05);
+    assert.equal(layerQuery.minimumRingFloors(50, 0.05), 71);
+    assert.ok(layerQuery.ringChordSagitta(50, 70) > 0.05);
+    assert.ok(layerQuery.ringChordSagitta(50, 71) <= 0.05);
 
     // 2. Build 60-floor rotating ring of radius 30 m.
     const { state, frames, chordLength, patchReadsBySpace } = buildRingState(30, 60);
@@ -280,7 +274,7 @@ describe("turnedLayer B4", () => {
     assert.equal(forwardSeams.length, 60);
     for (const seam of forwardSeams) {
       assert.ok(seam.upTurn !== undefined);
-      totalTurnDeg += quaternionAngleDeg(seam.upTurn!);
+      totalTurnDeg += isUprightFrame.angleDeg(seam.upTurn!);
       composedTurn = multiply(seam.upTurn!, composedTurn);
     }
     assert.ok(Math.abs(totalTurnDeg - 360) < 1e-9, `Expected 360 deg loop turn, got ${totalTurnDeg}`);
@@ -309,7 +303,7 @@ describe("turnedLayer B4", () => {
     assert.equal(firstHalf.value.pieces.length + secondHalf.value.pieces.length, 60);
 
     // 4. Ground query & walkable regions & turned-layer route on 90 deg wall (seg_15) and 180 deg ceiling (seg_30).
-    const layerGround = prepareLayerGround(state);
+    const layerGround = layerQuery.prepareGround(state);
     const wallSpaceId = "ring/seg_15/deck/floor";
     const wallFrame = frames[15]!;
     const wallCenter = preparePoint(wallFrame)({ x: 0, y: 0, z: 0 });
@@ -338,7 +332,7 @@ describe("turnedLayer B4", () => {
     // Route on 90 deg wall returns world coordinates & world rotations and reports gravity vs layer-up slope excess without moving body.
     const wallStart = preparePoint(wallFrame)({ x: -chordLength / 4, y: 0, z: 0 });
     const wallGoal = preparePoint(wallFrame)({ x: chordLength / 4, y: 0, z: 0 });
-    const wallPlan = planTurnedLayerRoute({
+    const wallPlan = layerQuery.planTurnedRoute({
       state,
       spaceId: wallSpaceId,
       from: { position: wallStart },
@@ -362,7 +356,7 @@ describe("turnedLayer B4", () => {
     assert.ok(Math.abs(wallPlan.gravityFinding.angleDeg - 90) < 1e-9);
 
     // Aligned gravity produces no gravity-slope finding.
-    assert.equal(checkGravitySlope(wallHit.layerUp, { x: 9.81, y: 0, z: 0 }, WALKER.slope), null);
+    assert.equal(layerQuery.checkGravitySlope(wallHit.layerUp, { x: 9.81, y: 0, z: 0 }, WALKER.slope), null);
 
     // 5. Work proof: unvisited layers (all 58 other floors) caused 0 patch reads!
     const touchedSpaces = [...patchReadsBySpace.keys()];
@@ -419,7 +413,7 @@ describe("turnedLayer B4", () => {
     // Upright spaces omit `frame`, and terrain always stays upright.
     assert.ok(state.layout.spaces.every((s) => s.frame === undefined));
     assert.equal(isUprightFrame({ position: { x: 1, y: 2, z: 3 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }), true);
-    assert.equal(layerUpTurn(undefined, { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }), undefined);
+    assert.equal(isUprightFrame.upTurn(undefined, { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }), undefined);
 
     // Ground, walkable, and route answers match baseline bit for bit.
     const groundA = environmentGround(state.patches, new Set(["upright/deck/top"]))({
@@ -452,7 +446,7 @@ describe("turnedLayer B4", () => {
       scene: state.collisions.filter((s) => s.geometry.kind !== "ground" || s.geometry.spaceId === "upright/deck/top"),
       ...routeInput,
     });
-    const viaLayer = planTurnedLayerRoute({
+    const viaLayer = layerQuery.planTurnedRoute({
       state,
       spaceId: "upright/deck/top",
       ...routeInput,

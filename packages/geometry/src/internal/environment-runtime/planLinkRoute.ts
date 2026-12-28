@@ -12,117 +12,6 @@ import { weldDistance } from "../mesh-topology/weldDistance";
 import { createIndexMinHeap } from "../priority-queue/createIndexMinHeap";
 import { prepareSeparationCore } from "../shape-separation/prepareSeparationCore";
 
-/** Request to route a body over a compiled environment route graph using its physical travel manners. */
-export interface ILinkRouteProps {
-  readonly graph: IAutoMovieEnvironmentRouteGraph;
-  /** Starting portal id or space id. */
-  readonly from: string;
-  /** Target portal id or space id. */
-  readonly to: string;
-  /** Routed body with solid shapes and optional travel manners. */
-  readonly body: IAutoMovieRoutePlan.IBody;
-  /**
-   * Optional dynamic site position resolver for placed parts (such as a rolling ladder),
-   * returning the site's current world position in metres.
-   */
-  readonly resolveSite?: (ref: IAutoMovieRouteManner.ISiteRef) => IAutoMovieVector3 | null;
-  /** Optional fluid depth lookup in metres for `"fluid"` sections. */
-  readonly fluidDepth?: (
-    section: IAutoMovieEnvironmentRouteGraph.ISection,
-    link: IAutoMovieEnvironmentRouteGraph.ILink,
-  ) => number | null;
-  /** Optional callback invoked whenever the strict search inspects a link. */
-  readonly onLinkOpened?: (link: IAutoMovieEnvironmentRouteGraph.ILink) => void;
-}
-
-/** One traversed link piece of a graph route, holding no pose and no time. */
-export interface ILinkRoutePiece {
-  readonly connectorId: string;
-  readonly from: string;
-  readonly to: string;
-  readonly length: number;
-  readonly support: IAutoMovieRouteManner.Support;
-  /** Selected manner id from {@link IAutoMovieRoutePlan.IBody.manners}, omitted for default floor traversal. */
-  readonly manner?: string;
-  /** Resolved world hold coordinates along `"holds"` sections, when present. */
-  readonly holds?: readonly IAutoMovieVector3[];
-}
-
-/** Solved route over graph links. */
-export interface ILinkRoute {
-  readonly pieces: readonly ILinkRoutePiece[];
-  readonly length: number;
-}
-
-/** Category of physical limit or missing capability that blocked a graph route. */
-export type LinkRouteErrorKind =
-  | "missing-manner"
-  | "headroom"
-  | "width"
-  | "hold-reach"
-  | "unsupported-span"
-  | "depth"
-  | "missing-site"
-  | "disconnected";
-
-/** Physical limit or missing capability that blocked a graph route. */
-export interface ILinkRouteError extends IAutoMovieErrorBase<"route", LinkRouteErrorKind> {
-  readonly connectorId: string | null;
-  readonly support: IAutoMovieRouteManner.Support | null;
-  readonly manner: string | null;
-  readonly measured: number | null;
-  readonly bound: number | null;
-}
-
-function linkError(
-  kind: LinkRouteErrorKind,
-  connectorId: string | null,
-  support: IAutoMovieRouteManner.Support | null,
-  manner: string | null,
-  measured: number | null,
-  bound: number | null,
-  expected: string,
-  reason: string,
-  fix: string,
-): ILinkRouteError {
-  return {
-    domain: "route",
-    kind,
-    severity: "error",
-    path: connectorId === null ? "$input.graph" : `$input.graph.links[${connectorId}]`,
-    value: measured,
-    expected,
-    reason,
-    fix,
-    connectorId,
-    support,
-    manner,
-    measured,
-    bound,
-  };
-}
-
-interface IBodyDimensions {
-  readonly width: number;
-  readonly height: number;
-}
-
-interface ICandidateManner {
-  readonly id: string | undefined;
-  readonly support: IAutoMovieRouteManner.Support;
-  readonly minHeadroom: number;
-  readonly maxHoldReach: number | undefined;
-  readonly maxUnsupportedSpan: number | undefined;
-  readonly maxDepth: number | undefined;
-}
-
-interface ILinkTrial {
-  readonly ok: boolean;
-  readonly piece?: ILinkRoutePiece;
-  readonly error?: ILinkRouteError;
-  readonly excess: number;
-}
-
 /**
  * Route a body through an environment route graph by physical support and manner limits.
  *
@@ -130,8 +19,8 @@ interface ILinkTrial {
  * walks never opens any link without floor support.
  */
 export function planLinkRoute(
-  props: ILinkRouteProps,
-): IAutoMovieResult<ILinkRoute, ILinkRouteError, ILinkRoute | null> {
+  props: planLinkRoute.IProps,
+): IAutoMovieResult<planLinkRoute.IRoute, planLinkRoute.IError, planLinkRoute.IRoute | null> {
   const { graph, from, to, body, resolveSite, fluidDepth, onLinkOpened } = props;
   const dims: IBodyDimensions = measureBody(body);
   const eps: number = weldDistance(1 + dims.width + dims.height);
@@ -207,14 +96,14 @@ export function planLinkRoute(
   const strict = runStrictSearch();
   if (strict !== null) return { success: true, value: strict };
 
-  const diagnosis: ILinkRouteError = diagnoseFailure();
+  const diagnosis: planLinkRoute.IError = diagnoseFailure();
   return { success: false, value: null, errors: [diagnosis] };
 
-  function runStrictSearch(): ILinkRoute | null {
+  function runStrictSearch(): planLinkRoute.IRoute | null {
     const count: number = graph.portals.length;
     const dist = new Float64Array(count).fill(Infinity);
     const prevPortal = new Int32Array(count).fill(-1);
-    const prevPiece: (ILinkRoutePiece | null)[] = new Array<ILinkRoutePiece | null>(count).fill(null);
+    const prevPiece: (planLinkRoute.IPiece | null)[] = new Array<planLinkRoute.IPiece | null>(count).fill(null);
     const closed = new Uint8Array(count);
     const heap = createIndexMinHeap();
 
@@ -277,12 +166,12 @@ export function planLinkRoute(
     }
   }
 
-  function diagnoseFailure(): ILinkRouteError {
+  function diagnoseFailure(): planLinkRoute.IError {
     // Lexicographic search minimizing worst breach excess to report the tightest real blocker.
     const count: number = graph.portals.length;
     const bestExcess = new Float64Array(count).fill(Infinity);
     const bestDist = new Float64Array(count).fill(Infinity);
-    const worstError: (ILinkRouteError | null)[] = new Array<ILinkRouteError | null>(count).fill(null);
+    const worstError: (planLinkRoute.IError | null)[] = new Array<planLinkRoute.IError | null>(count).fill(null);
     const closed = new Uint8Array(count);
     const heap = createIndexMinHeap();
 
@@ -444,7 +333,7 @@ export function planLinkRoute(
       }
 
       let matched: ICandidateManner | null = null;
-      let leastFailure: { error: ILinkRouteError; excess: number } | null = null;
+      let leastFailure: { error: planLinkRoute.IError; excess: number } | null = null;
 
       for (const candidate of candidates) {
         const check = checkSection(
@@ -500,8 +389,8 @@ function checkSection(
   manner: ICandidateManner,
   dims: IBodyDimensions,
   eps: number,
-  fluidDepth?: ILinkRouteProps["fluidDepth"],
-): { error: ILinkRouteError; excess: number } | null {
+  fluidDepth?: planLinkRoute.IProps["fluidDepth"],
+): { error: planLinkRoute.IError; excess: number } | null {
   if (section.width + eps < dims.width) {
     const excess: number = dims.width - section.width;
     return {
@@ -674,9 +563,9 @@ function resolveEndpoint(
 function reconstruct(
   goal: number,
   prevPortal: Int32Array,
-  prevPiece: readonly (ILinkRoutePiece | null)[],
-): ILinkRoute {
-  const pieces: ILinkRoutePiece[] = [];
+  prevPiece: readonly (planLinkRoute.IPiece | null)[],
+): planLinkRoute.IRoute {
+  const pieces: planLinkRoute.IPiece[] = [];
   for (let cur: number = goal; prevPortal[cur] !== -1; cur = prevPortal[cur]!) {
     const piece = prevPiece[cur];
     if (piece !== null) pieces.push(piece);
@@ -724,4 +613,117 @@ function polylineLength(points: readonly IAutoMovieVector3[]): number {
     sum += distanceBetween(points[i - 1]!, points[i]!);
   }
   return sum;
+}
+
+export namespace planLinkRoute {
+  /** Request to route a body over a compiled environment route graph using its physical travel manners. */
+  export interface IProps {
+    readonly graph: IAutoMovieEnvironmentRouteGraph;
+    /** Starting portal id or space id. */
+    readonly from: string;
+    /** Target portal id or space id. */
+    readonly to: string;
+    /** Routed body with solid shapes and optional travel manners. */
+    readonly body: IAutoMovieRoutePlan.IBody;
+    /**
+     * Optional dynamic site position resolver for placed parts (such as a rolling ladder),
+     * returning the site's current world position in metres.
+     */
+    readonly resolveSite?: (ref: IAutoMovieRouteManner.ISiteRef) => IAutoMovieVector3 | null;
+    /** Optional fluid depth lookup in metres for `"fluid"` sections. */
+    readonly fluidDepth?: (
+      section: IAutoMovieEnvironmentRouteGraph.ISection,
+      link: IAutoMovieEnvironmentRouteGraph.ILink,
+    ) => number | null;
+    /** Optional callback invoked whenever the strict search inspects a link. */
+    readonly onLinkOpened?: (link: IAutoMovieEnvironmentRouteGraph.ILink) => void;
+  }
+
+  /** One traversed link piece of a graph route, holding no pose and no time. */
+  export interface IPiece {
+    readonly connectorId: string;
+    readonly from: string;
+    readonly to: string;
+    readonly length: number;
+    readonly support: IAutoMovieRouteManner.Support;
+    /** Selected manner id from {@link IAutoMovieRoutePlan.IBody.manners}, omitted for default floor traversal. */
+    readonly manner?: string;
+    /** Resolved world hold coordinates along `"holds"` sections, when present. */
+    readonly holds?: readonly IAutoMovieVector3[];
+  }
+
+  /** Solved route over graph links. */
+  export interface IRoute {
+    readonly pieces: readonly IPiece[];
+    readonly length: number;
+  }
+
+  /** Category of physical limit or missing capability that blocked a graph route. */
+  export type ErrorKind =
+    | "missing-manner"
+    | "headroom"
+    | "width"
+    | "hold-reach"
+    | "unsupported-span"
+    | "depth"
+    | "missing-site"
+    | "disconnected";
+
+  /** Physical limit or missing capability that blocked a graph route. */
+  export interface IError extends IAutoMovieErrorBase<"route", ErrorKind> {
+    readonly connectorId: string | null;
+    readonly support: IAutoMovieRouteManner.Support | null;
+    readonly manner: string | null;
+    readonly measured: number | null;
+    readonly bound: number | null;
+  }
+}
+
+interface IBodyDimensions {
+  readonly width: number;
+  readonly height: number;
+}
+
+interface ICandidateManner {
+  readonly id: string | undefined;
+  readonly support: IAutoMovieRouteManner.Support;
+  readonly minHeadroom: number;
+  readonly maxHoldReach: number | undefined;
+  readonly maxUnsupportedSpan: number | undefined;
+  readonly maxDepth: number | undefined;
+}
+
+interface ILinkTrial {
+  readonly ok: boolean;
+  readonly piece?: planLinkRoute.IPiece;
+  readonly error?: planLinkRoute.IError;
+  readonly excess: number;
+}
+
+function linkError(
+  kind: planLinkRoute.ErrorKind,
+  connectorId: string | null,
+  support: IAutoMovieRouteManner.Support | null,
+  manner: string | null,
+  measured: number | null,
+  bound: number | null,
+  expected: string,
+  reason: string,
+  fix: string,
+): planLinkRoute.IError {
+  return {
+    domain: "route",
+    kind,
+    severity: "error",
+    path: connectorId === null ? "$input.graph" : `$input.graph.links[${connectorId}]`,
+    value: measured,
+    expected,
+    reason,
+    fix,
+    connectorId,
+    support,
+    manner,
+    measured,
+    bound,
+  };
 }
