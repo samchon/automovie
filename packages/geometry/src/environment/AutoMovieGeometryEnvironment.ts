@@ -2,9 +2,12 @@ import type {
   IAutoMovieCompilerRegistry,
   IAutoMovieEnvironmentCollisionShape,
   IAutoMovieEnvironmentGround,
+  IAutoMovieEnvironmentRouteGraph,
+  IAutoMovieErrorBase,
   IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieRouteError,
+  IAutoMovieRouteManner,
   IAutoMovieRoutePlan,
   IAutoMovieSurface,
   IAutoMovieVector3,
@@ -14,6 +17,7 @@ import { environmentGround } from "../internal/environment-runtime/environmentGr
 import { environmentSight } from "../internal/environment-runtime/environmentSight";
 import { installEnvironment } from "../internal/environment-runtime/installEnvironment";
 import { loadedDeckGround } from "../internal/environment-runtime/loadedDeckGround";
+import { planLinkRoute as planLinkRouteInternal } from "../internal/environment-runtime/planLinkRoute";
 import { bindPartSpaceQuantities as bindPartSpaceQuantitiesInternal } from "../internal/part-model/bindPartSpaceQuantities";
 import { digestPlainContent } from "../internal/plain-content/digestPlainContent";
 import { askRoute } from "../internal/route-plan/askRoute";
@@ -114,5 +118,67 @@ export namespace AutoMovieGeometryEnvironment {
       IAutoMovieGeometryError | IAutoMovieRouteError,
       IAutoMovieRoutePlan.IRoute | null
     >;
+  }
+
+  /**
+   * Route a body through a compiled environment route graph using its physical travel
+   * manners (floor, holds, fluid, carrier, none) without opening non-floor links for
+   * walking-only bodies.
+   */
+  export function planLinkRoute(
+    props: IPlanLinkRouteProps,
+  ): IAutoMovieResult<ILinkRoute, ILinkRouteError, ILinkRoute | null> {
+    return planLinkRouteInternal(props);
+  }
+
+  /** Request to route a body over an environment route graph by physical manner limits. */
+  export interface IPlanLinkRouteProps {
+    readonly graph: IAutoMovieEnvironmentRouteGraph;
+    readonly from: string;
+    readonly to: string;
+    readonly body: IAutoMovieRoutePlan.IBody;
+    readonly resolveSite?: (ref: IAutoMovieRouteManner.ISiteRef) => IAutoMovieVector3 | null;
+    readonly fluidDepth?: (
+      section: IAutoMovieEnvironmentRouteGraph.ISection,
+      link: IAutoMovieEnvironmentRouteGraph.ILink,
+    ) => number | null;
+    readonly onLinkOpened?: (link: IAutoMovieEnvironmentRouteGraph.ILink) => void;
+  }
+
+  /** One traversed link piece of a graph route, holding no pose and no time. */
+  export interface ILinkRoutePiece {
+    readonly connectorId: string;
+    readonly from: string;
+    readonly to: string;
+    readonly length: number;
+    readonly support: IAutoMovieRouteManner.Support;
+    readonly manner?: string;
+    readonly holds?: readonly IAutoMovieVector3[];
+  }
+
+  /** Solved route over graph links. */
+  export interface ILinkRoute {
+    readonly pieces: readonly ILinkRoutePiece[];
+    readonly length: number;
+  }
+
+  /** Category of physical limit or missing capability that blocked a graph route. */
+  export type LinkRouteErrorKind =
+    | "missing-manner"
+    | "headroom"
+    | "width"
+    | "hold-reach"
+    | "unsupported-span"
+    | "depth"
+    | "missing-site"
+    | "disconnected";
+
+  /** Physical limit or missing capability that blocked a graph route. */
+  export interface ILinkRouteError extends IAutoMovieErrorBase<"route", LinkRouteErrorKind> {
+    readonly connectorId: string | null;
+    readonly support: IAutoMovieRouteManner.Support | null;
+    readonly manner: string | null;
+    readonly measured: number | null;
+    readonly bound: number | null;
   }
 }

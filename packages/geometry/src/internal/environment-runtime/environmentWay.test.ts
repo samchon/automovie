@@ -8,6 +8,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
+import { AutoMovieGeometryEnvironment } from "../../environment/AutoMovieGeometryEnvironment";
 import { pathNode } from "../path-tree/pathNode";
 import { digestTestContent } from "../test/model/digestTestContent";
 import type { EnvironmentFault } from "./EnvironmentFault";
@@ -244,7 +245,7 @@ describe("environmentWay", () => {
     };
 
     // 1. Adult with 0.5 m hold reach passes 0.3 m rungs; cart fails naming missing holds manner.
-    const adultClimb = planLinkRoute({
+    const adultClimb = AutoMovieGeometryEnvironment.planLinkRoute({
       graph: ladderGraph,
       from: "hall/low",
       to: "hall/high",
