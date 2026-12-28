@@ -103,6 +103,58 @@ test.each([8, 16])("inspects %i masked map entries without invoking their access
   }
 });
 
+test.each([8, 16])("retains %i dates and checks hidden entries even under the same date prototype", (count) => {
+  for (const brands of [undefined, types]) {
+    const db = createDatabase(brands ? { brands } : {});
+    let reads = 0;
+    let runs = 0;
+    const dates = Array.from({ length: count }, (_, i) => new Date(i));
+    const bytes = new ArrayBuffer(count);
+    const hidden = (item: object): object => {
+      Object.defineProperty(item, Symbol.toStringTag, {
+        get() {
+          ++reads;
+          throw new Error("a tag must not be read");
+        },
+      });
+      return Object.setPrototypeOf(item, Date.prototype);
+    };
+    const ask = db.register<string, { readonly dates: Date[]; readonly extra: object }, never>({
+      name: "test.retainedDates", opaque: true,
+      execute(context, { input }) {
+        ++runs;
+        const owner = context.member("sequence", "calendar");
+        assert.ok(owner);
+        const extra = input === "map" ? new Map([[0, owner]]) : input === "set" ? new Set([owner]) : bytes;
+        return { success: true, value: { dates, extra: hidden(extra) } };
+      },
+    });
+    try {
+      assert.ok(db.submit("", [{
+        type: "sequence", id: "calendar", name: "calendar", rate: { numerator: 24, denominator: 1 }, entries: [],
+      }]).success);
+      const fetch = (input: string) => read(db, (context) => ask(context, { input }));
+      const first = fetch("bytes");
+      const again = fetch("bytes");
+      assert.ok(first.success && again.success);
+      assert.equal(first.value, again.value);
+      assert.equal(runs, 1);
+      assert.equal(db.store.charges.get(bytes)?.bytes, count);
+      dates.forEach((date, i) => {
+        assert.equal(first.value.dates[i], date);
+        assert.equal(date.getTime(), i);
+        assert.equal(db.store.charges.has(date), false);
+      });
+      for (const input of ["map", "set"])
+        assert.throws(() => fetch(input), /query handle escaped/u);
+      assert.equal(reads, 0);
+      assert.equal(runs, 3);
+    } finally {
+      db.close();
+    }
+  }
+});
+
 test("opaque inspection skips store-verified immutable lists and subtrees in O(1) while still catching unverified escapes (R-C7)", (): void => {
   // Work-count guard on store.immutable + store.charges and store.verifiedPlain fast paths.
   let listDescriptorReads: number = 0;
