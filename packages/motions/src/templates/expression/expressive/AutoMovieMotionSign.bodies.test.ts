@@ -85,8 +85,8 @@ describe("Signs that a body with hands and a head gives", (): void => {
     const played = playActs({
       seconds: 1.3, bodies: BODIES,
       statements: [AutoMovieMotionSign.point({
-        ...START, id: "points", side: "right", with: by, toward: worldAt({ x: 0.4, y: 1.4, z: 2 }), arrives: 0.4, lasts: 0.4, back: 0.4,
-        within: { aim: 4 }, ...(by === "palm" ? { palmUp: { shift: { x: 0, y: 1, z: 0 }, within: 45 } } : {}),
+        ...START, id: "points", side: "right", toward: worldAt({ x: 0.4, y: 1.4, z: 2 }), arrives: 0.4, lasts: 0.4, back: 0.4,
+        within: { aim: 4 }, ...(by === "palm" ? { with: by, palmUp: { shift: { x: 0, y: 1, z: 0 }, within: 45 } } : { with: by }),
       })],
     });
     for (const [moment, second] of Object.entries({ stroke0: 0.4, left0: 0.8, end: 1.2 })) assertNear(played.second(`points/${moment}`), second, moment);

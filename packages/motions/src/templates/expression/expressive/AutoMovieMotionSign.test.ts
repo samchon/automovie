@@ -50,6 +50,33 @@ function metresOf({ terms, by = [] }: Pick<IAutoMovieNumberSum<IAutoMovieStaging
 }
 
 describe("Signs by their names", (): void => {
+  test.each([8, 16])("Require a palm direction on the matching point variant, %i calls", (count) => {
+    const missing = {
+      ...START, id: "points", with: "palm", toward: { type: "body", body: "target" },
+      arrives: 0.5, lasts: 0.5, back: null, within: { aim: 3 },
+    } as const;
+    let reads = 0;
+    for (let i = 0; i < count; i++) {
+      const shift = { x: i % 2, y: 1, z: 0 };
+      const act = AutoMovieMotionSign.point(i % 4 === 0
+        ? { ...missing, with: "index" }
+        : { ...missing, palmUp: { get shift() { ++reads; return shift; }, within: 45 } });
+      const way = findStatement(act, "way", "group");
+      assert.equal(way.statements.filter(({ id }) => id === "aims1").length, i % 4 === 0 ? 0 : 1);
+      if (i % 4 === 0) continue;
+      const { aim } = findStatement(act, "way/aims1/way/points", "goal");
+      assert.ok(aim.type === "measure" && aim.measure.type === "angle" && aim.measure.b.type === "aimed");
+      assert.ok(aim.measure.b.toward.type === "offset");
+      assert.deepEqual(aim.measure.b.toward.shift, shift);
+    }
+    assert.equal(reads, count * 3 / 4);
+    expectTypeOf<typeof missing>().not.toExtend<AutoMovieMotionSign.IPoint>();
+    const untyped = AutoMovieMotionSign.point(JSON.parse(JSON.stringify(missing)));
+    const { aim } = findStatement(untyped, "way/aims1/way/points", "goal");
+    assert.ok(aim.type === "measure" && aim.measure.type === "angle" && aim.measure.b.type === "aimed");
+    assert.ok(aim.measure.b.toward.type === "offset" && aim.measure.b.toward.shift === undefined);
+  });
+
   test.each([8, 16])("a changing partner reuses the fixed leading hand for %i passes", (passes) => {
     let fixed = 0, changing = 0;
     const sign: AutoMovieMotionSign.ISign = {
@@ -384,7 +411,8 @@ describe("Signs by their names", (): void => {
   test.each([["index", "rightIndexTip"], ["gun", "rightIndexTip"], ["thumb", "rightThumbTip"], ["palm", "rightPalm"]] as const)("pointing with the %s aims its own end at the place", (by, end): void => {
     const target = worldAt({ x: 0.4, y: 1.4, z: 2 });
     const points = AutoMovieMotionSign.point({
-      ...START, id: "points", with: by, toward: target, arrives: 0.4, lasts: 0.4, back: null, within: { aim: 4 }, ...(by === "palm" ? { palmUp: { shift: { x: 0, y: 1, z: 0 }, within: 45 } } : {}),
+      ...START, id: "points", toward: target, arrives: 0.4, lasts: 0.4, back: null, within: { aim: 4 },
+      ...(by === "palm" ? { with: by, palmUp: { shift: { x: 0, y: 1, z: 0 }, within: 45 } } : { with: by }),
     });
     const { aim } = findStatement(points, "way/aims0/way/points", "goal");
     assert.ok(aim.type === "measure" && aim.measure.type === "angle" && aim.measure.b.type === "aimed");

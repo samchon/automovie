@@ -171,7 +171,7 @@ export namespace AutoMovieMotionSign {
   }
 
   /** A finger, a palm, a thumb and a finger as a gun, or a thumb that is directed at something. */
-  export interface IPoint extends IAutoMovieMotionStart {
+  export type IPoint = IAutoMovieMotionStart & {
     readonly body: IAutoMovieMotionBody;
 
     /** What it is directed at. */
@@ -179,9 +179,6 @@ export namespace AutoMovieMotionSign {
 
     /** The hand that points. */
     readonly side: AutoMovieBodySide;
-
-    /** With what. */
-    readonly with: "index" | "palm" | "gun" | "thumb";
 
     /** When it points there, counted from the begin, and how long. */
     readonly arrives: AutoMovieMotionWhen;
@@ -193,12 +190,16 @@ export namespace AutoMovieMotionSign {
     /** Angular tolerance in degrees for the pointing aim. */
     readonly within: { readonly aim: number };
 
-    /** World-aligned offset and angular tolerance in degrees for turning an open palm upright, required when `with` is `"palm"`. */
-    readonly palmUp?: { readonly shift: IAutoMovieVector3; readonly within: number };
-
     /** When the hand was where it goes back to. The begin when absent. */
     readonly stood?: IAutoMovieInstantReference;
-  }
+  } & (
+    | {
+        readonly with: "palm";
+        /** World-aligned offset and angular tolerance in degrees for turning the open palm upright. */
+        readonly palmUp: { readonly shift: IAutoMovieVector3; readonly within: number };
+      }
+    | { readonly with: "index" | "gun" | "thumb"; readonly palmUp?: never }
+  );
 
   /**
    * Point at something. A thumb points from chest height. How far the arm is stretched follows from the joints.
@@ -208,7 +209,7 @@ export namespace AutoMovieMotionSign {
   export function point(
     { body, toward, side, with: by, arrives, lasts: stays, back, within, palmUp, stood, ...start }: IPoint,
   ): IAutoMovieStagingGroup {
-    const palm: boolean = by === "palm";
+    const palm = by === "palm";
     return AutoMovieMotionGesture.gesture({
       ...start, stance: UNSTATED, strokes: [{
         arrives, lasts: stays, shakes: [], shape: grip.shape({ body, side }, POINTED[by]),
@@ -222,7 +223,7 @@ export namespace AutoMovieMotionSign {
       aims: [
         { frame: onPart(body, `${side}${palm ? "Palm" : by === "thumb" ? "ThumbTip" : "IndexTip"}`), axis: palm ? AHEAD : UP, toward, within: within.aim, arrives },
         // An open palm is turned up, as far as the arm allows.
-        ...(palm ? [{ frame: onPart(body, `${side}Palm`), axis: UP, toward: shifted({ type: "aligned", place: onPart(body, `${side}Palm`), attitude: { type: "world" } }, palmUp!.shift), within: palmUp!.within, arrives }] : []),
+        ...(palm ? [{ frame: onPart(body, `${side}Palm`), axis: UP, toward: shifted({ type: "aligned", place: onPart(body, `${side}Palm`), attitude: { type: "world" } }, palmUp?.shift), within: palmUp?.within, arrives }] : []),
       ],
       returns: back === null ? [] : [grip.home({ body, side, stood: stood ?? start.from, arrives: back })],
     });
