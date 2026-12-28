@@ -17,6 +17,18 @@ import { onBody } from "./onBody";
 import { placeBody } from "./placeBody";
 import { within } from "./within";
 
+test.each([8, 16])("trial declarations own the starting poses of %i independent arms", (count) => {
+  const starts = Array.from({ length: count }, () => stage(0.3).bodies[0]!.start!);
+  const places = starts.map((start) => start.place);
+  for (const place of places)
+    assert.deepEqual(place, { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } });
+  assert.equal(new Set(places).size, count);
+  const original = stage(0.3);
+  const changed = stage(0.1);
+  assert.notDeepEqual(original.statements, changed.statements);
+  assert.deepEqual(original.bodies, changed.bodies);
+});
+
 /**
  * Two independent arms that reach for a place at the same moment, each by a pose that is solved. Only the
  * place of the first changes between variants.
