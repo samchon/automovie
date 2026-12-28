@@ -71,6 +71,12 @@ function locate(reference: IAutoMovieInstantReference, scopes: readonly IScope[]
     case "edge": {
       const offset = numberOf(reference.offset ?? 0);
       const { statement, around } = find(reference.statement, scopes);
+      if (statement.type === "base") {
+        const { from, to } = statement.during;
+        const bound = reference.side === "begin" ? from : to;
+        assert.ok(bound, `no declared end of ${reference.statement}`);
+        return locate(bound, around) + offset;
+      }
       const { now } = scopes[0]!;
       if (statement === now?.cycle) return now[reference.side] + offset;
       assert.ok(statement.type === "cycle" && statement.until.type === "passes", `${reference.statement} is no cycle of passes`);

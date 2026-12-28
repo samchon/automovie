@@ -6,6 +6,8 @@ import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
+import { findStatement } from "../../../internal/test/staging/findStatement";
+import { secondsOf } from "../../../internal/test/staging/secondsOf";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeReacher } from "../../../internal/test/staging/placeReacher";
@@ -125,6 +127,42 @@ describe("A body that swims", (): void => {
 });
 
 describe("A body that treads water", (): void => {
+  test.each([8, 16])("Eliminate empty aquatic clocks and defer unrequested closing sets, %i passes", (cycles) => {
+    for (const period of [0.5, 0.75, 0.5]) {
+      const act = AutoMovieMotionAquatic.treadWater({
+        id: "treads", from: STAGE_START, body: "swimmer", cycles, ramp: 0.3, period,
+        stays: { frame: onPart("swimmer"), in: { type: "world" }, place: ORIGIN, spread: { distance: 0.01, angle: 5 } },
+        limbs: [{ id: "leg", phase: 0, joints: [{ of: "left-kneeFlexion", sign: -1, curve: { mean: 22, sines: [] } }] }],
+      });
+      const second = secondsOf(act);
+      for (const name of ["begin", "way/holds/begin"]) assert.equal(second(name), 0);
+      for (const name of ["end", "way/holds/end"]) assert.equal(second(name), cycles * period);
+      const holds = findStatement(act, "way/holds", "group");
+      const means = findStatement(act, "way/means", "base");
+      assert.deepEqual(holds.statements.map(({ id }) => id), ["begin", "end"]);
+      assert.equal(means.keys.length, 1);
+      assert.equal(means.keys[0]!.values.length, 1);
+      assert.equal(findStatement(act, "way", "group").statements.length, 3);
+    }
+  });
+
+  test("a drawn tread clock holds one mean between both named edges", () => {
+    const played = playActs({
+      seconds: 5, bodies: [placeSwimmer(1.52)],
+      statements: [AutoMovieMotionAquatic.treadWater({
+        id: "treads", from: STAGE_START, body: "swimmer", cycles: 8, ramp: 0.25,
+        period: { type: "drawn", law: "even", key: "kick", per: "body", seed: 17, mean: 0.5, deviation: 0.05 },
+        stays: { frame: onPart("swimmer"), in: { type: "world" }, place: ORIGIN, spread: { distance: 0.01, angle: 5 } },
+        limbs: [{ id: "leg", phase: 0, joints: [{ of: "left-kneeFlexion", sign: -1, curve: { mean: 22, sines: [] } }] }],
+      })],
+    });
+    const end = played.second("treads/end");
+    assert.ok(end >= 3.6 && end <= 4.4);
+    assert.equal(played.second("treads/way/holds/begin"), played.second("treads/begin"));
+    assert.equal(played.second("treads/way/holds/end"), end);
+    for (const t of [0.25, end / 2, end - 0.25]) assertNear(played.value("swimmer", "left-kneeFlexion", t), -22, "held mean", 0.5);
+  });
+
   test("the cycle is the measured one at the measured stature and grows with the root of the stature", (): void => {
     // Gomes et al. 2014: 0.52 s at 1.52 m. Four times the length swings twice as slowly.
     assertNear(tread(1.52).second("treads/end"), 5 * 0.52, "measured stature", 0.002);

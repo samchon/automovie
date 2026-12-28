@@ -43,6 +43,42 @@ describe("Members that close and members that stand between others", (): void =>
 
   // The hold is never over, so a way to open says nothing about it.
   const never: AutoMovieMotionClosing.IClose.IParting = { begins: 0.4, solid: 0.2, bends: [{ coordinate: { body: "vice", of: "left" }, value: 0.09, spread: 0.001 }] };
+  test.each([0, 1, 8, 16])("prepare one solid set per closing member only when used, %i members", (count) => {
+    for (const body of ["vice", "other", "vice"]) {
+      let reads = 0;
+      const members = Array.from({ length: count }, (_, i) => ({
+        ...member(String(i), 0),
+        get solid() { ++reads; return { body, part: `jaw${i}` }; },
+      }));
+      const bend = { coordinate: { body, of: "left" }, value: 0.07 };
+      const group = AutoMovieMotionClosing.close({
+        id: "grips", from: STAGE_START, on: { bodies: ["block"] }, arrives: 0.4, closes: 0.6, depth: 0.001, lasts: 1,
+        opens: [bend], members, stands: [bend], parts: never,
+      });
+      assert.equal(reads, count);
+      const way = findStatement(group, "way", "group");
+      assert.deepEqual(way.statements.map(({ id }) => id), [
+        ...(count === 0 ? [] : ["solid", "apart"]), ...members.map((_, i) => `enters${i}`),
+        "opens0", ...members.map((_, i) => `closes${i}`), "stands0", "parts0",
+      ]);
+      if (count === 0) continue;
+      const solid = findStatement(group, "way/solid", "meeting");
+      assert.equal(findStatement(group, "way/apart", "meeting").a, solid.a);
+      assert.deepEqual(solid.a.only, members.map((_, i) => ({ body, part: `jaw${i}` })));
+      for (let i = 0; i < count; ++i) {
+        const read = (id: string) => {
+          const { aim } = findStatement(group, `way/${id}${i}`, "goal");
+          assert.ok(aim.type === "measure" && aim.measure.type === "clearance");
+          return aim.measure.a;
+        };
+        const entry = read("enters");
+        assert.deepEqual(entry, { bodies: [body], only: [{ body, part: `jaw${i}` }] });
+        assert.equal(read("closes"), entry);
+        if (count === 1) assert.equal(entry, solid.a);
+      }
+    }
+  });
+
   test.each<[number, AutoMovieMotionClosing.IClose.IParting | null]>([[0.02, null], [0.045, never]])("each jaw stops at a block of %d m, the second one later", (half, parts): void => {
     const played = playActs({
       seconds: 2,

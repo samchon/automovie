@@ -144,31 +144,30 @@ export namespace AutoMovieMotionClosing {
       const parts: IClose.IParting | null = end === null ? null : parting;
       const opening: ReturnType<typeof at> | null = parts === null ? null : at("end", sum({ value: parts.begins, factor: -1 }));
       const held = opening === null ? keeping("closed", stays, end) : during(at("closed"), opening);
-      const solids: IAutoMovieBodySet = {
-        bodies: members.map((
-          { solid }: IClose.IMember,
-        ): string => solid.body),
-        only: members.map((
-          { solid }: IClose.IMember,
-        ): IAutoMovieBodySet.IPart => solid),
+      // Entry and closure ask about the same solid. With a single member the
+      // meeting asks about that exact set too. A stated pose needs no solids.
+      const sets = members.map(({ solid }) => ({ bodies: [solid.body], only: [solid] }));
+      const solids: IAutoMovieBodySet | undefined = sets.length < 2 ? sets[0] : {
+        bodies: sets.map(({ bodies }) => bodies[0]!),
+        only: sets.map(({ only }) => only[0]!),
       };
       return {
         moments: [comes("open", at("begin"), arrives), comes("closed", at("open"), closes), ...moments],
         way: [
           // Members stop at the thing, whose place its own holds decide. Behind the end each stops the other.
-          ...(members.length === 0 ? [] : [{
+          ...(solids === undefined ? [] : [{
             type: "meeting" as const, id: "solid", during: during(at("begin"), end), a: solids, b: on, law: { type: "solid" as const, depth, moves: "a" as const },
           }]),
-          ...(parts === null || parts.solid === 0 || members.length === 0 ? [] : [{
+          ...(parts === null || parts.solid === 0 || solids === undefined ? [] : [{
             type: "meeting" as const, id: "apart", during: during(at("end"), at("end", parts.solid)), a: solids, b: on, law: { type: "solid" as const, depth },
           }]),
           // The meeting applies before the opening pose. Give each member its own
           // freedoms at entry so an overlapping rest pose can clear the object, which itself stays.
           ...members.map((
-            { solid, by }: IClose.IMember,
+            { by }: IClose.IMember,
             index: number,
           ): StatementDraft => ({
-            ...measured(`enters${index}`, at("begin"), { type: "clearance", a: { bodies: [solid.body], only: [solid] }, b: on }, { least: sum({ value: depth, factor: -1 }) }),
+            ...measured(`enters${index}`, at("begin"), { type: "clearance", a: sets[index]!, b: on }, { least: sum({ value: depth, factor: -1 }) }),
             // Entry is tested at the start itself. An implicit approach
             // would move a free start one clock resolution past birth.
             by, roots: [], approach: { from: at("begin") },
@@ -178,11 +177,11 @@ export namespace AutoMovieMotionClosing {
             index: number,
           ): StatementDraft => ({ ...valued(`opens${index}`, at("open"), bend), approach: { from: at("begin") } })),
           ...members.map((
-            { solid, by, later, spread }: IClose.IMember,
+            { by, later, spread }: IClose.IMember,
             index: number,
           ): StatementDraft => ({
             type: "goal", id: `closes${index}`, when: later === 0 ? windowOf(held) : during(at("closed", later), opening ?? end), by, roots: [], approach: { from: at("open") },
-            aim: { type: "measure", measure: { type: "clearance", a: { bodies: [solid.body], only: [solid] }, b: on }, within: { most: 0 }, tolerance: spread },
+            aim: { type: "measure", measure: { type: "clearance", a: sets[index]!, b: on }, within: { most: 0 }, tolerance: spread },
           })),
           ...stands.map((
             bend: IAutoMovieMotionBend,

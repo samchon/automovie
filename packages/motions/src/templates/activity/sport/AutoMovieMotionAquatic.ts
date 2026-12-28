@@ -6,10 +6,12 @@ import type {
   IAutoMovieStagingValue,
 } from "@automovie/interface";
 
+import { PASSAGE } from "../../../internal/statement/PASSAGE";
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
 import { after } from "../../../internal/statement/after";
 import { during } from "../../../internal/statement/during";
 import { labelled } from "../../../internal/statement/labelled";
+import { located } from "../../../internal/statement/located";
 import { settled } from "../../../internal/statement/settled";
 import { sum } from "../../../internal/statement/sum";
 import type { IAutoMovieMotionCarrier } from "../../../primitives/act/IAutoMovieMotionCarrier";
@@ -18,7 +20,7 @@ import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMo
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 
-const { act, at } = labelled("Aquatic");
+const { act, at, edge } = labelled("Aquatic");
 
 /**
  * Actions of a body in water.
@@ -34,8 +36,8 @@ export namespace AutoMovieMotionAquatic {
 
     /**
      * Seconds of one cycle. For a person who holds the head above the water, {@link CYCLE}
-     * gives it by the stature. Both the cycle and every limb wave read it, so a drawn number is
-     * drawn once `per: "body"`.
+     * gives it by the stature. The base and every limb wave read it, so use a shared
+     * `key` and `per: "body"` for a drawn period.
      */
     readonly period: IAutoMovieStagingNumber;
 
@@ -133,15 +135,15 @@ export namespace AutoMovieMotionAquatic {
       return {
         moments: [after("end", at("way/holds/end"), 0)],
         way: [
-          // The passes set the clock. A single ramp can cross several of them.
-          AutoMovieMotionPassage.repeat({
-            id: "holds", location, from, period: { least: period, most: period }, count: cycles,
-            parts: [{ id: "beat", phase: 0, positions: [], contacts: [], joints: [] }],
-          }),
+          // Keep the named edges. The base owns the clock so a per-body draw names the swimmer.
+          {
+            type: "group", id: "holds", label: PASSAGE.label,
+            statements: located(location, [after("begin", from, 0), after("end", edge("means", "end"), 0)]),
+          },
           {
             type: "base", id: "means", body, ramp, pace: { type: "keyed" },
-            during: during(from, to),
-            keys: [{ at: from, values: means }, { at: to, values: means }],
+            during: during(from, at("begin", sum({ value: period, factor: cycles }))),
+            keys: [{ at: from, values: means }],
           },
           ...limbs.flatMap(({ id, phase, joints }: ITreadWater.ILimb) => joints.flatMap((
             { sign, curve: { sines }, ...of }: ITreadWater.IJoint,
