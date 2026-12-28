@@ -293,6 +293,41 @@ function assertRootAlone(
 
 describe("joinSpan carried-root replay gating and correctSpans closure replay", (): void => {
 
+  test.each([8, 16])("a bearer before %i held sections checks the intervening locks once", (count) => {
+    const { timed, movement, holdIndex } = makeCarryScene("end", "late");
+    const begin = timed.schedule.seconds.findIndex((second) => second === 0);
+    const mid = timed.schedule.seconds.findIndex((second) => second === 1);
+    const short: ITimed = {
+      ...timed,
+      staging: {
+        ...timed.staging,
+        bodies: timed.staging.bodies.map((one, i) => i === 0 ? { ...one, from: begin, to: mid } : one),
+      },
+    };
+    const pieces = movement.pieces.flatMap((one) => one.body !== 1 || one.holder !== holdIndex
+      ? [one]
+      : Array.from({ length: count }, (_, i) => ({
+          ...one, interval: { start: 2 + i / count, end: 2 + (i + 1) / count },
+        })));
+    let visits = 0;
+    const locks = Array.from({ length: count }, (_, i) => ({
+      statement: holdIndex, get body() { ++visits; return 2; }, coordinate: 0,
+      interval: { start: i / count, end: (i + 1) / count }, value: 0, rate: 0,
+    }));
+    const span = {
+      interval: { start: 0, end: 3 }, violated: { start: 0, end: 3 },
+      unknowns: [
+        { body: 0, root: false, coordinates: Int32Array.of(0) },
+        { body: 1, root: true, coordinates: new Int32Array(0) },
+      ],
+    };
+    const knots = [makeKnot(0, 12, 0, 1), makeKnot(1, 12, 0, 1),
+      ...Array.from({ length: count + 1 }, (_, i) => makeKnot(2 + i / count, 0, 0, 1))];
+    const read = joinSpan(short, span, pieces, knots, { ...movement, pieces, locks });
+    assert.deepEqual(read, joinSpan(short, span, pieces, knots, { ...movement, pieces, locks: [] }));
+    assert.ok(visits <= 4 * count, `${visits} lock reads`);
+  });
+
   test.each([1, 32, 64])("each of %i handovers reads its incoming piece once and respects a rewritten root", (count): void => {
     const { timed, movement, holdIndex } = makeCarryScene("end", "late");
     const made = movement.made!;

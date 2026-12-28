@@ -7,9 +7,10 @@ import type {
   IAutoMovieStagingStatement,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { countPassed } from "../approach-laying/countPassed";
+import { chainCurves } from "../curve-writing/chainCurves";
 import { standCurve } from "../curve-writing/standCurve";
 import { addCurves } from "../least-work/addCurves";
 import type { ITimed } from "../leg-solving/ITimed";
@@ -105,6 +106,59 @@ const lay = (
 };
 
 describe("layFree", (): void => {
+  for (const count of [8, 16]) {
+    test(`each of ${count} adjacent repairs reads its own support and writes one final curve`, () => {
+      const duration = 0.625;
+      const timed = time({ ...CASES[1]!, seconds: count * duration }, []);
+      const base = lay(CASES[1]!).given;
+      const run = (size: number) => {
+        const seconds = Array.from({ length: size + 1 }, (_, i) => i * duration);
+        const life = { start: 0, end: size * duration };
+        let reads = 0;
+        const below = Array.from({ length: size * 2 }, (_, i) => {
+          const interval = { start: i * duration / 2, end: (i + 1) * duration / 2 };
+          return {
+            ...base, get interval() { ++reads; return interval; },
+            coordinates: [standCurve("scalar", [0.25], interval)],
+          };
+        });
+        const parts = seconds.slice(1).map((end, index) => ({
+          ...piece(duration, 0, -2, 0, 2), times: Float64Array.of(seconds[index]!, end),
+        }));
+        const given = { ...base, interval: life, coordinates: [chainCurves(parts)] };
+        const expected = chainCurves(parts.map((part, i) => {
+          const interval = { start: seconds[i]!, end: seconds[i + 1]! };
+          return layFree(timed, below.slice(2 * i, 2 * i + 2),
+            { ...base, interval, coordinates: [part] }, [interval.start, interval.end]).coordinates[0]!;
+        }));
+        reads = 0;
+        let locks = 0;
+        const stops = Array.from({ length: size }, (_, index) => ({
+          statement: 0, body: 0, coordinate: 0, value: 0, rate: 0,
+          interval: { get start() { ++locks; return life.end + index; }, end: life.end + index + 1 },
+        }));
+        const copies = vi.spyOn(Float64Array.prototype, "set");
+        try {
+          const laid = layFree(timed, below, given, seconds, {
+            corrections: [], raised: [], runs: [], locks: stops,
+          });
+          const written = copies.mock.calls.reduce((sum, [source]) => sum + source.length, 0);
+          assert.notEqual(laid, given);
+          return { reads, locks, written, curve: laid.coordinates[0]!, expected };
+        } finally {
+          copies.mockRestore();
+        }
+      };
+      const one = run(1);
+      const all = run(count);
+      const { expected } = all;
+      assert.deepEqual(all.curve, expected);
+      const budget = count * one.written + expected.times.length + count + expected.coefficients.length;
+      const work = JSON.stringify({ reads: all.reads, locks: all.locks, written: all.written, budget });
+      assert.ok(all.reads <= 14 * count && all.locks <= 3 * count && all.written <= budget, work);
+    });
+  }
+
   test.each([-1, 1])("a held hinge keeps both solved tangents when the cubic peaks too high, sign %i", (sign) => {
     // A hinge about X keeps the tip on x = 0 for the whole hold.
     const open = { type: "open" } as const;

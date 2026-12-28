@@ -415,7 +415,21 @@ function dependentCoordCorrections(
     }
   }
 
-  for (const [heldBody, time, holder] of heldSections) {
+  // The carrier closure belongs to the held body and the statement.
+  // A change of interval can change which corrections reach it, never
+  // which other frames its holder reads.
+  const groups = new Map<number, Map<number, IAutoMovieMotionInterval[]>>();
+  for (const [body, time, holder] of heldSections) {
+    let byHolder = groups.get(body);
+    if (!byHolder) {
+      byHolder = new Map();
+      groups.set(body, byHolder);
+    }
+    const list = byHolder.get(holder);
+    if (list) list.push(time);
+    else byHolder.set(holder, [time]);
+  }
+  for (const [heldBody, group] of groups) for (const [holder, times] of group) {
     const carriers: Set<number> = new Set([heldBody]);
     const queue: number[] = [heldBody];
     const seenStatements: Set<number> = new Set();
@@ -470,7 +484,7 @@ function dependentCoordCorrections(
     }
 
     let maxDelay: number = 0;
-    let cutEnd: number = time.end;
+    let cutEnd = -Infinity;
     for (const st of seenStatements) {
       const resolved = staging.statements[st];
       if (resolved !== undefined) {
@@ -487,12 +501,27 @@ function dependentCoordCorrections(
         }
       }
     }
-    const windowStart: number = time.start - maxDelay;
+    // In start order the first window whose end reaches a correction
+    // is the earliest one a lock could carry it to. For loose runs the
+    // last end is enough. Retain holes between disjoint sections.
+    times.sort((a, b) => a.start - b.start);
+    const ends = times.map(({ end }) => {
+      cutEnd = Math.max(cutEnd, end);
+      return cutEnd;
+    });
 
     for (const corr of activeCoords) {
       if (needed.has(corr)) continue;
       if (!carriers.has(corr.body)) continue;
       if (corr.interval.start > cutEnd) continue;
+      let left = 0;
+      let right = ends.length;
+      while (left < right) {
+        const mid = (left + right) >>> 1;
+        if (ends[mid]! < corr.interval.start) left = mid + 1;
+        else right = mid;
+      }
+      const windowStart = times[left]!.start - maxDelay;
       if (corr.interval.end >= windowStart) {
         needed.add(corr);
         continue;

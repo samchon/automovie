@@ -805,11 +805,21 @@ export function solveSpan(
     );
     const done: ISolvedKnot[] = [];
     const prefix = solvedPrefix(done);
+    let unchanged = knownBySecond.size > 0 && work.findings.length === 0;
     for (const seconds of groups) {
       const led: ReturnType<typeof join> | null = done.length === 0
         ? null
         : join(done);
       if (led?.success === false) return led;
+      // Retain each prefix join and its findings in opening order. Only a
+      // new solve can consume the played prefix. When every member through
+      // this group has its original pose and rates, solve would just copy
+      // those knots. A later new solve still plays the entire prefix.
+      unchanged &&= !led?.value.findings.length && seconds.every((second) => knownBySecond.has(second));
+      if (unchanged) {
+        for (const second of seconds) done.push(knownBySecond.get(second)!);
+        continue;
+      }
       const there: IAutoMovieStagingResult<IMovement> = led === null
         ? { success: true, value: below }
         : grow(led.value);

@@ -1555,6 +1555,7 @@ test("one unchanged solve order serves all the knots of its interval", (): void 
 
 test("cached corrections classify each lock once and join the exact open-left closed-right groups", (): void => {
   const counts = [];
+  const replays: number[] = [];
   const regular = [4, 8].flatMap((size) => [false, true].map((together) => ({
     starts: Array.from({ length: size }, (_, i) => together ? 1 : i + 1),
     stops: Array.from({ length: size }, () => size + 1),
@@ -1614,8 +1615,13 @@ test("cached corrections classify each lock once and join the exact open-left cl
       : groups.map((next) => seconds.filter((t) => t <= next || t > stop));
     for (const reverse of [false, true]) {
       const joined: number[][] = [];
+      let folded = 0;
       const measured: ITimed = { ...timed, passes: {
         ...timed.passes,
+        foldMotion: (props) => {
+          ++folded;
+          return timed.passes.foldMotion(props);
+        },
         joinPoses: (props) => {
           joined.push(props.knots.map(({ second }) => second));
           return timed.passes.joinPoses(props);
@@ -1632,9 +1638,11 @@ test("cached corrections classify each lock once and join the exact open-left cl
       assert.deepEqual(joined, expected);
       assert.deepEqual(result.knots, work.knots);
       assert.deepEqual(result.findings, []);
+      replays.push(folded);
       counts.push({ size, density, starts, open, reverse, reads });
     }
   }
+  assert.ok(replays.every((calls) => calls === 0), JSON.stringify(replays));
   assert.ok(counts.every(({ reads, open }) => reads <= open), JSON.stringify(counts));
 });
 
