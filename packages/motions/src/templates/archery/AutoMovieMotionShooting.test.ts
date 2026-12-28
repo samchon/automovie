@@ -9,6 +9,7 @@ import { keptFrom } from "../../internal/statement/keptFrom";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../internal/test/staging/assertNear";
 import { assertRootBearing } from "../../internal/test/staging/assertRootBearing";
+import { assertTipAim } from "../../internal/test/staging/assertTipAim";
 import { distanceOf } from "../../internal/test/staging/distanceOf";
 import { onPart } from "../../internal/statement/onPart";
 import { placeBox } from "../../internal/test/staging/placeBox";
@@ -16,6 +17,7 @@ import { placeReacher } from "../../internal/test/staging/placeReacher";
 import { playActs } from "../../internal/test/staging/playActs";
 import { worldAt } from "../../internal/test/staging/worldAt";
 import { AutoMovieMotionContact } from "../../primitives/contact/AutoMovieMotionContact";
+import { AutoMovieMotionPosture } from "../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionShooting } from "./AutoMovieMotionShooting";
 import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
 
@@ -52,21 +54,30 @@ const bolt = (at: IAutoMovieVector3) => placeBox({ id: "bolt", half: { x: 0.01, 
 const alone = { keeps: [], trigger: null, drives: [], shots: [], kicks: [], springs: [], recovers: [], stance: UNSTATED };
 
 describe("Things that are shot", (): void => {
-  test("an end takes the string, draws it to its anchor and lets it go", (): void => {
+  test.each([1, 0] as const)("an end takes the string, draws it to its anchor and lets it go, lead %i", (lead): void => {
     const anchor: IAutoMovieVector3 = { x: 0, y: 0.9, z: 0.45 };
     const raised: IAutoMovieVector3 = { x: 0.4, y: 1, z: 0.5 };
     const played = playActs({
       seconds: 3, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), placeReacher({ id: "other", length: 0.5, at: { x: 0.4, y: 0, z: 0 } }), weapon({ x: 0, y: 0.9, z: 0.7 }, 0)],
-      statements: [AutoMovieMotionShooting.drawBow({
-        id: "draws", from: STAGE_START, draws: [{ a: tip, b: onPart("weapon", "nock"), hold: OPEN, drawn: { ...keptFrom(at("draws/contact")), ...OPEN }, lead: 1 }], meets: 0.6,
-        anchors: [{ type: "placed", end: tip, target: worldAt(anchor) }], pulls: 0.8,
-        raises: [{ end: onPart("other", "tip"), target: worldAt(raised), arrives: 0.7, stance: UNSTATED }], aims: [], lasts: 0.5,
-        holds: { type: "instant", id: "draws/end" }, stance: UNSTATED,
-      })],
+      statements: [
+        // At lead zero the hand follows the string. Drive the weapon's slide from
+        // contact to the anchor, and check the hand against that motion below.
+        ...(lead === 0 ? [AutoMovieMotionPosture.play({
+          id: "winds", from: at("draws/contact"), body: "weapon", pace: { type: "eased" },
+          keys: [{ when: 0, values: [{ of: "drawn", value: 0 }] }, { when: 0.8, values: [{ of: "drawn", value: -0.25 }] }],
+        })] : []),
+        AutoMovieMotionShooting.drawBow({
+          id: "draws", from: STAGE_START, draws: [{ a: tip, b: onPart("weapon", "nock"), hold: OPEN, drawn: { ...keptFrom(at("draws/contact")), ...OPEN }, lead }], meets: 0.6,
+          anchors: [{ type: "placed", end: tip, target: worldAt(anchor) }], pulls: 0.8,
+          raises: [{ end: onPart("other", "tip"), target: worldAt(raised), arrives: 0.7, stance: UNSTATED }], aims: [], lasts: 0.5,
+          holds: { type: "instant", id: "draws/end" }, stance: UNSTATED,
+        }),
+      ],
     });
     for (const [name, second] of [["contact", 0.6], ["drawn", 1.4], ["end", 1.9]] as const) assertNear(played.second(`draws/${name}`), second, name);
     for (const second of [0.6, 0.9, 1.2, 1.4, 1.7, 1.9]) assertNear(distanceOf(played.frame("arm", "tip", second, "left").position, played.frame("weapon", "nock", second, "left").position), 0, `it has the string at ${second}`);
     assertNear(played.value("weapon", "drawn", 0.3), 0, "the string rests before");
+    if (lead === 0) assertNear(played.frame("arm", "tip", 1).position.z, 0.575, "the hand follows the half-drawn string");
     for (const second of [1.4, 1.65, 1.9]) assertNear(played.value("weapon", "drawn", second), -0.25, `the string is drawn at ${second}`);
     for (const second of [0.7, 1.3, 1.9]) assertNear(distanceOf(played.frame("other", "tip", second).position, raised), 0, `the other end stays raised at ${second}`);
   });
@@ -143,7 +154,8 @@ describe("Things that are shot", (): void => {
     assertNear(distanceOf(played.frame("other", "tip", 1.6).position, back), 0, "it comes back");
   });
 
-  test("drawBow covers aims, laid anchor, holds: null, and stated stance", (): void => {
+  // Reserve compileActs' half-degree allowance inside the measured two-degree cone.
+  test.each([1.5, 1])("drawBow covers aims, laid anchor, holds: null, and stated stance, within %s degrees", (within): void => {
     const anchorSpot = placeBox({ id: "cheek", half: { x: 0.02, y: 0.02, z: 0.02 }, mass: null, at: { x: 0, y: 0.88, z: 0.45 } });
     const mark = placeBox({ id: "mark", half: { x: 0.05, y: 0.05, z: 0.05 }, mass: null, at: { x: 1.5, y: 0.9, z: 2 } });
     const played = playActs({
@@ -158,12 +170,13 @@ describe("Things that are shot", (): void => {
         id: "draws", from: STAGE_START, draws: [{ a: tip, b: onPart("weapon", "nock"), hold: OPEN, drawn: { ...keptFrom(at("draws/contact")), ...OPEN }, lead: 1 }], meets: 0.5,
         anchors: [{ type: "laid", touch: { a: onPart("cheek", "top"), b: tip, hold: OPEN } }],
         pulls: 0.6, raises: [],
-        aims: [{ frame: onPart("eye", "tip"), axis: { x: 0, y: 0, z: 1 }, toward: onPart("mark", "middle"), arrives: 0.8, within: 2 }],
+        aims: [{ frame: onPart("eye", "tip"), axis: { x: 0, y: 0, z: 1 }, toward: onPart("mark", "middle"), arrives: 0.8, within }],
         lasts: 0.5, holds: null,
         stance: { ...UNSTATED, bearings: [{ type: "stays", end: onPart("arm"), on: worldAt(ORIGIN) }] },
       })],
     });
     assertRootBearing(played, "draws", "arm", 0);
+    assertTipAim(played, "eye", "mark", [0.8, 1.1, 1.6], "draws/way/aims0/way/points", within);
     assertNear(played.second("draws/drawn"), 1.1, "drawn");
     assertNear(played.value("weapon", "drawn", 1.4), -0.25, "laid anchor draws string to cheek", 0.01);
     assertNear(distanceOf(played.frame("arm", "tip", 2.2).position, played.frame("weapon", "nock", 2.2).position), 0, "holds: null keeps string to staging end");

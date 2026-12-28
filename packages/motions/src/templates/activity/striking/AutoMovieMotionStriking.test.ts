@@ -7,6 +7,7 @@ import { shifted } from "../../../internal/statement/shifted";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { assertRootBearing } from "../../../internal/test/staging/assertRootBearing";
+import { assertTipAim } from "../../../internal/test/staging/assertTipAim";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
@@ -37,14 +38,15 @@ const BLOW = {
 } as const;
 
 describe("Bodies that fight", (): void => {
-  test("a blow meets its target with its speed while another end is held up, and comes back", (): void => {
+  test.each([false, true])("a blow meets its target with its speed while another end is held up, and comes back, bearing %s", (bearing): void => {
     const played = playActs({
       seconds: 2, bodies: BODIES,
       statements: [AutoMovieMotionStriking.blow({
-        ...BLOW, raises: [{ end: onPart("other", "tip"), target: worldAt(UP), arrives: 0.5, stance: UNSTATED }],
+        ...BLOW, bearings: bearing ? [{ type: "stays", end: onPart("arm"), on: worldAt(ORIGIN) }] : [], raises: [{ end: onPart("other", "tip"), target: worldAt(UP), arrives: 0.5, stance: UNSTATED }],
         returns: [{ end: onPart("arm", "tip"), target: worldAt(BACK), arrives: 0.5, stance: UNSTATED }],
       })],
     });
+    if (bearing) assertRootBearing(played, "hits/hits", "arm", 0);
     for (const [name, second] of [["turn", 0.6], ["contact", 1], ["finish", 1.3], ["end", 1.8]] as const) assertNear(played.second(`hits/${name}`), second, name);
     assertNear(distanceOf(played.frame("arm", "tip", 1).position, TARGET), 0, "target");
     assertNear((played.frame("arm", "tip", 1.0005).position.z - played.frame("arm", "tip", 0.9995).position.z) / 0.001, 1, "speed", 0.06);
@@ -115,7 +117,7 @@ describe("Bodies that fight", (): void => {
     assertNear(distanceOf(played.frame("other", "tip", 1.7).position, start), 0, "back");
   });
 
-  test("blows of an exchange follow the contact before, and each answer reads its own blow", (): void => {
+  test.each([false, true])("blows of an exchange follow the contact before, and each answer reads its own blow, bearing %s", (bearing): void => {
     const { id: _, from: __, ...blow } = BLOW;
     const start: IAutoMovieVector3 = { ...START, x: START.x + ASIDE.x };
     const played = playActs({
@@ -125,13 +127,14 @@ describe("Bodies that fight", (): void => {
           { when: 0.1, blow, answers: [] },
           {
             when: 0.5, blow, answers: [{
-              reads: 0.3, goes: null, arrives: 0.4, lasts: 0.2, stance: UNSTATED, answers: [{ end: onPart("other", "tip"), target: worldAt(UP), stance: UNSTATED }],
+              reads: 0.3, goes: null, arrives: 0.4, lasts: 0.2, stance: bearing ? { ...UNSTATED, bearings: [{ type: "stays", end: onPart("other"), on: worldAt(ASIDE) }] } : UNSTATED, answers: [{ end: onPart("other", "tip"), target: worldAt(UP), stance: UNSTATED }],
               returns: [{ end: onPart("other", "tip"), target: worldAt(start), arrives: 0.5, stance: UNSTATED }],
             }],
           },
         ],
       })],
     });
+    if (bearing) assertRootBearing(played, "trade/answer1x0", "other", ASIDE.x);
     for (const [name, second] of [["set0", 0.1], ["contact0", 1.1], ["set1", 1.6], ["contact1", 2.6], ["end", 2.9], ["answer1x0/arrival", 2.3], ["answer1x0/leaves", 2.8]] as const) assertNear(played.second(`trade/${name}`), second, name);
     for (const second of [1.1, 2.6]) assertNear(distanceOf(played.frame("arm", "tip", second).position, TARGET), 0, `target at ${second}`);
     for (const second of [1.1, 1.9]) assertNear(distanceOf(played.frame("other", "tip", second).position, start), 0, `no answer at ${second}`);
@@ -166,7 +169,8 @@ describe("Bodies that fight", (): void => {
     assertNear(distanceOf(played.frame("club", "middle", 1).position, TARGET), 0, "club meets target");
   });
 
-  test("guard covers sways, looks, stated stance, and lasts: null", (): void => {
+  // Reserve compileActs' half-degree allowance inside the measured two-degree cone.
+  test.each([1.5, 1])("guard covers sways, looks, stated stance, and lasts: null, within %s degrees", (within): void => {
     const played = playActs({
       seconds: 1.6,
       bodies: [
@@ -179,11 +183,12 @@ describe("Bodies that fight", (): void => {
         id: "guards", from: STAGE_START, goes: null, arrives: 0.4, lasts: null,
         raises: [{ end: onPart("arm", "tip"), target: worldAt({ x: 0, y: 0.8, z: 0.6 }), arrives: 0.4, stance: UNSTATED }],
         sways: [{ ramp: 0.1, on: [{ type: "coordinate", coordinate: { body: "swayer", of: "turn" }, factor: 5 }], law: { type: "wave", period: 0.8, sines: [{ amplitude: 1, phase: 0 }] } }],
-        looks: [{ frame: onPart("watcher", "tip"), axis: { x: 0, y: 0, z: 1 }, toward: onPart("foe", "middle"), within: 2 }],
+        looks: [{ frame: onPart("watcher", "tip"), axis: { x: 0, y: 0, z: 1 }, toward: onPart("foe", "middle"), within }],
         stance: { ...UNSTATED, bearings: [{ type: "stays", end: onPart("arm"), on: worldAt(ORIGIN) }] },
       })],
     });
     assertRootBearing(played, "guards", "arm", 0);
+    assertTipAim(played, "watcher", "foe", [0.4, 1, 1.6], "guards/way/looks0/way/points", within);
     assertNear(played.second("guards/arrival"), 0.4, "arrival");
     assertNear(distanceOf(played.frame("arm", "tip", 1.4).position, { x: 0, y: 0.8, z: 0.6 }), 0, "lasts: null holds guard to end");
     assertNear(played.value("swayer", "turn", 0.6), 5, "sway peak at quarter period after arrival", 0.501);
