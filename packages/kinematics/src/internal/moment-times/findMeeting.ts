@@ -142,15 +142,20 @@ export function findMeeting(
           let high: number = second;
           let highLeft: number = left;
           let highRead = read;
-          const limit: number = Math.min(
-            tolerance > 0 ? tolerance / 4 : 1e-12,
-            1e-12 * Math.max(1, Math.abs(second)),
-          );
+          const limit: number = tolerance > 0
+            ? tolerance / 4
+            : 1e-12 * Math.max(1, Math.abs(second));
+          // Illinois regula falsi halves the stale side's weight when consecutive probes land
+          // on the same side, collapsing both endpoints superlinearly into `high - low <= limit`.
+          let lowWeight: number = 1;
+          let highWeight: number = 1;
           let sideCount: number = 0;
           while (high - low > limit) {
-            const denom: number = lowLeft - highLeft;
-            let probe: number = denom > 0 && sideCount < 2
-              ? low + (high - low) * (lowLeft / denom)
+            const weightedLow: number = lowWeight * lowLeft;
+            const weightedHigh: number = highWeight * highLeft;
+            const denom: number = weightedLow - weightedHigh;
+            let probe: number = denom > 0 && Math.abs(sideCount) < 4
+              ? low + (high - low) * (weightedLow / denom)
               : low + (high - low) / 2;
             if (!(low < probe && probe < high)) probe = low + (high - low) / 2;
             if (!(low < probe && probe < high)) break;
@@ -162,11 +167,25 @@ export function findMeeting(
               high = probe;
               highLeft = probeLeft;
               highRead = probed;
-              sideCount = sideCount < 0 ? sideCount - 1 : -1;
+              highWeight = 1;
+              if (sideCount < 0) {
+                --sideCount;
+                lowWeight *= 0.5;
+              } else {
+                sideCount = -1;
+                lowWeight = 1;
+              }
             } else {
               low = probe;
               lowLeft = probeLeft;
-              sideCount = sideCount > 0 ? sideCount + 1 : 1;
+              lowWeight = 1;
+              if (sideCount > 0) {
+                ++sideCount;
+                highWeight *= 0.5;
+              } else {
+                sideCount = 1;
+                highWeight = 1;
+              }
             }
             if (probeLeft === 0) break;
           }

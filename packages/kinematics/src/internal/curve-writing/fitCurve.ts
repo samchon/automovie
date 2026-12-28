@@ -26,7 +26,9 @@ const UNMET: number = 16;
 
 /** The midpoint and both half-piece midpoints, so a rate error on either side is visible. */
 const LOOKS: readonly number[] = [1 / 2, 1 / 4, 3 / 4];
-const OFF_GRID: readonly number[] = [...LOOKS, Math.SQRT2 / 4];
+
+/** Off-grid periodic check share, evaluated only when all standard looks already pass. */
+const OFF_GRID_SHARE: number = Math.SQRT2 / 4;
 
 /**
  * The greatest error of the second change of a piece over that of its rate at a quarter, by the length of the piece.
@@ -157,9 +159,8 @@ export function fitCurve(props: {
     const length: number = end - start;
     const looks: INumbers[] = [];
     const lookOffsets: number[] = [];
-    const samples = props.periodic ? OFF_GRID : LOOKS;
-    for (let look: number = 0; look < samples.length; ++look) {
-      const sampleTime: number = start + samples[look]! * length;
+    for (let look: number = 0; look < LOOKS.length; ++look) {
+      const sampleTime: number = start + LOOKS[look]! * length;
       if (look === 0 && preMid !== null) {
         looks.push(nearSide(kind, preMid, from.values));
         lookOffsets.push(
@@ -212,9 +213,8 @@ export function fitCurve(props: {
       change === Infinity || !isReadable ? Infinity : (change * length) / BENT,
     );
     let worst: number = 0;
-    for (let look: number = 0; look < looks.length; ++look) {
-      const { values, rates } = looks[look]!;
-      const second: number = lookOffsets[look]!;
+    const checkLook = (sample: INumbers, second: number): void => {
+      const { values, rates } = sample;
       for (let c: number = 0; c < width; ++c) {
         const valueMiss: number = Math.abs(
           AutoMovieGeometryCubicPieceOperations.cubicValue(piece, 4 * c, second) - values[c]!,
@@ -236,6 +236,16 @@ export function fitCurve(props: {
               : 0;
           if (rateRatio > worst) worst = rateRatio;
         }
+      }
+    };
+    for (let look: number = 0; look < looks.length; ++look)
+      checkLook(looks[look]!, lookOffsets[look]!);
+    if (props.periodic && worst <= 1) {
+      const sampleTime: number = start + OFF_GRID_SHARE * length;
+      if (sampleTime > start && sampleTime < end) {
+        const extra: IAutoMovieStagingResult<INumbers> = read(sampleTime, "right");
+        if (!extra.success) return extra;
+        checkLook(nearSide(kind, extra.value, from.values), sampleTime - start);
       }
     }
     const middle: number = start + (end - start) / 2;

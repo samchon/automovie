@@ -173,7 +173,8 @@ export function keyClipPoses(
     return known;
   };
   const halfDistTol: number = 0.5 * tolerance.distance;
-  const halfAngleTol: number = 0.5 * tolerance.angle;
+  const certDistTol: number = tolerance.distance * (1 - 64 * Number.EPSILON);
+  const certAngleTol: number = tolerance.angle * (1 - 64 * Number.EPSILON);
 
   let root: ReturnType<typeof prepareClipRoot> | undefined;
   let first = -1;
@@ -269,7 +270,7 @@ export function keyClipPoses(
       let sampleDist: number = rootDist + rootAngleRad * rootReach;
       let contAngleDeg: number = sampleAngleDeg;
       let contDist: number = sampleDist;
-      if (contDist <= halfDistTol && contAngleDeg <= halfAngleTol) {
+      if (contDist <= certDistTol && contAngleDeg <= certAngleTol) {
         for (let c: number = 0; c < coordCount; ++c) {
           if (coordHasLink[c] === 0) continue;
           const diff: number = Math.abs(pose.values[c]! - ref.values[c]!);
@@ -288,9 +289,9 @@ export function keyClipPoses(
             sampleAngleDeg += diff;
             contAngleDeg += contDiff;
           }
-          if (contDist > halfDistTol || contAngleDeg > halfAngleTol) break;
+          if (contDist > certDistTol || contAngleDeg > certAngleTol) break;
         }
-        if (contDist <= halfDistTol && contAngleDeg <= halfAngleTol)
+        if (contDist <= certDistTol && contAngleDeg <= certAngleTol)
           return { distance: sampleDist, angle: sampleAngleDeg, channel };
       }
     }

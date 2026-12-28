@@ -525,4 +525,112 @@ describe("A curve of a movement that is known at every second", (): void => {
       assert.equal(coefficients[4 * axis + 3], 0);
     }
   });
+
+  test("fitCurve defers off-grid periodic probes until standard looks pass and meets 0.5 deg / 0.5% local extent policy", (): void => {
+    // Periodic high-frequency wave: deferring the Math.SQRT2/4 probe until 1/2, 1/4, 3/4 pass
+    // saves exactly one discarded read per split node (5L + 1 total reads instead of 6L - 1).
+    let periodicReads = 0;
+    const periodic = fitCurve({
+      kind: "scalar",
+      seconds: [0, 1],
+      tolerance: 1e-3,
+      periodic: true,
+      name: "Periodic wave",
+      tell: ({ reason }) => assert.fail(reason),
+      read: (t) => {
+        ++periodicReads;
+        const w = 6 * Math.PI;
+        return {
+          success: true,
+          value: {
+            values: Float64Array.of(AutoMovieGeometryMath.sin(w * t)),
+            rates: Float64Array.of(w * AutoMovieGeometryMath.cos(w * t)),
+          },
+        };
+      },
+    });
+    assert.equal(periodic.success, true);
+    const leaves = periodic.value.times.length - 1;
+    assert.ok(leaves >= 8, `expected >= 8 leaves, got ${leaves}`);
+    assert.equal(
+      periodicReads,
+      5 * leaves + 1,
+      `expected deferred periodic reads 5L+1=${5 * leaves + 1} (saving ${leaves - 1} split probes), got ${periodicReads}`,
+    );
+
+    // Positive control: a resonant wave that vanishes at 0, 1/4, 1/2, 3/4, 1 is STILL caught by the
+    // deferred Math.SQRT2/4 probe when standard looks pass!
+    const resonant = fitCurve({
+      kind: "scalar",
+      seconds: [0, 1],
+      tolerance: 0.01,
+      periodic: true,
+      name: "Resonant periodic wave",
+      tell: ({ reason }) => assert.fail(reason),
+      read: (t) => {
+        const w = 4 * Math.PI;
+        return {
+          success: true,
+          value: {
+            values: Float64Array.of(0.5 * AutoMovieGeometryMath.sin(w * t)),
+            rates: Float64Array.of(0.5 * w * AutoMovieGeometryMath.cos(w * t)),
+          },
+        };
+      },
+    });
+    assert.equal(resonant.success, true);
+    assert.ok(resonant.value.times.length > 2, "deferred off-grid probe must still split resonant waves");
+
+    // Local-extent 0.5% position and 0.5 deg rotation approximation policy experiment:
+    // Local circular arc of characteristic radius E = 2.0 m offset by (+500, -300, +1000) from world origin.
+    const extent = 2.0;
+    const offset = [500, -300, 1000] as const;
+    const fitArc = (posTol: number) => {
+      let reads = 0;
+      const curve = fitCurve({
+        kind: "place",
+        seconds: [0, 1],
+        tolerance: posTol,
+        name: "Local arc",
+        tell: ({ reason }) => assert.fail(reason),
+        read: (t) => {
+          ++reads;
+          const a = 2 * Math.PI * t;
+          const c = AutoMovieGeometryMath.cos(a);
+          const s = AutoMovieGeometryMath.sin(a);
+          return {
+            success: true,
+            value: {
+              values: Float64Array.of(offset[0] + extent * c, offset[1] + extent * s, offset[2]),
+              rates: Float64Array.of(-2 * Math.PI * extent * s, 2 * Math.PI * extent * c, 0),
+            },
+          };
+        },
+      });
+      assert.equal(curve.success, true);
+      const out = new Float64Array(3);
+      let maxErr = 0;
+      for (let i = 0; i <= 257; ++i) {
+        const t = i / 257;
+        AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve.value, t, "right", out);
+        const a = 2 * Math.PI * t;
+        const dx = out[0]! - (offset[0] + extent * AutoMovieGeometryMath.cos(a));
+        const dy = out[1]! - (offset[1] + extent * AutoMovieGeometryMath.sin(a));
+        const dz = out[2]! - offset[2];
+        const err = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (err > maxErr) maxErr = err;
+      }
+      return { pieces: curve.value.times.length - 1, reads, maxErr };
+    };
+
+    // 0.5% of local extent E = 2.0 m is 0.01 m; divide by sqrt(3) for 3D Euclidean composition bound.
+    const policyArc = fitArc((0.005 * extent) / Math.sqrt(3));
+    const strictArc = fitArc(0.001 / Math.sqrt(3));
+    assert.ok(policyArc.maxErr > 0 && policyArc.maxErr <= 0.005 * extent, `policy err ${policyArc.maxErr}`);
+    assert.ok(strictArc.maxErr <= 0.001, `strict err ${strictArc.maxErr}`);
+    assert.ok(
+      policyArc.reads < strictArc.reads && policyArc.pieces < strictArc.pieces,
+      `expected policy fit (${policyArc.reads} reads, ${policyArc.pieces} pieces) < strict (${strictArc.reads}, ${strictArc.pieces})`,
+    );
+  });
 });

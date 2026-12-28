@@ -279,4 +279,73 @@ describe("The first meeting with a moving target", (): void => {
     assert.equal(miss.errors[0]!.kind, "missed");
     assert.ok(Math.abs(Number(miss.errors[0]!.value) - 0.125) < 1e-4);
   });
+
+  test("moving-target crossing refinement stops at tolerance/4 instead of 1e-12 while preserving feasibility and tighter controls", (): void => {
+    // Strictly concave residual left(t) = 1.6 - t - 0.8 * t^4:
+    // Because left''(t) < 0, linear secant interpolation lands strictly before t* (lowLeft > 0),
+    // exercising the bracketed refinement loop over a 0.25 s step.
+    const f = (t: number): number => 1.6 - t - 0.8 * t * t * t * t;
+    let lo = 0;
+    let hi = 2;
+    for (let i = 0; i < 80; ++i) {
+      const mid = (lo + hi) / 2;
+      if (f(mid) > 0) lo = mid;
+      else hi = mid;
+    }
+    const exactRoot = hi;
+    const travelExtent = 1.6;
+    const runCrossing = (tolerance: number) => {
+      let reads = 0;
+      const answer = AutoMovieKinematicsMeetingTime.find({
+        target: (second) => {
+          ++reads;
+          const t2 = second * second;
+          return {
+            success: true,
+            value: { at: { x: Math.max(0, 1.6 - 0.8 * t2 * t2), y: 0, z: 0 }, recedes: 0 },
+          };
+        },
+        goers: [plain({ speed: 1 })],
+        interval: { start: 0, end: 2 },
+        step: 0.25,
+        tolerance,
+      });
+      const met = acceptStaged(answer);
+      const t2 = exactRoot * exactRoot;
+      const exactAt = 1.6 - 0.8 * t2 * t2;
+      const residual = met.at.x - met.second;
+      return {
+        second: met.second,
+        at: met.at.x,
+        reads,
+        timeErr: met.second - exactRoot,
+        posErr: Math.abs(met.at.x - exactAt),
+        residual,
+      };
+    };
+
+    // Policy/standard tolerance (0.001 s): exact feasibility (residual <= 0), within tolerance/4,
+    // meeting position well within 0.5% of travelExtent (0.008 m), and strictly fewer reads than tight control.
+    const coarse = runCrossing(0.001);
+    const tight = runCrossing(1e-7);
+    assert.ok(coarse.residual <= 0, `returned time must be certified feasible, residual=${coarse.residual}`);
+    assert.ok(coarse.timeErr >= -1e-12 && coarse.timeErr <= 0.001 / 4, `timeErr=${coarse.timeErr}`);
+    assert.ok(coarse.posErr <= 0.005 * travelExtent, `posErr=${coarse.posErr}`);
+    assert.ok(tight.residual <= 0 && tight.timeErr >= -1e-12 && tight.timeErr <= 1e-7 / 4, `tight timeErr=${tight.timeErr}`);
+    assert.ok(
+      coarse.reads < tight.reads,
+      `expected tolerance=0.001 reads (${coarse.reads}) < tight tolerance=1e-7 reads (${tight.reads})`,
+    );
+
+    // Above-limit / infeasible control: target stays strictly beyond max cover by > 0.5% of travelExtent.
+    const unreachable = AutoMovieKinematicsMeetingTime.find({
+      target: () => ({ success: true, value: { at: { x: 2.02, y: 0, z: 0 }, recedes: 0 } }),
+      goers: [plain({ speed: 1 })],
+      interval: { start: 0, end: 2 },
+      step: 0.25,
+      tolerance: 0.001,
+    });
+    assert.equal(unreachable.success, false);
+    assert.equal(unreachable.errors[0]?.kind, "missed");
+  });
 });

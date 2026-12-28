@@ -13,6 +13,7 @@ import { declaredTravel } from "./declaredTravel";
 import { carryClipEnds } from "./carryClipEnds";
 import { fitClip } from "./fitClip";
 import { keyClipPoses } from "./keyClipPoses";
+import { prepareClipBody } from "./prepareClipBody";
 import { prepareClipLinks } from "./prepareClipLinks";
 import { sweepClipLinks } from "./sweepClipLinks";
 import { sweepClipPose } from "./sweepClipPose";
@@ -475,5 +476,124 @@ describe("Direct carrier translation compact frame storage (#8530)", (): void =>
     );
     assert.equal(linearEndWays.length, 1);
     assert.deepEqual(linearEndWays[0]!.keys.map(({ time }) => time), [0, 1, 5, 6]);
+  });
+
+  test("keyClipPoses certifies Lipschitz continuous error up to the 0.5 deg / 0.5% local extent policy without FK sweeps", (): void => {
+    // 1-link arm of local characteristic extent L = 1.0 m placed far from world origin (1000, -500, 250)
+    // so positional percentage error is measured strictly against local limb extent (0.5% * 1.0 m = 0.005 m),
+    // never world-origin magnitude.
+    const limbExtent = 1.0;
+    const farOrigin = { position: { x: 1000, y: -500, z: 250 }, rotation: Q.identity() };
+    const rig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: makeRig() }));
+    const links = [{ id: "root", parent: null, rest: REST }];
+    const clip: IAutoMovieClip = { id: "policy-clip", name: null, duration: 4, loop: "none", tracks: [] };
+    const map = {
+      place: { in: { type: "world" as const }, root: farOrigin, turn: Q.identity() },
+      pairs: [],
+      chains: [],
+      slides: [],
+      channels: [],
+      ends: [],
+      contacts: [],
+      scale: 1,
+      pace: 1,
+    };
+    const frames = [0, 1, 2, 3, 4].map((time) => ({
+      time,
+      jumps: false,
+      places: new Float64Array(3),
+      turns: Float64Array.of(0, 0, 0, 1),
+      mirrors: new Float64Array(1),
+      numbers: new Float64Array(),
+    }));
+    // Smooth bump of amplitude `peakDeg` at t = 2 with zero endpoint angles and slopes at 0 and 4:
+    // values = [0, 0.25 * peakDeg, peakDeg, 0.25 * peakDeg, 0] gives:
+    // - at t = 2: diff = peakDeg, rate = 0, slope = 0 -> contAngle = peakDeg, contDist = peakDeg * pi/180 * 1.0
+    // - at t = 1, 3: diff = 0.25 * peakDeg, rate = ±0.5 * peakDeg, slope = 0 -> contAngle = (0.25 + 0.5/3) * peakDeg ≈ 0.4167 * peakDeg.
+    // Note: 0.28 deg moves a 1 m tip by 0.28 * pi/180 = 0.004887 m (0.4887% <= 0.5% of limbExtent)
+    // and sits in (0.5 * tol, 1.0 * tol] for policy tol = { distance: 0.005, angle: 0.5 }.
+    const runBump = (peakDeg: number, tolerance: { readonly distance: number; readonly angle: number; readonly time: number }) => {
+      const angles = [0, 0.25 * peakDeg, peakDeg, 0.25 * peakDeg, 0];
+      const poses = angles.map((deg) => ({
+        root: Float64Array.of(1000, -500, 250, 0, 0, 0, 1),
+        values: Float64Array.of(deg),
+      }));
+      let sweeps = 0;
+      const result = keyClipPoses(
+        { body: "policy-clip", from: atMoment("start"), rig, links, clip, map, tolerance },
+        frames,
+        poses,
+        (i) => {
+          ++sweeps;
+          return sweepClipPose(rig, poses[i]!);
+        },
+        (pose) => {
+          ++sweeps;
+          return sweepClipPose(rig, pose);
+        },
+        [0, 4],
+      );
+      // Independent FK reference accuracy check across all samples against the kept piecewise cubic.
+      const placeBody = prepareClipBody(rig);
+      let maxAngleDeg = 0;
+      let maxPosErr = 0;
+      for (let i = 0; i < poses.length; ++i) {
+        const ref = sweepClipPose(rig, poses[i]!);
+        const refPlaced = placeBody(ref);
+        // Find kept segment containing sample i
+        let seg = 0;
+        while (seg + 1 < result.kept.length && result.kept[seg + 1]! < i) ++seg;
+        const a = result.kept[seg]!;
+        const b = result.kept[seg + 1]!;
+        const u = b === a ? 0 : (i - a) / (b - a);
+        const h00 = 2 * u * u * u - 3 * u * u + 1;
+        const h10 = (u * u * u - 2 * u * u + u) * (b - a);
+        const h01 = -2 * u * u * u + 3 * u * u;
+        const h11 = (u * u * u - u * u) * (b - a);
+        const approxDeg =
+          h00 * poses[a]!.values[0]! +
+          h10 * result.rates[a]!.values[0]! +
+          h01 * poses[b]!.values[0]! +
+          h11 * result.rates[b]!.values[0]!;
+        const approx = sweepClipPose(rig, { root: poses[i]!.root, values: Float64Array.of(approxDeg) });
+        const approxPlaced = placeBody(approx);
+        const dx = approxPlaced.sites[0]! - refPlaced.sites[0]!;
+        const dy = approxPlaced.sites[1]! - refPlaced.sites[1]!;
+        const dz = approxPlaced.sites[2]! - refPlaced.sites[2]!;
+        const tipDist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        const angDeg = (Q.angle(
+          { x: approx[10]!, y: approx[11]!, z: approx[12]!, w: approx[13]! },
+          { x: ref[10]!, y: ref[11]!, z: ref[12]!, w: ref[13]! },
+        ) * 180) / Math.PI;
+        if (tipDist > maxPosErr) maxPosErr = tipDist;
+        if (angDeg > maxAngleDeg) maxAngleDeg = angDeg;
+      }
+      return { kept: result.kept, sweeps, maxAngleDeg, maxPosErr };
+    };
+
+    const policyTol = { distance: 0.005 * limbExtent, angle: 0.5, time: 0.001 };
+    // Below & near policy limit (0.28 deg -> 0.489% of L = 1 m, strictly inside (0.5*tol, 1.0*tol]):
+    // drops all interior keys with nonzero approximation and ZERO FK sweeps!
+    const within = runBump(0.28, policyTol);
+    assert.deepEqual(within.kept, [0, 4]);
+    assert.ok(within.maxAngleDeg > 0.25 && within.maxAngleDeg <= 0.5);
+    assert.ok(within.maxPosErr > 0.004 && within.maxPosErr <= 0.005 * limbExtent);
+    assert.equal(within.sweeps, 0, `expected 0 FK sweeps when Lipschitz bound certifies <= policy tol, got ${within.sweeps}`);
+
+    // At rotation policy limit with larger distance budget (0.499 deg <= 0.5 deg): still 0 FK sweeps and nonzero approximation.
+    const atAngleLimit = runBump(0.499, { distance: 0.05, angle: 0.5, time: 0.001 });
+    assert.deepEqual(atAngleLimit.kept, [0, 4]);
+    assert.ok(atAngleLimit.maxAngleDeg > 0.49 && atAngleLimit.maxAngleDeg <= 0.5);
+    assert.equal(atAngleLimit.sweeps, 0);
+
+    // Above policy limit (0.65 deg > 0.5 deg and 0.0113 m > 0.005 m): rejects merge and retains key 2.
+    const above = runBump(0.65, policyTol);
+    assert.ok(above.kept.includes(2), `expected > 0.5 deg bump to keep key 2, got ${above.kept.join(",")}`);
+    assert.ok(above.maxAngleDeg <= 0.5 && above.maxPosErr <= 0.005 * limbExtent);
+
+    // Explicit tighter user constraint (0.1 deg, 0.001 m) on the same 0.28 deg bump is strictly honored.
+    const strict = runBump(0.28, { distance: 0.001, angle: 0.1, time: 0.001 });
+    assert.ok(strict.kept.includes(2), `expected tighter user tolerance to keep key 2, got ${strict.kept.join(",")}`);
+    assert.ok(strict.maxAngleDeg <= 0.1 && strict.maxPosErr <= 0.001);
   });
 });
