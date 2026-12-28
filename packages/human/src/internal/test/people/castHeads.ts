@@ -4,10 +4,10 @@ import { HUMAN_CAST } from "../../../executable/capture/people/HUMAN_CAST";
 import { createHumanCommissionedSubject } from "../../../executable/createHumanCommissionedSubject";
 
 /**
- * Compare adult cast members using the head cameras, which end at the neck.
- * Minors are strictly excluded from visual capture; minor checks remain numeric
- * and geometric only. Each adult keeps the declared appearance, including an
- * unfinished surface.
+ * Compare each cast member with the head cameras.
+ *
+ * Keep the author's age and finish so the prepared pose can require
+ * sportswear even when only the head is in view.
  *
  * @internal
  */

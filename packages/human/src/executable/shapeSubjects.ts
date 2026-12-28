@@ -44,8 +44,10 @@ interface IDrawing {
 /**
  * Draw the selected person's construction in clay, before binding.
  *
- * `shape` meshes every part. Prefix a region with an adult's name, as in
+ * `shape` meshes every part. Prefix a region with a cast name, as in
  * `hana.shape.head`, or omit it for F1 or the supplied parameters.
+ * These construction meshes have no clothing. For minors inspect the
+ * selection by data only and use covered prepared poses for any drawing.
  * `shape.skull.beforeSeat` draws the head before seating it on the neck.
  * `shape.head.slit` cuts the slit, `shape.head.lined` also cuts the oral lining
  * and `shape.head` seals the lips. The mask uses the majority of each

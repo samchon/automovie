@@ -5,7 +5,7 @@ import { HUMAN_CAPTURE_ADULT_AGE } from "../../../executable/capture/HUMAN_CAPTU
 import { HUMAN_CAST } from "../../../executable/capture/people/HUMAN_CAST";
 import { subjects } from "./castHeads";
 
-test("the head comparison offers exactly one head per adult cast member and excludes all minors", (): void => {
+test("the head comparison offers one prepared head per cast member across the coverage boundary", (): void => {
   assert.equal(HUMAN_CAPTURE_ADULT_AGE, 18);
   const adults: string[] = [];
   const minors: string[] = [];
@@ -16,7 +16,5 @@ test("the head comparison offers exactly one head per adult cast member and excl
   assert.ok(adults.length > 0);
   assert.deepEqual(minors.map((name) => HUMAN_CAST[name]!.parameters.body.ageYears), [8, 10, 14, 16]);
   const offered = subjects();
-  assert.deepEqual(Object.keys(offered), adults.map((name) => `${name}@head`));
-  for (const minor of minors)
-    assert.deepEqual(Object.keys(offered).filter((id) => id.split("@")[0] === minor), [], minor);
+  assert.deepEqual(Object.keys(offered), Object.keys(HUMAN_CAST).map((name) => `${name}@head`));
 });

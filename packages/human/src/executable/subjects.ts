@@ -21,7 +21,9 @@ import { createHumanCommissionedSubject } from "./createHumanCommissionedSubject
  * The person switches skin, hair, brows and lashes. Judge the shape on
  * `f-average` and the appearance on `f-finished`, the same woman finished. An
  * explicit person is `human` as authored and `human.shape` without them. Both
- * sides share the prepared skin, the poses and the cameras.
+ * sides share the prepared skin, the poses and the cameras. A commission must
+ * state its age in completed years. Both views keep that age so every pose
+ * can enforce the same sportswear requirement.
  *
  * `survey` in the props adds the subject `<person>@survey`, which draws any pose of any person from any view:
  * `{"survey":[{"poses":["seated",{"name":"bow","stance":{"spine":[0.8]}}],"of":["body","knee"],"from":["front","right"]}]}`.

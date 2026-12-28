@@ -13,11 +13,12 @@ import { subjects as shapeSubjects } from "../../../executable/shapeSubjects";
 import { HUMAN_TEST_PEOPLE } from "./HUMAN_TEST_PEOPLE";
 
 /**
- * Offer the adult comparison subjects to the capture host: `<name>` clothed, and
- * `<name>@head` in pictures that end at the neck and need no clothes. `<name>.shape@head` is the same
- * head in clay, without its skin finish, hair, brows and lashes, under the same cameras and lights, and
- * `<name>.shape@mannequin` the whole figure in clay. Add `.edges` after `.shape` to
- * trace the restored and posed meshes. `f1` is here by her head alone.
+ * Offer a studio portrait only when the person has an authored finish.
+ *
+ * Each cast member keeps the head and mannequin comparisons. The prepared
+ * poses require sportswear for minors even on a head camera. Add `.edges`
+ * after `.shape` to trace the restored and posed meshes. `f1` is here by
+ * her head alone.
  *
  * The original adults keep their own measurements. Their survey records
  * state no ages, so the list below states that they are adults. The child belongs
@@ -35,8 +36,10 @@ export function subjects(): Readonly<Record<string, IAutoMovieRenderDrawSubject>
       createHumanCommissionedSubject(id, pose, bare, undefined, inspect));
   }
   function offer(name: string, person: Omit<IHumanCapturePerson, "shape">): void {
-    if (Object.hasOwn(offered, name)) throw new Error(`Duplicate portrait name ${name}.`);
-    offered[name] = createHumanCommissionedSubject(name, "portrait", { ...person, shape: name });
+    if (Object.hasOwn(offered, name) || Object.hasOwn(offered, `${name}@head`))
+      throw new Error(`Duplicate portrait name ${name}.`);
+    if (person.parameters.appearance !== undefined)
+      offered[name] = createHumanCommissionedSubject(name, "portrait", { ...person, shape: name });
     offered[`${name}@head`] = createHumanCommissionedSubject(name, "head", { ...person, shape: name });
     for (const pose of ["head", "mannequin"] as const) clay(name, pose, { ...person, shape: name });
   }

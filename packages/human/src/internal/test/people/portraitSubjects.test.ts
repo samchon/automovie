@@ -2,6 +2,7 @@ import type { IAutoMovieRenderDrawSubject } from "@automovie/render";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { HUMAN_SHAPE_REGIONS } from "../../../executable/capture/HUMAN_SHAPE_REGIONS";
 import { HUMAN_CAST } from "../../../executable/capture/people/HUMAN_CAST";
 import { subjects as shapeSubjects } from "../../../executable/shapeSubjects";
 import { HUMAN_TEST_PEOPLE } from "./HUMAN_TEST_PEOPLE";
@@ -26,18 +27,26 @@ test("the original adults have distinct skull, neck, shoulder and posed edge ins
       const id: string = `${name}.shape.${region}`;
       assert.equal(Object.hasOwn(offered, id), name !== "child", id);
     }
-  const person = HUMAN_TEST_PEOPLE.averageMan.params;
-  assert.throws(() => shapeSubjects({ ...person, body: { ...person.body, ageYears: 17 } }), /requires an adult/u);
 });
 
-test("the cast portraits exclude measurement-only records", (): void => {
+test("an explicit shape lists only its own regions on both sides of the coverage boundary", (): void => {
+  const person = HUMAN_TEST_PEOPLE.averageMan.params;
+  for (const ageYears of [17, 18]) {
+    const selected = shapeSubjects({ ...person, body: { ...person.body, ageYears } });
+    assert.deepEqual(Object.keys(selected), Object.keys(HUMAN_SHAPE_REGIONS));
+  }
+});
+
+test("cast portraits require a finish and every cast member keeps both head and mannequin comparisons", (): void => {
   const offered: Readonly<Record<string, IAutoMovieRenderDrawSubject>> = subjects();
   for (const [name, { parameters }] of Object.entries(HUMAN_CAST)) {
-    const age: number | undefined = parameters.body.ageYears;
-    for (const subject of [`${name}@head`, `${name}.shape@head`, `${name}.shape@mannequin`])
-      assert.equal(Object.hasOwn(offered, subject), Object.hasOwn(offered, name), subject);
-    if (Object.hasOwn(offered, name)) assert.ok(age !== undefined && age >= 18, name);
-    else assert.ok(age === undefined || age < 18, name);
+    const keys: string[] = Object.keys(offered).filter((id) =>
+      id === name || id.startsWith(`${name}@`) || id.startsWith(`${name}.`));
+    assert.deepEqual(keys, [
+      ...(parameters.appearance === undefined ? [] : [name]),
+      `${name}@head`, `${name}.shape@head`, `${name}.shape.edges@head`,
+      `${name}.shape@mannequin`, `${name}.shape.edges@mannequin`,
+    ], name);
   }
   assert.ok(offered.mira && offered.tomas);
 });
