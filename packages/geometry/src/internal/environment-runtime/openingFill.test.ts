@@ -370,5 +370,100 @@ describe("openingFill", () => {
     assert.deepEqual(byControl.passage, uprightResult.passage);
     assert.deepEqual(byJointId.passage, uprightResult.passage);
     assert.equal(byControl.leaves[0]!.id, "panel/pin");
+
+    // Public/mapped control `"open"` -> `"hinge"` MUST NOT be shadowed by a private joint also named `"open"`.
+    const shadowedDoor: IEnvironmentInput.IModel = {
+      ...footDoor,
+      scene: {
+        ...footDoor.scene,
+        parts: [...footDoor.scene.parts, box("latch", [0.05, 0.05, 0.05], [0, 1, 0.08])],
+      },
+      joints: [
+        { ...footDoor.joints[0]!, id: "open", parts: ["latch"] },
+        { ...footDoor.joints[0]!, id: "hinge", parts: ["panel", "bar"] },
+      ],
+      controls: Object.assign(Object.create(null) as Record<string, string>, { open: "hinge" }),
+    };
+    const shadowed = openingFill(
+      placing(shadowedDoor),
+      "house",
+      { type: "model", model: DOOR, aperture: "way", joints: ["open"], values: { open: 90 } },
+      [],
+    );
+    assert.equal(shadowed.leaves[0]!.id, "hinge");
+    assert.deepEqual(shadowed.passage, uprightResult.passage);
+
+    // Undeclared `fill.values.hinge` is reported AND must NOT be applied when only `"open"` was declared!
+    const undeclaredFaults: string[] = [];
+    const undeclaredBuilder = {
+      ...prepareModelBoxes(),
+      lookup: () => shadowedDoor,
+      report: (fault: Error) => { undeclaredFaults.push(fault.message); },
+    } as unknown as IEnvironmentBuilder;
+    const undeclared = openingFill(
+      undeclaredBuilder,
+      "house",
+      { type: "model", model: DOOR, aperture: "way", joints: ["open"], values: { hinge: 90 } },
+      [],
+    );
+    assert.deepEqual(undeclaredFaults, ["Duplicate or unknown panel drive"]);
+    // Leaf stays at home (0 deg = shut, passage === null), NOT opened to 90 deg by undeclared `values.hinge`!
+    assert.equal(undeclared.passage, null);
+
+    // Valid drive value alongside an unrelated invalid value still applies the valid drive.
+    const mixedFaults: string[] = [];
+    const mixedBuilder = {
+      ...prepareModelBoxes(),
+      lookup: () => shadowedDoor,
+      report: (fault: Error) => { mixedFaults.push(fault.message); },
+    } as unknown as IEnvironmentBuilder;
+    const mixed = openingFill(
+      mixedBuilder,
+      "house",
+      { type: "model", model: DOOR, aperture: "way", joints: ["open"], values: { open: 90, bogus: 45 } },
+      [],
+    );
+    assert.deepEqual(mixedFaults, ["Duplicate or unknown panel drive"]);
+    assert.deepEqual(mixed.passage, uprightResult.passage);
+
+    // Alias collision: naming both `"open"` and `"hinge"` targeting the same joint reports duplicate drive.
+    const aliasFaults: string[] = [];
+    const aliasBuilder = {
+      ...prepareModelBoxes(),
+      lookup: () => shadowedDoor,
+      report: (fault: Error) => { aliasFaults.push(fault.message); },
+    } as unknown as IEnvironmentBuilder;
+    openingFill(
+      aliasBuilder,
+      "house",
+      { type: "model", model: DOOR, aperture: "way", joints: ["open", "hinge"], values: { open: 90 } },
+      [],
+    );
+    assert.deepEqual(aliasFaults, ["Duplicate or unknown panel drive"]);
+
+    // Legal dictionary names (`__proto__`, `constructor`) preserved without prototype pollution.
+    const specialControls = Object.create(null) as Record<string, string>;
+    specialControls["__proto__"] = "panel/pin";
+    specialControls["constructor"] = "panel/pin";
+    const specialDoor: IEnvironmentInput.IModel = {
+      ...mappedControlDoor,
+      controls: specialControls,
+    };
+    const protoValues = Object.create(null) as Record<string, number>;
+    protoValues["__proto__"] = 90;
+    const byProto = openingFill(
+      placing(specialDoor),
+      "house",
+      { type: "model", model: DOOR, aperture: "way", joints: ["__proto__"], values: protoValues },
+      [],
+    );
+    assert.deepEqual(byProto.passage, uprightResult.passage);
+    const byCtor = openingFill(
+      placing(specialDoor),
+      "house",
+      { type: "model", model: DOOR, aperture: "way", joints: ["constructor"], values: { constructor: 90 } },
+      [],
+    );
+    assert.deepEqual(byCtor.passage, uprightResult.passage);
   });
 });

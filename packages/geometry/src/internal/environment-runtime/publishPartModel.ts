@@ -51,9 +51,13 @@ export function publishPartModel(
     }),
   };
   const publication: IAutoMovieModelPublication = service[PUBLISH_PART](record);
-  const controls: Record<string, string> = {};
+  const controls: Record<string, string> = Object.create(null) as Record<string, string>;
+  let hasControls: boolean = false;
   for (const [name, control] of Object.entries(compiled.controls)) {
-    if (control.kind === "joint") controls[name] = control.target;
+    if (control.kind === "joint") {
+      controls[name] = control.target;
+      hasControls = true;
+    }
   }
   return {
     publication,
@@ -62,6 +66,6 @@ export function publishPartModel(
     joints,
     laws,
     solids,
-    ...(Object.keys(controls).length > 0 && { controls }),
+    ...(hasControls && { controls }),
   };
 }

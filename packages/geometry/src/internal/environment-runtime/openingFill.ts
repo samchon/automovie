@@ -72,16 +72,18 @@ export function openingFill(
   const joints: ReadonlyMap<string, Joint> = new Map(
     model.joints.map((joint) => [joint.id, joint]),
   );
-  // Resolve authored drive names (own joint id, or public / slot-mapped control name -> joint id).
+  // Resolve authored drive names: public / slot-mapped control names take precedence over
+  // private joint ids so a private joint sharing a control name cannot shadow it.
   const resolvedJoints = new Map<string, string>();
   let duplicateTarget = false;
   let unresolvedDrive = false;
   for (const name of named) {
-    const targetId: string | undefined = joints.has(name)
-      ? name
-      : model.controls && Object.hasOwn(model.controls, name)
+    const targetId: string | undefined =
+      model.controls && Object.hasOwn(model.controls, name)
         ? model.controls[name]
-        : undefined;
+        : joints.has(name)
+          ? name
+          : undefined;
     if (targetId === undefined || !joints.has(targetId)) {
       unresolvedDrive = true;
       continue;
@@ -176,10 +178,17 @@ export function openingFill(
       ? Math.min(high, Math.max(low, value))
       : value - 360 * Math.round(value / 360);
     const driveName: string = resolvedJoints.get(joint.id) ?? joint.id;
-    const asked: number | undefined = state?.[joint.id]?.[0] ??
-      state?.[driveName]?.[0] ??
-      fill.values?.[driveName] ??
-      fill.values?.[joint.id];
+    const stateVal: number | undefined =
+      state && Object.hasOwn(state, joint.id)
+        ? state[joint.id]?.[0]
+        : state && Object.hasOwn(state, driveName)
+          ? state[driveName]?.[0]
+          : undefined;
+    const authoredVal: number | undefined =
+      fill.values && Object.hasOwn(fill.values, driveName)
+        ? fill.values[driveName]
+        : undefined;
+    const asked: number | undefined = stateVal ?? authoredVal;
     // A leaf is drawn at rest, so how far it has moved counts from its home.
     const home: number = channel.home ?? 0;
     const own = owned.get(joint.id);
