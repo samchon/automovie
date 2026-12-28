@@ -31,6 +31,15 @@ describe("sizes that are found together", (): void => {
     near(settleHumanSizes(([size]) => [3 * (size! - 100), size! - 110], [50], [[0, 200]]), [101]);
   });
 
+  test("come to rest where a curved miss remains, without swinging about it", (): void => {
+    // The second miss bends, so each full step passes the least at 0 and lands four fifths as far beyond it. Six of them leave 2.6 of the 10.
+    const [size] = settleHumanSizes(([one]) => {
+      const x: number = one! / 100;
+      return [x + 1, -0.8 * x * x + x - 1];
+    }, [-10], [[-100, 100]], 6);
+    assert.ok(Math.abs(size!) < 0.03, `${size}`);
+  });
+
   test("leave the others their best beside one that stands at its bound", (): void => {
     near(settleHumanSizes(([one, two]) => [one! + two! - 100, 0.1 * (one! - 80)], [10, 10], [[0, 40], [0, 100]]), [40, 60]);
   });

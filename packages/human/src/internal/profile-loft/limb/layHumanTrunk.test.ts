@@ -215,6 +215,22 @@ test.each([
   }
 });
 
+// No tape of 1,220 mm goes round this breadth and depth together with the breasts. The answer to such measures is the tape, and a notice of both.
+test("a chest box too large for its tape yields its breadth and depth and tells both", (): void => {
+  const { imani } = HUMAN_CAST;
+  const params: IAutoMovieHumanParameters = { ...imani!.parameters, body: { ...imani!.parameters.body, anatomy: {
+    ...imani!.parameters.body.anatomy, chestBreadth: 395, chestDepth: 368,
+  } } };
+  const notes: IAutoMovieConstructionDiagnostic[] = [];
+  const { tube, form } = layHumanTrunk(humanCanonicalJointsOf(params), humanBodyAnatomyResolve(params), notes);
+  const told: string[] = notes.map(({ detail }) => detail.split(" ")[0]!);
+  assert.ok(told.includes("chestBreadth") && told.includes("chestDepth"), notes.map(({ detail }) => detail).join("\n"));
+  assert.ok(!told.includes("chestCircumference"));
+  const { place } = form.breast!;
+  const tape: number = tapeHumanPoints(Array.from({ length: 720 }, (_, i) => tube.at(place, i / 2)).map(([x, , z]) => [x, z]));
+  assert.ok(Math.abs(tape - 1220) <= BUDGET, `${tape}`);
+});
+
 // The net of the skin is cut on one person and carried to the next by the places and directions of the trunk.
 describe.each([
   ["averageWoman", HUMAN_TEST_PEOPLE.averageWoman.params], ["hana", HUMAN_CAST.hana!.parameters], ["F1", F1_PARAMETERS],
@@ -242,9 +258,55 @@ describe.each([
 /** Fits of the whole trunk, their rounds and the chests they tried, as counted on 2026-12-28. */
 const EFFORT: Readonly<Record<string, NonNullable<IHumanTrunk["effort"]>>> = {
   averageWoman: { fits: 2, rounds: 14, trials: 279 }, averageMan: { fits: 2, rounds: 21, trials: 0 },
-  heavyMan: { fits: 3, rounds: 33, trials: 0 }, largeMan: { fits: 4, rounds: 40, trials: 0 },
-  child: { fits: 2, rounds: 18, trials: 421 }, eli: { fits: 3, rounds: 30, trials: 0 },
+  heavyMan: { fits: 3, rounds: 33, trials: 0 }, largeMan: { fits: 4, rounds: 39, trials: 0 },
+  child: { fits: 2, rounds: 18, trials: 421 }, eli: { fits: 2, rounds: 22, trials: 0 },
+  hana: { fits: 4, rounds: 36, trials: 779 }, imani: { fits: 3, rounds: 38, trials: 666 }, F1: { fits: 6, rounds: 55, trials: 1373 },
+  amara: { fits: 2, rounds: 16, trials: 322 }, yuna: { fits: 2, rounds: 16, trials: 396 },
+  reva: { fits: 2, rounds: 14, trials: 331 }, keiko: { fits: 2, rounds: 20, trials: 555 },
 };
+
+// Square ribs without breasts also fill a tape, and a search that rests there misses the bust points or takes sixty rounds. Seen on the
+// skin, the foremost points of the ribs then lie elsewhere than those of the breasts.
+test.each(["amara", "yuna", "reva", "keiko"])("the ribs of %s leave their breasts the bust points", (name): void => {
+  const params: IAutoMovieHumanParameters = HUMAN_CAST[name]!.parameters;
+  const body = humanBodyAnatomyResolve(params);
+  const notes: IAutoMovieConstructionDiagnostic[] = [];
+  const { tube, form, effort } = layHumanTrunk(humanCanonicalJointsOf(params), body, notes);
+  assert.deepEqual(notes.filter(({ detail }) => /^(?:chest|bust|sideNeckToBustPoint)/.test(detail)), []);
+  const front: AutoMovieVector3Tuple[] = Array.from({ length: 361 }, (_, i) => tube.at(form.breast!.place, i / 4));
+  const foremost: AutoMovieVector3Tuple = front.reduce((far, one) => (one[2] > far[2] ? one : far));
+  assert.ok(Math.abs(2 * foremost[0] - body.bustPointWidth) <= BUDGET, `${2 * foremost[0]} for ${body.bustPointWidth}`);
+  // The median lies between two breasts and not on the ribs before them.
+  assert.ok(foremost[2] - front.at(-1)![2] > 10, `${foremost[2]} before ${front.at(-1)![2]}`);
+  tellEffort(name, effort!);
+});
+
+// A later start that falls into another hollow is given up at once, and ribs that no start meets are not fitted twice.
+test.each(["F1", "hana", "imani"])("the trunk of %s comes to rest in few fits, rounds and chests", (name): void => {
+  const parameters: IAutoMovieHumanParameters = name === "F1" ? F1_PARAMETERS : HUMAN_CAST[name]!.parameters;
+  tellEffort(name, layHumanTrunk(humanCanonicalJointsOf(parameters), humanBodyAnatomyResolve(parameters)).effort!);
+});
+
+// No measure tells how far the back stands at the high hip. Laid by the front's own share, a long tape there stood out behind the buttocks.
+test.each((["averageWoman", "averageMan", "heavyMan", "child"] as const).flatMap((name) => [0.95, 1, 1.05].map((share) => [name, share] as const)))(
+  "the back of %s goes in from the seat to the waist with a high hip of %s times its own", (name, share): void => {
+    const { params } = HUMAN_TEST_PEOPLE[name];
+    const own: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(params);
+    const body: IAutoMovieHumanBodyMeasures = { ...own, highHipCircumference: share * (own.highHipCircumference ?? 0.45 * own.hipCircumference + 0.55 * own.waistCircumference) };
+    const { tube, form } = layHumanTrunk(humanCanonicalJointsOf(params), body);
+    const { seat, waist } = form.hip!;
+    const outline = (place: number): number => Math.min(...Array.from({ length: 19 }, (_, i) => tube.at(place, -90 + 5 * i)[2]));
+    const course: string = Array.from({ length: 13 }, (_, i) => outline(seat + (waist - seat) * i / 12).toFixed(1)).join(", ");
+    assert.deepEqual(turnsOf(seat, waist, outline), [], course);
+    assert.ok(outline(waist) > outline(seat), course);
+  });
+
+/** Another form may take a quarter more. Before 2026-12-28 every fit of the average woman went on to its sixtieth round. */
+function tellEffort(name: string, effort: NonNullable<IHumanTrunk["effort"]>): void {
+  const counted = EFFORT[name]!;
+  for (const key of ["fits", "rounds", "trials"] as const)
+    assert.ok(effort[key] <= 1.25 * counted[key], `${JSON.stringify(effort)} for ${JSON.stringify(counted)}`);
+}
 
 describe.each(PEOPLE)("layHumanTrunk of %s", (name, params): void => {
   const body: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(params);
@@ -281,11 +343,7 @@ describe.each(PEOPLE)("layHumanTrunk of %s", (name, params): void => {
   });
 
   test("comes to rest in few fits, rounds and chests", (): void => {
-    const effort = lay().trunk.effort!;
-    const counted = EFFORT[name]!;
-    // Another form may take a quarter more. Before 2026-12-28 every fit of the average woman went on to its sixtieth round.
-    for (const key of ["fits", "rounds", "trials"] as const)
-      assert.ok(effort[key] <= 1.25 * counted[key], `${JSON.stringify(effort)} for ${JSON.stringify(counted)}`);
+    tellEffort(name, lay().trunk.effort!);
   });
 
   test("gives the head the same neck as the trunk", (): void => {

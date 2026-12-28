@@ -25,13 +25,15 @@ const TOLERANCE: number = 0.01;
 /** A breadth and a depth are read with a calliper, to a tenth of a millimetre. */
 const CALLIPER: number = 0.1;
 /**
- * ESTIMATE: millimetres by which the girth of a person's ribs under the breasts differs from that of the form, and squareness by which ribs
- * differ from those of the form. No measure reads them, so they only choose among the chests that have what is measured. The breadth
+ * ESTIMATE: millimetres by which the girth of a person's ribs under the breasts differs from that of the form and their depth from `RIBS`,
+ * and squareness by which ribs differ from those of the form. No measure reads them, so they only choose among the chests that have what is
+ * measured. Without the depth, nearly flat ribs with breasts that stand 80 to 130 mm before them fill the same tape. The breadth
  * counts by its millimetres only where the tape is too short for the ribs that were asked for. Breasts lie before the ribs and reach
  * hardly past them to the side, so what they add to the breadth counts by its millimetres too. Without it a long tape goes sideways.
  */
-const CAGE: { readonly girth: number; readonly breadth: number; readonly beside: number; readonly square: number } = {
+const CAGE: { readonly girth: number; readonly depth: number; readonly breadth: number; readonly beside: number; readonly square: number } = {
   girth: 20,
+  depth: 10,
   breadth: 3,
   beside: 2,
   square: 0.05,
@@ -46,10 +48,19 @@ const AXIS: readonly [least: number, most: number] = [0.1, 2];
 const SQUARED: number = 100;
 /** The tape over the bust counts by this length, so that it still agrees where the breadth and the depth are some centimetres off. */
 const FIRST: number = 2e-3;
-/** ESTIMATE: four fifths of the full depth give the initial cage and its unmeasured back. */
+/** ESTIMATE: four fifths of the full depth over the breasts are ribs. That gives the initial cage, its unmeasured back and the depth towards which `CAGE` leans. */
 const RIBS: number = 0.8;
 /** Steps that the sizes of the chest take together before the other stations take theirs. More would settle it on neighbours that still move. */
 const TOGETHER: number = 4;
+/** Steps with which the first round looks for the hollow in which the search then rests. */
+const ALONE: number = 10;
+/** Own choice: depth of the ribs before their breadth from which the first round starts. From 0.4 to 0.5 every adult woman of the cast comes to the same chest. */
+const SHALLOW: number = 0.45;
+/**
+ * Own choice: a later fit whose chest misses a measure by fewer times its tolerance rests where the earlier one did, a millimetre of a
+ * calliper off at most. The hollows without breasts missed the tape by more than a thousand times its own.
+ */
+const HOLLOW: number = 10;
 const ROUNDS: number = 60;
 /** Steps of Newton's method for a rib between the waist and the chest. The next round goes on from where they end. */
 const TIGHTENED: number = 3;
@@ -160,6 +171,7 @@ export function fitHumanLimb(
     })
     ? earlier
     : undefined;
+  const begun: boolean = !!from;
   if (from) form.stations.forEach(({ alone, beside }, i) => {
     // The laid form states the others whole. Here it states where the section lies, and the search what it is like.
     if (alone || beside !== undefined) return;
@@ -415,6 +427,8 @@ export function fitHumanLimb(
             short ? (depth - width * chest[1] / chest[0]) / (scale * FIRST) : (depth - chest[1]) / (scale * CALLIPER),
             slant / (scale * SLANT), Math.min(0, (ahead - full[90]!) / scale - BEFORE) / CALLIPER,
             (tapeHumanSkin(cage) - girths[ribs]!) / (scale * CAGE.girth),
+            // A tape too short for the box leaves no room for breasts that stand too far before the ribs.
+            short ? 0 : (cage[90]! + cage[270]! - RIBS * chest[1]) / (scale * CAGE.depth),
             (spanBetweenRays(full, 0) - spanBetweenRays(cage, 0)) / (scale * CAGE.beside),
             (station.square - square) / CAGE.square, (station.squareAhead! - square) / CAGE.square,
           ];
@@ -434,12 +448,13 @@ export function fitHumanLimb(
           HUMAN_SQUARE_LIMITS[0] * SQUARED,
           HUMAN_SQUARE_LIMITS[1] * SQUARED,
         ];
-        const to: readonly number[] = settleHumanSizes(
-          missesOf,
-          from,
-          [axis, axis, corners, corners],
-          TOGETHER,
-        );
+        const settle = (sizes: readonly number[], rounds: number): readonly number[] =>
+          settleHumanSizes(missesOf, sizes, [axis, axis, corners, corners], rounds);
+        // Ribs that are too deep already fill the tape, so no breast stands out and the slopes do not tell the way back. From shallow
+        // ones the breasts come down as the ribs come forward.
+        const to: readonly number[] = begun || round
+          ? settle(from, TOGETHER)
+          : settle(short ? from : [across, SHALLOW * across, 0, 0], ALONE);
         moved =
           scale * Math.max(...to.map((size, i) => Math.abs(size - from[i]!))) / CALLIPER;
         const { radius, station } = lay(to);
@@ -527,6 +542,13 @@ export function fitHumanLimb(
     if (rank.settled) break;
     state = next;
   }
+  // A search by slopes can rest in a hollow where the chest misses what it can have. One that left the hollow of the earlier rest, and is
+  // twice as far off there, is given up for the form's own. A chest that no ribs meet is as far off as before and stands.
+  const missed: number = Math.max(0, ...best!.misses.map(({ off, yields }) => (yields ? off : 0)));
+  if (from && ribs >= 0 && !short && missed > Math.max(HOLLOW, 2 * from.missed)) {
+    const own: IHumanLimbSkin = fitHumanLimb(form, { girths, owns, swellings, sections, chest, breast }, miss);
+    return { ...own, rest: { ...own.rest!, rounds: own.rest!.rounds + trials, trials: own.rest!.trials + chests } };
+  }
   // One size that two stations ask for is told once, where the skin is farther from it.
   const told: Map<string, IMiss> = new Map();
   for (const one of best!.misses) {
@@ -567,7 +589,7 @@ export function fitHumanLimb(
   return {
     ...skin,
     ribs: (place) => spanRibs(bare.sample(place).radii, place, spanHumanSkin),
-    rest: { ...best!.state, relief, rounds: trials, trials: chests },
+    rest: { ...best!.state, relief, rounds: trials, trials: chests, missed },
   };
 }
 

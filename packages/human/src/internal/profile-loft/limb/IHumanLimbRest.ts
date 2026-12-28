@@ -6,6 +6,8 @@ export interface IHumanLimbRest {
   readonly rounds: number;
   /** Chests under breasts that it tried. */
   readonly trials: number;
+  /** The farthest that a measure of the chest under breasts is off, against its tolerance. */
+  readonly missed: number;
   /** Mean radius of each station, in millimetres. */
   readonly radii: readonly number[];
   readonly stations: readonly IHumanLimbForm.IStation[];
