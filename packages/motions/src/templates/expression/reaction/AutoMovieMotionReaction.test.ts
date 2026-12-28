@@ -76,6 +76,35 @@ describe("Reactions: give, stagger, and fall", (): void => {
     assert.deepEqual(beats.map(sites), beats.map(() => FEET));
   });
 
+  test.each([30, 300])("a stagger reads each of %i step sides once even on consecutive hops", (count): void => {
+    let reads = 0;
+    const step = (index: number): AutoMovieMotionReaction.IStep => ({
+      get side() {
+        ++reads;
+        return index % 3 === 0 ? "left" as const : "right" as const;
+      },
+      goes: 0.01 * (index + 1),
+    });
+    const reaction = AutoMovieMotionReaction.stagger({
+      ...START, id: "staggers", way: { x: 0, z: -1 },
+      steps: [step(0), ...Array.from({ length: count - 1 }, (_, i) => step(i + 1))],
+      tips: 0.25, swings: 0.2, settles: 0.4, tipShare: 0.35, lift: 0.06,
+    });
+    assert.equal(reads, count);
+    const { beats, sites } = readSupports(reaction, "a");
+    assert.equal(beats.length, 2 * count + 5);
+    assert.deepEqual(sites("lifts2"), ["leftSole"]);
+    const landing = find(reaction, "way/named1At5");
+    assert.ok(landing.type === "goal" && landing.aim.type === "frame");
+    assert.deepEqual(landing.aim.frame, onPart("a", "rightSole"));
+    const { y, z } = landing.aim.hold;
+    assert.ok(y.type === "held" && typeof y.value === "object" && y.value.type === "length");
+    assert.equal(y.value.share, 0);
+    assert.ok(z.type === "held" && typeof z.value === "object" && z.value.type === "length");
+    assert.deepEqual(z.value.share, { type: "sum", terms: [{ value: -1, factor: 0.02 }] });
+    assert.deepEqual(sites("caught" + (count - 1)), ["leftSole", "rightSole"]);
+  });
+
   test("who staggers catches each step with the foot that has left the ground", (): void => {
     const { beats, sites, delay } = readSupports(AutoMovieMotionReaction.stagger({
       ...START, id: "staggers", way: { x: 0, z: -1 },

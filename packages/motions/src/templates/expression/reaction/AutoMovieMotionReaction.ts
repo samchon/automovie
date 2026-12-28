@@ -188,11 +188,13 @@ export namespace AutoMovieMotionReaction {
       type: "mass",
       bodies: [bodyOf.id(body)],
     };
-    /** Legs along the way of a foot after so many steps. */
-    const gone = (side: AutoMovieBodySide, count: number): number => steps.slice(0, count).filter((
-      step,
-    ) => step.side === side).at(-1)?.goes ??
-      0;
+    const landings: Record<AutoMovieBodySide, number[]> = { left: [], right: [] };
+    const strides = steps.map(({ side, goes }, index) => {
+      const own = landings[side];
+      const previous = own.at(-1);
+      own.push(index);
+      return { side, goes, before: previous === undefined ? 0 : steps[previous]!.goes };
+    });
     const leaving = (index: number): string => (index === 0
       ? "tipped"
       : `caught${index - 1}`);
@@ -201,18 +203,24 @@ export namespace AutoMovieMotionReaction {
       ...start,
       beats: [beat("still", notices), ...beatsOf(who, [
         { name: "tipped", arrives: tips, hips: open, chest: null, feet: [{ frame: weight, in: shifted(held(weight, who.stood), along(sum({ value: steps[0].goes, factor: tipShare }))), place: { x: 0, z: 0 }, spread: spreadsOf(body).hips }] },
-        ...steps.flatMap(({ side, goes }, index) => [
-          { name: `lifts${index}`, arrives: swings, hips: null, chest: null, feet: [footRaised(side, along(sum({ value: gone(side, index), factor: 0.5 }, { value: goes, factor: 0.5 }), lift))] },
-          { name: `caught${index}`, arrives: swings, hips: open, chest: null, feet: [massOver({ leftSole: 0.5, rightSole: 0.5 })] },
+        ...strides.flatMap(({ side, goes, before }, index) => [
+          { name: `lifts${index}`, arrives: swings, hips: null, chest: null, feet: [footRaised(side, along(sum({ value: before, factor: 0.5 }, { value: goes, factor: 0.5 }), lift))] },
+          { name: `caught${index}`, arrives: swings, hips: open, chest: null, feet: [
+            massOver({ leftSole: 0.5, rightSole: 0.5 }),
+            // A foot that leaves again immediately touches down at one beat only.
+            ...(strides[index + 1]?.side === side ? [footRaised(side, along(goes, 0))] : []),
+          ] },
         ]),
         { name: "stands", arrives: settles, hips: open, chest: null, feet: [massOver({ leftSole: 0.5, rightSole: 0.5 }), trunkAt(0)] },
       ])],
       contacts: SIDES.flatMap((side): readonly IContact[] => {
-        const own: readonly number[] = steps.flatMap((step, index) => (step.side === side ? [index] : []));
+        const own = landings[side];
         const leaves = (order: number): string | null => (own[order] === undefined ? null : leaving(own[order]));
         return [
           ...FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to: leaves(0), sets: null })),
-          ...own.map((index, order) => placed(side, along(steps[index]!.goes), { from: `caught${index}`, to: leaves(order + 1), sets: null })),
+          ...own.flatMap((index, order) => own[order + 1] === index + 1
+            ? []
+            : [placed(side, along(strides[index]!.goes), { from: `caught${index}`, to: leaves(order + 1), sets: null })]),
         ];
       }),
       balanced: [{ bodies: [bodyOf.id(body)], from: "begin", to: "still" }, { bodies: [bodyOf.id(body)], from: "stands", to: null }],
