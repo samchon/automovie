@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryMath,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryRigidTransform,
   type IAutoMovieGeometryPartSpaceCompiled,
@@ -240,8 +241,8 @@ function declaredFrameRotation(
   if (typeof axRaw !== "number" || typeof ayRaw !== "number" || typeof azRaw !== "number") {
     return undefined;
   }
-  const outLen: number = Math.hypot(ox, oy, oz);
-  const alongLen: number = Math.hypot(axRaw, ayRaw, azRaw);
+  const outLen: number = AutoMovieGeometryMath.hypot(ox, oy, oz);
+  const alongLen: number = AutoMovieGeometryMath.hypot(axRaw, ayRaw, azRaw);
   if (!(outLen > 0) || !(alongLen > 0)) return undefined;
   const yx: number = ox / outLen;
   const yy: number = oy / outLen;
@@ -253,7 +254,7 @@ function declaredFrameRotation(
   const px: number = ax - d * yx;
   const py: number = ay - d * yy;
   const pz: number = az - d * yz;
-  const pLen: number = Math.hypot(px, py, pz);
+  const pLen: number = AutoMovieGeometryMath.hypot(px, py, pz);
   if (!(pLen > 1e-9)) return undefined;
   const xx: number = px / pLen;
   const xy: number = py / pLen;

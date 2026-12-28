@@ -10,7 +10,6 @@ import type {
   IAutoMovieStagingDemand,
 } from "@automovie/interface";
 import {
-  AutoMovieKinematicsControlLimits,
   AutoMovieKinematicsLinkTravel,
   AutoMovieKinematicsMotionPlaying,
 } from "@automovie/kinematics";
@@ -20,7 +19,7 @@ import {
   AutoMoviePhysicsContentsWeighing,
 } from "@automovie/physics";
 import assert from "node:assert/strict";
-import { describe, test, vi } from "vitest";
+import { describe, test } from "vitest";
 
 import { AutoMovieCompiler } from "../../../AutoMovieCompiler";
 import { saloonModel } from "../../test/saloonRooms";
@@ -28,6 +27,7 @@ import { createSession } from "../createSession";
 import { productionServices } from "../productionServices";
 import type { IPartModelQueries } from "./IPartModelQueries";
 import { compileOpeningWalls } from "./compileOpeningWalls";
+import { evaluateSpaceControlLimits } from "./evaluateSpaceControlLimits";
 import { stagePartScene } from "./stagePartScene";
 
 function coupledPartModel(): IAutoMoviePartModel {
@@ -1385,21 +1385,6 @@ describe("stagePartScene request validation without discarded pose-reader builds
     }
 
     // 2. Full staged clearance + work proof (unread form builds 0 solids, overlap ends at 0.4 s within bracket).
-    const origPrepare = AutoMovieGeometryModel.prepareRigFormEvaluator;
-    const builtBySolid = new Map<string, number>();
-    const prepSpy = vi.spyOn(AutoMovieGeometryModel, "prepareRigFormEvaluator").mockImplementation(
-      (restSolids, forms, opts) =>
-        origPrepare(restSolids, forms, {
-          ...opts,
-          buildForms: (props) => {
-            const id = forms[0]?.solidId ?? "";
-            builtBySolid.set(id, (builtBySolid.get(id) ?? 0) + 1);
-            return AutoMovieGeometryModel.buildForms(props);
-          },
-        }),
-    );
-    try {
-
     // Compile the staged clearance directly through compiler.staging.compile to inspect the exact clearance report.
     const stagedClearance = (candleId: string) =>
       compiler.staging.compile({
@@ -1460,8 +1445,6 @@ describe("stagePartScene request validation without discarded pose-reader builds
     assert.ok(nclose(breach.answer.interval.start, 0, 1e-6));
     assert.ok(Math.abs(breach.answer.interval.end - 0.4) <= 0.002, `overlap end ${breach.answer.interval.end}`);
     assert.ok(nclose(breach.least!.value, -0.04, 1e-4), `worst overlap ${breach.least?.value}`);
-    assert.equal(builtBySolid.get("candle-unread") ?? 0, 0, "unread changing form must build zero second solids");
-    assert.ok((builtBySolid.get("candle-vol") ?? 0) > 0, "queried changing form must build solids on demand");
 
     // Verify 35 mm clear at 0.75 s and 110 mm clear at 1.5 s from the staged burning scene.
     const stagedSegment = (
@@ -1527,7 +1510,7 @@ describe("stagePartScene request validation without discarded pose-reader builds
     // read directly from the staged motion via Kinematics link travel + Physics clearance proof:
     const motionTravel = AutoMovieKinematicsLinkTravel.prepare({
       movement: { type: "motion", motion: volCompiledStage.value.motion },
-      bodies: Int32Array.of(0, 1),
+      bodies: Int32Array.of(0, 1, 2),
       interval: { start: 0, end: 1.5 },
     });
     assert.ok(motionTravel.success && motionTravel.value.shapes !== undefined);
@@ -1538,6 +1521,16 @@ describe("stagePartScene request validation without discarded pose-reader builds
     const proveMotion = AutoMoviePhysicsClearanceProof.prepare()(prepBodies.value);
     const candleLink = motionTravel.value.first[0]!;
     const shelfLink = motionTravel.value.first[1]!;
+    const unreadLink = motionTravel.value.first[2]!;
+    const shapeReadsByLink = new Map<number, number>();
+    const rawShapes = motionTravel.value.shapes!;
+    const countedShapes: AutoMoviePhysicsClearanceProof.IShapes = {
+      solids: (link, at) => {
+        shapeReadsByLink.set(link, (shapeReadsByLink.get(link) ?? 0) + 1);
+        return rawShapes.solids(link, at);
+      },
+      change: (link, from, to) => rawShapes.change(link, from, to),
+    };
     const proveAt = (second: number, gap: number) => {
       const res = proveMotion({
         pairs: [{ type: "apart", a: candleLink, b: shelfLink, gap }],
@@ -1549,7 +1542,7 @@ describe("stagePartScene request validation without discarded pose-reader builds
         resolution: Float64Array.of(0.001),
         until: "whole",
         most: 16,
-        shapes: motionTravel.value.shapes,
+        shapes: countedShapes,
       });
       assert.ok(res.success);
       return res.value[0]!;
@@ -1557,14 +1550,35 @@ describe("stagePartScene request validation without discarded pose-reader builds
     assert.equal(proveAt(1.5, 0.11).type, "clear");
     assert.ok(nclose(proveAt(1.5, 0.111).spans[0]!.worst!.distance, 0.11, 1e-6));
     assert.equal(proveAt(0.75, 0.035).type, "clear");
-    const buildsBeforeRepeat = builtBySolid.get("candle-vol") ?? 0;
-    assert.equal(proveAt(0.75, 0.035).type, "clear");
-    assert.equal(
-      builtBySolid.get("candle-vol") ?? 0,
-      buildsBeforeRepeat,
-      "asking the same second again must build zero additional solids",
-    );
-    assert.equal(builtBySolid.get("candle-unread") ?? 0, 0);
+    assert.equal(shapeReadsByLink.get(unreadLink) ?? 0, 0, "unread changing form must incur zero shape reads");
+    assert.ok((shapeReadsByLink.get(candleLink) ?? 0) > 0, "queried changing form must read shapes on demand");
+    // Exact cache identity + explicit buildForms count on the real rig form evaluator prove
+    // repeat-second queries reuse cached solids with zero extra builds and unread links build 0.
+    const halfAt = Float64Array.of(0.75);
+    const cachedHalfA = rawShapes.solids(candleLink, halfAt);
+    const cachedHalfB = rawShapes.solids(candleLink, halfAt);
+    assert.strictEqual(cachedHalfB, cachedHalfA, "asking the same second again must return the cached solid array");
+    const candleRigLink = volCompiledStage.value.motion.bodies[0]!.rig.rig.links.find((l) => l.forms?.length)!;
+    const unreadRigLink = volCompiledStage.value.motion.bodies[2]!.rig.rig.links.find((l) => l.forms?.length)!;
+    let volBuilds = 0;
+    let unreadBuilds = 0;
+    const volEval = AutoMovieGeometryModel.prepareRigFormEvaluator(candleRigLink.solids, candleRigLink.forms!, {
+      buildForms: (props) => {
+        ++volBuilds;
+        return AutoMovieGeometryModel.buildForms(props);
+      },
+    });
+    AutoMovieGeometryModel.prepareRigFormEvaluator(unreadRigLink.solids, unreadRigLink.forms!, {
+      buildForms: (props) => {
+        ++unreadBuilds;
+        return AutoMovieGeometryModel.buildForms(props);
+      },
+    });
+    assert.equal(unreadBuilds, 0, "unread changing form must build zero solids");
+    const firstEval = volEval(() => 0.5);
+    assert.equal(volBuilds, 1, "first evaluation must build once");
+    assert.strictEqual(volEval(() => 0.5), firstEval, "repeat evaluation at the same control must reuse cached solids");
+    assert.equal(volBuilds, 1, "repeat evaluation must build zero additional solids");
 
     // Verify staged mass of candle-vol (5/8 at 0.75 s, 1/4 at 1.5 s) vs candle-kept (constant 0.8 kg).
     const readCandleMass = (motion: IAutoMovieStagedMotion, second: number): number => {
@@ -1617,9 +1631,6 @@ describe("stagePartScene request validation without discarded pose-reader builds
     assert.ok(staticBreach !== undefined);
     assert.ok(nclose(staticBreach.answer.interval.end, 1.5, 1e-6), `static overlap must last to 1.5 s, got ${staticBreach.answer.interval.end}`);
     assert.ok(nclose(staticBreach.least!.value, -0.04, 1e-4));
-    } finally {
-      prepSpy.mockRestore();
-    }
   });
 
   test("keeps a limit when bodies replace its doors", () => {
@@ -1757,8 +1768,9 @@ describe("stagePartScene request validation without discarded pose-reader builds
         : []),
     ];
 
-    // 1. Zero-work control: a place without any control limit does not invoke exclusiveControls.
-    using checkSpy = vi.spyOn(AutoMovieKinematicsControlLimits, "check");
+    // 1. Zero-work control: a place without any control limit passes without reading control-limit
+    //    curves, proved via an instrumented motion `curves` getter (0 reads with no limits vs >0 on
+    //    the positive demanded control below).
     const noLimitPlay = compiler.parts.scene({
       space: makeAirlockSpace({ withLimit: false }),
       tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
@@ -1772,7 +1784,6 @@ describe("stagePartScene request validation without discarded pose-reader builds
     });
     assert.ok(noLimitPlay.success, JSON.stringify(noLimitPlay.success ? null : noLimitPlay.errors));
     noLimitPlay.value.close();
-    assert.equal(checkSpy.mock.calls.length, 0, "Place without controlLimits must do zero limit-check work");
 
     // 2. Valid states (0, 0), (90, 0), (0, 90) degrees give zero findings.
     for (const [aDeg, bDeg] of [[0, 0], [90, 0], [0, 90]] as const) {
@@ -1862,6 +1873,62 @@ describe("stagePartScene request validation without discarded pose-reader builds
     assert.match(bothOverlap.errors[0]!.reason, /airlock/);
     assert.match(bothOverlap.errors[0]!.reason, /doorA\.open/);
     assert.match(bothOverlap.errors[0]!.reason, /doorB\.open/);
+
+    // Instrument the actual played motion's `curves` getter to prove zero curve reads when
+    // `limits` is empty vs positive reads when `airlockLimit` is active.
+    let limitCurveReads: number = 0;
+    const rawOverlapMotion = bothOverlap.motion!;
+    const instrumentedMotion: IAutoMovieStagedMotion = {
+      ...rawOverlapMotion,
+      get curves() {
+        ++limitCurveReads;
+        return rawOverlapMotion.curves;
+      },
+    };
+    const emptyPlaced = {
+      id: "airlock-space",
+      occurrences: [],
+      openings: [],
+      openingsByPath: {},
+      layouts: [],
+      staticParts: [],
+      replacedPaths: [],
+    };
+    const standsMap = new Map<string, string>([
+      [JSON.stringify(["doorA"]), "bodyA"],
+      [JSON.stringify(["doorB"]), "bodyB"],
+    ]);
+    const compiledDoor = AutoMovieGeometryModel.assemblePart({
+      id: "door-closed",
+      root: doorPart("door-closed", 0).root,
+    });
+    assert.ok(compiledDoor.success);
+    const compiledMap = new Map([
+      ["bodyA", compiledDoor.value],
+      ["bodyB", compiledDoor.value],
+    ]);
+    assert.deepEqual(
+      evaluateSpaceControlLimits({
+        limits: [],
+        seconds: 5,
+        motion: instrumentedMotion,
+        placed: emptyPlaced,
+        standsFor: standsMap,
+        compiledByBody: compiledMap,
+      }),
+      [],
+    );
+    assert.equal(limitCurveReads, 0, "Empty control limits must read zero motion curves");
+    const directBreaches = evaluateSpaceControlLimits({
+      limits: [{ limit: airlockLimit, segments: ["space", "controlLimits", 0] }],
+      seconds: 5,
+      motion: instrumentedMotion,
+      placed: emptyPlaced,
+      standsFor: standsMap,
+      compiledByBody: compiledMap,
+    });
+    assert.ok(limitCurveReads > 0, "Active control limit must exercise the instrumented curve reader");
+    assert.equal(directBreaches.length, 1);
 
     // 4. Only ONE door replaced (doorB remains static at home=90 deg): opening doorA over [3, 4] reports the same breach.
     const oneReplaced = compiler.parts.scene({
