@@ -96,7 +96,7 @@ function flops(name: string, { bar, rises, falls }: IFlop): IStagedCase {
         at: { x: over.x, y: 0, z: over.z }, fixed: true,
       }),
       placeModel({
-        declaration: AutoMovieArchetypeLandingMat.create({ location: here(), id: "mat", kind: "highJump", mass: 450, foam: FOAM }),
+        declaration: partModel("mat", AutoMovieArchetypeLandingMat.part({ kind: "highJump", massKg: 450, foam: FOAM })),
         at: { x: over.x - 0.5, y: 0, z: over.z + 2.1 }, fixed: true,
       }),
     ],

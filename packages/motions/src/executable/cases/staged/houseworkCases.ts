@@ -155,7 +155,7 @@ function makesBed(): IStagedCase {
     seconds: 0.3 + 0.9 + 0.2 + 0.7 + 0.5 + 1.4 + 0.8 + 0.2 + 0.7 + 1 + 0.8 + 0.8,
     boxes: [softThing.cloth({ id: "cover", width: 0.7, length: 0.7, matter: "blanket", at: { x: 0, y: BED + 0.001, z: 0.9 }, sites: { leftHem: [7, 0], rightHem: [1, 0], middle: [4, 4] } })],
     things: () => [
-      lying(AutoMovieArchetypePlatformBed.create({ location: here(), id: "bed", kind: "single", height: BED, thickness: 0.2, mass: 45, squeeze: GIVES.mattress }, 1), { at: { x: 0, y: 0, z: 0.82 }, facing: 90, fixed: true }),
+      lying(partModel("bed", AutoMovieArchetypePlatformBed.part({ kind: "single", height: BED, thickness: 0.2, mass: 45, squeeze: GIVES.mattress })), { at: { x: 0, y: 0, z: 0.82 }, facing: 90, fixed: true }),
       lying(partModel("pillow", AutoMovieArchetypePillow.part({ kind: "bed", squeeze: GIVES.pillow })), { at: { x: 0, y: BED + 0.002, z: 0.8 }, facing: 180 }),
     ],
     does: () => [
@@ -298,7 +298,7 @@ function poured(id: string, from: IAutoMovieInstantReference, stops: readonly [I
   });
   return [...letsOut("can", from, [[0, 0], ...water]), propAct.leads(id, from, onPart("can", "roseHead"), [rose(first), ...others.map(rose)], ANYHOW), propAct.leads(`${id} tips`, from, onPart("can"), [tipped(first), ...others.map(tipped)], { ...within(4), ...OPEN_PLACE })];
 }
-const can = () => AutoMovieArchetypeWateringCan.create({ location: here(), id: "can", ...AutoMovieArchetypeWateringCan.REFERENCE, stream: { flow: 0.0001, speed: 0.5, falls: GAP, color: letsOut.WATER } });
+const can = () => partModel("can", AutoMovieArchetypeWateringCan.part({ stream: { flow: 0.0001, speed: 0.5, falls: GAP, color: letsOut.WATER } }));
 
 /** Two plants are watered one after the other, and the can goes back to its place. */
 function watersPlants(): IStagedCase {

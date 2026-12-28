@@ -268,7 +268,7 @@ function chair(fixed: boolean, wheel?: number): IPlacedModel {
     // The sheet gives two sizes of these as ranges.
     : { ...AutoMovieArchetypeWheelchair.MODELS.selfPropelled["ergo3-410-7"], model: "specimen", length: 1.02, footDrop: 0.42, wheelDiameter: 2 * wheel, rimDiameter: hoopOf(wheel) } as const;
   return placeModel({
-    declaration: AutoMovieArchetypeWheelchair.create({ location: here(), id: "chair", kind: "selfPropelled", ...read, wheelLocks: true, swingAwayFootplates: true, removableArmrests: true }, 1), at: ORIGIN, fixed,
+    declaration: partModel("chair", AutoMovieArchetypeWheelchair.part({ kind: "selfPropelled", ...read, wheelLocks: true, swingAwayFootplates: true, removableArmrests: true })), at: ORIGIN, fixed,
   });
 }
 

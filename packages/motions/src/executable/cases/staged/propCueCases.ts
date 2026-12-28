@@ -156,7 +156,7 @@ function inWheelchair(): IStagedCase {
   return companyCase("scene-seated-prop-display", {
     seconds: BEGIN + RAISES + STAYS + BACK + 0.4, persons: [],
     things: (person) => [
-      placeModel({ declaration: AutoMovieArchetypeWheelchair.create({ location: here(), id: "chair", kind: "selfPropelled", model: "ergo3-410-7", wheelLocks: true, swingAwayFootplates: true, removableArmrests: true }, 1), at: ORIGIN, fixed: true }),
+      placeModel({ declaration: partModel("chair", AutoMovieArchetypeWheelchair.part({ kind: "selfPropelled", model: "ergo3-410-7", wheelLocks: true, swingAwayFootplates: true, removableArmrests: true })), at: ORIGIN, fixed: true }),
       placeOnSeat({ person, seat, back: 0.2, sole: 0.4, ahead: 20 }), vessel(),
     ],
     does: () => [

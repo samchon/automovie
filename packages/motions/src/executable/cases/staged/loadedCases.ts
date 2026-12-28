@@ -1,7 +1,6 @@
 import { AutoMovieArchetypeExerciseBall } from "@automovie/archetypes";
 import type { AutoMovieBodySide } from "@automovie/interface";
 
-import { here } from "../../../internal/test/here";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
@@ -20,6 +19,7 @@ import { limbs } from "./limbs";
 import type { sized } from "../../../internal/whole-body/sized";
 import { metBy } from "./metBy";
 import { onSides } from "./onSides";
+import { partModel } from "./partModel";
 import { setCase } from "./setCase";
 import { stanceWay } from "./stanceWay";
 import { walkCase } from "./walkCase";
@@ -87,7 +87,7 @@ function slam(name: string, rises: 0 | 1): IStagedCase {
       ...holds("bends", "thrown1", "stance"), ...(rises === 1 ? [...holds("top1", "thrown2", "follows1"), ...holds("top2", null, "follows2")] : []),
     ],
     balanced: [...way.balanced, { bodies: ["a"], from: "stance", to: "grips" }],
-    beside: () => [placeModel({ declaration: AutoMovieArchetypeExerciseBall.create({ location: here(), id: "ball", fill: "solid", diameter: 2 * RADIUS, mass: 4, material: "rubber", rebound: { drop: 1.8, rise: rises } }), at: { x: 0, y: 0, z: AWAY } })],
+    beside: () => [placeModel({ declaration: partModel("ball", AutoMovieArchetypeExerciseBall.part({ fill: "solid", diameter: 2 * RADIUS, massKg: 4, material: "rubber", rebound: { drop: 1.8, rise: rises } })), at: { x: 0, y: 0, z: AWAY } })],
     also: [
       metBy(["ball"], ["ground"], { type: "solid", rebound: rises === 1 ? 0.745 : 0 }), ...counts.flatMap((n) => [
         seen.past(onPart("ball", "grip"), "crown", AXES.up, `set/overhead${n}`, { least: 0 }), seen.past("crown", onPart("ball", "grip"), AXES.ahead, `set/overhead${n}`, { least: 0 }), seen.moved("hips", `set/overhead${n}`, `set/thrown${n}`, { least: limbs.leg(-0.645), most: limbs.leg(-0.108) }, AXES.up),
