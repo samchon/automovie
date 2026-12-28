@@ -61,6 +61,7 @@ export function moverOfLoose(
       case "path":
       case "release":
       case "replace":
+      case "set":
         return [];
       case "influence":
         switch (statement.law.type) {

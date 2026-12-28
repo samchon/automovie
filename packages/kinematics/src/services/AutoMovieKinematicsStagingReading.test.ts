@@ -31,6 +31,7 @@ import { readStaged } from "../internal/test/readStaged";
 import { refuseStaged } from "../internal/test/refuseStaged";
 import { stageCord } from "../internal/test/stageCord";
 import { stageSixLegged } from "../internal/test/stageSixLegged";
+import { AutoMovieKinematicsMomentTimes } from "./AutoMovieKinematicsMomentTimes";
 import { AutoMovieKinematicsTreeSweep } from "./AutoMovieKinematicsTreeSweep";
 
 const at = (id: string, offset?: number): IAutoMovieInstantReference => ({ type: "instant", id, ...(offset === undefined ? {} : { offset }) });
@@ -1312,5 +1313,45 @@ describe("Reading of a staging", (): void => {
       }],
     });
     assert.deepEqual(refuseStaged(missing).map(({ kind }) => kind), ["reference"]);
+  });
+
+  test("an environment state set resolves its instant, shifts with it, and rejects empty targets", (): void => {
+    const build = (cueSecond: number): IAutoMovieStaging => stageSixLegged([
+      START,
+      { type: "instant", id: "cue", at: { type: "second", second: cueSecond } },
+      { type: "set", id: "switch", occurrence: ["room", "table"], axis: "layout", to: "cleared", at: at("cue") },
+    ]);
+    const solveAt = (cueSecond: number): { readonly from: number; readonly to: number; readonly second: number } => {
+      const resolved = acceptStaged(readStaged(build(cueSecond)));
+      const found = resolved.statements.find(({ statement }) => statement.type === "set")!;
+      assert.ok(found !== undefined);
+      assert.equal(found.from, found.to);
+      assert.equal(found.bodies.length, 0);
+      const schedule = acceptStaged(AutoMovieKinematicsMomentTimes.solve({
+        moments: resolved.moments,
+        durations: resolved.durations,
+        tolerance: resolved.staging.tolerance.time,
+        events: [],
+        wanted: [],
+        cuts: [],
+      }));
+      return { from: found.from, to: found.to, second: schedule.seconds[found.from]! };
+    };
+    const first = solveAt(0.6);
+    const shifted = solveAt(1.0);
+    assert.equal(first.second, 0.6);
+    assert.equal(shifted.second, 1.0);
+    assert.ok(Math.abs((shifted.second - first.second) - 0.4) < 1e-12);
+
+    const invalid = readStaged(stageSixLegged([
+      START,
+      { type: "set", id: "emptyAxis", occurrence: ["room"], axis: "", to: "cleared", at: at("start") },
+      { type: "set", id: "emptyTo", occurrence: ["room"], axis: "layout", to: "", at: at("start") },
+      { type: "set", id: "emptyPath", occurrence: [""], axis: "layout", to: "cleared", at: at("start") },
+    ]));
+    assert.deepEqual(
+      refuseStaged(invalid).map(({ kind, segments }) => [kind, segments.slice(2).join(".")]),
+      [["missing", "axis"], ["missing", "to"], ["missing", "occurrence"]],
+    );
   });
 });

@@ -139,6 +139,7 @@ function jumpingBodies(
     case "manner":
     case "meeting":
     case "path":
+    case "set":
       return [];
   }
 }

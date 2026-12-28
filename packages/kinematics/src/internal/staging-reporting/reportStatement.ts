@@ -64,6 +64,7 @@ export function reportStatement(
     case "meeting":
     case "release":
     case "replace":
+    case "set":
     case "shape":
       return [];
   }

@@ -54,6 +54,7 @@ export function fillTolerance(
     case "meeting":
     case "release":
     case "replace":
+    case "set":
     case "shape":
       return statement;
   }

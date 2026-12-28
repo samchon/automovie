@@ -190,6 +190,7 @@ export function askStatement(
     case "manner":
     case "release":
     case "replace":
+    case "set":
     case "shape":
       return [];
   }

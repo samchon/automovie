@@ -86,3 +86,53 @@ test("a replacement covers only the named bodies of its own moment", () => {
       : [["change", 0, 3], ["other", 0], ["other", 1], ["other", 2], ["other", 3]]);
   }
 });
+
+test("an environment state set writes a change event at its solved instant", () => {
+  const { staging, schedule } = relateBodies({
+    bodies: [{ rig: GROUND_RIG, id: "floor" }],
+    instants: { cue: 0.6 }, relations: [], end: 2,
+  });
+  const cue = staging.statements[0]!;
+  const setStatement: typeof staging.statements[number] = {
+    address: { path: ["switch"], passes: [] },
+    statement: {
+      type: "set",
+      id: "switch",
+      occurrence: ["room", "table"],
+      axis: "layout",
+      to: "cleared",
+      at: { type: "instant", id: "cue" },
+    },
+    from: cue.from,
+    to: cue.from,
+    cuts: new Int32Array(0),
+    moments: Int32Array.of(cue.from),
+    frames: [],
+    coordinates: [],
+    sets: [],
+    bodies: new Int32Array(0),
+    statements: new Int32Array(0),
+    rank: null,
+  };
+  const nextStaging = { ...staging, statements: [...staging.statements, setStatement] };
+  const runAt = (second: number) => {
+    const seconds = Float64Array.from(schedule.seconds);
+    seconds[cue.from] = second;
+    return writeEvents(
+      nextStaging,
+      { ...schedule, seconds },
+      { start: 0, end: 2 },
+      [],
+      Int32Array.of(-1, -1),
+      (finding) => assert.fail(finding.reason),
+    );
+  };
+  const first = runAt(0.6).filter(({ kind }) => kind === "change");
+  assert.deepEqual(first.map(({ second, statement, bodies, relation }) => [second, statement.path, Array.from(bodies), relation]), [
+    [0.6, ["switch"], [], -1],
+  ]);
+  const shifted = runAt(1.0).filter(({ kind }) => kind === "change");
+  assert.deepEqual(shifted.map(({ second, statement, bodies, relation }) => [second, statement.path, Array.from(bodies), relation]), [
+    [1.0, ["switch"], [], -1],
+  ]);
+});

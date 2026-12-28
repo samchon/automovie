@@ -37,7 +37,7 @@ export function boundStatement(
     statement.when.type === "moment";
   const { node, part } = entry;
   if (part !== undefined) boundPart(part);
-  else if (single === false && statement.type !== "replace") {
+  else if (single === false && statement.type !== "replace" && statement.type !== "set") {
     const least: number = Math.max(time, rampOf(statement));
     // One key alone takes no time.
     if (statement.type !== "keys" || from !== to || rampOf(statement) > time) {

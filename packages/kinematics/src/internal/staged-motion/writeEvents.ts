@@ -60,6 +60,7 @@ export function writeEvents(
       continue;
     }
     const changes: boolean = type === "replace" ||
+      type === "set" ||
       type === "lock" ||
       type === "cut" ||
       type === "shape";

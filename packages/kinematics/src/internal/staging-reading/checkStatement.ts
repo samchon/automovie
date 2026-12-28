@@ -285,6 +285,14 @@ export function checkStatement(
     case "condition":
       warnEmptyPredicates(report, [...segments, "that"], statement.that);
       break;
+    case "set":
+      if (statement.occurrence.length === 0 || statement.occurrence.some((part) => part.length === 0))
+        missing(["occurrence"], "A non-empty environment occurrence path", "The set names no environment occurrence.");
+      if (statement.axis.length === 0)
+        missing(["axis"], "An axis name", "The set names no state axis.");
+      if (statement.to.length === 0)
+        missing(["to"], "A state value", "The set names no target state.");
+      break;
     case "release":
       break;
   }

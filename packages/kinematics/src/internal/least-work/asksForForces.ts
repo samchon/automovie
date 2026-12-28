@@ -46,6 +46,7 @@ export function asksForForces(
     case "relation":
     case "release":
     case "replace":
+    case "set":
     case "shape":
       return false;
   }

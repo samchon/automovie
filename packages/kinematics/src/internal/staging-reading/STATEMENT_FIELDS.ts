@@ -436,6 +436,13 @@ export const STATEMENT_FIELDS: Readonly<Record<string, StatementFields>> = {
     ends: list(body),
     begins: list(record({ body, at: frame })),
   },
+  set: {
+    ...node,
+    occurrence: value,
+    axis: value,
+    to: value,
+    at: moment,
+  },
   lock: {
     ...node,
     during: interval,

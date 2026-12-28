@@ -114,6 +114,7 @@ export function statementDemand(
         statements: Array.from(one.statements),
       };
     case "condition":
+    case "set":
       return demand([]);
   }
 }

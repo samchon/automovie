@@ -68,6 +68,7 @@ export function boundMoments(
       number < 0 ||
       limitedById.size === 0 ||
       node.type === "replace" ||
+      node.type === "set" ||
       node.type === "manner"
     )
       continue;
