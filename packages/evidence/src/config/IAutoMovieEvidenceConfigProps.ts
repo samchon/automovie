@@ -49,4 +49,12 @@ export interface IAutoMovieEvidenceConfigProps {
    * Setting `"disabled"` or `"complete"` keeps research checks inactive.
    */
   research?: AutoMovieEvidenceProductionStage;
+
+  /**
+   * Requires an explicit `satisfied: true` verdict on every positive
+   * acknowledgement across the assembled story, screenplay, engineering,
+   * development and research references. Defaults to `false` to preserve older
+   * production configurations.
+   */
+  requireSatisfied?: boolean;
 }
