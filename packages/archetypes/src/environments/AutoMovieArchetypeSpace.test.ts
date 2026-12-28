@@ -1729,7 +1729,7 @@ test("binds a replacement kitchen appliance and both counters to their explicit 
 test("rejects fractional and empty keyed furnishing groups before materializing a plan", () => {
   const f = AutoMovieArchetypeEnvironmentFurnishing;
   const plan = { id: "room", width: 8, depth: 8, aisle: 1 };
-  for (const count of [1.5, 0, -1, NaN, Infinity, 2 ** 32]) {
+  for (const count of [1.5, 0, -1, NaN, Infinity, 4_294_967_296]) {
     assert.throws(() => f.gymSpace({ ...plan, stations: count }), /stations/);
     assert.throws(() => f.cafeSpace({ ...plan, tables: count }), /tables/);
     assert.throws(() => f.officeSpace({ ...plan, desks: count }), /desks/);

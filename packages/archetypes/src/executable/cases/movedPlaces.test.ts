@@ -1,4 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelPlace,
@@ -241,7 +242,7 @@ for (const side of [8, 16])
               assert.equal(span.to[axis], outside);
               assert.equal(span.from.y, 1 - dip);
               assert.equal(span.to.y, 1);
-              assert.ok(Math.abs(span.length - Math.hypot(7 / 32 + radius, dip)) < 1e-12);
+              assert.ok(Math.abs(span.length - AutoMovieGeometryMath.hypot(7 / 32 + radius, dip)) < 1e-12);
             }
           }
         }
@@ -854,7 +855,7 @@ test.each(Object.keys(MOVED))("the part keeps the places of the old %s", (name):
     const found = kept.get(renamed[place.id] ?? place.id);
     if (found === undefined) return [`${place.id} is missing`];
     const [from, to] = [place.frame, found.frame];
-    const off: number = Math.hypot(
+    const off: number = AutoMovieGeometryMath.hypot(
       to.translation.x - from.translation.x,
       to.translation.y - from.translation.y,
       to.translation.z - from.translation.z,
@@ -911,5 +912,5 @@ function angle(a: Rotation, b: Rotation): number {
   const y: number = a.w * b.y - b.w * a.y - (a.z * b.x - a.x * b.z);
   const z: number = a.w * b.z - b.w * a.z - (a.x * b.y - a.y * b.x);
   const w: number = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
-  return (2 * Math.atan2(Math.hypot(x, y, z), Math.abs(w)) * 180) / Math.PI;
+  return (2 * AutoMovieGeometryMath.atan2(AutoMovieGeometryMath.hypot(x, y, z), Math.abs(w)) * 180) / Math.PI;
 }
