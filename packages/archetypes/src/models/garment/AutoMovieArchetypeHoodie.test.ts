@@ -215,7 +215,7 @@ describe("AutoMovieArchetypeHoodie", (): void => {
   });
 
   it("cuts ribbed cuffs and hem bands in their own fabric for both pullover and zip-up hoodies", (): void => {
-    const rib = { id: "rib-knit", density: 0.34, thickness: 0.0015, warp: 420, weft: 110, shear: 28, bending: 0.00004, damping: 0.02 } as const;
+    const rib = { id: "rib-knit", density: 0.34, thickness: 0.0015, warp: 420, weft: 110, shear: 28, bending: 0.00004, damping: 0.02, friction: 0.5 } as const;
     const pull = cut({ ...PULLOVER, cuffFabric: rib, hemFabric: rib });
     const zip = cut({ ...ZIP_UP, cuffFabric: rib, hemFabric: rib });
     assert.ok(pull.success && zip.success, JSON.stringify([pull, zip]));

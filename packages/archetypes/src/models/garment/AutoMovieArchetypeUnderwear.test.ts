@@ -37,6 +37,7 @@ const FABRIC: IAutoMovieGarmentFabric = {
   shear: 50,
   bending: 0.0001,
   damping: 0,
+  friction: 0.5,
 };
 
 /**

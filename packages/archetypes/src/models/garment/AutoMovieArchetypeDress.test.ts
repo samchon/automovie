@@ -191,6 +191,7 @@ describe("AutoMovieArchetypeDress", (): void => {
       shear: 70,
       bending: 0.00004,
       damping: 0.015,
+      friction: 0.5,
     };
     const skirtFabric: NonNullable<AutoMovieArchetypeDress.ISkirt["fabric"]> = {
       id: "silk-organza",
@@ -201,6 +202,7 @@ describe("AutoMovieArchetypeDress", (): void => {
       shear: 60,
       bending: 0.00002,
       damping: 0.01,
+      friction: 0.5,
     };
     const plain = cutGarment(AutoMovieArchetypeDress.draft(undefined, dressParams()));
     const dressed = cutGarment(

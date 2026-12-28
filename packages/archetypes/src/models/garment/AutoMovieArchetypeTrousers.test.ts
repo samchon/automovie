@@ -337,6 +337,7 @@ describe("AutoMovieArchetypeTrousers", (): void => {
       shear: 85,
       bending: 0.00005,
       damping: 0.015,
+      friction: 0.5,
     };
     const button = { shape: { type: "sphere", radius: 0.008 }, mass: 0.005 } as const;
     const plain = cutGarment(AutoMovieArchetypeTrousers.draft(undefined, params));

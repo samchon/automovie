@@ -757,7 +757,7 @@ describe("AutoMovieArchetypeShirt", (): void => {
   });
 
   it("cuts a hem band with its own fabric when hemBand or hemFabric is stated", (): void => {
-    const rib = { id: "rib-knit", density: 0.28, thickness: 0.0012, warp: 400, weft: 120, shear: 30, bending: 0.00004, damping: 0.02 } as const;
+    const rib = { id: "rib-knit", density: 0.28, thickness: 0.0012, warp: 400, weft: 120, shear: 30, bending: 0.00004, damping: 0.02, friction: 0.5 } as const;
     const cut = cutShirt({ cuffFabric: rib, hemFabric: rib, hemBand: 0.05 });
     const ribbed = cut.pattern.panels.filter(({ fabric }) => fabric?.id === "rib-knit").map(({ id }) => id).sort();
     assert.deepEqual(ribbed, [

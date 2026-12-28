@@ -122,6 +122,7 @@ describe("AutoMovieArchetypeSock", (): void => {
       shear: 45,
       bending: 0.00003,
       damping: 0.02,
+      friction: 0.5,
     };
     const plain = cut();
     const knit = cut({ fabric });

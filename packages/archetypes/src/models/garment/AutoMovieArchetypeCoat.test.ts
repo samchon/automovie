@@ -251,7 +251,7 @@ describe("AutoMovieArchetypeCoat", (): void => {
   });
 
   it("cuts ribbed cuffs and a ribbed hem band in their own fabric", (): void => {
-    const rib = { id: "rib-knit", density: 0.32, thickness: 0.0014, warp: 400, weft: 120, shear: 30, bending: 0.00004, damping: 0.02 } as const;
+    const rib = { id: "rib-knit", density: 0.32, thickness: 0.0014, warp: 400, weft: 120, shear: 30, bending: 0.00004, damping: 0.02, friction: 0.5 } as const;
     const result = cut({ ...KINDS[3]!, cuffFabric: rib, hemFabric: rib, hemBand: 0.06 });
     assert.ok(result.success, result.success ? "" : JSON.stringify(result));
     const ribbed = result.value.pattern.panels.filter(({ fabric }) => fabric?.id === "rib-knit").map(({ id }) => id).sort();

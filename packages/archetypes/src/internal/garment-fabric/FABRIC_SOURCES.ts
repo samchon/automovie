@@ -17,4 +17,5 @@ export const FABRIC_SOURCES = {
   shear: "ESTIMATE",
   bending: "ESTIMATE",
   damping: "ESTIMATE",
+  friction: "ESTIMATE",
 } as const;
