@@ -22,6 +22,54 @@ function resize(tongue: IAutoMovieHumanTongueRest, size: number): IAutoMovieHuma
   };
 }
 
+test("reads the enclosing interval on uneven tongue sections including both round ends", () => {
+  const knots = [0, 1, 2, 3, 7, 11, 15, 16];
+  const rows: IHumanTongueSection[] = knots.map((k, i) => {
+    const half = k === 0 || k === 16 ? 0 : i;
+    return { share: k / 16, centre: 3 * i, half, up: 2 * half, down: 4 * half };
+  });
+  for (const [i, row] of rows.entries()) {
+    assert.deepEqual(readHumanTongueSection(rows, row.share), row);
+    if (!i) continue;
+    const share = (row.share + rows[i - 1]!.share) / 2;
+    const half = i === 1 ? Math.sqrt(0.75) : i === rows.length - 1 ? 6 * Math.sqrt(0.75) : i - 0.5;
+    assert.deepEqual(readHumanTongueSection(rows, share), {
+      share, centre: 3 * (i - 0.5), half, up: 2 * half, down: 4 * half,
+    });
+  }
+  assert.deepEqual(readHumanTongueSection(rows, -1), { ...rows[0], share: -1 });
+  assert.deepEqual(readHumanTongueSection(rows, 2), { ...rows.at(-1), share: 2 });
+});
+
+test.each([16, 32])("locates a tongue point among %i uniform spans using its two bounding knots", (n) => {
+  const rows: IHumanTongueSection[] = Array.from({ length: n + 1 }, (_, i) => ({
+    share: i / n, centre: 2 * i, up: 3 * i, down: 2 * i, half: i === n ? 0 : i,
+  }));
+  let visits = 0;
+  const sections = new Proxy(rows, {
+    get(target, property, receiver) {
+      if (typeof property === "string" && /^\d+$/u.test(property)) ++visits;
+      return Reflect.get(target, property, receiver);
+    },
+  });
+  const reads: number[] = [];
+  for (const x of [n - 1.5, n - 1, 0.5, n - 0.5, 1, n - 1.5]) {
+    visits = 0;
+    const share = x / n;
+    const got = readHumanTongueSection(sections, share);
+    const nearEnd = x < 1 || x > n - 1;
+    const base = x < 1 ? 1 : n - 1;
+    const scale = nearEnd ? Math.sqrt(0.75) * base : x;
+    assert.deepEqual(got, {
+      share, centre: 2 * x, up: nearEnd ? Math.sqrt(0.75) * (3 * base) : 3 * x,
+      down: 2 * scale, half: scale,
+    });
+    reads.push(visits);
+  }
+  assert.ok(reads.every((count) => count <= 2 + Math.ceil(Math.log2(n))), JSON.stringify(reads));
+  assert.ok(reads.every((count) => count <= 4), JSON.stringify(reads));
+});
+
 test.each([0.8, 1, 1.2])("a raised blade of size %s keeps its underside below the widest point", (size: number): void => {
   const tongue: IAutoMovieHumanTongueRest = resize({
     back: 0,

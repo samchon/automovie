@@ -8,6 +8,7 @@ import type {
 import { HUMAN_MOUTH_CLOSED } from "../mouth/HUMAN_MOUTH_CLOSED";
 import type { IHumanToothCrownSections } from "./IHumanToothCrownSections";
 import { humanToothCrownSections } from "./humanToothCrownSections";
+import { humanToothLabialAxis } from "./humanToothLabialAxis";
 
 /** Metres by which each crown is grown, and within which the drop is found. */
 const MARGIN: number = HUMAN_MOUTH_CLOSED / 1000;
@@ -27,18 +28,28 @@ const REACH: number = 2 * MARGIN + 1e-12;
 export function humanBiteClearance(
   teeth: readonly IAutoMovieHumanToothPlacement[],
 ): number {
-  function row(jaw: "upper" | "lower"): ICrown[] {
-    return teeth
-      .filter(
-        (tooth: IAutoMovieHumanToothPlacement): boolean => tooth.jaw === jaw && !tooth.crown.missing,
-      )
-      .map(bound);
+  const rows: Record<"upper" | "lower", IAutoMovieHumanToothPlacement[]> = { upper: [], lower: [] };
+  const sides = { upper: 0, lower: 0 };
+  const side = (tooth: IAutoMovieHumanToothPlacement): number => tooth.side === "left" ? 1 : 2;
+  for (const tooth of teeth) {
+    if (tooth.crown.missing) continue;
+    rows[tooth.jaw].push(tooth);
+    sides[tooth.jaw] |= side(tooth);
   }
-  const lower: ICrown[] = row("lower");
-  const pairs: readonly IPair[] = row("upper")
+  function row(jaw: "upper" | "lower", opposing: number): ICrown[] {
+    const crowns: ICrown[] = [];
+    for (const tooth of rows[jaw]) {
+      if ((opposing & side(tooth)) !== 0) crowns.push(bound(tooth));
+      else humanToothLabialAxis(tooth.axis, tooth.out);
+    }
+    return crowns;
+  }
+  const lower: ICrown[] = row("lower", sides.upper);
+  const pairs: readonly IPair[] = row("upper", sides.lower)
     .flatMap((a) => lower.filter((b) => meetsBeside(a, b)).map((b): IPair => ({ a, b, height: b.maxY - a.minY })))
     // The pair that lies deepest in each other settles the drop, and the others are only tested.
     .sort((one, other) => other.height - one.height);
+  if (pairs.length === 0) return 0;
   const cores: Map<ICrown, Separation.ISeparationCore> = new Map();
   /** The hull of a crown, prepared once a pair asks for it. */
   function solid(crown: ICrown): Separation.ISeparationCore {

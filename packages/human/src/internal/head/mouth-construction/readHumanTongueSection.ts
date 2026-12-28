@@ -17,10 +17,28 @@ export function readHumanTongueSection(
   const last: IHumanTongueSection = sections.at(-1)!;
   if (share <= first.share) return { ...first, share };
   if (share >= last.share) return { ...last, share };
-  let k: number = 0;
-  while (sections[k + 1]!.share < share) ++k;
-  const a: IHumanTongueSection = sections[k]!;
-  const b: IHumanTongueSection = sections[k + 1]!;
+  let low: number = 0;
+  let high: number = sections.length - 1;
+  let a: IHumanTongueSection = first;
+  let b: IHumanTongueSection = last;
+  // Estimate the interval by its share of the tongue. Check that knot and
+  // its neighbour, then bisect if the actual spacing differs farther.
+  let guess: number = Math.min(high - 1, Math.ceil(share * high));
+  for (let probe: number = 0; high - low > 1; ++probe) {
+    const mid: number = probe < 2 && guess > low && guess < high
+      ? guess
+      : low + Math.floor((high - low) / 2);
+    const section: IHumanTongueSection = sections[mid]!;
+    if (section.share < share) {
+      low = mid;
+      a = section;
+      guess = mid + 1;
+    } else {
+      high = mid;
+      b = section;
+      guess = mid - 1;
+    }
+  }
   const t: number = (share - a.share) / (b.share - a.share);
   // An end's point has no extent, so its neighbour closes as a round over it.
   const [before, after]: [number, number] =

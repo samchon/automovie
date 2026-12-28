@@ -24,6 +24,30 @@ function incisor(
 }
 
 describe("humanBiteClearance", (): void => {
+  test.each([4, 8])("skips %i unopposed crowns but preserves frame checks and a restored bite", (n) => {
+    let bounds = 0;
+    const free = Array.from({ length: n }, (_, i): IAutoMovieHumanToothPlacement => {
+      const p = incisor("upper", 10);
+      return {
+        ...p, get neck(): IAutoMovieHumanToothPlacement["neck"] {
+          ++bounds;
+          return [0, 10, 5 + 10 * i];
+        },
+      };
+    });
+    const opponent = incisor("lower", -8.5);
+    const missing = { ...opponent, crown: { ...opponent.crown, missing: true } };
+    const opposite = { ...opponent, side: "left" as const };
+    assert.equal(humanBiteClearance([...free, opposite, missing]), 0);
+    const before = bounds;
+    assert.equal(humanBiteClearance([...free, opponent]), humanBiteClearance([incisor("upper", 10), opponent]));
+    assert.ok(bounds > before);
+    bounds = 0;
+    assert.equal(humanBiteClearance(free), 0);
+    assert.throws(() => humanBiteClearance([{ ...opponent, out: opponent.axis }]), /labial direction/);
+    assert.deepEqual({ before, after: bounds }, { before: 0, after: 0 });
+  });
+
   test("returns zero for separated opposing crowns and separates overlapping crowns along Y", (): void => {
     // Upper edge at y = 0 (neck 10, height 10 down); lower edge at y = -2 (neck -12, height 10 up) -> 2 mm clear.
     assert.equal(humanBiteClearance([incisor("upper", 10), incisor("lower", -12)]), 0);
