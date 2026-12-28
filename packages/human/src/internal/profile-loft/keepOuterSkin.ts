@@ -9,7 +9,11 @@ import type { IHumanSurface } from "./IHumanSurface";
  * can stand out of another as a separate crumb. Neither is skin, and no weight
  * reaches them from the skeleton. The notes name each piece that is left out.
  */
-export function keepOuterSkin(surface: IHumanSurface): IHumanSurface {
+export function keepOuterSkin(surface: IHumanSurface): IHumanSurface;
+export function keepOuterSkin(surface: Omit<IHumanSurface, "normals">): Omit<IHumanSurface, "normals">;
+export function keepOuterSkin(
+  surface: Omit<IHumanSurface, "normals"> & Partial<Pick<IHumanSurface, "normals">>,
+): Omit<IHumanSurface, "normals"> {
   const { positions: p, normals, owners, charts, indices } = surface;
   const count = indices.length / 3;
   if (!count) return surface;
@@ -137,7 +141,7 @@ export function keepOuterSkin(surface: IHumanSurface): IHumanSurface {
     ...surface,
     notes: [...surface.notes, ...loose],
     positions: pick(p, 3),
-    normals: pick(normals, 3),
+    ...(normals && { normals: pick(normals, 3) }),
     charts: pick(charts, 2),
     owners: Int32Array.from(kept, (v) => owners[v]!),
     indices: retained.map((v) => places[v]!),

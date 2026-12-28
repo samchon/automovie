@@ -98,6 +98,9 @@ test("separate arms both appear for inspection and only the larger sheet survive
   assert.ok(left > 0 && right > 0);
   assert.ok(raw.notes.some(({ node }) => node === "unused"));
   const skin: IHumanSurface = buildHumanSurface(pair, sketches);
+  const { normals, ...outer } = skin;
+  assert.equal(normals.length, skin.positions.length);
+  assert.deepEqual(buildHumanSurface(pair, sketches, "registration"), outer);
   assert.equal(skin.indices.length, 3 * left);
   assert.ok(skin.positions.every((v, i) => i % 3 !== 2 || v < 0));
   assert.deepEqual(skin.notes.slice(0, raw.notes.length), raw.notes);
@@ -149,3 +152,21 @@ test("a part that is missing or has no breadth is refused by name", (): void => 
   const { half: _, ...bare } = arm!;
   assert.throws(() => buildHumanSurface(joined({ share: 1, of: ["arm"] }), { trunk: trunk!, arm: bare }), /without a breadth: arm/u);
 });
+
+for (const count of [16, 32])
+  test(`Registration skips loft normals before sealing a ${count}-section rod`, (): void => {
+    const length: number = count / 2;
+    const arm = rod(1, 4, length);
+    const rows = Array.from({ length: count }, (_, i) =>
+      arm.rows[2]!.map(([x, , z]): AutoMovieVector3Tuple => [x, i - length, z]));
+    const parts = { arm: { ...arm, rows } };
+    const drawn = buildHumanSurface("arm", parts);
+    assert.equal(drawn.normals.byteLength, 8 * drawn.positions.length);
+    assert.ok(drawn.normals.some((x) => x !== 0));
+    const { normals, ...expected } = drawn;
+    const registered: Omit<IHumanSurface, "normals"> & Partial<Pick<IHumanSurface, "normals">> = buildHumanSurface("arm", parts, "registration");
+    const { normals: discarded, ...actual } = registered;
+    assert.deepEqual(actual, expected);
+    assert.deepEqual(buildHumanSurface("arm", parts).normals, normals);
+    assert.equal(discarded?.byteLength ?? 0, 0);
+  });

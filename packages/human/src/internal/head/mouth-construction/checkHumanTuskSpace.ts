@@ -18,7 +18,7 @@ import { prepareHumanTuskOpening } from "./prepareHumanTuskOpening";
 export function checkHumanTuskSpace(
   selected: readonly ICrown[],
   pieces: readonly IPiece[],
-  surface: (IHumanSurface & { readonly mouth?: IHumanMouth }) | undefined,
+  surface: (Omit<IHumanSurface, "normals"> & { readonly mouth?: IHumanMouth }) | undefined,
   notes: IAutoMovieConstructionDiagnostic[],
 ): void {
   const mesh = (positions: number[], indices: number[]): IAutoMovieMesh =>
@@ -112,7 +112,7 @@ interface ICrown {
 
 /** Extract only skin triangles in the combined bounds of the replacements. */
 function surroundingSkin(
-  source: IHumanSurface,
+  source: Omit<IHumanSurface, "normals">,
   targets: readonly { readonly positions: number[] }[],
 ): { mesh: IAutoMovieMesh; owners: string[][] } {
   const low = [Infinity, Infinity, Infinity];

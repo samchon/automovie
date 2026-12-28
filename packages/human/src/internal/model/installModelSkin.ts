@@ -50,18 +50,32 @@ export function installModelSkin(
   headLayout?: ReturnType<typeof installHumanHeadLayout>,
 ): IQueries {
   const arms = installHumanArms(registry);
-  const surface = registry.register<IPreparation, IRegisteredHumanConstruction.IPacked, IAutoMovieModelReader.Finding>(
+  const measured = registry.register<prepareHumanSkinSurface.IMeasures, IRegisteredHumanConstruction.IPacked, IAutoMovieModelReader.Finding>(
     {
       name: "human.skinSurface",
       execute: (current, key) =>
         prepareHumanSkinSurface(key.input, factories, arms(current), headLayout?.(current)),
     },
   );
+  // Contact and extensions change the binding, never the measured shell.
+  function surface(
+    current: IAutoMovieCompilerQueryContext,
+    { parameters, skeleton, bind, construction }: IPreparation,
+  ) {
+    return measured(current, {
+      input: {
+        parameters,
+        skeleton,
+        ...(bind && { bind }),
+        construction: { accuracy: construction.accuracy },
+      },
+    });
+  }
   const bound = registry.register<IPreparation, IRegisteredBoundSkin, IAutoMovieModelReader.Finding>(
     {
       name: "human.boundSkin",
       execute: (current, key) => {
-        const source = surface(current, key);
+        const source = surface(current, key.input);
         return source.success ? compile(key.input, source.value) : source;
       },
     },
@@ -258,7 +272,7 @@ export function installModelSkin(
   const wearer = registry.register<IPreparation, IRegisteredWearer, IAutoMovieModelReader.Finding>({
     name: "human.skinWearer",
     execute: (current, { input }) => {
-      const result = surface(current, { input });
+      const result = surface(current, input);
       if (!result.success) return result;
       const { mesh, skeleton, bind } = result.value;
       const rig = registeredHumanSkinRig(skeleton, bind, input.identity);
@@ -344,7 +358,7 @@ export function installModelSkin(
     {
       name: "human.wearerContact",
       execute: (current, { input: { preparation, deviation } }) => {
-        const source = surface(current, { input: preparation });
+        const source = surface(current, preparation);
         if (!source.success) return source;
         // Decimate the trimmed rest surface directly without binding weights,
         // morphs, face rigs or an encoded archive.
@@ -390,7 +404,7 @@ export function installModelSkin(
   // The legs carry the skin of the hips. Below the crotch they part into two
   // outlines, which no torso reading accepts.
   const sections: IQueries["sections"] = (context, input) => {
-    const result = surface(context, { input: withCharts(context, input) });
+    const result = surface(context, input);
     if (!result.success) return result;
     const { positions, indices, coordinates, owners } = result.value.mesh;
     return {
@@ -488,12 +502,16 @@ interface IQueries {
 const IMAGE_EDGE: number = 4096;
 
 function compile(
-  { identity }: IPreparation,
+  input: IPreparation,
   source: IRegisteredHumanConstruction.IPacked,
 ): IResult<IRegisteredBoundSkin> {
+  const { identity } = input;
   let binding: ReturnType<typeof bindRegisteredHumanSkin>;
   try {
-    binding = bindRegisteredHumanSkin(source, identity);
+    binding = bindRegisteredHumanSkin({
+      ...source,
+      options: { ...source.options, ...prepareHumanSkinSurface.binding(input) },
+    }, identity);
   } catch (error) {
     if (!(error instanceof RangeError)) throw error;
     return {

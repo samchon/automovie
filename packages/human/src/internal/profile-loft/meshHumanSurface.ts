@@ -21,7 +21,15 @@ import { composeHumanSkin } from "./composeHumanSkin";
  */
 export function meshHumanSurface(
   assembly: IHumanSkinNode, sketches: Readonly<Record<string, IHumanSkinSketch>>,
-): IHumanSurface {
+): IHumanSurface;
+export function meshHumanSurface(
+  assembly: IHumanSkinNode, sketches: Readonly<Record<string, IHumanSkinSketch>>,
+  use: "registration" | undefined,
+): Omit<IHumanSurface, "normals">;
+export function meshHumanSurface(
+  assembly: IHumanSkinNode, sketches: Readonly<Record<string, IHumanSkinSketch>>,
+  use?: "registration",
+): Omit<IHumanSurface, "normals"> {
   const { tree, mirror, used } = composeHumanSkin(assembly, sketches);
   const { turned, crumbs, positions, normals, indices, owners, parts, charts } = AutoMovieGeometryLoftAssembly.mesh(
     tree,
@@ -63,6 +71,7 @@ export function meshHumanSurface(
     indices, owners, parts, charts,
     notes,
     positions: turn(positions, 0.001),
-    normals: turn(normals, 1),
+    // Registration seals and trims the mesh before computing its normals.
+    ...(use !== "registration" && { normals: turn(normals, 1) }),
   };
 }

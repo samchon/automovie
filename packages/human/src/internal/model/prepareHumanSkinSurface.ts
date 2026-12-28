@@ -16,7 +16,6 @@ import { resolveHumanEyeGlobe } from "../head/eye-globe/resolveHumanEyeGlobe";
 import { humanHeadAnatomyResolve } from "../head/head-anatomy/humanHeadAnatomyResolve";
 import { buildHumanMouthPieces } from "../head/mouth-construction/buildHumanMouthPieces";
 import { HUMAN_SKIN_ASSEMBLY } from "../profile-loft/HUMAN_SKIN_ASSEMBLY";
-import type { IHumanSurface } from "../profile-loft/IHumanSurface";
 import { buildHumanSurface } from "../profile-loft/buildHumanSurface";
 import { sealHumanLips } from "../profile-loft/face/sealHumanLips";
 import { sketchHumanOralLining } from "../profile-loft/face/sketchHumanOralLining";
@@ -38,12 +37,12 @@ import { readHumanSkinJoints } from "./readHumanSkinJoints";
  * the skin was asked for and does not show stands in its diagnostics.
  */
 export function prepareHumanSkinSurface(
-  input: IAutoMovieModelProducts.ISkinPreparation,
+  input: prepareHumanSkinSurface.IMeasures | IAutoMovieModelProducts.ISkinPreparation,
   factories?: IAutoMovieHumanPartFactories,
   readArms?: drawHumanArms.Read,
   readLayout?: IHumanHeadLayout.Read,
 ): IAutoMovieResult<IRegisteredHumanConstruction.IPacked, ReturnType<typeof humanFinding>, null> {
-  const { bind, skeleton, identity, construction } = input;
+  const { bind, skeleton, construction } = input;
   if (!bind?.length) return {
     success: false, value: null,
     errors: [humanFinding("human.skin", "unsupported", ["human", "observations"],
@@ -93,10 +92,10 @@ export function prepareHumanSkinSurface(
       mouth,
       features,
     );
-    const surface: IHumanSurface = buildHumanSurface(HUMAN_SKIN_ASSEMBLY, {
+    const surface = buildHumanSurface(HUMAN_SKIN_ASSEMBLY, {
       ...sketches,
       "mouth.sac": sketchHumanOralLining(face.mouth, construction.accuracy),
-    });
+    }, "registration");
     sealHumanLips(drawn.mouth, surface.positions);
     const tusks = input.parameters.design?.parts?.tusks;
     let preparedMouth: Parameters<typeof registerHumanSurface>[0]["preparedMouth"];
@@ -127,9 +126,7 @@ export function prepareHumanSkinSurface(
         },
         feet: input.parameters.extremities?.feet,
         options: {
-          revision: identity,
-          ...(input.branches?.length && { branches: input.branches }),
-          contact: construction.detail === "contact",
+          ...("identity" in input && prepareHumanSkinSurface.binding(input)),
           accuracy: construction.accuracy,
           jaw: head,
           ...(head.face.eyeTurn && { eyeTurn: head.face.eyeTurn }),
@@ -154,6 +151,24 @@ export function prepareHumanSkinSurface(
           error.message,
         ),
       ],
+    };
+  }
+}
+
+export namespace prepareHumanSkinSurface {
+  /** All inputs that can change the neutral skin or its findings. */
+  export interface IMeasures extends Pick<
+    IAutoMovieModelProducts.ISkinPreparation, "parameters" | "skeleton" | "bind"
+  > {
+    readonly construction: Pick<IAutoMovieModelProducts.ISkinPreparation["construction"], "accuracy">;
+  }
+
+  /** Restore the requested binding after the compiler reads the measured surface. */
+  export function binding(input: IAutoMovieModelProducts.ISkinPreparation) {
+    return {
+      revision: input.identity,
+      ...(input.branches?.length && { branches: input.branches }),
+      contact: input.construction.detail === "contact",
     };
   }
 }

@@ -216,15 +216,51 @@ test("abdominal observations invalidate detached preparations before any surface
   }
 });
 
-test("branch edits invalidate detached bindings and removal restores the original preparation", () => {
-  const compiler = new AutoMovieCompiler();
-  const branch: IAutoMovieHumanBranch = {
+function crest(): IAutoMovieHumanBranch {
+  return {
     id: "crest", anchor: "head",
     frame: { position: { x: 0, y: 0.08, z: 0 }, rotation: Q.identity() },
     sections: [0, 0.1].map((at) => ({ at, outline: [
       { x: 0, y: 0.01 }, { x: -0.01, y: 0 }, { x: 0.01, y: 0 },
     ] })),
   };
+}
+
+for (const count of [16, 32])
+  test(`Keep surface errors independent of contact and ${count} branch revisions`, (): void => {
+    const queries = fixture();
+    const plain = identify({
+      construction: { accuracy: 0.0001, detail: "coordinates" },
+      skeleton: { bones: [], centerlines: [], helpers: [] },
+      parameters: createHumanParameterExample(),
+    });
+    const expected = fixture().skin(context, plain);
+    assert.ok(!expected.success && expected.errors.some(({ reason }) => reason.includes("native bind")));
+    for (let i: number = 0; i < count; ++i) {
+      const branch = { ...crest(), id: `crest-${i}` };
+      const edited = identify({
+        ...plain, branches: [branch],
+        construction: { ...plain.construction, detail: i % 2 ? "coordinates" : "contact" },
+      });
+      assert.notEqual(plain.identity, edited.identity);
+      assert.deepEqual(queries.skin(context, edited), expected);
+      assert.deepEqual(queries.skin(context, plain), expected);
+    }
+    assert.equal(queries.executions("human.boundSkin"), count + 1);
+    assert.equal(queries.executions("human.skinSurface"), 1);
+    const finer = identify({ ...plain, construction: { ...plain.construction, accuracy: 0.00005 } });
+    assert.deepEqual(queries.skin(context, finer), expected);
+    const absent = identify({ ...plain, bind: [] });
+    assert.deepEqual(queries.skin(context, absent), expected);
+    assert.deepEqual(queries.skin(context, plain), expected);
+    assert.equal(queries.executions("human.skinSurface"), 3);
+    assert.equal(queries.executions("human.armSketches"), 0);
+    assert.deepEqual(fixture().skin(context, plain), expected);
+  });
+
+test("branch edits invalidate detached bindings and removal restores the original preparation", () => {
+  const compiler = new AutoMovieCompiler();
+  const branch = crest();
   const read = (branches?: readonly IAutoMovieHumanBranch[]) => {
     const result = compiler.model.product({
       type: "skin", id: "drawing", detail: "draw",
@@ -903,5 +939,29 @@ describe("one registered binding across calibration, skin, archive, wearer, and 
     }
     assert.deepEqual(read(structuredClone(fresh)), original);
     assert.deepEqual(counts(), [surfaces! + 1, bound, archives]);
+  });
+
+  test("a crest adds obstacles without redrawing the surface for contact or undo", (): void => {
+    assert.ok(state);
+    const { queries, fresh } = state;
+    const contact = identify({
+      ...fresh, construction: { ...fresh.construction, detail: "contact" },
+    });
+    const extended = identify({ ...contact, branches: [crest()] });
+    const read = (input: IPreparation) => {
+      const result = queries.wearer(context, input);
+      assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
+      return result.value.neutral;
+    };
+    const start = queries.executions("human.skinSurface");
+    const original = read(fresh);
+    assert.deepEqual(read(contact), original);
+    const added = read(extended);
+    assert.ok(added.obstacles?.length);
+    assert.deepEqual(added.positions, original.positions);
+    assert.deepEqual(added.indices, original.indices);
+    assert.deepEqual(added.rings, original.rings);
+    assert.deepEqual(read(fresh), original);
+    assert.equal(queries.executions("human.skinSurface"), start);
   });
 });

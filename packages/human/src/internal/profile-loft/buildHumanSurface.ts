@@ -8,6 +8,16 @@ import { meshHumanSurface } from "./meshHumanSurface";
 export function buildHumanSurface(
   assembly: IHumanSkinNode,
   sketches: Readonly<Record<string, IHumanSkinSketch>>,
-): IHumanSurface {
-  return keepOuterSkin(meshHumanSurface(assembly, sketches));
+): IHumanSurface;
+export function buildHumanSurface(
+  assembly: IHumanSkinNode,
+  sketches: Readonly<Record<string, IHumanSkinSketch>>,
+  use: "registration",
+): Omit<IHumanSurface, "normals">;
+export function buildHumanSurface(
+  assembly: IHumanSkinNode,
+  sketches: Readonly<Record<string, IHumanSkinSketch>>,
+  use?: "registration",
+): Omit<IHumanSurface, "normals"> {
+  return keepOuterSkin(meshHumanSurface(assembly, sketches, use));
 }
