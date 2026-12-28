@@ -25,7 +25,7 @@ import { bodySeen } from "./bodySeen";
 
 useStageCompiler();
 
-function cutAt(name: string, entry: number, exit: number) {
+function cutAt(name: string, entry: number, exit: number, dump: number, end: number) {
   const row = vehicleCases().find((one) => one.name === name);
   assert.ok(row, name);
   const stage = row.stage("f-average");
@@ -41,12 +41,35 @@ function cutAt(name: string, entry: number, exit: number) {
     const cut = bodySeen.past(onPart("excavator", "teeth"), GROUND_TOP, AXES.down,
       at(STAGE_START.id, middle), { least: 0.15, most: 0.2 });
     assert.deepEqual(stage.statements.find(({ id }) => id === cut.id), cut);
+    const conditions = stage.statements.filter(({ type }) => type === "condition");
+    assert.equal(conditions.length, 5);
+    for (const condition of conditions) {
+      const answers = play.report.statements.find(({ statement }) => statement.path.at(-1) === condition.id)?.answers;
+      assert.ok(answers?.length && answers.every(({ outcome }) => outcome.type === "met"), condition.id);
+      if (condition.id === cut.id)
+        for (const { interval } of answers) {
+          assertNear(interval.start, middle, "cut begins", 0.001);
+          assertNear(interval.end, middle, "cut ends", 0.001);
+        }
+    }
+    for (const second of [dump, end]) {
+      const teeth = play.frame("excavator", "teeth", second).position;
+      assertNear(teeth.x, EXCAVATOR.boom * Math.sqrt(3) / 2, "swung aside", 0.001);
+      assertNear(teeth.y, 2.5, "dump height", 0.001);
+      assertNear(teeth.z, EXCAVATOR.boom / 2, "forward reach", 0.001);
+    }
+    const body = play.motion.bodies.findIndex(({ id }) => id === "excavator");
+    const axis = play.motion.bodies[body]!.rig.coordinates.findIndex(({ of }) => of === "bucket");
+    assert.ok(axis >= 0);
+    const sample = play.reader.read({ second: (dump + end) / 2, rates: true }).bodies[body];
+    assert.ok(sample?.type === "present" && sample.rates);
+    return sample.rates[axis]!;
   };
   return { stage, check };
 }
 
 test("the excavator cannot empty the full bucket in 1.5 seconds", () => {
-  const { stage, check } = cutAt("vehicle-excavator-digs", 2, 5);
+  const { stage, check } = cutAt("vehicle-excavator-digs", 2, 5, 9.5, 11);
   const { played, errors } = drawActs(stage);
   assert.equal(stage.seconds, 11.2);
   const turn = played.value("excavator", "bucket", 11) - played.value("excavator", "bucket", 9.5);
@@ -58,19 +81,23 @@ test("the excavator cannot empty the full bucket in 1.5 seconds", () => {
     "excavator/boom/acceleration", "excavator/boom/speed", "excavator/bucket/acceleration", "excavator/bucket/speed",
     "excavator/stick/acceleration", "excavator/stick/speed", "excavator/swing/acceleration",
   ]);
-  assert.ok(limits.some(({ limit, answer }) => limit.part === "bucket" && limit.field === "speed" &&
-    answer.worst !== null && answer.worst > 9.5 && answer.worst < 11));
-  check(played);
+  const peak = limits.find(({ limit, answer }) => limit.part === "bucket" && limit.field === "speed" &&
+    answer.worst !== null && answer.worst > 9.5 && answer.worst < 11);
+  assert.ok(peak && peak.answer.worst !== null);
+  assert.deepEqual(peak.limit.limit, { value: 23, unit: "deg/s" });
+  assertNear(peak.answer.worst, 10.25, "speed witness", 0.001);
+  assertNear(check(played), 126.004, "bucket speed in degrees per second", 0.001);
 });
 
 test("the excavator cuts below grade and empties at the first lawful millisecond of each phase", () => {
   const times = [0, 2.545, 6.624, 13.119, 16.964, 25.182];
-  const { stage, check } = cutAt("vehicle-excavator-rated-dig", times[1]!, times[2]!);
+  const { stage, check } = cutAt("vehicle-excavator-rated-dig", times[1]!, times[2]!, times[4]!, times[5]!);
   const play = playActs(stage);
-  check(play);
+  const peak = check(play);
+  assert.ok(peak > 22.998 && peak <= 23, `rated bucket speed ${peak}`);
   const group = stage.statements.find(({ id }) => id === "excavator goes");
   assert.ok(group?.type === "group");
-  const original = cutAt("vehicle-excavator-digs", 2, 5).stage.statements.find(({ id }) => id === "excavator goes");
+  const original = cutAt("vehicle-excavator-digs", 2, 5, 9.5, 11).stage.statements.find(({ id }) => id === "excavator goes");
   assert.ok(original?.type === "group");
   const shape = AutoMovieKinematicsEasedStep.shape({ peak: 0.5, meets: { type: "share", share: 1 } });
   assert.ok(shape.success);
