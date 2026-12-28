@@ -319,7 +319,7 @@ describe("Handling under a manner", (): void => {
     checkVaried({
       seconds: 3.2,
       props: PAIR.map(table),
-      body: (who) => checkVaried.aside(who, { id: who, rig: JUG, fixed: true, start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0.65 }, rotation: LEVEL } } }),
+      body: (who) => checkVaried.aside(who, { id: who, rig: { ...JUG, id: who }, fixed: true, start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0.65 }, rotation: LEVEL } } }),
       act: (who, { approach, tip, flow, right }) => [AutoMovieMotionHandling.pour({
         id: checkVaried.actOf(who), from: STAGE_START, lip: onPart(who, "lip"), mouth: onPart(`table-${who}`, "top"), gap: 0.2, stance: UNSTATED,
         upright: { turnX: { type: "held", value: 0 }, turnY: { type: "open" }, turnZ: { type: "open" } },

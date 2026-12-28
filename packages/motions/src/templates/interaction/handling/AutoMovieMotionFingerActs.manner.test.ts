@@ -67,7 +67,7 @@ describe("Finger acts under a manner", (): void => {
     checkVaried({
       seconds: 2.6, gravity: 0,
       props: PAIR.map((who) => ({
-        id: `book-${who}`, rig: BOOK, fixed: true,
+        id: `book-${who}`, rig: { ...BOOK, id: `book-${who}` }, fixed: true,
         start: { in: { type: "world" as const }, place: { position: checkVaried.placed(who, { x: 0, y: 0.6, z: 0.6 }), rotation: LEVEL }, values: [{ of: "hinge", value: 0 }] },
       })),
       body: (who) => checkVaried.aside(who, placeReacher({ id: who, length: 0.45, at: ORIGIN, values: REST })),

@@ -40,7 +40,7 @@ const TOOL: IAutoMovieRig = {
 };
 
 const tool = (who: checkVaried.Who): IAutoMovieStagingBody => ({
-  id: `tool-${who}`, rig: TOOL, fixed: true,
+  id: `tool-${who}`, rig: { ...TOOL, id: `tool-${who}` }, fixed: true,
   start: { in: { type: "world" }, place: { position: checkVaried.placed(who, { x: -0.1, y: 0.8, z: 0.5 }), rotation: LEVEL }, values: [{ of: "goes", value: 0 }, { of: "trigger", value: 0 }] },
 });
 

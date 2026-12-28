@@ -38,7 +38,7 @@ const WEAPON: IAutoMovieRig = {
 };
 
 const weaponOf = (who: Who, place: IAutoMovieVector3, drawn: number): IAutoMovieStagingBody => ({
-  id: `weapon of ${who}`, rig: WEAPON, fixed: true,
+  id: `weapon of ${who}`, rig: { ...WEAPON, id: `weapon of ${who}` }, fixed: true,
   start: { in: { type: "world" }, place: { position: placed(who, place), rotation: LEVEL }, values: [{ of: "drawn", value: drawn }] },
 });
 
@@ -71,7 +71,7 @@ describe("Shooting templates under a manner", (): void => {
       seconds: 1.8, gravity: 0,
       props: PAIR.map((who) => placeBox({ id: `bolt of ${who}`, half: { x: 0.01, y: 0.01, z: 0.01 }, mass: 0.05, at: placed(who, { x: 0, y: 1, z: -0.4 }) })),
       body: (who) => ({
-        id: who, rig: WEAPON, fixed: true,
+        id: who, rig: { ...WEAPON, id: who }, fixed: true,
         start: { in: { type: "world" }, place: { position: placed(who, rest), rotation: LEVEL }, values: [{ of: "drawn", value: -0.4 }] },
       }),
       numbers: { breaks: span(0.5, "begin", "break"), lock: span(0.08, "break", "launch") },

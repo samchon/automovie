@@ -189,7 +189,7 @@ describe("AutoMovieMotionContact under a manner", (): void => {
     checkManner({
       seconds: 2.6, body: arm,
       props: PAIR.map((who) => ({
-        id: `lever of ${who}`, rig: LEVER, fixed: true,
+        id: `lever of ${who}`, rig: { ...LEVER, id: `lever of ${who}` }, fixed: true,
         start: { in: { type: "world" as const }, place: { position: beside(who, { x: -0.2, y: 0.8, z: 0.7 }), rotation: LEVEL }, values: [{ of: "hinge", value: 0 }] },
       })),
       drawn: { arrives: { mean: 0.8, spread: 0.2, error: SECOND }, value: { mean: 40, spread: 12, error: 0.501 }, when: { mean: 0.9, spread: 0.2, error: SECOND } },
