@@ -1,3 +1,5 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieGeometryModel } from "@automovie/geometry";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -9,6 +11,7 @@ import { openPartFixture } from "../../../internal/test/archetypes/openPartFixtu
 import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypePart as Part } from "../../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeSketch as Sketch } from "../../core/AutoMovieArchetypeSketch";
 import { AutoMovieArchetypeWall } from "./AutoMovieArchetypeWall";
 
@@ -42,6 +45,100 @@ for (const kind of ["low", "full"] as const)
       fixture.close();
     }
   });
+
+const masonry = {
+  length: 1, height: 0.5, thickness: 0.2, mass: 80, fractureEnergy: 71,
+  breach: {
+    centre: 0.375, bottom: 0, width: 0.125, height: 0.25,
+    block: { length: 0.25, height: 0.25 },
+  },
+} as const;
+
+test("selects only the block inside each breach and reports a miss", () => {
+  const hit = (centre: number) => AutoMovieGeometryModel.assemblePart({
+    id: "wall",
+    root: Part.use(AutoMovieArchetypeWall.part({
+      ...masonry, breach: { ...masonry.breach, centre },
+    })),
+  });
+  for (const centre of [-0.375, 0.375]) {
+    const { model } = requireArchetypeFixture(hit(centre));
+    assert.equal(model.contact?.fracture, 71);
+    assert.equal(model.fractures.length, 1);
+    const [block] = model.fractures;
+    assert.equal(block!.parts.length, 1);
+    const loose = model.parts.find(({ id }) => id === block!.parts[0]);
+    assert.ok(loose);
+    const { min, max } = AutoMovieGeometryModel.restExtent([loose]);
+    assert.equal(min.x, centre - 0.125);
+    assert.equal(max.x, centre + 0.125);
+    assert.equal(min.y, 0);
+    assert.equal(max.y, 0.25);
+  }
+  const miss = hit(3);
+  assert.equal(miss.success, false);
+  assert.ok(miss.errors.some((error) => error.reason.includes("No copy has its middle")));
+});
+
+test("binds the courses and the sites to the same length and height", () => {
+  const part = AutoMovieArchetypeWall.part({
+    ...masonry, length: { dimension: "span" }, height: { dimension: "rise" },
+  });
+  const fixture = openPartFixture({
+    wall: Part.use(part, {
+      draw: { family: "masonry", units: { span: "m", rise: "m" }, fixed: { span: 1.5, rise: 0.75 } },
+    }),
+  });
+  try {
+    const { min, max } = fixture.extent("wall");
+    assert.equal(min.x, -0.75);
+    assert.equal(max.x, 0.75);
+    assert.equal(min.y, 0);
+    assert.equal(max.y, 0.75);
+    assert.equal(fixture.port("wall", "top").at[1], max.y);
+    assert.ok(Math.abs(fixture.weigh("wall").mass - 80) < 1e-9);
+  } finally {
+    fixture.close();
+  }
+});
+
+test("releases a single block at the calibrated energy in either detail", () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    for (const detail of ["low", "high"] as const) {
+      const declaration = Part.model(detail, Part.use(AutoMovieArchetypeWall.part(masonry), { detail }));
+      const publication = requireArchetypeFixture(compiler.model.compile(declaration));
+      const reader = requireArchetypeFixture(
+        compiler.model.prepare(publication, { tables: ["broken"], sites: [] }),
+      );
+      const impact = (energy: number) => requireArchetypeFixture(reader.read({
+        type: "broken", state: {}, hit: { energy, momentum: { x: 0, y: 0, z: -1 } },
+      })).split;
+      assert.equal(impact(70), null);
+      const split = impact(71);
+      assert.ok(split && split.remainder);
+      assert.equal(split.fragments.length, 1);
+      assert.equal(split.fragments[0]!.model.parts.length, 1);
+      assert.equal(split.fragments[0]!.model.parts.length + split.remainder.parts.length,
+        publication.model.parts.length);
+    }
+  } finally {
+    compiler.close();
+  }
+});
+
+test("reports absent calibration rather than assuming a fracture energy", () => {
+  const part = AutoMovieArchetypeWall.part({ breach: masonry.breach, length: 1, height: 0.5 });
+  // The compiler resolves limits before geometry assembles the bound tree.
+  const compiler = new AutoMovieCompiler();
+  try {
+    const result = compiler.model.compile(Part.model("wall", Part.use(part)));
+    assert.equal(result.success, false);
+    assert.ok(result.errors.some((finding) => finding.segments.includes("fractureEnergy")));
+  } finally {
+    compiler.close();
+  }
+});
 
 test("high detail preserves the loose blocks of a breached wall and chips each by itself", () => {
   const part = AutoMovieArchetypeWall.part(BREACHING);
