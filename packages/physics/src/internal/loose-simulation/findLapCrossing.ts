@@ -8,6 +8,7 @@ import { findBoxes } from "./findBoxes";
 import { findCross } from "./findCross";
 import { meetPieces } from "./meetPieces";
 import { readFoot } from "./readFoot";
+import { refitBoxTree } from "./refitBoxTree";
 
 /**
  * Find the earliest fractional time in `(0, 1)` where two cord pieces pass through each other in a step,
@@ -36,7 +37,13 @@ export function findLapCrossing(
     if (pair.a >= masses.length)
       listed.set((pair.a - masses.length) * count + pair.b, pair);
   }
-  const boxes: Float64Array = new Float64Array(6 * count);
+  const cache = weave.treeCache;
+  let boxes: Float64Array;
+  if (cache && cache.crossCount === count && cache.crossBoxes.length === 6 * count) {
+    boxes = cache.crossBoxes;
+  } else {
+    boxes = new Float64Array(6 * count);
+  }
   for (let piece: number = 0; piece < count; ++piece) {
     const p0: number = pieces[2 * piece]!;
     const p1: number = pieces[2 * piece + 1]!;
@@ -57,7 +64,18 @@ export function findLapCrossing(
     boxes[box + 5] =
       Math.max(before[a3 + 2]!, before[b3 + 2]!, after[a3 + 2]!, after[b3 + 2]!) + r;
   }
-  const tree: IBoxTree = buildBoxTree(boxes);
+  let tree: IBoxTree;
+  if (cache && cache.crossCount === count && cache.crossTree !== null) {
+    tree = cache.crossTree;
+    refitBoxTree(tree, boxes);
+  } else {
+    tree = buildBoxTree(boxes);
+    if (cache) {
+      cache.crossCount = count;
+      cache.crossBoxes = boxes;
+      cache.crossTree = tree;
+    }
+  }
   const segA: [number, number] = [0, 0];
   const segB: [number, number] = [0, 0];
   let earliest: { readonly share: number; readonly near: number } | null = null;

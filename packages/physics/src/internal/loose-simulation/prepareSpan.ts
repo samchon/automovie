@@ -2,6 +2,7 @@ import type { ILooseCase } from "./ILooseCase";
 import type { ILooseCoupling } from "./ILooseCoupling";
 import type { ILoosePair } from "./ILoosePair";
 import type { ILooseRule } from "./ILooseRule";
+import type { ILooseRuleCache } from "./ILooseRuleCache";
 import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseState } from "./ILooseState";
 import type { ILooseSystem } from "./ILooseSystem";
@@ -35,6 +36,11 @@ export function prepareSpan(
 ): ILooseSpan {
   const { props: { contacts, changes }, cords, solids, holds, masses, pieces, ties, rigids } = one;
   const middle: number = (start + end) / 2;
+  const ruleCache: ILooseRuleCache = {
+    ratios: new Map(),
+    unstated: new Map(),
+    stated: new Map(),
+  };
   const fixed: Set<number> = new Set(ties.map(({ point }) => point));
   const pairs: ILoosePair[] = [];
   for (
@@ -52,6 +58,7 @@ export function prepareSpan(
         material,
         other,
         middle,
+        ruleCache,
       );
       if (
         (rule.kind === "passes" &&
@@ -180,9 +187,9 @@ export function prepareSpan(
     start,
     end,
     pairs,
-    meets: listMeets(one, middle),
-    weave: prepareWeave(one, middle),
-    meshes: prepareMeshSpan(one, middle, acts, base),
+    meets: listMeets(one, middle, undefined, ruleCache),
+    weave: prepareWeave(one, middle, ruleCache),
+    meshes: prepareMeshSpan(one, middle, acts, base, ruleCache),
     outside,
     pushes,
     base,

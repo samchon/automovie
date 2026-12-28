@@ -89,26 +89,52 @@ export function writeCurls(
       if (wide === 1)
         addDiagonal(system, node, 0, FREE * Math.max(curl.bend, curl.flat?.bend ?? 0));
     }
-    for (const one of parts)
-      for (const other of parts) {
-        if (one.node < 0 || other.node < 0) continue;
-        let place: number = offsets.get(one.node * sizes.length + other.node)!;
-        for (let row: number = 0; row < one.wide; ++row)
-          for (let column: number = 0; column < other.wide; ++column) {
-            let sum: number = 0;
-            for (let i: number = 0; i < 3; ++i)
-              for (
-              let j: number = 0;
-              j < 3;
-              ++j
-            )
-              sum += one.move[one.wide * i +
-              row] * stiffness[3 * i +
-              j] * other.move[other.wide * j +
-              column];
-            values[place++] += (1 + share) * sum;
-          }
+    // Precompute `scaledK * M_other` once per active part to evaluate M_one^T (scaledK M_other) in 3 mults per entry.
+    const factor: number = 1 + share;
+    const k00: number = factor * stiffness[0]!;
+    const k01: number = factor * stiffness[1]!;
+    const k02: number = factor * stiffness[2]!;
+    const k10: number = factor * stiffness[3]!;
+    const k11: number = factor * stiffness[4]!;
+    const k12: number = factor * stiffness[5]!;
+    const k20: number = factor * stiffness[6]!;
+    const k21: number = factor * stiffness[7]!;
+    const k22: number = factor * stiffness[8]!;
+    const active: { readonly node: number; readonly wide: number; readonly move: readonly number[]; readonly km: Float64Array }[] = [];
+    for (let p: number = 0; p < parts.length; ++p) {
+      const part = parts[p]!;
+      if (part.node < 0) continue;
+      const w: number = part.wide;
+      const m: readonly number[] = part.move;
+      const km: Float64Array = new Float64Array(3 * w);
+      for (let col: number = 0; col < w; ++col) {
+        const m0: number = m[col]!;
+        const m1: number = m[w + col]!;
+        const m2: number = m[2 * w + col]!;
+        km[col] = k00 * m0 + k01 * m1 + k02 * m2;
+        km[w + col] = k10 * m0 + k11 * m1 + k12 * m2;
+        km[2 * w + col] = k20 * m0 + k21 * m1 + k22 * m2;
       }
+      active.push({ node: part.node, wide: w, move: m, km });
+    }
+    for (let oi: number = 0; oi < active.length; ++oi) {
+      const one = active[oi]!;
+      const ow: number = one.wide;
+      const om: readonly number[] = one.move;
+      for (let oj: number = 0; oj < active.length; ++oj) {
+        const other = active[oj]!;
+        const cw: number = other.wide;
+        const km: Float64Array = other.km;
+        let place: number = offsets.get(one.node * sizes.length + other.node)!;
+        for (let row: number = 0; row < ow; ++row) {
+          const m0: number = om[row]!;
+          const m1: number = om[ow + row]!;
+          const m2: number = om[2 * ow + row]!;
+          for (let col: number = 0; col < cw; ++col)
+            values[place++] += m0 * km[col]! + m1 * km[cw + col]! + m2 * km[2 * cw + col]!;
+        }
+      }
+    }
   }
   return loads;
 }

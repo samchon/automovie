@@ -1,6 +1,7 @@
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseCross } from "./ILooseCross";
 import type { ILooseRule } from "./ILooseRule";
+import type { ILooseRuleCache } from "./ILooseRuleCache";
 import type { ILooseWeave } from "./ILooseWeave";
 import { prepareChains } from "./prepareChains";
 import { readLooseRule } from "./readLooseRule";
@@ -12,6 +13,7 @@ import { readLooseRule } from "./readLooseRule";
 export function prepareWeave(
   one: Pick<ILooseCase, "props" | "cords" | "masses" | "pieces" | "lengths">,
   second: number,
+  ruleCache?: ILooseRuleCache,
 ): ILooseWeave {
   const { props: { contacts }, cords } = one;
   const crosses: Map<number, ILooseCross> = new Map();
@@ -25,6 +27,7 @@ export function prepareWeave(
         a.materials[0].material,
         b.materials[0].material,
         second,
+        ruleCache,
       );
       if (
         (rule.kind === "passes" && rule.resists === 0) ||
@@ -38,5 +41,16 @@ export function prepareWeave(
         rule,
       });
     }
-  return { chains: prepareChains(one), crosses };
+  return {
+    chains: prepareChains(one),
+    crosses,
+    treeCache: {
+      nearCount: -1,
+      nearBoxes: new Float64Array(0),
+      nearTree: null,
+      crossCount: -1,
+      crossBoxes: new Float64Array(0),
+      crossTree: null,
+    },
+  };
 }

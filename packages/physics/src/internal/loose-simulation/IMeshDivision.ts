@@ -42,6 +42,12 @@ export interface IMeshDivision {
   /** Lay a side in. */
   readonly lay: (side: ILooseMesh.ISide) => void;
 
+  /** Cells descended from an original parent cell, in cell-index order. */
+  readonly cellsOfParent?: (parent: number) => readonly number[];
+
+  /** Whether any current cell contains all of the given corner indices. */
+  readonly hasCellWith?: (corners: readonly number[]) => boolean;
+
   /** Read the mesh as it is now. */
   readonly finish: () => IMeshChange;
 }

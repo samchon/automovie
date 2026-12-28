@@ -728,11 +728,18 @@ export function sweepMeshes(
   // several steps, but never looks farther ahead than a half of an edge on each side. So it holds a few pairs for each
   // edge however fast a point goes. One that looks more than twice as far as this step asks is made anew: every step
   // reads all of a list, and a search reads once what the boxes leave.
-  const slack: number = way +
-    Math.min((SERVES - 1) * way, spacingOf() / 2) +
-    distance;
-  const drift: number = known !== null && known.slack <= 2 * slack
-    ? measureApart(known.places, before.places)
+  const loSlack: number = way + distance;
+  const hiSlack: number = SERVES * way + distance;
+  let slack: number = -1;
+  const slackFits: boolean = known !== null && (
+    known.slack <= 2 * loSlack
+      ? true
+      : known.slack > 2 * hiSlack
+        ? false
+        : known.slack <= 2 * (slack = way + Math.min((SERVES - 1) * way, spacingOf() / 2) + distance)
+  );
+  const drift: number = slackFits
+    ? measureApart(known!.places, before.places)
     : Infinity;
   const reuseWatch: boolean = known !== null && drift + way <= known.slack;
   let watch: ILooseWatch;
@@ -747,6 +754,8 @@ export function sweepMeshes(
     );
     close = listClose(run, watch, way, drift + 32 * Number.EPSILON * translation);
   } else {
+    if (slack < 0)
+      slack = way + Math.min((SERVES - 1) * way, spacingOf() / 2) + distance;
     const collector = createCloseCollector(run, way);
     watch = {
       ...searchMeshes(

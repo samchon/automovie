@@ -121,8 +121,9 @@ export function pressSolids(
     const light: number = weighLever(sweep, lever, up);
     /** Where a place of the solid is that stood at some numbers in its axes. */
     function placeOf(own: readonly number[]): readonly number[] {
+      const shift: readonly number[] = carryPlace(sweep, rigid, at);
       return readPoint(after, 0, { x: own[0], y: own[1], z: own[2] }).map(
-        (value, axis) => value + carryPlace(sweep, rigid, at)[axis],
+        (value, axis) => value + shift[axis]!,
       );
     }
     const radius: number = middle ? 0 : Math.max(radii[item], clearance);

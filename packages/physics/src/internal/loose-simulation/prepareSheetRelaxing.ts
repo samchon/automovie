@@ -182,26 +182,44 @@ export function prepareSheetRelaxing(
             ways[from + 3]! += xy * turn;
             ways[from + 6]! += yy * turn;
           }
-      for (let i: number = 0; i < size; ++i)
-        for (let j: number = 0; j < size; ++j) {
-          const block: number = 9 * to[size * i + j]!;
-          for (let a: number = 0; a < 3; ++a)
-            for (let b: number = 0; b < 3; ++b)
-              bendings[block +
-                3 * a +
-                b]! += hardness * (ways[9 * i +
-                a]! * ways[9 * j +
-                b]! +
-                2 * ways[9 * i +
-                  a +
-                  3]! * ways[9 * j +
-                  b +
-                  3]! + ways[9 * i +
-                  a +
-                  6]! * ways[9 * j +
-                  b +
-                  6]!);
+      for (let i: number = 0; i < size; ++i) {
+        const wi: number = 9 * i;
+        const diag: number = 9 * to[size * i + i]!;
+        for (let a: number = 0; a < 3; ++a) {
+          const ia0: number = ways[wi + a]!;
+          const ia3: number = ways[wi + a + 3]!;
+          const ia6: number = ways[wi + a + 6]!;
+          bendings[diag + 4 * a]! += hardness * (ia0 * ia0 + 2 * ia3 * ia3 + ia6 * ia6);
+          for (let b: number = a + 1; b < 3; ++b) {
+            const val: number = hardness * (
+              ia0 * ways[wi + b]! +
+              2 * ia3 * ways[wi + b + 3]! +
+              ia6 * ways[wi + b + 6]!
+            );
+            bendings[diag + 3 * a + b]! += val;
+            bendings[diag + 3 * b + a]! += val;
+          }
         }
+        for (let j: number = i + 1; j < size; ++j) {
+          const wj: number = 9 * j;
+          const blockIJ: number = 9 * to[size * i + j]!;
+          const blockJI: number = 9 * to[size * j + i]!;
+          for (let a: number = 0; a < 3; ++a) {
+            const ia0: number = ways[wi + a]!;
+            const ia3: number = ways[wi + a + 3]!;
+            const ia6: number = ways[wi + a + 6]!;
+            for (let b: number = 0; b < 3; ++b) {
+              const val: number = hardness * (
+                ia0 * ways[wj + b]! +
+                2 * ia3 * ways[wj + b + 3]! +
+                ia6 * ways[wj + b + 6]!
+              );
+              bendings[blockIJ + 3 * a + b]! += val;
+              bendings[blockJI + 3 * b + a]! += val;
+            }
+          }
+        }
+      }
     }
   }
 
@@ -915,45 +933,77 @@ export function prepareSheetRelaxing(
       const tight: number = hard[3 * cell + 1]!;
       const slant: number = hard[3 * cell + 2]!;
       const shear: number = stiff[3 * cell + 2]!;
-      let long: number = 0;
-      let wide: number = 0;
-      for (let axis: number = 0; axis < 3; ++axis) {
-        long += threads[at + axis]! * threads[at + axis]!;
-        wide += threads[at + 3 + axis]! * threads[at + 3 + axis]!;
-      }
+      const u0: number = threads[at]!;
+      const u1: number = threads[at + 1]!;
+      const u2: number = threads[at + 2]!;
+      const v0: number = threads[at + 3]!;
+      const v1: number = threads[at + 4]!;
+      const v2: number = threads[at + 5]!;
+      const long: number = u0 * u0 + u1 * u1 + u2 * u2;
+      const wide: number = v0 * v0 + v1 * v1 + v2 * v2;
       const along: number = long > 0 ? (stiff[3 * cell]! - drawn) / long : 0;
       const across: number = wide > 0
         ? (stiff[3 * cell + 1]! - tight) / wide
         : 0;
+      const halfAbsSlant: number = Math.abs(slant) / 2;
+      const halfSlant: number = slant / 2;
+      const baseEvenU: number = drawn + halfAbsSlant;
+      const baseEvenV: number = tight + halfAbsSlant;
+      const s0: number = slopes[at]!;
+      const t0: number = slopes[at + 1]!;
+      const s1: number = slopes[at + 2]!;
+      const t1: number = slopes[at + 3]!;
+      const s2: number = slopes[at + 4]!;
+      const t2: number = slopes[at + 5]!;
+      const sArr: readonly [number, number, number] = [s0, s1, s2];
+      const tArr: readonly [number, number, number] = [t0, t1, t2];
+      const uArr: readonly [number, number, number] = [u0, u1, u2];
+      const vArr: readonly [number, number, number] = [v0, v1, v2];
+      const cellSlots: number = 9 * cell;
       for (let i: number = 0; i < 3; ++i) {
-        const si: number = slopes[at + 2 * i]!;
-        const ti: number = slopes[at + 2 * i + 1]!;
-        for (let j: number = 0; j < 3; ++j) {
-          const block: number = 9 * slots[9 * cell + 3 * i + j]!;
-          const sj: number = slopes[at + 2 * j]!;
-          const tj: number = slopes[at + 2 * j + 1]!;
-          const even: number = (drawn +
-            Math.abs(slant) / 2) * si * sj + (tight +
-            Math.abs(slant) / 2) * ti * tj +
-            (slant / 2) * (si * tj + ti * sj);
+        const si: number = sArr[i]!;
+        const ti: number = tArr[i]!;
+        // Diagonal 3x3 block (i, i) is symmetric.
+        const diag: number = 9 * slots[cellSlots + 4 * i]!;
+        const dEven: number = baseEvenU * si * si + baseEvenV * ti * ti + slant * si * ti;
+        const dUU: number = along * si * si + shear * ti * ti;
+        const dVV: number = across * ti * ti + shear * si * si;
+        const dUV: number = shear * ti * si;
+        for (let a: number = 0; a < 3; ++a) {
+          const ua: number = uArr[a]!;
+          const va: number = vArr[a]!;
+          const cu: number = dUU * ua + dUV * va;
+          const cv: number = dUV * ua + dVV * va;
+          blocks[diag + 4 * a]! += dEven + cu * ua + cv * va;
+          for (let b: number = a + 1; b < 3; ++b) {
+            const val: number = cu * uArr[b]! + cv * vArr[b]!;
+            blocks[diag + 3 * a + b]! += val;
+            blocks[diag + 3 * b + a]! += val;
+          }
+        }
+        // Off-diagonal pairs (i, j) and (j, i) are transposes of each other.
+        for (let j: number = i + 1; j < 3; ++j) {
+          const blockIJ: number = 9 * slots[cellSlots + 3 * i + j]!;
+          const blockJI: number = 9 * slots[cellSlots + 3 * j + i]!;
+          const sj: number = sArr[j]!;
+          const tj: number = tArr[j]!;
+          const even: number = baseEvenU * si * sj + baseEvenV * ti * tj + halfSlant * (si * tj + ti * sj);
           const uu: number = along * si * sj + shear * ti * tj;
           const vv: number = across * ti * tj + shear * si * sj;
           const uv: number = shear * ti * sj;
           const vu: number = shear * si * tj;
           for (let a: number = 0; a < 3; ++a) {
-            const u: number = threads[at + a]!;
-            const v: number = threads[at + 3 + a]!;
-            blocks[block + 4 * a]! += even;
-            for (let b: number = 0; b < 3; ++b)
-              blocks[block +
-                3 * a +
-                b]! +=
-                (uu * u +
-                vu * v) * threads[at +
-                b]! + (uv * u +
-                vv * v) * threads[at +
-                3 +
-                b]!;
+            const ua: number = uArr[a]!;
+            const va: number = vArr[a]!;
+            const cu: number = uu * ua + vu * va;
+            const cv: number = uv * ua + vv * va;
+            blocks[blockIJ + 4 * a]! += even;
+            blocks[blockJI + 4 * a]! += even;
+            for (let b: number = 0; b < 3; ++b) {
+              const val: number = cu * uArr[b]! + cv * vArr[b]!;
+              blocks[blockIJ + 3 * a + b]! += val;
+              blocks[blockJI + 3 * b + a]! += val;
+            }
           }
         }
       }

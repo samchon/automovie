@@ -33,6 +33,25 @@ export function startDivision(
   ]);
   const from: number[] = cells.map((_, cell) => cell);
   const sides: ILooseMesh.ISide[] = [...mesh.sides];
+  // Incident indices keep splitLine and placeCuts O(degree) instead of O(cells + sides).
+  const vertexCells: Set<number>[] = Array.from({ length: mesh.count }, () => new Set<number>());
+  const parentCells: number[][] = Array.from({ length: cells.length }, (_, cell) => [cell]);
+  for (let cell: number = 0; cell < cells.length; ++cell) {
+    const own: readonly number[] = cells[cell]!;
+    for (let k: number = 0; k < own.length; ++k) vertexCells[own[k]!]!.add(cell);
+  }
+  const vertexSides: Set<number>[] = Array.from({ length: mesh.count }, () => new Set<number>());
+  for (let at: number = 0; at < sides.length; ++at) {
+    const own: readonly number[] = cornersOfSide(sides[at]!);
+    for (let k: number = 0; k < own.length; ++k) vertexSides[own[k]!]!.add(at);
+  }
+  function addCellIndex(cell: number, corners: readonly number[], parent: number): void {
+    parentCells[parent]!.push(cell);
+    for (let k: number = 0; k < corners.length; ++k) vertexCells[corners[k]!]!.add(cell);
+  }
+  function addSideIndex(at: number, corners: readonly number[]): void {
+    for (let k: number = 0; k < corners.length; ++k) vertexSides[corners[k]!]!.add(at);
+  }
 
   function born(
     corners: readonly number[],
@@ -58,6 +77,8 @@ export function startDivision(
           0,
         ),
       );
+    vertexCells.push(new Set<number>());
+    vertexSides.push(new Set<number>());
     return origins.push(own) - 1;
   }
   function exchange(
@@ -91,40 +112,86 @@ export function startDivision(
     },
     splitLine: (a, b, share) => {
       const point: number = born([a, b], [1 - share, share]);
-      for (
-        let cell: number = 0, count: number = cells.length;
-        cell < count;
-        ++cell
-      ) {
-        const own: readonly number[] = cells[cell];
-        if (!own.includes(a) || !own.includes(b)) continue;
-        cells[cell] = exchange(own, b, point);
-        cells.push(exchange(own, a, point));
-        from.push(from[cell]);
+      const cellsA: Set<number> = vertexCells[a]!;
+      const cellsB: Set<number> = vertexCells[b]!;
+      const [smallC, bigC]: [Set<number>, Set<number>] =
+        cellsA.size <= cellsB.size ? [cellsA, cellsB] : [cellsB, cellsA];
+      const hitCells: number[] = [];
+      for (const cell of smallC) if (bigC.has(cell)) hitCells.push(cell);
+      hitCells.sort((x, y) => x - y);
+      for (let i: number = 0; i < hitCells.length; ++i) {
+        const cell: number = hitCells[i]!;
+        const own: readonly number[] = cells[cell]!;
+        const first: readonly number[] = exchange(own, b, point);
+        const second: readonly number[] = exchange(own, a, point);
+        cells[cell] = first;
+        cellsB.delete(cell);
+        vertexCells[point]!.add(cell);
+        const added: number = cells.push(second) - 1;
+        const parent: number = from[cell]!;
+        from.push(parent);
+        addCellIndex(added, second, parent);
       }
-      for (
-        let at: number = 0, count: number = sides.length;
-        at < count;
-        ++at
-      ) {
-        const own: readonly number[] = cornersOfSide(sides[at]);
-        if (!own.includes(a) || !own.includes(b)) continue;
-        const side: ILooseMesh.ISide = sides[at];
-        sides[at] = withCorners(side, exchange(own, b, point));
-        sides.push(withCorners(side, exchange(own, a, point)));
+      const sidesA: Set<number> = vertexSides[a]!;
+      const sidesB: Set<number> = vertexSides[b]!;
+      const [smallS, bigS]: [Set<number>, Set<number>] =
+        sidesA.size <= sidesB.size ? [sidesA, sidesB] : [sidesB, sidesA];
+      const hitSides: number[] = [];
+      for (const at of smallS) if (bigS.has(at)) hitSides.push(at);
+      hitSides.sort((x, y) => x - y);
+      for (let i: number = 0; i < hitSides.length; ++i) {
+        const at: number = hitSides[i]!;
+        const side: ILooseMesh.ISide = sides[at]!;
+        const own: readonly number[] = cornersOfSide(side);
+        const first: readonly number[] = exchange(own, b, point);
+        const second: readonly number[] = exchange(own, a, point);
+        sides[at] = withCorners(side, first);
+        sidesB.delete(at);
+        vertexSides[point]!.add(at);
+        const added: number = sides.push(withCorners(side, second)) - 1;
+        addSideIndex(added, second);
       }
       return point;
     },
     insert: (cell, weights) => {
       const [a, b, c]: readonly number[] = cells[cell];
       const point: number = born([a, b, c], weights);
+      const parent: number = from[cell]!;
       cells[cell] = [a, b, point];
-      cells.push([b, c, point], [c, a, point]);
-      from.push(from[cell], from[cell]);
+      vertexCells[c]!.delete(cell);
+      vertexCells[point]!.add(cell);
+      const c1: readonly number[] = [b, c, point];
+      const c2: readonly number[] = [c, a, point];
+      const added1: number = cells.push(c1) - 1;
+      const added2: number = cells.push(c2) - 1;
+      from.push(parent, parent);
+      addCellIndex(added1, c1, parent);
+      addCellIndex(added2, c2, parent);
       return point;
     },
     lay: (side) => {
-      sides.push(side);
+      const added: number = sides.push(side) - 1;
+      addSideIndex(added, cornersOfSide(side));
+    },
+    cellsOfParent: (parent) => parentCells[parent] ?? [],
+    hasCellWith: (corners) => {
+      if (corners.length === 0) return cells.length > 0;
+      let smallest: Set<number> = vertexCells[corners[0]!]!;
+      for (let i: number = 1; i < corners.length; ++i) {
+        const cand: Set<number> = vertexCells[corners[i]!]!;
+        if (cand.size < smallest.size) smallest = cand;
+      }
+      for (const cell of smallest) {
+        let all: boolean = true;
+        for (let i: number = 0; i < corners.length; ++i) {
+          if (!vertexCells[corners[i]!]!.has(cell)) {
+            all = false;
+            break;
+          }
+        }
+        if (all) return true;
+      }
+      return false;
     },
     finish: (): IMeshChange => {
       const points: Uint32Array = new Uint32Array(ORIGINS * origins.length);

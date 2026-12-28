@@ -69,6 +69,21 @@ export function prepareSolids(
     pieces,
   );
   const { balls, cores } = links;
+  // Group solids and shifts by rigid once before computing reaches.
+  const solidsByRigid: { readonly solid: number; readonly shift: number }[][] = Array.from(
+    { length: bodies.length },
+    () => [],
+  );
+  for (let solid: number = 0; solid < given.length; ++solid) {
+    const { rigid: own, shift } = given[solid]!;
+    if (own >= 0) solidsByRigid[own]!.push({ solid, shift });
+  }
+  const shiftsByRigid: ILooseShift[][] = Array.from({ length: bodies.length }, () => []);
+  for (let i: number = 0; i < shifts.length; ++i) {
+    const s: ILooseShift = shifts[i]!;
+    if (s.rigid >= 0) shiftsByRigid[s.rigid]!.push(s);
+  }
+  const shapeBuf: Float64Array = new Float64Array(15);
   return {
     links,
     carriers: given.map(({ mover }) => mover),
@@ -87,32 +102,34 @@ export function prepareSolids(
       }),
     ),
     rigids: bodies.map((one, rigid) => {
-      const knots: readonly number[] = shifts.flatMap((shift) => (shift.rigid === rigid ? listFrameSeconds(shift.move, start, end) : [])).filter(
-        (second) => second > start && second < end,
-      );
-      const reaches: readonly number[] = [start, ...new Set(knots), end].flatMap(
-        (second) => {
-          const shape: Float64Array = new Float64Array(15);
-          one.shape.read(second, shape);
-          return given.flatMap(({ rigid: own, shift }, solid) => {
-            if (own !== rigid) return [];
-            const frame: Float64Array = createUpright();
-            if (shift >= 0) readMoveFrame(shifts[shift].move, second, frame, 0);
-            const middle: readonly number[] = readPoint(frame, 0, {
-              x: balls[4 * solid],
-              y: balls[4 * solid + 1],
-              z: balls[4 * solid + 2],
-            });
-            return [
-              balls[4 * solid + 3] + Math.sqrt([0, 1, 2].reduce((sum, axis) => sum + squared(middle[axis] - shape[axis]), 0)),
-            ];
+      const ownSolids = solidsByRigid[rigid]!;
+      if (ownSolids.length === 0) return { ...one, reach: gyrates(one) };
+      const knots: readonly number[] = shiftsByRigid[rigid]!.flatMap(
+        (shift) => listFrameSeconds(shift.move, start, end),
+      ).filter((second) => second > start && second < end);
+      const seconds: readonly number[] = [start, ...new Set(knots), end];
+      let maxReach: number = 0;
+      for (let si: number = 0; si < seconds.length; ++si) {
+        const second: number = seconds[si]!;
+        one.shape.read(second, shapeBuf);
+        for (let oi: number = 0; oi < ownSolids.length; ++oi) {
+          const { solid, shift } = ownSolids[oi]!;
+          const frame: Float64Array = createUpright();
+          if (shift >= 0) readMoveFrame(shifts[shift]!.move, second, frame, 0);
+          const middle: readonly number[] = readPoint(frame, 0, {
+            x: balls[4 * solid]!,
+            y: balls[4 * solid + 1]!,
+            z: balls[4 * solid + 2]!,
           });
-        },
-      );
-      return {
-        ...one,
-        reach: reaches.length > 0 ? Math.max(...reaches) : gyrates(one),
-      };
+          const reach: number = balls[4 * solid + 3]! + Math.sqrt(
+            squared(middle[0]! - shapeBuf[0]!) +
+            squared(middle[1]! - shapeBuf[1]!) +
+            squared(middle[2]! - shapeBuf[2]!),
+          );
+          if (reach > maxReach) maxReach = reach;
+        }
+      }
+      return { ...one, reach: maxReach };
     }),
   };
 }

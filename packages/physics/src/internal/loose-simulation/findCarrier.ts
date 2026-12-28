@@ -24,6 +24,7 @@ export function findCarrier(
   seatOf: (body: number, link: number) => ILooseSeat | null,
   body: number,
   link: number,
+  beginFrames?: Map<number, readonly Float64Array[]>,
 ): ILooseCarrier {
   const seat: ILooseSeat | null = seatOf(body, link);
   if (seat)
@@ -36,12 +37,17 @@ export function findCarrier(
   if (mover >= 0)
     return { mover, rigid: -1, shift: -1, frame: createUpright(), known: true };
   const { start } = props.interval;
-  const own: AutoMoviePhysicsLooseSimulation.IBody | undefined = props.bodies.find(
-    (one) => one.body === body,
-  );
-  const frame: Float64Array = (own &&
-    readBeginFrames(own, start)[link]) ??
-    createUpright();
+  let cached: readonly Float64Array[] | undefined = beginFrames?.get(body);
+  if (cached === undefined) {
+    const own: AutoMoviePhysicsLooseSimulation.IBody | undefined = props.bodies.find(
+      (one) => one.body === body,
+    );
+    if (own) {
+      cached = readBeginFrames(own, start);
+      beginFrames?.set(body, cached);
+    }
+  }
+  const frame: Float64Array = cached?.[link] ?? createUpright();
   const root: ILooseSeat | null = seatOf(body, 0);
   if (root) {
     const out: Float64Array = new Float64Array(FRAME);

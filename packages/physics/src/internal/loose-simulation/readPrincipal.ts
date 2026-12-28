@@ -61,13 +61,12 @@ export function readPrincipal(given: ArrayLike<number>): IPrincipal {
     b02 * (b01 * b12 - b11 * b02);
   const halfDet: number = 0.5 * detB;
   const clamped: number = halfDet < -1 ? -1 : halfDet > 1 ? 1 : halfDet;
+  // Pick the most isolated extreme eigenvalue directly from sign of det(B) (1 cos instead of 2):
+  // det(B) >= 0 <=> phi <= pi/6 <=> eig0 - eig1 >= eig1 - eig2.
   const phi: number = AutoMovieGeometryMath.acos(clamped) / 3;
-  const eig0: number = q + 2 * p * AutoMovieGeometryMath.cos(phi);
-  const eig2: number = q + 2 * p * AutoMovieGeometryMath.cos(phi + (2 * Math.PI) / 3);
-  const eig1: number = 3 * q - eig0 - eig2;
-
-  // Pick the most isolated extreme eigenvalue so (M - iso * I) has a well-conditioned 2D row space.
-  const iso: number = eig0 - eig1 >= eig1 - eig2 ? eig0 : eig2;
+  const iso: number = detB >= 0
+    ? q + 2 * p * AutoMovieGeometryMath.cos(phi)
+    : q + 2 * p * AutoMovieGeometryMath.cos(phi + (2 * Math.PI) / 3);
   const r00: number = m00 - iso;
   const r11: number = m11 - iso;
   const r22: number = m22 - iso;

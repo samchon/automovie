@@ -83,6 +83,8 @@ export interface ILooseMeshSpan {
     matterEdgeTrees: (IBoxTree | null)[];
     matterEdgeBoxes: (Float64Array | null)[];
     matterEdgeLong: (Float64Array | null)[];
+    partners?: number[][];
+    asks?: boolean[];
   };
 
   /** Per-sheet prepared thread stiffness/retardation and single-cell masks cached per rest shape. */

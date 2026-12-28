@@ -260,37 +260,30 @@ function readKnot(
   if (u >= 1 - SAME) return to;
   const places: Float64Array = new Float64Array(from.places.length);
   const speeds: Float64Array = new Float64Array(from.places.length);
+  const u2: number = u * u;
+  const u3: number = u2 * u;
+  const h00: number = 2 * u3 - 3 * u2 + 1;
+  const h10: number = (u3 - 2 * u2 + u) * length;
+  const h01: number = -2 * u3 + 3 * u2;
+  const h11: number = (u3 - u2) * length;
+  const invLen: number = 1 / length;
+  const dh00: number = (6 * u2 - 6 * u) * invLen;
+  const dh10: number = 3 * u2 - 4 * u + 1;
+  const dh01: number = (-6 * u2 + 6 * u) * invLen;
+  const dh11: number = 3 * u2 - 2 * u;
+  const fromPlaces: Float64Array = from.places;
+  const fromSpeeds: Float64Array = from.speeds;
+  const toPlaces: Float64Array = to.places;
+  const toSpeeds: Float64Array = to.speeds;
   for (let k: number = 0; k < places.length; ++k) {
-    const a: number = from.places[k]!;
-    const v: number = from.speeds[k]!;
-    const b: number = to.places[k]!;
-    const w: number = to.speeds[k]!;
-    const rise: number = b - a;
-    const turn: number = length * (v + w);
-    const square: number = 3 * rise - length * (2 * v + w);
-    const cube: number = turn - 2 * rise;
-    places[k] = a + u * (length * v + u * (square + u * cube));
-    speeds[k] = (length * v + u * (2 * square + 3 * u * cube)) / length;
+    const a: number = fromPlaces[k]!;
+    const v: number = fromSpeeds[k]!;
+    const b: number = toPlaces[k]!;
+    const w: number = toSpeeds[k]!;
+    places[k] = h00 * a + h10 * v + h01 * b + h11 * w;
+    speeds[k] = dh00 * a + dh10 * v + dh01 * b + dh11 * w;
   }
   return { places, speeds };
-}
-
-/** Read one scalar position at a share of the cubic through two states (no tuple allocation or derivative). */
-function cubicPosition(
-  from: IKnot,
-  to: IKnot,
-  k: number,
-  length: number,
-  u: number,
-): number {
-  const a: number = from.places[k]!;
-  const v: number = from.speeds[k]!;
-  const b: number = to.places[k]!;
-  const w: number = to.speeds[k]!;
-  const rise: number = b - a;
-  const square: number = 3 * rise - length * (2 * v + w);
-  const cube: number = length * (v + w) - 2 * rise;
-  return a + u * (length * v + u * (square + u * cube));
 }
 
 /**
@@ -322,12 +315,22 @@ function measureMiss(
       );
       const u: number = (second - start) / length - piece;
       if (Math.abs(u) <= SAME || Math.abs(1 - u) <= SAME) continue;
+      const u2: number = u * u;
+      const u3: number = u2 * u;
+      const h00: number = 2 * u3 - 3 * u2 + 1;
+      const h10: number = (u3 - 2 * u2 + u) * length;
+      const h01: number = -2 * u3 + 3 * u2;
+      const h11: number = (u3 - u2) * length;
       const knotA: IKnot = knots[piece]!;
       const knotB: IKnot = knots[piece + 1]!;
+      const pA: Float64Array = knotA.places;
+      const vA: Float64Array = knotA.speeds;
+      const pB: Float64Array = knotB.places;
+      const vB: Float64Array = knotB.speeds;
       for (let at: number = 0; at < places.length; at += 3) {
-        const dx: number = cubicPosition(knotA, knotB, at, length, u) - places[at]!;
-        const dy: number = cubicPosition(knotA, knotB, at + 1, length, u) - places[at + 1]!;
-        const dz: number = cubicPosition(knotA, knotB, at + 2, length, u) - places[at + 2]!;
+        const dx: number = h00 * pA[at]! + h10 * vA[at]! + h01 * pB[at]! + h11 * vB[at]! - places[at]!;
+        const dy: number = h00 * pA[at + 1]! + h10 * vA[at + 1]! + h01 * pB[at + 1]! + h11 * vB[at + 1]! - places[at + 1]!;
+        const dz: number = h00 * pA[at + 2]! + h10 * vA[at + 2]! + h01 * pB[at + 2]! + h11 * vB[at + 2]! - places[at + 2]!;
         const square: number = dx * dx + dy * dy + dz * dz;
         if (square > mostSq) {
           if (square > allowedSq) return null;

@@ -37,12 +37,19 @@ export function hangPoints(
   const downs: readonly (readonly number[])[] = frames.map((frame) =>
     turnVector(frame, { x: 0, y: -1, z: 0 }, 1),
   );
+  const pointCount: number = masses.length;
+  const carriedCache: Map<number, readonly number[]> = new Map();
   function carry(link: number, point: number): readonly number[] {
-    return readPoint(frames[link], 0, {
-      x: base[3 * point],
-      y: base[3 * point + 1],
-      z: base[3 * point + 2],
+    const key: number = link * pointCount + point;
+    const hit: readonly number[] | undefined = carriedCache.get(key);
+    if (hit !== undefined) return hit;
+    const computed: readonly number[] = readPoint(frames[link]!, 0, {
+      x: base[3 * point]!,
+      y: base[3 * point + 1]!,
+      z: base[3 * point + 2]!,
     });
+    carriedCache.set(key, computed);
+    return computed;
   }
   const carried: Float64Array = places.slice();
   const speeds: Float64Array = new Float64Array(carried.length);

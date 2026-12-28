@@ -7,6 +7,7 @@ import type { ILooseEnd } from "./ILooseEnd";
 import type { ILooseMeshSpan } from "./ILooseMeshSpan";
 import type { ILoosePair } from "./ILoosePair";
 import type { ILooseRule } from "./ILooseRule";
+import type { ILooseRuleCache } from "./ILooseRuleCache";
 import type { ILooseWall } from "./ILooseWall";
 import { liesOver } from "./liesOver";
 import { listHeld } from "./listHeld";
@@ -32,6 +33,7 @@ export function prepareMeshSpan(
   middle: number,
   acts: readonly boolean[],
   base: (second: number) => Float64Array,
+  ruleCache?: ILooseRuleCache,
 ): ILooseMeshSpan | null {
   const { props: { contacts }, cords, matters, meshes, solids, holds, ties, links, radii, strung } = one;
   if (!meshes) return null;
@@ -91,6 +93,7 @@ export function prepareMeshSpan(
             material,
             other,
             middle,
+            ruleCache,
           ), friction),
         }),
       );
@@ -151,6 +154,7 @@ export function prepareMeshSpan(
         a.materials[own].material,
         b.materials[other].material,
         middle,
+        ruleCache,
       ), a.materials[own].friction, b.materials[other].friction, true);
       return read.statement >= 0
         ? read

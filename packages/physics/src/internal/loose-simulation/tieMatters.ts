@@ -41,6 +41,8 @@ export function tieMatters(
   const ties: { point: number; mover: number; at: IAutoMovieVector3 }[] = [];
   const holds: ILooseHold[] = [];
   const carriers: Map<number, Omit<ILooseClamp, "piece">> = new Map();
+  const restFrames: Map<number, readonly Float64Array[]> = new Map();
+  const beginFrames: Map<number, readonly Float64Array[]> = new Map();
   for (
     const { index, part: { body, loose: part }, declared, first, count, mesh } of
     matters
@@ -99,10 +101,14 @@ export function tieMatters(
     if (declared.fixed.length === 0) continue;
     const { rig: resolved } = props.bodies[index];
     // The rest shape is stated in the root, so a tie to another link needs where that rests.
-    const rests: readonly Float64Array[] = readLinkFrames(
-      resolved,
-      resolved.coordinates.map(({ rest }) => rest),
-    );
+    let rests: readonly Float64Array[] | undefined = restFrames.get(index);
+    if (!rests) {
+      rests = readLinkFrames(
+        resolved,
+        resolved.coordinates.map(({ rest }) => rest),
+      );
+      restFrames.set(index, rests);
+    }
     const fixed: Set<number> = new Set();
     for (const { link, points, at: places } of declared.fixed) {
       const place: number = resolved.links.findIndex(({ id }) => id === link);
@@ -112,6 +118,7 @@ export function tieMatters(
         seatOf,
         body,
         Math.max(0, place),
+        beginFrames,
       );
       if (place < 0 || !carrier.known)
         report.tell("reference", [body, place], "a link whose movement is given", `Loose part "${declared.id}" is fixed to link "${link}" of body ${body}, ${place < 0 ? "which that body does not have. The root carries it" : "whose movement in the world is not given. The link stands against its root as at the begin"}.`, "Name a link of the rig, and list it among the led ones.");

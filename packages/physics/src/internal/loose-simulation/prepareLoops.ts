@@ -39,6 +39,7 @@ export function prepareLoops(
   movers: ILooseMover[],
   seatOf: (body: number, link: number) => ILooseSeat | null,
 ): readonly ILooseHold[] {
+  const beginFrames: Map<number, readonly Float64Array[]> = new Map();
   return props.bodies.flatMap(({ body, rig }, index) => rig.couplings.flatMap((
     coupling,
     number,
@@ -53,7 +54,7 @@ export function prepareLoops(
     function readEnd(
       { link, transform }: IAutoMovieResolvedRig.IFixed,
     ): ILooseEnd {
-      const { mover, rigid, shift, frame }: ILooseCarrier = findCarrier(props, movers, seatOf, body, link);
+      const { mover, rigid, shift, frame }: ILooseCarrier = findCarrier(props, movers, seatOf, body, link, beginFrames);
       const [at, own]: readonly Float64Array[] = [new Float64Array(FRAME), new Float64Array(FRAME)];
       writeStillFrame(transform, at, 0);
       carryFrame(frame, 0, at, 0, own, 0);

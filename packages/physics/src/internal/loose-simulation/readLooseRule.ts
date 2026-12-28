@@ -5,6 +5,7 @@ import { readSliding } from "../impact/readSliding";
 import type { ILooseGuess } from "./ILooseGuess";
 import type { ILooseLayer } from "./ILooseLayer";
 import type { ILooseRule } from "./ILooseRule";
+import type { ILooseRuleCache } from "./ILooseRuleCache";
 import type { ILooseSide } from "./ILooseSide";
 import { namesPart } from "./namesPart";
 import { prepareLayers } from "./prepareLayers";
@@ -52,7 +53,49 @@ export function readLooseRule(
   first: IAutoMovieRigMaterial | null,
   second: IAutoMovieRigMaterial | null,
   at: number,
+  cache?: ILooseRuleCache,
 ): ILooseRule {
+  function ratioOf(restitution: number): number {
+    if (!cache) return readDampingRatio(restitution);
+    const hit: number | undefined = cache.ratios.get(restitution);
+    if (hit !== undefined) return hit;
+    const computed: number = readDampingRatio(restitution);
+    cache.ratios.set(restitution, computed);
+    return computed;
+  }
+  function preparedSoftOf(stated: boolean): ILooseRuleCache.ISoft {
+    if (cache) {
+      const table = stated ? cache.stated : cache.unstated;
+      const byFirst = table.get(first);
+      const hit = byFirst?.get(second);
+      if (hit !== undefined) return hit;
+      const soft: ISoftness = readSoftness(first, second, stated);
+      const entry: ILooseRuleCache.ISoft = {
+        ...soft,
+        ...(soft.layers.length > 0
+          ? { preparedLayers: prepareLayers(soft.layers) }
+          : soft.give !== null && soft.sides !== null
+            ? { preparedSides: prepareSides(soft.sides) }
+            : {}),
+      };
+      let row = byFirst;
+      if (!row) {
+        row = new Map();
+        table.set(first, row);
+      }
+      row.set(second, entry);
+      return entry;
+    }
+    const soft: ISoftness = readSoftness(first, second, stated);
+    return {
+      ...soft,
+      ...(soft.layers.length > 0
+        ? { preparedLayers: prepareLayers(soft.layers) }
+        : soft.give !== null && soft.sides !== null
+          ? { preparedSides: prepareSides(soft.sides) }
+          : {}),
+    };
+  }
   let named: AutoMoviePhysicsLooseSimulation.IContact | undefined;
   let matchedForward: boolean = false;
   for (let i: number = contacts.length - 1; i >= 0; --i) {
@@ -94,10 +137,13 @@ export function readLooseRule(
           ]
         : [];
       // A give that the statement does not know is still that of the materials.
-      const soft: ISoftness = pressed
-        ? { give: null, layers: shareLayer(pressed), sides: null }
+      const soft: ILooseRuleCache.ISoft = pressed
+        ? (() => {
+            const layers: readonly ILooseLayer[] = shareLayer(pressed);
+            return { give: null, layers, sides: null, preparedLayers: prepareLayers(layers) };
+          })()
         : compliance === null
-          ? readSoftness(first, second, stated)
+          ? preparedSoftOf(stated)
           : { give: compliance || null, layers: [], sides: null };
       return {
         statement,
@@ -107,13 +153,8 @@ export function readLooseRule(
         restitution,
         guesses,
         stated,
-        ratio: readDampingRatio(restitution),
+        ratio: ratioOf(restitution),
         ...soft,
-        ...(soft.layers.length > 0
-          ? { preparedLayers: prepareLayers(soft.layers) }
-          : soft.give !== null && soft.sides !== null
-            ? { preparedSides: prepareSides(soft.sides) }
-            : {}),
         rolling,
         still,
         resists: 0,
@@ -139,7 +180,7 @@ export function readLooseRule(
     };
   }
   const stated: boolean = own?.restitution !== undefined;
-  const soft: ISoftness = readSoftness(first, second, stated);
+  const soft: ILooseRuleCache.ISoft = preparedSoftOf(stated);
   /** Share of the speed that measured matter gives back at most. */
   const returned: number | null = stated ? null : returnOfLayers(soft.layers);
   const guesses: ILooseGuess[] = [];
@@ -186,13 +227,8 @@ export function readLooseRule(
     restitution,
     guesses,
     stated,
-    ratio: readDampingRatio(restitution),
+    ratio: ratioOf(restitution),
     ...soft,
-    ...(soft.layers.length > 0
-      ? { preparedLayers: prepareLayers(soft.layers) }
-      : soft.give !== null && soft.sides !== null
-        ? { preparedSides: prepareSides(soft.sides) }
-        : {}),
     // The time in which a compression runs out does not know of the work that stays in it.
     ...(returned !== null && soft.sides
       ? { sides: [{ ...soft.sides[0], damping: null }, { ...soft.sides[1], damping: null }] as const }

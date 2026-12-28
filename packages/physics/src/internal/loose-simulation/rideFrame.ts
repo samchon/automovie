@@ -328,12 +328,13 @@ function bearRide(
   function ask(
     start: number,
     end: number,
+    first: Float64Array,
     last: Float64Array,
   ): readonly IWrench[] {
     const seconds: number = end - start;
     const middle: number = (start + end) / 2;
     const rows: readonly (readonly number[])[] = [
-      [start, read(start)] as const, [middle, read(middle)] as const, [end, last] as const,
+      [start, first] as const, [middle, read(middle)] as const, [end, last] as const,
     ].map(([second, state]) => [
       ...state.subarray(7, 10).map((value) => mass * value),
       ...readMomentum(rigids[rigid], state, second).values,
@@ -365,8 +366,9 @@ function bearRide(
     })),
   );
   const stop: number = way.knots[0] ?? way.end;
+  const stopState: Float64Array = read(stop);
   const upright: IAutoMovieQuaternion = Math3.rotationBetween(
-    ask(way.start, stop, read(stop))[0].force,
+    ask(way.start, stop, begun, stopState)[0].force,
     UP,
   );
   const contacts = list.map((contact) => ({
@@ -387,15 +389,24 @@ function bearRide(
     { x: 0, y: 0, z: 0 },
   );
   let region: ReturnType<typeof prepareSupportRegion> | null = null;
+  let prevSecond: number = way.start;
+  let prevState: Float64Array = begun;
 
   return (start, end) => {
-    const state: Float64Array = read(end);
-    const [first, last, mean] = ask(start, end, state).map(
+    const startState: Float64Array = start === prevSecond
+      ? prevState
+      : start === stop
+        ? stopState
+        : read(start);
+    const state: Float64Array = end === stop ? stopState : read(end);
+    prevSecond = end;
+    prevState = state;
+    const [first, last, mean] = ask(start, end, startState, state).map(
       ({ force, moment }, at): ILine => {
         const turn: IAutoMovieQuaternion = Quaternion.multiply(
           upright,
           Quaternion.inverse(
-            Quaternion.multiply(turnOf(at === 0 ? read(start) : state), back),
+            Quaternion.multiply(turnOf(at === 0 ? startState : state), back),
           ),
         );
         return lineOf(

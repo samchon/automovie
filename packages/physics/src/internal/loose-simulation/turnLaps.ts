@@ -73,10 +73,16 @@ export function turnLaps(
       loose(piece, b);
   }
 
-  /** Two pieces that lie in each other. */
-  const over: readonly ILooseLapPair[] = near.filter(
-    ({ a, b, cross }) => a >= masses.length && readFoot(one, a, b, places).length < cross.near,
-  );
+  /** Two pieces that lie in each other. Cache `readFoot` from this pass for reuse below. */
+  const pieceFeet: Map<number, ILooseFoot> = new Map();
+  const over: ILooseLapPair[] = [];
+  for (let i: number = 0; i < near.length; ++i) {
+    const pair: ILooseLapPair = near[i]!;
+    if (pair.a < masses.length) continue;
+    const foot: ILooseFoot = readFoot(one, pair.a, pair.b, places);
+    pieceFeet.set((pair.a - masses.length) * count + pair.b, foot);
+    if (foot.length < pair.cross.near) over.push(pair);
+  }
   // Index overlapping piece pairs by each incident piece so spreading visits each pair at most once.
   const overByPiece: Map<number, number[]> = new Map();
   for (let index: number = 0; index < over.length; ++index) {
@@ -163,9 +169,11 @@ export function turnLaps(
   for (const { a, b, cross, last } of near) {
     const { kind, layers } = cross.rule;
     if (kind === "passes") continue;
-    const foot: ILooseFoot = readFoot(one, a, b, places);
-    const depth: number = nearOf(one, cross, a) - foot.length;
     const own: number = a - masses.length;
+    const foot: ILooseFoot = own >= 0
+      ? (pieceFeet.get(own * count + b) ?? readFoot(one, a, b, places))
+      : readFoot(one, a, b, places);
+    const depth: number = nearOf(one, cross, a) - foot.length;
     if (own < 0) {
       for (const piece of around[a])
         depths.set(keyOf(piece, b), Math.max(depths.get(keyOf(piece, b)) ?? 0, depth));

@@ -1,6 +1,7 @@
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseMeet } from "./ILooseMeet";
 import type { ILooseRule } from "./ILooseRule";
+import type { ILooseRuleCache } from "./ILooseRuleCache";
 import { findRoot } from "./findRoot";
 import { readLooseRule } from "./readLooseRule";
 
@@ -15,6 +16,7 @@ export function listMeets(
   one: ILooseCase,
   second: number,
   before?: ILooseCase,
+  ruleCache?: ILooseRuleCache,
 ): readonly ILooseMeet[] {
   const { props: { contacts }, solids } = one;
   if (solids.length < 2) return [];
@@ -37,6 +39,7 @@ export function listMeets(
         solids[a].material,
         other.material,
         second,
+        ruleCache,
       );
       if (
         (rule.kind === "passes" &&

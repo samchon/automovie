@@ -281,11 +281,14 @@ export function solveCatenaryRest(
       let high: number = Math.max(z * 2, 1);
       while (sinhOf(high) < targetRatio * high && high < 700) high *= 2;
       for (let iter: number = 0; iter < 12; ++iter) {
-        const f: number = sinhOf(z) - targetRatio * z;
+        const expZ: number = Math3.exp(z);
+        const invZ: number = 1 / expZ;
+        const sinhIter: number = 0.5 * (expZ - invZ);
+        const f: number = sinhIter - targetRatio * z;
         if (Math.abs(f) <= relativeTol * targetRatio * z) break;
         if (f < 0) low = z;
         else high = z;
-        const df: number = coshOf(z) - targetRatio;
+        const df: number = 0.5 * (expZ + invZ) - targetRatio;
         const cand: number = df > 0 ? z - f / df : 0.5 * (low + high);
         z = cand > low && cand < high ? cand : 0.5 * (low + high);
       }
@@ -296,15 +299,19 @@ export function solveCatenaryRest(
       const xm: number = 0.5 * dh - aParam * tParam;
       // Scaling the horizontal offset can overflow near a vertical span.
       if (Math3.overflowsBinary64(xm)) continue;
-      const sinhZ: number = sinhOf(z);
-      const coshZ: number = coshOf(z);
+      const expZ: number = Math3.exp(z);
+      const invZ: number = 1 / expZ;
+      const sinhZ: number = 0.5 * (expZ - invZ);
+      const coshZ: number = 0.5 * (expZ + invZ);
+      const exp0: number = Math3.exp(-xm / aParam);
+      const inv0: number = 1 / exp0;
       // Analytic identity `a * sinh(t - z) = 0.5 * (deltaY * coth(z) - totalLen)` keeps symmetric pins exact.
       const s0: number = deltaY === 0
         ? -0.5 * totalLen
         : sinhZ > 0
           ? 0.5 * ((deltaY * coshZ) / sinhZ - totalLen)
-          : aParam * sinhOf(-xm / aParam);
-      const cosh0: number = coshOf(-xm / aParam);
+          : aParam * 0.5 * (exp0 - inv0);
+      const cosh0: number = 0.5 * (exp0 + inv0);
       // The hyperbolic functions can overflow before the heights are subtracted.
       if (Math3.overflowsBinary64(s0) || cosh0 === Infinity) continue;
       const ux: number = hx / dh;
@@ -317,13 +324,13 @@ export function solveCatenaryRest(
       for (let i: number = 1; i < chain.length - 1; ++i) {
         cum += segLengths[i - 1]!;
         const v: number = (s0 + cum) / aParam;
+        const h: number = Math3.hypot(v, 1);
         // Branch on sign of v to prevent catastrophic cancellation when v << -1.
         const asinhV: number =
-          v >= 0
-            ? Math3.log(v + Math3.hypot(v, 1))
-            : -Math3.log(-v + Math3.hypot(v, 1));
+          v >= 0 ? Math3.log(v + h) : -Math3.log(-v + h);
         const xi: number = xm + aParam * asinhV;
-        const yi: number = aParam * (coshOf((xi - xm) / aParam) - cosh0);
+        // cosh(asinh(v)) = sqrt(v^2 + 1) = h avoids two exp() calls per interior point.
+        const yi: number = aParam * (h - cosh0);
         // The offset from a very steep catenary can overflow.
         if (Math3.overflowsBinary64(xi) || Math3.overflowsBinary64(yi)) {
           inReach = false;
@@ -441,9 +448,6 @@ export function solveCatenaryRest(
 }
 
 function sinhOf(x: number): number {
-  return 0.5 * (Math3.exp(x) - Math3.exp(-x));
-}
-
-function coshOf(x: number): number {
-  return 0.5 * (Math3.exp(x) + Math3.exp(-x));
+  const e: number = Math3.exp(x);
+  return 0.5 * (e - 1 / e);
 }

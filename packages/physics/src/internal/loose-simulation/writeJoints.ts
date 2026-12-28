@@ -81,13 +81,14 @@ export function writeJoints(
         ),
       );
     }
+    const termMoves = movesOf(terms);
     addMoves(
       system,
-      movesOf(terms),
+      termMoves,
       pull,
       stiffness,
       condition,
-      movesOf(pushed),
+      pushed === terms ? termMoves : movesOf(pushed),
     );
     for (const { number, slope } of pushed) {
       const { hinge, way } = coordinates.get(number)!;

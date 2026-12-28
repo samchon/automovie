@@ -128,30 +128,40 @@ export function collectEvents(
       const [at, { second, length, touches, hits, strikes, parted, dropped, snapped, loosened, freed, state }] of
       steps.entries()
     ) {
-      for (
-        const { pair: { cord, solid, rule }, load: { point }, normal, approach } of
-        touches
-      ) {
-        const [a, b]: readonly AutoMoviePhysicsLooseSimulation.IPart[] = [
-          matters[cord].part,
-          solids[solid].part,
-        ];
+      const stepTouches: Map<string, {
+        readonly metKey: string;
+        readonly a: AutoMoviePhysicsLooseSimulation.IPart;
+        readonly b: AutoMoviePhysicsLooseSimulation.IPart;
+        readonly statement: number;
+        readonly first: IPoint;
+        readonly sum: IPush;
+      }> = new Map();
+      for (let i: number = 0; i < touches.length; ++i) {
+        const { pair: { cord, solid, rule }, load, normal, approach } = touches[i]!;
+        const a: AutoMoviePhysicsLooseSimulation.IPart = matters[cord]!.part;
+        const b: AutoMoviePhysicsLooseSimulation.IPart = solids[solid]!.part;
         const key: string = keyOf(a, b);
         assume(a, b, rule);
         if (met.has(key)) continue;
-        met.add(key);
-        const sum: IPush = createPush();
-        for (const { pair, load, ...own } of touches)
-          if (
-          pair.cord === cord &&
-          keyOf(a, solids[pair.solid].part) === key
-        )
-          add(sum, load.force, { ...own, place: load.point }, length);
-        tell(second, rule.statement, a, b, sum, {
-          place: point,
-          normal,
-          approach,
-        });
+        const groupKey: string = `${cord}\0${key}`;
+        let group = stepTouches.get(groupKey);
+        if (!group) {
+          group = {
+            metKey: key,
+            a,
+            b,
+            statement: rule.statement,
+            first: { place: load.point, normal, approach },
+            sum: createPush(),
+          };
+          stepTouches.set(groupKey, group);
+        }
+        add(group.sum, load.force, { place: load.point, normal, approach }, length);
+      }
+      for (const { metKey, a, b, statement, first, sum } of stepTouches.values()) {
+        if (met.has(metKey)) continue;
+        met.add(metKey);
+        tell(second, statement, a, b, sum, first);
       }
 
       const struck: Map<string, { readonly meet: ILooseMeet; readonly first: IPoint; readonly sum: IPush }> = new Map();

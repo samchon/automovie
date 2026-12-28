@@ -28,6 +28,8 @@ export function prepareLag(one: ILooseCase): ILooseLag {
   const movers: ILooseMover[] = [...one.movers];
   const links: ILooseLag.ILink[] = [];
   const points: ILooseLag.IPoint[] = [];
+  const restFrames: Map<number, readonly Float64Array[]> = new Map();
+  const beginFrames: Map<number, readonly Float64Array[]> = new Map();
   for (const [number, matter] of matters.entries()) {
     const yields = laws.some(
       ({ law, matters: reached }) => law.type === "fluid" && reached.includes(number),
@@ -36,10 +38,14 @@ export function prepareLag(one: ILooseCase): ILooseLag {
       : null;
     const { index, part: { body }, declared, first, count, mesh, rest } = matter;
     const { rig } = props.bodies[index];
-    const stands: readonly Float64Array[] = readLinkFrames(
-      rig,
-      rig.coordinates.map((coordinate) => coordinate.rest),
-    );
+    let stands: readonly Float64Array[] | undefined = restFrames.get(index);
+    if (!stands) {
+      stands = readLinkFrames(
+        rig,
+        rig.coordinates.map((coordinate) => coordinate.rest),
+      );
+      restFrames.set(index, stands);
+    }
     const held: Set<number> = new Set();
     const ways: IWay[] = [];
     for (const { link, points: named } of declared.fixed) {
@@ -58,6 +64,7 @@ export function prepareLag(one: ILooseCase): ILooseLag {
         () => null,
         body,
         place,
+        beginFrames,
       );
       ways.push({
         link: links.push({ mover: carrier.mover, root: leadRoot(stands[place], carrier.frame) }) - 1,
@@ -71,6 +78,7 @@ export function prepareLag(one: ILooseCase): ILooseLag {
         () => null,
         body,
         0,
+        beginFrames,
       );
       const link: number = links.push({ mover: carrier.mover, root: leadRoot(stands[0], carrier.frame) }) -
         1;

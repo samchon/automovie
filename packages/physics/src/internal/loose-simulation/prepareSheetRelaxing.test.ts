@@ -279,9 +279,9 @@ describe("prepareSheetRelaxing", (): void => {
       relaxing.look(places, places);
       relaxing.pace(new Float64Array(places.length), seconds);
       const { gain, accepted }: ISheetRelaxing.IDescent = relaxing.descend(places, none());
-      // One initial draw, one distribution of the pull and four stiffness reads. A descent of
+      // One initial draw, one distribution of the pull and one stiffness read. A descent of
       // 16 m reaches 0.5 m on its sixth trial. The longer step uses all ten trials.
-      assert.equal(reads, 6 + (seconds === 4 ? 6 : 10));
+      assert.equal(reads, 3 + (seconds === 4 ? 6 : 10));
       return { gain, accepted, went: Math.max(...places.map((value, k) => Math.abs(value - begin[k]!))) };
     });
     // Sixteen metres in four seconds, which the threads allow after some halvings.
@@ -399,5 +399,19 @@ describe("prepareSheetRelaxing", (): void => {
     // Its push grows to what the threads pull with, so nothing of it is missed.
     assert.ok(Math.abs(long - 1.1) < 1e-6, String(long));
     assert.ok(gaps[0]!.push > 1, String(gaps[0]!.push));
+  });
+
+  test("LM3: symmetric block assembly reads each triangle slope once per stiffen and preserves resting strip", (): void => {
+    let slopeReads: number = 0;
+    const masses: Float64Array = Float64Array.from({ length: 2 * (ROWS + 1) }, (_, point) => point >= 2 * ROWS ? 0 : 1 / 2);
+    const relaxing: ISheetRelaxing = strip(masses, 1, { points: [1, 2, 0, 3], angle: 0 }, 1, () => { ++slopeReads; });
+    const places: Float64Array = lay(1);
+    places[2] = 0.1;
+    relaxing.look(places, places);
+    relaxing.pace(new Float64Array(places.length), 1 / 2);
+    const res: ISheetRelaxing.IDescent = relaxing.descend(places, none());
+    assert.equal(res.accepted, true);
+    // 1 draw + 1 share + 1 stiffen + 1 weigh = 4 reads of slopes[0]; before LM3 stiffen alone read slopes[0] 4 times (7 total).
+    assert.ok(slopeReads <= 4, `LM3 slopeReads=${slopeReads} exceeded single-read stiffen bound 4`);
   });
 });

@@ -4,12 +4,12 @@ import type { ILooseCross } from "./ILooseCross";
 import type { ILooseLapPair } from "./ILooseLapPair";
 import type { ILooseState } from "./ILooseState";
 import type { ILooseWeave } from "./ILooseWeave";
-import { boundPoints } from "./boundPoints";
 import { buildBoxTree } from "./buildBoxTree";
 import { findBoxes } from "./findBoxes";
 import { findCross } from "./findCross";
 import { readFoot } from "./readFoot";
 import { recallLap } from "./recallLap";
+import { refitBoxTree } from "./refitBoxTree";
 import { squared } from "./squared";
 
 /**
@@ -66,14 +66,39 @@ export function listNearLaps(
   const loaded: readonly number[] = groups.map(
     ([a, b]) => Math.max(radii[a], radii[b]) - cords[owners[a]].radius,
   );
-  const boxes: Float64Array = boundPoints(
-    [places],
-    groups,
-    groups.map(
-      ([a], piece) => cords[owners[a]].radius + loaded[piece] + goes[piece],
-    ),
-  );
-  const tree: IBoxTree = buildBoxTree(boxes);
+  const cache = weave.treeCache;
+  let boxes: Float64Array;
+  if (cache && cache.nearCount === count && cache.nearBoxes.length === 6 * count) {
+    boxes = cache.nearBoxes;
+  } else {
+    boxes = new Float64Array(6 * count);
+  }
+  for (let piece: number = 0; piece < count; ++piece) {
+    const a: number = pieces[2 * piece]!;
+    const b: number = pieces[2 * piece + 1]!;
+    const pad: number = cords[owners[a]!]!.radius + loaded[piece]! + goes[piece]!;
+    const a3: number = 3 * a;
+    const b3: number = 3 * b;
+    const box: number = 6 * piece;
+    boxes[box] = Math.min(places[a3]!, places[b3]!) - pad;
+    boxes[box + 1] = Math.min(places[a3 + 1]!, places[b3 + 1]!) - pad;
+    boxes[box + 2] = Math.min(places[a3 + 2]!, places[b3 + 2]!) - pad;
+    boxes[box + 3] = Math.max(places[a3]!, places[b3]!) + pad;
+    boxes[box + 4] = Math.max(places[a3 + 1]!, places[b3 + 1]!) + pad;
+    boxes[box + 5] = Math.max(places[a3 + 2]!, places[b3 + 2]!) + pad;
+  }
+  let tree: IBoxTree;
+  if (cache && cache.nearCount === count && cache.nearTree !== null) {
+    tree = cache.nearTree;
+    refitBoxTree(tree, boxes);
+  } else {
+    tree = buildBoxTree(boxes);
+    if (cache) {
+      cache.nearCount = count;
+      cache.nearBoxes = boxes;
+      cache.nearTree = tree;
+    }
+  }
   const fixed: ReadonlySet<number> = new Set(ties.map(({ point }) => point));
 
   const listed: Map<number, ILooseLapPair> = new Map();

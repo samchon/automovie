@@ -31,7 +31,6 @@ import { listLocked } from "./listLocked";
 import { findLapCrossing } from "./findLapCrossing";
 import { listNearLaps } from "./listNearLaps";
 import { listNearPairs } from "./listNearPairs";
-import { measurePieces } from "./measurePieces";
 import { measureWay } from "./measureWay";
 import { moveRigid } from "./moveRigid";
 import { placeLooseLinks } from "./placeLooseLinks";
@@ -723,13 +722,23 @@ export function stepLoose(
       point: [places[3 * point], places[3 * point + 1], places[3 * point + 2]],
     })),
   ];
-  const yielded: Float64Array = lengths.slice();
-  const long: Float64Array = measurePieces(pieces, places);
-  for (const { start, pieces: own, cord } of cords) {
-    if (cord.yields === undefined) continue;
-    for (let piece: number = start; piece < start + own; ++piece)
-      yielded[piece] *=
-        Math.max(1, long[piece] / lengths[piece] / (1 + cord.yields));
+  const hasYielding: boolean = cords.some(({ cord }) => cord.yields !== undefined);
+  let yielded: Float64Array = lengths;
+  if (hasYielding) {
+    yielded = lengths.slice();
+    for (const { start, pieces: own, cord } of cords) {
+      if (cord.yields === undefined) continue;
+      const factor: number = 1 + cord.yields;
+      for (let piece: number = start; piece < start + own; ++piece) {
+        const a: number = 3 * pieces[2 * piece]!;
+        const b: number = 3 * pieces[2 * piece + 1]!;
+        const dx: number = places[b]! - places[a]!;
+        const dy: number = places[b + 1]! - places[a + 1]!;
+        const dz: number = places[b + 2]! - places[a + 2]!;
+        const pieceLen: number = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        yielded[piece] *= Math.max(1, pieceLen / lengths[piece]! / factor);
+      }
+    }
   }
   const gone: Uint8Array = from.parted.slice();
   for (const hold of parted) gone[hold] = 1;
