@@ -1,4 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
 import type { IAutoMovieMesh, IAutoMoviePartAssembly } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -63,10 +64,19 @@ function checkForm(
       const { frame } = requireArchetypeFixture(reader.read({ type: "site", state, id: site, placement }));
       assertNear(frame.translation.y, expected(value), `${site} at ${value}`);
       const samples = reader.batch(bodies.map(({ id }) => ({ type: "mesh" as const, part: id, state })));
+      const canvas: number[] = [];
       let bottom = Infinity;
       let top = -Infinity;
       for (const sample of samples) {
         const { mesh } = requireArchetypeFixture(sample);
+        if (piece === "canvas") {
+          // Check the whole exterior across the boundaries between physical cells.
+          const count = mesh.indices?.length ?? mesh.positions.length / 3;
+          for (let i = 0; i < count; ++i) {
+            const start = 3 * (mesh.indices?.[i] ?? i);
+            canvas.push(mesh.positions[start]!, mesh.positions[start + 1]!, mesh.positions[start + 2]!);
+          }
+        }
         if (site === "top") {
           top = Math.max(top, centreHeight(mesh));
           continue;
@@ -75,6 +85,13 @@ function checkForm(
           bottom = Math.min(bottom, mesh.positions[i + 1]!);
           top = Math.max(top, mesh.positions[i + 1]!);
         }
+      }
+      if (piece === "canvas") {
+        const surface = AutoMovieGeometryMeshInspectionOperations.inspectMeshTopology({
+          positions: canvas, indices: null, normals: null, uvs: null, skin: null,
+        });
+        assert.ok(surface.watertight, JSON.stringify(surface));
+        assertNear(surface.volume, 1.9 * 0.55 * 0.008, "unbroken canvas");
       }
       if (site === "top") assertNear(top, frame.translation.y, `${piece} bearing face`);
       else {
