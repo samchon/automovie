@@ -15,6 +15,8 @@ export const OBJECT_TURNS = {
   UPRIGHT_FACING_NEG_Z: [-0.5, -0.5, 0.5, 0.5],
   // Maps local +X -> -Y, +Y -> -Z, +Z -> +X (120 deg about (-1, 1, -1)).
   DOWN_FACING_NEG_Z: [-0.5, 0.5, -0.5, 0.5],
+  // Maps local +X -> -Y, +Y -> +Z, +Z -> -X (120 deg about (1, -1, -1)).
+  DOWN_FACING_POS_Z: [0.5, -0.5, -0.5, 0.5],
   // Maps local +X -> -X, +Y -> -Z, +Z -> -Y (180 deg about (0, -1, 1)).
   NEG_X_FACING_NEG_Z: [0, -Math.SQRT1_2, Math.SQRT1_2, 0],
 } as const satisfies Readonly<

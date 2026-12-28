@@ -23,8 +23,8 @@ test("pours in front of the handle that lifts it", () =>
   readObjects({ jug: PourVessel.part() }, ({ site }) => {
     // The spout reaches 0.32 of the radius over the rim, and its edge is 6 mm thick.
     assertTriple(site("jug", "lip").at, [0, 0.17, 0.055 * 1.32 - 0.003], "spout");
-    // The wall is 0.95 of the radius from the axis at the middle, with 3 cm for the fingers.
-    assertTriple(site("jug", "grip").at, [0, 0.085, -(0.055 * 0.95 + 0.036)], "handle");
+    // The fingers have 3 cm behind the rim, and the bar is 12 mm thick.
+    assertTriple(site("jug", "grip").at, [0, 0.085, -(0.055 + 0.036)], "handle");
   }));
 
 test("turns the mouth and the spout with a tilted jug", () => {

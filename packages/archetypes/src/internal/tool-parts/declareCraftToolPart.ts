@@ -211,6 +211,7 @@ const HEADS: Readonly<
       },
       tip: {
         at: [0, 0, length],
+        turn: ALONG,
         surface: { type: "round", radius: tipRadius },
         matter: "plastic",
         ...carried,

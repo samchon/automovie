@@ -4,6 +4,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { BAR_LAYS } from "../object-parts/BAR_LAYS";
 import type { IObjectPart } from "../object-parts/IObjectPart";
+import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { bodyGrip } from "../object-parts/bodyGrip";
 import { boxPiece } from "../object-parts/boxPiece";
 import { rodPiece } from "../object-parts/rodPiece";
@@ -25,18 +26,20 @@ export function bagZip(
   const { zip, pocket, wall } = build;
   const face: Measure = scaled<string>(0.5, size.depth);
   const over: boolean = opening === "front";
-  // The front of the pocket lies its hollow and its cloth before the wall.
-  const front: Measure = opening === "open" ? sum<string>(face, POCKET) : face;
+  // The tape lies on the upper edge of a pocket that is as deep as the tape is thick.
+  const pocketTop: Measure = scaled<string>(pocket.top, size.height);
   const y: Measure = over
     ? size.height
     : opening === "open"
-      ? scaled<string>(pocket.top, size.height)
+      ? sum<string>(pocketTop, zip.radius)
       : difference<string>(size.height, wall + zip.radius);
   const z: Measure = over
     ? difference<string>(scaled<string>(build.seam - 0.5, size.depth), zip.radius)
-    : front;
+    : opening === "open"
+      ? sum<string>(face, zip.radius)
+      : face;
   const length: Measure = scaled<string>(
-    opening === "open" ? pocket.width * zip.reach : zip.reach,
+    opening === "open" ? pocket.width : zip.reach,
     size.width,
   );
   const start: Measure = scaled<string>(-0.5, length);
@@ -50,13 +53,9 @@ export function bagZip(
     pieces: {
       ...(opening === "open"
         ? {
-            pocket: boxPiece([scaled<string>(pocket.width, size.width), tall, POCKET], {
+            pocket: boxPiece([length, tall, 2 * zip.radius], {
               matter,
-              at: [
-                0,
-                difference<string>(y, scaled<string>(0.5, tall)),
-                sum<string>(face, 0.5 * POCKET),
-              ],
+              at: [0, difference<string>(pocketTop, scaled<string>(0.5, tall)), z],
             }),
           }
         : {}),
@@ -85,13 +84,11 @@ export function bagZip(
       zipPull: {
         on: "zipSlide",
         at: pull,
-        turn: BAR_LAYS[lay].site,
-        surface: { type: "rectangle", width: 2 * zip.radius, depth: pullLength },
+        // Along the tab to its free end.
+        turn: over ? BAR_LAYS["z+y"].site : OBJECT_TURNS.DOWN_FACING_POS_Z,
+        surface: { type: "rectangle", width: pullLength, depth: 2 * zip.radius },
         matter: "steel",
       },
     },
   };
 }
-
-/** Depth of a flat pocket on a tote's front, metres, an estimate. */
-const POCKET = 0.008;

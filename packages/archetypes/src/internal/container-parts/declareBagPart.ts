@@ -72,7 +72,7 @@ export function declareBagPart(
   return declareObjectPart({
     kg,
     ...joinObjects(
-      bagShell(form.opening, bag, params.lid),
+      bagShell(form, bag, params.lid),
       // A supplied top lid brings its own handle.
       ...(form.opening === "top" && params.lid !== undefined
         ? []
@@ -122,6 +122,8 @@ function carry(
     readonly site: string;
     readonly foot: string;
     readonly z: Measure;
+
+    /** From the axis of one foot to that of the other. */
     readonly length: Measure;
     readonly clearance: Measure;
     readonly on?: string;
@@ -133,18 +135,14 @@ function carry(
     ...on,
     lay: "x+y",
     at: [0, size.height, loop.z],
-    length: loop.length,
+    length: sum<string>(loop.length, size.handleDiameter),
     radius: bar,
     stand: sum<string>(loop.clearance, bar),
     matter: "fabric",
   });
   const foot = (sign: 1 | -1): IObjectPart.ISite => ({
     ...on,
-    at: [
-      scaled<string>(sign, difference<string>(scaled<string>(0.5, loop.length), bar)),
-      size.height,
-      loop.z,
-    ],
+    at: [scaled<string>(0.5 * sign, loop.length), size.height, loop.z],
     surface: { type: "round", radius: bar },
     matter: "fabric",
   });
@@ -167,7 +165,7 @@ function hoist(
   const { pieces, site } = barHandle("side", {
     lay: "y+x",
     at: [scaled<string>(0.5, size.width), scaled<string>(0.5, size.height), 0],
-    length,
+    length: sum<string>(length, size.handleDiameter),
     radius: bar,
     stand: sum<string>(clearance, bar),
     matter: "fabric",

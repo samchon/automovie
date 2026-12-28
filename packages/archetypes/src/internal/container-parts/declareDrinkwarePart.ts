@@ -60,7 +60,8 @@ export function declareDrinkwarePart(
           lay: "y+x",
           // The posts begin inside the wall, so they also meet one that leans away.
           at: [difference<string>(waist, wall), middle, 0],
-          length: size.handleLoop,
+          // The fingers have the whole loop between the two posts.
+          length: sum<string>(size.handleLoop, scaled<string>(2, size.handleDiameter)),
           radius: thickness,
           stand: sum<string>(wall, sum<string>(size.handleOpening, thickness)),
           matter,

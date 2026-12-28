@@ -850,7 +850,8 @@ export namespace AutoMovieArchetypeBag {
    * Declare an empty bag of a kind standing on the origin, its wide face toward `+Z`.
    *
    * It has `rest`, `inside`, `mouth` and the contacts that {@link Affordance} names for its kind
-   * and its options. The controls are `lid` of every bag but a tote, `telescope` of a suitcase,
+   * and its options. The `mouth` looks out of the bag, as that of every vessel. A tote's handle
+   * stands on its front wall and its strap on the back one. The controls are `lid` of every bag but a tote, `telescope` of a suitcase,
    * `leftWheel` and `rightWheel` with `wheels`, and `zipSlide` with `zip`. The zip does not lock
    * the lid, so an author opens it first.
    *

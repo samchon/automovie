@@ -15,7 +15,7 @@ type Shell = Pick<IObjectPart, "pieces" | "moves" | "components" | "sites">;
 
 /** The walls of a bag with its lid: open, with a turning top, or in two halves like a book. */
 export function bagShell(
-  opening: AutoMovieArchetypeBag.IForm["opening"],
+  { opening, telescope }: Pick<AutoMovieArchetypeBag.IForm, "opening" | "telescope">,
   bag: IBagPartBuild,
   lid: AutoMovieArchetypeBag.IPartParams["lid"],
 ): Shell {
@@ -30,7 +30,7 @@ export function bagShell(
     case "top":
       return topShell(bag, lid);
     case "front":
-      return bookShell(bag, lid);
+      return bookShell(bag, telescope, lid);
   }
 }
 
@@ -72,10 +72,13 @@ function topShell(
 
 function bookShell(
   { size, build, matter }: IBagPartBuild,
+  telescope: boolean,
   lid: AutoMovieArchetypeBag.IPartParams["lid"],
 ): Shell {
   const { width, height, depth } = size;
-  const { wall } = build;
+  const { wall, pull } = build;
+  // What the bag holds lies before the posts of its pull bar.
+  const room: number = telescope ? pull.inset + 1.5 * pull.post : wall;
   const seam: Measure = scaled<string>(build.seam - 0.5, depth);
   const behind: Measure = scaled<string>(build.seam, depth);
   const before: Measure = scaled<string>(1 - build.seam, depth);
@@ -124,11 +127,11 @@ function bookShell(
         matter,
       },
       inside: {
-        at: [0, wall, sum<string>(back, scaled<string>(0.5, sum<string>(behind, wall)))],
+        at: [0, wall, sum<string>(back, scaled<string>(0.5, sum<string>(behind, room)))],
         surface: {
           type: "rectangle",
           width: difference<string>(width, 2 * wall),
-          depth: difference<string>(behind, wall),
+          depth: difference<string>(behind, room),
         },
         matter,
       },

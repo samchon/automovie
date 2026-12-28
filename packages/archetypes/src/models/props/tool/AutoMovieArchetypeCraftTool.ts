@@ -126,10 +126,10 @@ export namespace AutoMovieArchetypeCraftTool {
    *   `+X` along `+Z`: a power grip on a baton or a precision grip on the other
    *   kinds, `grip` long. The hand closes round the shaft's diameter, or a held
    *   knob's.
-   * - `tip`: the working point at the tool's end, an unrotated socket that
-   *   touches over a disc of the `tipRadius`: a brush's hairs, a baton's point or
-   *   a needle's point. On a loop tool it is the loop's far side, with the
-   *   wire's radius.
+   * - `tip`: the working point at the tool's end, which touches over a disc of the
+   *   `tipRadius`: a brush's hairs, whose `+Y` points out along `+Z`, or a baton's
+   *   or a needle's point, an unrotated socket. On a loop tool it is the loop's far
+   *   side, unrotated too, with the wire's radius.
    * - `stitch`: `stitch` behind a knitting needle's tip, on the shaft's `+Y`
    *   side, where a stitch sits and the other needle's tip enters, an unrotated
    *   surface as wide as the needle that ends where its point begins. Only a form

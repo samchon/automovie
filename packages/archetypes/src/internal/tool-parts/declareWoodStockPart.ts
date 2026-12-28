@@ -52,7 +52,7 @@ function board(
     ...matter,
     at: [at, half, 0],
     turn,
-    surface: { type: "rectangle", width: thickness, depth: width },
+    surface: { type: "rectangle", width, depth: thickness },
   });
   // What cuts along the line parts the two pieces, which hold still on it until then.
   const parting: Pick<IObjectPart, "moves" | "rig"> =
@@ -83,8 +83,8 @@ function board(
         at: [middle, thickness, 0],
         surface: { type: "rectangle", width: kept, depth: width },
       },
-      measureEnd: { ...face(end, OBJECT_TURNS.Y_TO_POS_X_ROLL), ...offcut },
-      farEnd: face(scaled<string>(-1, end), OBJECT_TURNS.Y_TO_NEG_X_ROLL),
+      measureEnd: { ...face(end, OBJECT_TURNS.Y_TO_POS_X), ...offcut },
+      farEnd: face(scaled<string>(-1, end), OBJECT_TURNS.Y_TO_NEG_X),
       ...(cut !== undefined
         ? {
             cutLine: {

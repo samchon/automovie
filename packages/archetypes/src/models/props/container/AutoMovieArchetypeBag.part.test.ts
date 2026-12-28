@@ -108,6 +108,23 @@ test("carries another lid by its hinge and its grip", () => {
   );
 });
 
+test("sets a tote's handle on its feet and pulls the tab of its pocket", () =>
+  readObjects(
+    {
+      tote: Bag.part({ kind: "tote", handleLength: 0.12, zip: { pullLength: 0.03 } }),
+      suitcase: Bag.part({ zip: { pullLength: 0.03 } }),
+    },
+    ({ site }) => {
+      // The feet stand 12 cm apart on the middle of the 6 mm front wall of a bag 16 cm deep.
+      assertTriple(site("tote", "leftHandleFoot").at, [0.06, 0.32, 0.077], "left foot");
+      assertTriple(site("tote", "rightHandleFoot").at, [-0.06, 0.32, 0.077], "right foot");
+      const { out, along } = site("tote", "zipPull");
+      assertTriple(out, [0, 0, 1], "away from the pocket");
+      assertTriple(along, [0, -1, 0], "down the tab");
+      assertTriple(site("suitcase", "zipPull").along, [0, 0, 1], "along the top");
+    },
+  ));
+
 test("hangs a backpack's straps where its wearer has them", () =>
   readObjects(
     { bag: Bag.part({ kind: "backpack", wear: { strapClearance: 0.06 } }) },

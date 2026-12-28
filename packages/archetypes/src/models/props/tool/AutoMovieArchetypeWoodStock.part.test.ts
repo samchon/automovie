@@ -27,6 +27,10 @@ test("measures the cut and the hold from the end of the same board", () =>
       }
       assert.deepEqual(extent("marked"), extent("whole"));
       assertTriple(site("marked", "measureEnd").at, [0.5, 0.01, 0], "zero of the tape");
+      // A tape's hook goes over the end across the board.
+      assertTriple(site("marked", "measureEnd").out, [1, 0, 0], "out of the end");
+      assertTriple(site("marked", "measureEnd").along, [0, 0, 1], "across the end");
+      assertTriple(site("marked", "farEnd").along, [0, 0, 1], "across the far end");
       assertTriple(site("marked", "cutLine").at, [0.15, 0.02, 0], "cut");
       assertTriple(site("marked", "grip").at, [-0.05, 0.02, 0], "hold on the kept side");
       assertTriple(site("short", "grip").at, [0.4, 0.02, 0], "hold on the offcut");

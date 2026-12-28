@@ -33,6 +33,7 @@ test("gives the hairs of a brush way to either side while its handle stays", () 
       );
       assertTriple(site("brush", "grip", { lean }).at, [0, 0, 0.06], "grip");
     }
+    assertTriple(site("brush", "tip").out, [0, 0, 1], "way that the hairs point");
   }));
 
 test("threads a needle behind its shaft and catches a stitch behind the point", () =>

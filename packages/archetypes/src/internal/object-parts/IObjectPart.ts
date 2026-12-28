@@ -1,6 +1,5 @@
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelRig,
   IAutoMoviePart,
   IAutoMoviePartAssembly,
   IAutoMoviePartAxis,
@@ -40,7 +39,7 @@ export interface IObjectPart {
   readonly bands?: Readonly<Record<string, IObjectPart.IBand>>;
 
   /** Couplings and channels over the names of `moves`. Each channel is a control too. */
-  readonly rig?: IAutoMovieModelRig;
+  readonly rig?: IAutoMoviePartAssembly["rig"];
 
   /** What its channels show. */
   readonly outputs?: IAutoMoviePartAssembly["outputs"];

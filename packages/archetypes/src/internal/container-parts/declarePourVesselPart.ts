@@ -48,9 +48,13 @@ export function declarePourVesselPart(
           lay: "y-z",
           // The posts begin inside the wall, so they also meet one that leans away.
           at: [0, middle, difference<string>(wall, waist)],
-          length: build.loop,
+          // The loop is clear between its posts, and as far behind the rim as it opens.
+          length: build.loop + 4 * build.bar,
           radius: build.bar,
-          stand: sum<string>(wall, build.opening + build.bar),
+          stand: difference<string>(
+            sum<string>(radius, build.opening + build.bar),
+            difference<string>(waist, wall),
+          ),
           matter,
         })
       : undefined;

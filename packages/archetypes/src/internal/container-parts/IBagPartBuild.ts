@@ -3,8 +3,8 @@ import type { IObjectPart } from "../object-parts/IObjectPart";
 
 /** The sizes and the build that every fragment of a bag reads. */
 export interface IBagPartBuild {
-  /** The outside of the body, metres. */
-  readonly size: Readonly<Record<"width" | "height" | "depth", IObjectPart.Measure>>;
+  /** The outside of the body and the thickness of its handles and straps, metres. */
+  readonly size: Readonly<Record<"width" | "height" | "depth" | "handleDiameter", IObjectPart.Measure>>;
   readonly build: AutoMovieArchetypeBag.IBuild;
 
   /** What its walls are made of. */
