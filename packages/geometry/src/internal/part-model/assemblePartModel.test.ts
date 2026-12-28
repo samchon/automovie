@@ -1149,6 +1149,47 @@ test("compiles leaf emissive/decal, assembly look outputs with sibling isolation
   assert.ok(made.value.scene.parts.some((p) => p.id === "cord"));
 });
 
+test("advances by metres independently of copy pitch and keeps the landing stationary", () => {
+  for (const pitch of [0.4, 0.5]) {
+    const made = AutoMovieGeometryModel.assemblePart({
+      id: "travel",
+      root: { part: {
+        type: "assembly", base: "landing", joins: {},
+        uses: {
+          landing: { part: block({ origin: port(0, 0, 0) }) },
+          grip: { part: block({ hand: port(0, 0, 0) }), course: {
+            shape: { type: "oval", lap: 12, radius: 0.5 },
+            spacing: { most: pitch }, travels: { by: "run", step: "distance" },
+          } },
+        },
+        rig: { channels: [{ id: "run", unit: "m", range: { least: 0, most: 12 }, rest: 0 }] },
+        controls: { run: { channel: "run" } },
+        ports: {
+          hand: { use: "grip", name: "hand", each: "copy" },
+          landing: { use: "landing", name: "origin" },
+        },
+      } },
+    });
+    assert.ok(made.success, JSON.stringify(made.success || made.errors));
+    assert.equal(Object.keys(made.value.ports).length, 12 / pitch + 1);
+    const read = AutoMovieGeometryModel.preparePart(made.value, {
+      ports: ["hand0", "landing"], controls: ["run"],
+    });
+    assert.ok(read.success);
+    const at = (run: number) => {
+      const pose = read.value.pose({ run });
+      assert.ok(pose.success);
+      return pose.value.ports;
+    };
+    const rest = at(0);
+    for (const run of [0.1, 1, 12, 0.1]) {
+      const moved = at(run);
+      assert.deepEqual(moved.landing, rest.landing);
+      assert.ok(nclose(moved.hand0!.xyz[2] - rest.hand0!.xyz[2], run === 12 ? 0 : run, 1e-12));
+    }
+  }
+});
+
 test("publishes moving course ports and surfaces through a compiled assembly by copy key", () => {
   const center = port(0, 0, 0);
   const tile: IAutoMoviePartLeaf = {

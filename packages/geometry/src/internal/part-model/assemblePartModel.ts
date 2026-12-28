@@ -2106,11 +2106,9 @@ export function assemblePartModel(
             const expanded = expandPartCourse(boundCourse, coursePath, issues);
             if (expanded) {
               const travelSpec = boundCourse.travels;
-              if (
-                travelSpec !== undefined &&
-                (!(Math.abs(travelSpec.step) > 0) ||
-                  Math.abs(travelSpec.step) === Infinity)
-              ) {
+              const validTravel = travelSpec !== undefined && (travelSpec.step === "distance" ||
+                (Number.isFinite(travelSpec.step) && travelSpec.step !== 0));
+              if (travelSpec !== undefined && !validTravel) {
                 issues.tell(
                   "model.assembly",
                   "range",
@@ -2135,9 +2133,7 @@ export function assemblePartModel(
                   issues,
                 );
                 const travelStations =
-                  travelSpec !== undefined &&
-                  Math.abs(travelSpec.step) > 0 &&
-                  Math.abs(travelSpec.step) < Infinity
+                  validTravel
                     ? issues.attempt(
                         "model.assembly",
                         [...coursePath, "travels"],

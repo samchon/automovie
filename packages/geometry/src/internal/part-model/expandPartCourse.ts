@@ -4,9 +4,8 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { weldDistance } from "../mesh-topology/weldDistance";
-import type { ICoursePath } from "../model-runtime/ICoursePath";
 import type { ModelIssues } from "../model-runtime/ModelIssues";
+import { courseStations } from "../model-runtime/courseStations";
 import { modelCourse } from "../model-runtime/modelCourse";
 import { identity } from "../rigid-transforms/transform/identity";
 
@@ -96,57 +95,11 @@ export function expandPartCourse(
     frames.push(frame);
   }
 
-  const stationsOf = way
-    ? alongPath(way, copies.step, (at) => copies.frameAt(at, resolve))
-    : placeToPlace(frames, closed);
+  const stationsOf = spec.travels
+    ? courseStations(way
+        ? { path: way, spacing: copies.step, frame: (at) => copies.frameAt(at, resolve) }
+        : { places: frames, closed }, spec.travels.step === "distance")
+    : () => [];
 
   return { count, closed, keys, frames, stationsOf };
-}
-
-interface IStation {
-  readonly steps: number;
-  readonly frame: IAutoMovieTransform;
-}
-
-function alongPath(
-  path: ICoursePath,
-  spacing: number,
-  frame: (way: number) => IAutoMovieTransform,
-): (copy: number) => readonly IStation[] {
-  const { length, closed } = path;
-  const turning: ReadonlyMap<number, IAutoMovieTransform> = new Map(
-    path.ways.map((way): [number, IAutoMovieTransform] => [way, frame(way)]),
-  );
-  const same: number = weldDistance(length);
-  return (copy: number): readonly IStation[] => {
-    const own: number = Math.min(length, copy * spacing);
-    const rest: IAutoMovieTransform = frame(own);
-    const rows: IStation[] = [{ steps: 0, frame: rest }];
-    for (const [way, place] of turning) {
-      if (closed && way === length) continue;
-      const on: number = closed && way <= own + same ? way + length : way;
-      if (Math.abs(on - own) > same && !(closed && on > own + length - same))
-        rows.push({ steps: (on - own) / spacing, frame: place });
-    }
-    if (closed) rows.push({ steps: length / spacing, frame: rest });
-    return rows.sort((a, b) => a.steps - b.steps);
-  };
-}
-
-function placeToPlace(
-  places: readonly IAutoMovieTransform[],
-  closed: boolean,
-): (copy: number) => readonly IStation[] {
-  const size: number = places.length;
-  return (copy: number): readonly IStation[] => {
-    if (size < 2)
-      throw new RangeError("Copies travel between two places at least.");
-    return Array.from(
-      { length: closed ? size + 1 : size },
-      (_, j): IStation =>
-        closed
-          ? { steps: j, frame: places[(copy + j) % size]! }
-          : { steps: j - copy, frame: places[j]! },
-    );
-  };
 }

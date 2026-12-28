@@ -41,13 +41,14 @@ export function buildPartTravelChain(
     readonly repeats: boolean;
   }[];
 } | null {
+  const step: number = travels.step === "distance" ? 1 : travels.step;
   const places = stations.map(({ steps, frame }) => ({
-    leader: steps * travels.step,
+    leader: steps * step,
     frame,
   }));
   let still: number = places.findIndex(({ leader }) => leader === 0);
   if (still < 0) still = 0;
-  if (travels.step < 0) {
+  if (step < 0) {
     places.reverse();
     still = places.length - 1 - still;
   }

@@ -1,15 +1,13 @@
 import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelRepeat,
-  IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { weldDistance } from "../mesh-topology/weldDistance";
-import type { ICoursePath } from "./ICoursePath";
 import type { IJointMaking } from "./IJointMaking";
 import type { IMadeJoint } from "./IMadeJoint";
 import { copyContactName } from "./copyContactName";
 import { copyPartName } from "./copyPartName";
+import { courseStations } from "./courseStations";
 import { followPlaces } from "./followPlaces";
 import { modelCourse } from "./modelCourse";
 
@@ -38,15 +36,15 @@ export function makeTravels(making: IJointMaking): void {
       const copies: ReturnType<typeof modelCourse> = modelCourse(spec);
       const { count, path: way } = copies;
       const closed: boolean = copies.closed || !!travels.closed;
-      const stationsOf: (copy: number) => readonly IStation[] = way
-        ? alongPath(way, copies.step, (at) => copies.frameAt(at, layout.anchor))
-        : placeToPlace(
-            Array.from(
+      const stationsOf = courseStations(way
+        ? { path: way, spacing: copies.step, frame: (at) => copies.frameAt(at, layout.anchor) }
+        : {
+            places: Array.from(
               { length: course.type === "places" ? course.places.length : count },
               (_, i) => copies.frame(i, layout.anchor),
             ),
             closed,
-          );
+          }, false);
       const base: IAutoMovieModelAnchor | undefined = course.type === "places"
         ? course.places[0]
         : spec.at;
@@ -87,57 +85,6 @@ export function makeTravels(making: IJointMaking): void {
       }
     });
   }
-}
-
-/** Where a copy comes after some steps from its place at rest, which is at 0. */
-interface IStation {
-  readonly steps: number;
-  readonly frame: IAutoMovieTransform;
-}
-
-/** A copy goes along a path, from its own way to the end or once round. */
-function alongPath(
-  path: ICoursePath,
-  spacing: number,
-  frame: (way: number) => IAutoMovieTransform,
-): (copy: number) => readonly IStation[] {
-  const { length, closed } = path;
-  const turning: ReadonlyMap<number, IAutoMovieTransform> = new Map(
-    path.ways.map((way): [number, IAutoMovieTransform] => [way, frame(way)]),
-  );
-  // Two turning points nearer than this are one.
-  const same: number = weldDistance(length);
-  return (copy) => {
-    const own: number = Math.min(length, copy * spacing);
-    const rest: IAutoMovieTransform = frame(own);
-    const rows: IStation[] = [{ steps: 0, frame: rest }];
-    for (const [way, place] of turning) {
-      // The end of a closed path is its start.
-      if (closed && way === length) continue;
-      const on: number = closed && way <= own + same ? way + length : way;
-      if (Math.abs(on - own) > same && !(closed && on > own + length - same))
-        rows.push({ steps: (on - own) / spacing, frame: place });
-    }
-    if (closed) rows.push({ steps: length / spacing, frame: rest });
-    return rows.sort((a, b) => a.steps - b.steps);
-  };
-}
-
-/** A copy goes straight from each place to the next one. */
-function placeToPlace(
-  places: readonly IAutoMovieTransform[],
-  closed: boolean,
-): (copy: number) => readonly IStation[] {
-  const size: number = places.length;
-  if (size < 2)
-    throw new RangeError("Copies travel between two places at least");
-  return (copy) => Array.from(
-    { length: closed ? size + 1 : size },
-    (_, j): IStation =>
-      closed
-        ? { steps: j, frame: places[(copy + j) % size]! }
-        : { steps: j - copy, frame: places[j]! },
-  );
 }
 
 /** What each copy holds beside its parts, stands in the frame of the copy and rides nothing else. */
