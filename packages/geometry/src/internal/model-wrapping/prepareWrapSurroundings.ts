@@ -19,6 +19,15 @@ const HERE: IAutoMovieRigidTransform = {
   rotation: identity(),
 };
 
+/** A bar between two ends, with its body once a part comes near it. */
+interface IBar {
+  readonly from: IAutoMovieVector3;
+  readonly to: IAutoMovieVector3;
+  readonly way: IAutoMovieVector3;
+  readonly square: number;
+  body: ISurfaceGapBody | null;
+}
+
 /** Prepare the distances between bars and the surfaces of the parts under them. */
 export function prepareWrapSurroundings(
   bodies: readonly ISurfaceGapBody[],
@@ -36,21 +45,29 @@ export function prepareWrapSurroundings(
   return {
     ball: ball(),
     meet: (a, b, within, hear) => {
+      let bar: IBar = barOf(a(), b());
       for (const [i, body] of bodies.entries()) {
-        const from: IAutoMovieVector3 = a();
-        const to: IAutoMovieVector3 = b();
-        const way: IAutoMovieVector3 = subtract(to, from);
-        const square: number = dot(way, way);
+        const { from, to, way, square }: IBar = bar;
         const share: number = square === 0 ? 0 : Math.min(1, Math.max(0, dot(subtract(centres[i]!, from), way) / square));
         if (
           distance(addScaled(from, way, share), centres[i]!) >= body.reach + within
         )
           continue;
-        if (readSurfaceGap(body, HERE, line(from, to), HERE, within, work, gap))
-          hear(gap.distance, { ...gap.normal }, { ...gap.pointB });
+        bar.body ??= line(from, to);
+        if (!readSurfaceGap(body, HERE, bar.body, HERE, within, work, gap))
+          continue;
+        hear(gap.distance, { ...gap.normal }, { ...gap.pointB });
+        // Only the one who hears of a part moves the ends of the bar.
+        const [start, end]: [IAutoMovieVector3, IAutoMovieVector3] = [a(), b()];
+        if (start !== from || end !== to) bar = barOf(start, end);
       }
     },
   };
+
+  function barOf(from: IAutoMovieVector3, to: IAutoMovieVector3): IBar {
+    const way: IAutoMovieVector3 = subtract(to, from);
+    return { from, to, way, square: dot(way, way), body: null };
+  }
 
   function line(a: IAutoMovieVector3, b: IAutoMovieVector3): ISurfaceGapBody {
     return prepareSurfaceGap({

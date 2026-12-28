@@ -7,7 +7,7 @@ export interface IWrapSurroundings {
 
   /**
    * Go through the parts that a straight bar is nearer to than `within`. The bar is read again
-   * for each part, so a reader may move its ends.
+   * after each part that is told, so whoever hears of one may put other ends in place of its own.
    */
   readonly meet: (
     a: () => IAutoMovieVector3, b: () => IAutoMovieVector3, within: number,

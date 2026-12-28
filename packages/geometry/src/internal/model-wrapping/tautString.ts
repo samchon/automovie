@@ -34,17 +34,18 @@ export function tautString(
     const points: IAutoMovieVector3[] = evenPoints(found.points, closed, count);
     // A coarse string only starts the next one. So many bars lie off a full turn by this much anyway,
     // which is what n equal bars round a circle of that length do, and nearer it need not come to rest.
-    const off: number = (Math.PI *
-      runLength(points, closed)) /
-      (4 *
-      count *
-      count);
+    const run: number = runLength(points, closed);
+    const off: number = (Math.PI * run) / (4 * count * count);
     found =
-      settle(points, count === bars ? tolerance : Math.max(tolerance, off));
+      settle(points, run, count === bars ? tolerance : Math.max(tolerance, off));
     if (count === bars) return found;
   }
 
-  function settle(points: IAutoMovieVector3[], still: number): ITautString {
+  function settle(
+    points: IAutoMovieVector3[],
+    run: number,
+    still: number,
+  ): ITautString {
     const total: number = points.length;
     const links: number = closed ? total : total - 1;
     const touches: (IAutoMovieVector3 | null)[] = new Array<IAutoMovieVector3 | null>(links).fill(
@@ -58,18 +59,23 @@ export function tautString(
     const momentum: number = (1 - rate) / (1 + rate);
     /** What a round leaves of an error. */
     const share: number = Math.max(0.5, 1 - rate);
-    const size: number = Math.max(still, runLength(points, closed));
+    const size: number = Math.max(still, run);
     // Four times the rounds without a part, since a bar that meets or leaves one starts anew.
     const rounds: number = 4 *
       Math.ceil(1 + logBinary64(still / size) / logBinary64(share));
     let drift: number = Infinity;
-    let previous: readonly IAutoMovieVector3[] = points;
+    // Where the round starts and where the last one did, which take turns in two lists.
+    let before: IAutoMovieVector3[] = [...points];
+    let previous: IAutoMovieVector3[] = [...points];
+    const ahead: IAutoMovieVector3[] = [...points];
+    const trial: IAutoMovieVector3[] = [...points];
     for (let round: number = 0; round < rounds && drift > still; ++round) {
-      const before: readonly IAutoMovieVector3[] = [...points];
-      const ahead: IAutoMovieVector3[] = before.map((p, i) =>
-        addScaled(p, subtract(p, previous[i]!), momentum),
-      );
-      previous = before;
+      for (let i: number = 0; i < total; ++i) {
+        const p: IAutoMovieVector3 = points[i]!;
+        before[i] = p;
+        ahead[i] = addScaled(p, subtract(p, previous[i]!), momentum);
+      }
+      [previous, before] = [before, previous];
       for (
         let i: number = closed ? 0 : 1;
         i < (closed ? total : total - 1);
@@ -78,11 +84,11 @@ export function tautString(
         pull(i, ahead);
       // Both incident bars must see the same trial point. Average their
       // projections so labelling a loop from a different end cannot drive it.
-      const trial: readonly IAutoMovieVector3[] = [...points];
+      for (let i: number = 0; i < total; ++i) trial[i] = points[i]!;
       for (let i: number = 0; i < links; ++i) push(i, trial);
       let moved: number = 0;
       for (let i: number = 0; i < total; ++i)
-        moved = Math.max(moved, distance(before[i]!, points[i]!));
+        moved = Math.max(moved, distance(previous[i]!, points[i]!));
       drift = moved / (1 - share);
     }
     let depth: number = Infinity;
