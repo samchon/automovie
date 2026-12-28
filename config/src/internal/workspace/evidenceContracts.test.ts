@@ -14,9 +14,10 @@ import { pathToFileURL } from "node:url";
 import { test } from "vitest";
 
 import { findWorkspaceRoot } from "./findWorkspaceRoot.ts";
+import { statementCitationErrors } from "./statementCitationErrors.ts";
 
 const packages: string[] = [
-  "archetypes", "compiler", "film", "geometry", "kinematics", "physics", "render",
+  "archetypes", "environments", "compiler", "film", "geometry", "kinematics", "physics", "render",
 ];
 
 /** Discover the file the checker selects in each package. */
@@ -31,6 +32,7 @@ async function configuration(name: string): Promise<IEvidenceConfig> {
 const clauses: Record<string, string[]> = {
   models: ["Model compiler boundary", "No hidden calculation", "Feature promise test"],
   environments: ["Environment compiler boundary", "No hidden calculation", "Feature promise test"],
+  primitives: ["Environment compiler boundary", "No hidden calculation", "Feature promise test"],
   clauses: ["Ownership and demand", "Calculation, accuracy and efficiency"],
 };
 
@@ -48,76 +50,186 @@ function addresses(
   return result.sort();
 }
 
+/** The catalog sets criteria for two clauses. Its package-wide promises have their own tests.
+ *
+ * | Original obligation | Current clause or check |
+ * | --- | --- |
+ * | Model compiler boundary | models.md, Model compiler boundary |
+ * | Environment compiler boundary | environments.md, Environment compiler boundary |
+ * | No hidden calculation | Each declaration's No hidden calculation |
+ * | Feature promise test | Each declaration's Feature promise test |
+ * | Declaration and composition coverage | Both compiler boundaries and both catalogCoverage tests |
+ * | Variation and cost | Both Feature promise tests and the primitive verification criteria |
+ * | Package independence | declarationInventory and the SDK import and manifest checks |
+ */
+const declarations: Record<string, Record<string, string>> = {
+  archetypes: {
+    "model declarations and compositions": "models",
+    "environment declarations and spaces": "environments",
+  },
+  environments: { "environment primitives": "primitives" },
+};
+
+function checkPages(name: string, pages: string[], documents: Map<string, string>): void {
+  const unclaimed: string[] = [];
+  if (name === "archetypes") {
+    unclaimed.push("catalog");
+    const criteria = documents.get("catalog");
+    assert.ok(criteria && criteria.includes("## Declaration and composition coverage"));
+    assert.ok(criteria.includes("## Variation and cost"));
+    for (const page of pages) {
+      const body = documents.get(page);
+      assert.ok(body, "Missing page " + page);
+      for (const anchor of ["declaration-and-composition-coverage", "variation-and-cost"])
+        assert.ok(body.includes("](catalog.md#" + anchor + ")"), page + ": " + anchor);
+    }
+  }
+  // The first templates move into Environments in #8836.
+  if (name === "environments" && !pages.includes("templates")) unclaimed.push("templates");
+  for (const page of pages) {
+    const body = documents.get(page);
+    assert.ok(body, "Missing page " + page);
+    assert.deepEqual(Array.from(body.matchAll(/^## (.+)$/gmu), (match) => match[1]), clauses[page], page);
+  }
+  assert.deepEqual([...documents.keys()].sort(), [...pages, ...unclaimed].sort(), name);
+}
+
+interface IScope {
+  page: string;
+  source: EvidenceFileGlob;
+  evidence?: EvidenceFileGlob;
+}
+
+function checkDeclarations(sources: string[], scopes: IScope[]): void {
+  const primitives = scopes.some(({ page }) => page === "primitives");
+  for (const { source, page } of scopes)
+    assert.ok(sources.some((file) => !/(^|\/)index\.ts$/u.test(file) && source.matches(file)),
+      "Empty claim " + page);
+  for (const file of sources) {
+    const selected = scopes.filter(({ source }) => source.matches(file));
+    const publicFile = file !== "index.ts" && !/(^|\/)(internal|executable)\//u.test(file) &&
+      !/\.test\./u.test(file);
+    const page = primitives && file.startsWith("models/core/") ? "primitives" : file.split("/")[0]!;
+    assert.deepEqual(selected.map((scope) => scope.page), publicFile ? [page] : [], file);
+    if (publicFile) {
+      const mirror = "predicate/" + file.replace(/\.[cm]?tsx?$/u, ".md");
+      assert.deepEqual(scopes.filter((scope) => scope.evidence?.matches(mirror)).map((scope) => scope.page),
+        [page], mirror);
+    }
+  }
+}
+
 test("the contract scopes include each public source once and have live checklist targets", async (): Promise<void> => {
-  const root: string = findWorkspaceRoot(process.cwd());
+  const root = findWorkspaceRoot(process.cwd());
   for (const name of packages) {
-    const config: IEvidenceConfig = await configuration(name);
-    const home: string = path.join(root, "packages", name);
-    const sources: string[] = fs.readdirSync(path.join(home, "src"), { withFileTypes: true })
+    const config = await configuration(name);
+    const home = path.join(root, "packages", name);
+    const sources = fs.readdirSync(path.join(home, "src"), { withFileTypes: true })
       .flatMap((entry): string[] => {
         if (!entry.isDirectory()) return [entry.name];
         if (entry.name === "internal" || entry.name === "executable")
           return [entry.name + "/private.ts"];
         return fs.readdirSync(path.join(home, "src", entry.name), { recursive: true, encoding: "utf8" })
-          .map((file: string): string => entry.name + "/" + file.replaceAll("\\", "/"));
-      }).filter((file: string): boolean => /\.[cm]?tsx?$/u.test(file));
-    const functions = config.claims.filter((claim) =>
-      claim.type === "typescript" && claim.symbol === "function",
-    ).map((claim) => ({
-      source: new EvidenceFileGlob(claim.files),
-      evidence: claim.evidenceFiles && new EvidenceFileGlob(claim.evidenceFiles),
-    }));
-    const pages: string[] = name === "archetypes"
-      ? ["models", "environments"]
-      : ["clauses"];
-    assert.deepEqual(
-      config.claims.map((claim) => claim.symbol),
-      name === "archetypes" ? ["function", "function"] : ["function"],
-      name,
-    );
-    for (const [index, claim] of config.claims.entries()) {
+          .map((file) => entry.name + "/" + file.replaceAll("\\", "/"));
+      }).filter((file) => /\.[cm]?tsx?$/u.test(file));
+    const names = declarations[name];
+    const pages = names ? Object.values(names) : ["clauses"];
+    const scopes: IScope[] = [];
+    const directory = path.join(home, ".agents/skills/contracts");
+    const documents = new Map(fs.readdirSync(directory)
+      .filter((file) => file.endsWith(".md") && file !== "SKILL.md")
+      .map((file) => [file.slice(0, -3), fs.readFileSync(path.join(directory, file), "utf8")]));
+    checkPages(name, pages, documents);
+    for (const claim of config.claims) {
+      const page = names ? names[claim.name!] : "clauses";
+      assert.ok(page, claim.name);
       assert.notEqual(claim.disabled, true);
       assert.equal(claim.severity ?? config.severity ?? "error", "error");
       assert.equal(claim.type, "typescript");
+      assert.equal(claim.symbol, "function");
       assert.equal(claim.root, "src");
-      const glob = new EvidenceFileGlob(claim.files);
-      assert.ok(sources.some((file: string): boolean => glob.matches(file)), claim.name);
-      if (name !== "archetypes") assert.equal(claim.evidenceFiles, undefined);
+      const source = new EvidenceFileGlob(claim.files);
+      assert.ok(sources.some((file) => source.matches(file)), claim.name);
+      if (!names) assert.equal(claim.evidenceFiles, undefined);
+      scopes.push({ page, source, evidence: claim.evidenceFiles && new EvidenceFileGlob(claim.evidenceFiles) });
       const refs = [claim.reference].flat();
       assert.equal(refs.length, 1);
-      for (const ref of refs) {
-        assert.ok(ref.type === "markdown" && ref.symbol === "h2");
-        assert.ok(ref.checklist && ref.requireSatisfied && ref.noEvidenceExclude);
-        assert.equal(ref.severity ?? "error", "error");
-        const page: string = pages[index]!;
-        assert.equal(ref.root ?? ".", ".");
-        assert.deepEqual(ref.files, [`.agents/skills/contracts/${page}.md`]);
-        for (const file of ref.files) {
-          const body: string = fs.readFileSync(path.resolve(home, ref.root ?? ".", file), "utf8");
-          assert.deepEqual(
-            Array.from(body.matchAll(/^## (.+)$/gmu), (match) => match[1]),
-            clauses[page],
-            name + "/" + file,
-          );
-        }
-      }
+      const ref = refs[0]!;
+      assert.ok(ref.type === "markdown" && ref.symbol === "h2");
+      assert.ok(ref.checklist && ref.requireSatisfied && ref.noEvidenceExclude);
+      assert.equal(ref.severity ?? "error", "error");
+      assert.equal(ref.root ?? ".", ".");
+      assert.deepEqual(ref.files, [".agents/skills/contracts/" + page + ".md"]);
     }
-    for (const file of sources) {
-      const publicFile: boolean =
-        !/(^|\/)(internal|executable)\//u.test(file) && !/\.test\./u.test(file);
-      const selected = functions.filter(({ source }) => source.matches(file));
-      if (name === "archetypes" && file === "index.ts") {
-        const barrel: string = fs.readFileSync(path.join(home, "src", file), "utf8");
-        assert.match(barrel, /^(?:export \* from "\.\/(?:models|environments)";\s*)+$/u);
-        continue;
-      }
-      assert.equal(selected.length, Number(publicFile), name + "/" + file);
-      if (publicFile && name === "archetypes") {
-        const mirror: string = "predicate/" + file.replace(/\.[cm]?tsx?$/u, ".md");
-        assert.ok(selected[0]!.evidence?.matches(mirror), mirror);
+    assert.deepEqual(scopes.map(({ page }) => page).sort(), [...pages].sort());
+    if (names) {
+      const barrel = fs.readFileSync(path.join(home, "src/index.ts"), "utf8");
+      assert.deepEqual(barrel.trim().split(/\r?\n/u).sort(),
+        pages.map((page) => 'export * from "./' + page + '";').sort());
+      assert.equal(JSON.parse(fs.readFileSync(path.join(home, "package.json"), "utf8")).scripts.evidence,
+        "evidence check");
+      checkDeclarations(sources, scopes);
+    } else {
+      for (const file of sources) {
+        const publicFile = !/(^|\/)(internal|executable)\//u.test(file) && !/\.test\./u.test(file);
+        assert.equal(scopes.filter(({ source }) => source.matches(file)).length, Number(publicFile), name + "/" + file);
       }
     }
   }
+});
+
+test("refuses a claim on a missing page", () => {
+  const documents = new Map([["templates", "# Prepared"]]);
+  const check = (): void => checkPages("environments", ["primitives"], documents);
+  assert.throws(check, /Missing page primitives/u);
+  documents.set("primitives", "## Environment compiler boundary\n");
+  assert.throws(check, /primitives/u);
+  documents.set("primitives", clauses.primitives!.map((heading) => "## " + heading).join("\n"));
+  check();
+  documents.set("obsolete", "# Unclaimed");
+  assert.throws(check);
+});
+
+test("gives the core models one claim in either order", () => {
+  for (const order of [["templates", "primitives"], ["primitives", "templates"]]) {
+    const pages = ["models", "environments"];
+    for (const addition of ["", ...order, "move"]) {
+      if (addition === "move") pages.splice(pages.indexOf("environments"), 1);
+      else if (addition) pages.push(addition);
+      const files = ["models/core/Block.ts", ...pages.map((page) => page + "/Example.ts")];
+      const scopes = pages.map((page) => {
+        const patterns = [page + "/**/*.ts"];
+        if (page === "models" && pages.includes("primitives")) patterns.push("!models/core/**/*.ts");
+        if (page === "primitives") patterns.push("models/core/**/*.ts");
+        return {
+          page, source: new EvidenceFileGlob(patterns),
+          evidence: new EvidenceFileGlob(patterns.map((pattern) =>
+            pattern.replace(/^(!?)/u, "$1predicate/").replace(/\.ts$/u, ".md"))),
+        };
+      });
+      checkDeclarations(files, scopes);
+      assert.throws(() => checkDeclarations(files, [...scopes, scopes[0]!]));
+      assert.throws(() => checkDeclarations(files.filter((file) => file.startsWith("models/core/")), scopes),
+        /Empty claim/u);
+      assert.throws(() => checkDeclarations([...files, "unknown/Other.ts"], scopes));
+      if (addition === "move") checkDeclarations(["primitives/Example.ts", "templates/Example.ts"],
+        scopes.filter(({ page }) => page !== "models"));
+    }
+  }
+});
+
+test("refuses a true statement that cites a missing case", () => {
+  const tests = (file: string): string | undefined => file === "src/Block.test.ts" ? 'test("fits", () => {});' : undefined;
+  const statement = "## @evidence page.md#ports\n\n`src/Block.test.ts#fits`\n\n- satisfied: true\n";
+  assert.deepEqual(statementCitationErrors(statement, tests), []);
+  assert.deepEqual(statementCitationErrors(statement.replace("fits", "lost"), tests),
+    ["Missing case src/Block.test.ts#lost"]);
+  assert.deepEqual(statementCitationErrors(statement, () => undefined), ["Missing test file src/Block.test.ts"]);
+});
+
+test("accepts a false statement that names a case as missing", () => {
+  const statement = "## @evidence page.md#ports\n\nMissing `src/Block.test.ts#fits`.\n\n- satisfied: false\n";
+  assert.deepEqual(statementCitationErrors(statement, () => undefined), []);
 });
 
 test("the checker requires both answers once on each public function and method", async (): Promise<void> => {
@@ -194,14 +306,31 @@ test("the catalog keeps both declaration roles and every callback on its own che
   const model: string = "src/models/core/Block.ts";
   const layout: string = "src/environments/Zone.ts";
   const group: string = "predicate/models/core/Block.md";
-  const rules: string = contracts + "models.md";
+  const objects = await configuration("archetypes");
+  const places = await configuration("environments");
+  const claims = [...objects.claims, ...places.claims];
+  const named = (name: string): number => {
+    const index = claims.findIndex((claim) => claim.name === name);
+    assert.ok(index >= 0, name);
+    return index;
+  };
+  const block = claims.find((claim) => new EvidenceFileGlob(claim.files).matches(model.slice(4)));
+  assert.ok(block);
+  const reference = [block.reference].flat()[0]!;
+  assert.ok(reference.type === "markdown");
+  const rules = reference.files[0]!;
+  const opening = "src/primitives/Opening.ts";
   const answer: string =
     "## @evidence " + rules + "#ports\n\nThe socket faces out.\n\n- satisfied: true\n\n" +
     "## @evidence " + rules + "#travel\n\nThe pin reaches its stop.\n\n- satisfied: true\n\n";
   const first: string = "# " + model + "#Block.part\n\n" + answer;
   const second: string = "# " + model + "#Maker.part\n\n" + answer;
   try {
-    write("evidence.config.json", JSON.stringify(await configuration("archetypes")));
+    write("evidence.config.json", JSON.stringify({ claims }));
+    write(opening, "export function open(): void {}");
+    write(contracts + "primitives.md", "# Primitives\n\n## Width\n");
+    write("predicate/primitives/Opening.md", "# " + opening + "#open\n\n## @evidence " +
+      contracts + "primitives.md#width\n\nThe opening fits.\n\n- satisfied: true\n");
     write(model, "export namespace Block { export function part(): void {} }\n" +
       "export interface Maker { part(): void; }\n");
     write(layout, "export namespace Zone { export function part(): void {} }\n");
@@ -214,8 +343,11 @@ test("the catalog keeps both declaration roles and every callback on its own che
       contracts + "environments.md#access\n\nThe door opens.\n\n- satisfied: true\n");
     const { report, graphInput } = await EvidenceChecker.analyze(config);
     assert.equal(report.exitCode, 0, JSON.stringify(report.diagnostics));
-    assert.equal(report.counts.activeClaims, 2);
-    const [models, spaces] = graphInput.claims;
+    assert.equal(report.counts.activeClaims, claims.length);
+    const models = graphInput.claims[named(block.name!)];
+    const spaces = graphInput.claims[named("environment declarations and spaces")];
+    const primitives = graphInput.claims[named("environment primitives")]!;
+    assert.deepEqual(addresses(dir, primitives), [opening + "#open"]);
     assert.deepEqual(addresses(dir, models!), [model + "#Block#part", model + "#Maker#part"]);
     assert.deepEqual(addresses(dir, spaces!), [layout + "#Zone#part"]);
     assert.deepEqual(addresses(dir, models!.references[0]!), [rules + "#ports", rules + "#travel"]);

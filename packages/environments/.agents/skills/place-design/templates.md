@@ -15,3 +15,5 @@ A template composes public [primitives](primitives.md) and other templates into 
 - Never ask the caller to repeat a size, count or stop that the supplied thing already states. When the contract offers no way to read it, require the value without a default and report the [missing capability](principle.md#when-a-capability-is-missing).
 - Fill one opening once. Name the port that stands in it and the controls that open it.
 - Leave a thing that does not fit where the declaration puts it, for the compiler to report beside the result. When the compiler reports nothing, report the missing check as a missing capability.
+
+In this package, group templates by relation under `src/templates/`. In a production, keep them in the production's source.

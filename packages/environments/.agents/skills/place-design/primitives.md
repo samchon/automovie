@@ -8,4 +8,10 @@ Declare one spatial outcome that unlike places share, such as an enclosed room, 
 - Declare a route, such as a walkway or a ride track, by its ends, course and clear section. The vehicle or walker belongs to the caller.
 - Declare required clear space as a requirement. Never move or drop a piece to obtain it.
 
-In this package, group primitives by outcome under `src/primitives/` and templates by relation under `src/templates/`, with private helpers under `src/internal/`. In a production, keep them in the production's source.
+## Place the files
+
+In this package, put each public primitive and its parameter types under `src/primitives/`, grouped by outcome and named after its result. In a production, keep primitives in the production's source.
+
+- Write the body in `src/internal/primitives/`, one function for each file. The public function only delegates to it. Put other private helpers and data under `src/internal/`.
+- Let the body use `@automovie/interface` and other public primitives. It reaches no template and no body of another function, directly or through a helper, a barrel or another name.
+- When a declaration needs more of another body, make the shared part a public primitive first.

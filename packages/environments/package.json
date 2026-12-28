@@ -14,10 +14,6 @@
     "!src/executable",
     "!lib/internal/test",
     "!src/internal/test",
-    "!lib/primitives",
-    "!src/primitives",
-    "!lib/internal/primitives",
-    "!src/internal/primitives",
     "package.json",
     "LICENSE",
     "README.md"
@@ -40,7 +36,8 @@
   "scripts": {
     "test": "vitest run",
     "build": "rimraf lib && ttsc -p tsconfig.build.json && rolldown -c ../../config/rolldown.config.ts",
-    "prepack": "node ../../scripts/copy-package-files.ts"
+    "prepack": "node ../../scripts/copy-package-files.ts",
+    "evidence": "evidence check"
   },
   "keywords": [],
   "author": "Samchon",
