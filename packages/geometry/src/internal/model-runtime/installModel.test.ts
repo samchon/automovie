@@ -23,14 +23,18 @@ import { identity } from "../rigid-transforms/transform/identity";
 import { createCachedModelHarness } from "../test/model/createCachedModelHarness";
 import { digestTestContent } from "../test/model/digestTestContent";
 import { widgetModel } from "../test/model/widgetModel";
+import { DRAWN_PRODUCTS } from "./DRAWN_PRODUCTS";
 import type { IModelRecord } from "./IModelRecord";
 import type { IModelTables } from "./IModelTables";
+import { MODEL_CONTENTS } from "./MODEL_CONTENTS";
+import { MODEL_PRODUCTS } from "./MODEL_PRODUCTS";
 import { MODEL_TABLES } from "./MODEL_TABLES";
 import { installModel } from "./installModel";
 import { modelKey } from "./modelKey";
 import { assembleModel } from "./assembleModel";
 import { ModelIssues } from "./ModelIssues";
 import { modelForms } from "../model-form/modelForms";
+import { providerTablesForDemand } from "./providerTablesForDemand";
 import { resolveModelProperties } from "./resolveModelProperties";
 
 describe("installModel products, findings, isolation, and caching", () => {
@@ -1158,6 +1162,35 @@ describe("installModel products, findings, isolation, and caching", () => {
     assert.ok(undone.success);
     assert.deepEqual(undone.value, { findings: [], loose: [] });
     assert.equal(totalDispatches, 1);
+
+    // Exhaustive parity: every DRAWN_PRODUCTS entry (MODEL_PRODUCTS + MODEL_CONTENTS)
+    // has an explicit minimal table mapping and never falls through to full MODEL_TABLES.
+    const expectedDrawn: string[] = [
+      ...Object.keys(MODEL_PRODUCTS),
+      ...Object.keys(MODEL_CONTENTS),
+    ].sort();
+    assert.deepEqual([...DRAWN_PRODUCTS].sort(), expectedDrawn);
+    for (const productName of expectedDrawn) {
+      const mapped = providerTablesForDemand(
+        productName as keyof typeof MODEL_PRODUCTS,
+      );
+      assert.notEqual(
+        mapped,
+        MODEL_TABLES,
+        `DRAWN_PRODUCTS key "${productName}" must have an explicit providerTablesForDemand mapping`,
+      );
+      if ((MODEL_TABLES as readonly string[]).includes(productName)) {
+        assert.ok(
+          (mapped as readonly string[]).includes(productName),
+          `MODEL_TABLES key "${productName}" must request itself`,
+        );
+      }
+    }
+    // Unmapped external product names fall back safely to full MODEL_TABLES rather than NONE.
+    assert.equal(
+      providerTablesForDemand("rig"),
+      MODEL_TABLES,
+    );
   });
 
   test("joints product defers aggregate inertia while preserving exact properties, keys, and mass/entity faults (#8549)", () => {

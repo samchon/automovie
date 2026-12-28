@@ -1,11 +1,31 @@
 import type { IAutoMovieModelProducts } from "@automovie/interface";
 
 import type { IModelTables } from "./IModelTables";
+import { MODEL_TABLES } from "./MODEL_TABLES";
+
+type DrawnProduct =
+  | keyof IModelTables
+  | "body"
+  | "scene"
+  | "fills"
+  | "restExtent"
+  | "surface"
+  | "provenance"
+  | "acoustic"
+  | "entity"
+  | "drivenParts"
+  | "freedoms"
+  | "jointMoment"
+  | "jointResistance"
+  | "moment"
+  | "restLinks"
+  | "fixedParts"
+  | "friction";
 
 const NONE: readonly (keyof IModelTables)[] = [];
 
 const PROVIDER_TABLES_BY_DEMAND: Readonly<
-  Partial<Record<keyof IAutoMovieModelProducts, readonly (keyof IModelTables)[]>>
+  Record<DrawnProduct, readonly (keyof IModelTables)[]>
 > = {
   body: NONE,
   scene: NONE,
@@ -49,10 +69,13 @@ const PROVIDER_TABLES_BY_DEMAND: Readonly<
 
 /**
  * Return the minimal subset of provider `MODEL_TABLES` read when projecting a
- * derived product that the provider does not offer directly.
+ * derived product that the provider does not offer directly. Falls back to the
+ * full `MODEL_TABLES` list for any unmapped product rather than silently dropping tables.
  */
 export function providerTablesForDemand(
   type: keyof IAutoMovieModelProducts,
 ): readonly (keyof IModelTables)[] {
-  return PROVIDER_TABLES_BY_DEMAND[type] ?? NONE;
+  return Object.hasOwn(PROVIDER_TABLES_BY_DEMAND, type)
+    ? PROVIDER_TABLES_BY_DEMAND[type as DrawnProduct]
+    : MODEL_TABLES;
 }
