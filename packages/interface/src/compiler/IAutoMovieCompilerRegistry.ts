@@ -103,6 +103,13 @@ export namespace IAutoMovieCompilerRegistry {
      */
     readonly shareable?: boolean;
     /**
+     * Whether an opaque answer can be reused in the same session when all
+     * recorded dependencies remain equal. The answer must retain no request
+     * or view handle. This promise does not extend to another session.
+     * Absent, an opaque answer with declaration reads belongs to its view.
+     */
+    readonly borrowable?: boolean;
+    /**
      * Retain compiled in-memory runtime objects (e.g. closures or prepared track tables)
      * inside the session database without structural encoding, cloning, or disk archiving.
      * Dependency tracking, incremental verification, trimming and session close remain active.
