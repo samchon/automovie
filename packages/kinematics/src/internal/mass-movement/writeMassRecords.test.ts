@@ -160,3 +160,63 @@ test("a short mass record keeps constant velocity without inventing a horizontal
     }
   }
 });
+
+test("#8517 heavy-chain 1 ms sliver reproduces the 25.8 kN upward pull witness versus a smooth control", (): void => {
+  const begin = 0.49893674073275546;
+  const end = 0.5;
+  const zero = { x: 0, y: 0, z: 0 };
+  const up = { x: 0, y: 1, z: 0 };
+  const mass = 640;
+  const runSliver = (y0: number, vy0: number, vym: number, y1: number, vy1: number): number => {
+    const [record] = writeMassRecords(
+      Int32Array.of(0),
+      [{
+        begin,
+        end,
+        joins: [],
+        pushes: [],
+        holders: [],
+        law: "borne",
+        source: { phase: 0, interval: { start: begin, end }, mass, contacts: [], applied: [], inner: null },
+      }],
+      {
+        seconds: [begin, end],
+        read: (second, side) => {
+          if (second === begin) return { place: { x: 0, y: y0, z: 0 }, rate: { x: 0, y: vy0, z: 0 } };
+          if (second === end && side === "left") return { place: { x: 0, y: y1, z: 0 }, rate: { x: 0, y: vy1, z: 0 } };
+          return { place: { x: 0, y: 0.5 * (y0 + y1), z: 0 }, rate: { x: 0, y: vym, z: 0 } };
+        },
+      },
+      {
+        frame: prepareLevelFrame(up),
+        gravity: { x: 0, y: -9.81, z: 0 },
+        tolerance: 1e-3,
+        near: 0,
+      },
+      () => ({ force: zero, moment: zero }),
+    );
+    assert.ok(record?.load);
+    const leftForce = new Float64Array(3);
+    const rightForce = new Float64Array(3);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(record.load.force, begin, "right", leftForce);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(record.load.force, end, "left", rightForce);
+    return Math.min(leftForce[1]!, rightForce[1]!);
+  };
+
+  // Exact horse-kick hindquartersTwist COM dip (7.9 um drop over 1.063 ms under positive endpoint velocities)
+  // yields ~-25,781 N vertical support force (upward pull on contacts).
+  const pullWitness = runSliver(
+    1.2803687176397816,
+    0.001717174481834086,
+    -0.011797247207305205,
+    1.2803608225663543,
+    0.0009208187027482556,
+  );
+  assert.ok(pullWitness < -20000, `expected strong #8517 pull witness (< -20000 N), got ${pullWitness}`);
+
+  // Positive control: smooth constant-velocity COM over the exact same 1.063 ms sliver holds exact weight (+6278.4 N).
+  const smoothRate = 0.001;
+  const smoothY1 = 1.2803687176397816 + smoothRate * (end - begin);
+  const smoothForce = runSliver(1.2803687176397816, smoothRate, smoothRate, smoothY1, smoothRate);
+  assert.ok(Math.abs(smoothForce - mass * 9.81) < 1e-3, `expected smooth weight ${mass * 9.81} N, got ${smoothForce}`);
+});

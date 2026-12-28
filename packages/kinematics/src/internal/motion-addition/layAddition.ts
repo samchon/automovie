@@ -89,7 +89,12 @@ export function layAddition(
   let greatest: number = 1;
   for (let index: number = 0; index < scales.length; ++index) {
     const one: IAutoMovieStagedCurve = scales[index]!;
-    if (index === 0) {
+    if (
+      index === 0 &&
+      one.repeats === undefined &&
+      one.times[0] === begin &&
+      one.times[one.times.length - 1] === end
+    ) {
       scale = one;
       greatest = scaleSizes[0]!;
       continue;

@@ -20,6 +20,7 @@ import { timeStaging } from "../test/trial/timeStaging";
 import type { ISolvedKnot } from "./ISolvedKnot";
 import { easeContactGap } from "./easeContactGap";
 import { joinSpan } from "./joinSpan";
+import { layFree } from "./layFree";
 
 describe("joinSpan clear-lift acceleration easing", (): void => {
   const peakOf = (curve: NonNullable<IAutoMovieResolvedPieces["coordinates"][number]>): number =>
@@ -232,6 +233,90 @@ describe("joinSpan clear-lift acceleration easing", (): void => {
         const outOfRange = easeContactGap(raw, { ...limits, least: 0, most: 1 }, 0.5);
         assert.equal(outOfRange, null, "hard position range violation must still be rejected");
       }
+    }
+  });
+
+  test("layFree preserves curve identity on Social +1/+2 ULP extrema at both 1 ms walk budget and zero time allowance while repairing true excess", (): void => {
+    const within = 1 + AutoMovieGeometryMath.pow(2, -30);
+    const rig = drawChain("knee", [{
+      length: 0.4,
+      freedom: {
+        range: { least: -170, most: 170 },
+        rest: 0,
+        acceleration: 10800,
+      },
+    }]);
+    const baseTimed = timeStaging({
+      ...TRIAL_SETTING,
+      id: "social-caller",
+      tolerance: { distance: 0.001, angle: 0.5, time: 0.001 },
+      end: atMoment("end"),
+      bodies: [placeBody("walker", rig, { place: TRIAL_ORIGIN }, true)],
+      statements: [momentAt("begin", 0), momentAt("end", 2)],
+    });
+    for (const timeTol of [0.001, 0]) {
+      const timed = timeTol === 0.001
+        ? baseTimed
+        : {
+            ...baseTimed,
+            staging: {
+              ...baseTimed.staging,
+              staging: {
+                ...baseTimed.staging.staging,
+                tolerance: { ...baseTimed.staging.staging.tolerance, time: 0 },
+              },
+            },
+          };
+      const zeroBelow: IAutoMovieResolvedPieces = {
+        body: 0,
+        interval: { start: 0, end: 2 },
+        holder: -1,
+        place: standCurve("place", [0, 0, 0], { start: 0, end: 2 }),
+        attitude: standCurve("attitude", [0, 0, 0, 1], { start: 0, end: 2 }),
+        coordinates: [standCurve("scalar", [0], { start: 0, end: 2 })],
+        still: Float64Array.of(0),
+      };
+      // Both Social 1-pass (+1 ULP) and 2-pass (+2 ULP) landing extrema pass layFree untouched.
+      for (const [start, end, accel] of [
+        [0.44921392260398757, 0.5, 10800.000000000002],
+        [1.4492139226039853, 1.5, -10800.000000000004],
+      ] as const) {
+        const ulpCurve: IAutoMovieStagedCurve = {
+          kind: "scalar",
+          width: 1,
+          times: Float64Array.of(start, end),
+          coefficients: Float64Array.of(0, 0, accel / 2, 0),
+        };
+        const part: IAutoMovieResolvedPieces = {
+          ...zeroBelow,
+          interval: { start, end },
+          coordinates: [ulpCurve],
+        };
+        const out = layFree(timed, [zeroBelow], part, [start, end], undefined, [], true);
+        assert.equal(out, part, `expected layFree to skip splitting at time=${timeTol} for accel=${accel}`);
+      }
+
+      // True excess (+8 deg/s^2 over 10800 on [0.44921392260398757, 0.5]) is repaired by layFree.
+      const start = 0.44921392260398757;
+      const end = 0.5;
+      const h = end - start;
+      const rawCoeffs = new Float64Array(4);
+      Cubic.writeCubicPiece(rawCoeffs, 0, h, 0, 0, 5.5, 320);
+      const excessCurve: IAutoMovieStagedCurve = {
+        kind: "scalar",
+        width: 1,
+        times: Float64Array.of(start, end),
+        coefficients: rawCoeffs,
+      };
+      const excessPart: IAutoMovieResolvedPieces = {
+        ...zeroBelow,
+        interval: { start, end },
+        coordinates: [excessCurve],
+      };
+      const repaired = layFree(timed, [zeroBelow], excessPart, [start, end], undefined, [], true);
+      assert.notEqual(repaired, excessPart, `expected layFree to repair true excess at time=${timeTol}`);
+      const peak = peakOf(repaired.coordinates[0]!);
+      assert.ok(peak <= 10800 * within, `expected repaired peak <= 10800 * WITHIN, got ${peak}`);
     }
   });
 });
