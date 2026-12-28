@@ -23,6 +23,42 @@ export function cubicExcursions(
 ): readonly ICubicExcursion[] {
   const found: ICubicExcursion[] = [];
   const end: number = start + seconds;
+  const c0: number = coefficients[0]!;
+  const c1: number = coefficients[1]!;
+  const c2: number = coefficients[2]!;
+  const c3: number = coefficients[3]!;
+  const { overflowsBinary64 } = AutoMovieGeometryMath;
+  let hullSafe: boolean = false;
+  let hullMin: number = 0;
+  let hullMax: number = 0;
+  let hullMag: number = 0;
+  const isConstantDirect: boolean =
+    original === undefined && c1 === 0 && c2 === 0 && c3 === 0;
+  if (original === undefined && !isConstantDirect && seconds >= 0) {
+    const t1: number = c1 * seconds;
+    const t2: number = c2 * seconds * seconds;
+    const t3: number = c3 * seconds * seconds * seconds;
+    const mag: number =
+      Math.abs(c0) + Math.abs(t1) + Math.abs(t2) + Math.abs(t3);
+    if (!overflowsBinary64(mag)) {
+      const b1: number = c0 + t1 / 3;
+      const b2: number = c0 + (2 * t1 + t2) / 3;
+      const b3: number = c0 + t1 + t2 + t3;
+      hullMin = Math.min(c0, b1, b2, b3);
+      hullMax = Math.max(c0, b1, b2, b3);
+      hullMag = mag;
+      hullSafe = true;
+    }
+  }
+  const hasTurns: boolean = original === undefined
+    ? c2 !== 0 || c3 !== 0
+    : ((original.order ?? 0) === 0
+        ? original.curve[2] !== 0 || original.curve[3] !== 0
+        : (original.order ?? 0) === 1
+          ? original.curve[3] !== 0
+          : false) ||
+      (original.bound !== undefined &&
+        (original.bound[2] !== 0 || original.bound[3] !== 0));
   const read = (offset: number): number => original
     ? [Cubic.cubicValue, Cubic.cubicRate, Cubic.cubicAcceleration][original.order ?? 0]!(original.curve, 0, offset) -
       (original.bound ? Cubic.cubicValue(original.bound, 0, offset) : 0)
@@ -33,6 +69,20 @@ export function cubicExcursions(
   return found.sort((a, b) => a.from - b.from);
 
   function collect(level: number, direction: number): void {
+    if (isConstantDirect) {
+      if (
+        !overflowsBinary64(c0) &&
+        !overflowsBinary64(level) &&
+        direction * (c0 - level) <= 0
+      )
+        return;
+    } else if (hullSafe && !overflowsBinary64(level)) {
+      const pad: number = 32 * Number.EPSILON * (hullMag + Math.abs(level));
+      if (!overflowsBinary64(pad)) {
+        if (direction > 0 && hullMax < level - pad) return;
+        if (direction < 0 && hullMin > level + pad) return;
+      }
+    }
     const roots = Polynomial.encloseCubicLevel(
       original?.curve ?? coefficients, seconds, level, 0, 0, original?.bound, original?.order,
     );
@@ -63,7 +113,7 @@ export function cubicExcursions(
       // An end of the piece is its own second on the clock. The elapsed time is
       // rounded, so projecting it could name the second just before the knot.
       if (offset > 0 && offset < seconds) include({ start: offset, end: offset });
-      if (coefficients[2] !== 0 || coefficients[3] !== 0 || original?.bound) {
+      if (hasTurns) {
         turns ??= Polynomial.encloseCubicLevel(
           original?.curve ?? coefficients, seconds, 0, 0, 1, original?.bound, original?.order,
         ).interior;
