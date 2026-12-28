@@ -155,12 +155,13 @@ function triangle(
   const a: IAutoMovieVector3 = c0.at;
   const b: IAutoMovieVector3 = c1.at;
   const c: IAutoMovieVector3 = c2.at;
-  const volume: number = dot(a, cross(b, c));
+  const bc: IAutoMovieVector3 = cross(b, c);
+  const volume: number = dot(a, bc);
   if (Math.abs(volume) <= COPLANAR) return [];
   const invVolume: number = 1 / volume;
   return [
     {
-      r0: scale(cross(b, c), invVolume),
+      r0: scale(bc, invVolume),
       r1: scale(cross(c, a), invVolume),
       r2: scale(cross(a, b), invVolume),
       s0: c0.send,

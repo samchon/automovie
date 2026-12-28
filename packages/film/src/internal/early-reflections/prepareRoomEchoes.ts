@@ -6,6 +6,7 @@ import type {
 
 import { SPEED_OF_SOUND } from "../interior-acoustics/SPEED_OF_SOUND";
 import { ECHO_TOUCH } from "./ECHO_TOUCH";
+import type { IFacePlane } from "./IFacePlane";
 import type { IReflector } from "./IReflector";
 import type { IRoomEchoes } from "./IRoomEchoes";
 import { holdsPlace } from "./holdsPlace";
@@ -31,12 +32,14 @@ import { visitEchoBeams } from "./visitEchoBeams";
  */
 export function prepareRoomEchoes(
   room: IAutoMovieSoundRoom,
+  planes?: readonly IFacePlane[],
 ): (
   source: IAutoMovieVector3,
   listener: IAutoMovieVector3,
 ) => IRoomEchoes | null {
   const order: number = room.reflections ?? 1;
-  const faces: readonly IReflector[] = order > 0 ? prepareReflectors(room) : [];
+  const faces: readonly IReflector[] =
+    order > 0 ? prepareReflectors(room, planes) : [];
   const follow: ReturnType<typeof prepareEchoPath> = prepareEchoPath(faces);
   return (emitter, listener): IRoomEchoes | null => {
     // A source that sank into a face stands on it.

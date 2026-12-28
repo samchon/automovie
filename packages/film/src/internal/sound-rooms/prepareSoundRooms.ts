@@ -6,6 +6,7 @@ import type {
   IAutoMovieSoundRoom,
 } from "@automovie/interface";
 
+import type { IFacePlane } from "../early-reflections/IFacePlane";
 import type { IRoomEchoes } from "../early-reflections/IRoomEchoes";
 import { prepareRoomEchoes } from "../early-reflections/prepareRoomEchoes";
 import type { ILateTail } from "../interior-acoustics/ILateTail";
@@ -35,7 +36,14 @@ export function prepareSoundRooms(
   channels: readonly number[],
   errors: IAutoMovieConstraintError[],
 ): ISoundRooms {
-  const rooms: Map<string, { readonly room: IAutoMovieSoundRoom | null; readonly bus: IBus }> = new Map();
+  const rooms: Map<
+    string,
+    {
+      readonly room: IAutoMovieSoundRoom | null;
+      readonly planes: readonly IFacePlane[];
+      readonly bus: IBus;
+    }
+  > = new Map();
   const responses: Map<string, IBus> = new Map();
   const tracers: Map<IAutoMovieSoundRoom, ReturnType<typeof prepareRoomEchoes>> = new Map();
   for (const [index, room] of (plan.rooms ?? []).entries()) {
@@ -53,14 +61,17 @@ export function prepareSoundRooms(
       );
       continue;
     }
+    const planes: IFacePlane[] = [];
     const faults: IAutoMovieConstraintError[] = soundRoomFindings(
       room,
       path,
       plan.totalFrames,
+      planes,
     );
     errors.push(...faults);
     rooms.set(room.id, {
       room: faults.length ? null : room,
+      planes: faults.length ? [] : planes,
       bus: {
         seconds: room.reverberationTimeSeconds,
         bands: room.bands,
@@ -71,9 +82,11 @@ export function prepareSoundRooms(
   }
   return {
     echoes: (id, source, listener): IRoomEchoes | null => {
-      const room: IAutoMovieSoundRoom | null = (id === null ? undefined : rooms.get(id))?.room ?? null;
+      const held = id === null ? undefined : rooms.get(id);
+      const room: IAutoMovieSoundRoom | null = held?.room ?? null;
       if (!room?.faces) return null;
-      const trace: ReturnType<typeof prepareRoomEchoes> = tracers.get(room) ?? prepareRoomEchoes(room);
+      const trace: ReturnType<typeof prepareRoomEchoes> =
+        tracers.get(room) ?? prepareRoomEchoes(room, held!.planes);
       tracers.set(room, trace);
       return trace(source, listener);
     },
