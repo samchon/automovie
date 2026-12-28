@@ -1,6 +1,9 @@
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieStagingBody } from "../staging/IAutoMovieStagingBody";
+import type { IAutoMovieStagingClearance } from "../staging/IAutoMovieStagingClearance";
 import type { IAutoMovieStagingBindings } from "../staging/group/IAutoMovieStagingBindings";
 import type { IAutoMovieStagingGroup } from "../staging/group/IAutoMovieStagingGroup";
+import type { IAutoMovieTolerance } from "../staging/term/IAutoMovieTolerance";
 import type { IAutoMoviePartAttachment } from "./IAutoMoviePartAttachment";
 import type { IAutoMoviePartPoseRequest } from "./IAutoMoviePartPoseRequest";
 import type { IAutoMoviePartSpace } from "./IAutoMoviePartSpace";
@@ -31,6 +34,15 @@ export interface IAutoMoviePartScene {
    * @exclusiveMinimum 0
    */
   readonly seconds: number;
+
+  /** Free fall in world axes, in metres per second squared. Defaults to (0, -9.81, 0). */
+  readonly gravity?: IAutoMovieVector3;
+
+  /** Allowed staging error. Defaults to 0.001 metres, 0.1 degrees and 0.001 seconds. */
+  readonly tolerance?: IAutoMovieTolerance;
+
+  /** Clearance required between bodies. Omission or `null` requests no staging clearance. */
+  readonly clearance?: IAutoMovieStagingClearance | null;
 
   /** Staging body id whose model-coordinate poses are projected by `sample`. */
   readonly body: string;
