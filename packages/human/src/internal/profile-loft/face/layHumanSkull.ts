@@ -153,29 +153,32 @@ export function layHumanSkull(
     joints,
     [0, 0, 1],
   );
+  const { length, circumference } = head;
   const [, up, ahead] = glabella;
   const vault: IOval = {
     up,
-    ahead: ahead - head.length / 2,
+    ahead: ahead - length / 2,
     high: top - up,
-    deep: head.length / 2,
+    deep: length / 2,
   };
   const { hollow, line, nape, behindAt }: ReturnType<typeof runBack> = runBack(
     {
       up,
-      ahead: ahead + (OCCIPUT.deep - 1) * head.length,
-      high: OCCIPUT.high * head.length,
-      deep: OCCIPUT.deep * head.length,
+      ahead: ahead + (OCCIPUT.deep - 1) * length,
+      high: OCCIPUT.high * length,
+      deep: OCCIPUT.deep * length,
     },
     neck,
     apex,
   );
   const { from, to }: IHumanLimbForm.IRound = form.reach.round![0]!;
-  const side: number = head.length * head.cephalicIndex / 200;
+  const side: number = length * head.cephalicIndex / 200;
   // The widest place lies on the vault, also of a head whose ears sit low.
-  const widest: number = Math.max(up, ear[1] + WIDEST * (top - ear[1]));
-  const drop: number = widest - ear[1];
-  const narrow: number = Math.min(1, ear[0] / side);
+  const earHeight = ear[1];
+  const earWidth = ear[0];
+  const widest = Math.max(up, earHeight + WIDEST * (top - earHeight));
+  const drop = widest - earHeight;
+  const narrow = Math.min(1, earWidth / side);
   /** What is left of the breadth of the head at a height, by its square. */
   const left = (height: number): number => {
     const way: number = height > widest
@@ -195,18 +198,20 @@ export function layHumanSkull(
   // The last section of the face lies at the glabella. The proportions of the form leave its front some 4 mm behind the person's, and the
   // map that brings it there would draw the forehead over it along. So its front lies on the vault's ellipse like those above it.
   const last: number = form.stations.at(-1)!.place;
-  const brow: IChord = cut(frame(last), vault);
+  const lastFrame = frame(last);
+  const brow = cut(lastFrame, vault);
   let deep: number = side;
   const over = (share: number): IHumanLimbForm.IStation => {
     const place: number = from + share * (to - from);
-    const { middle, half }: IChord = cut(frame(place), vault);
+    const section = place === last ? lastFrame : frame(place);
+    const { middle, half } = cut(section, vault);
     // The skin closes to a point at the last place, which keeps the depth of the section before it.
     if (share < 1) deep = half / Math.sqrt(1 - share * share);
     const radius: number = (side + deep) / 2;
-    const behind: number = share > 0 ? middle - deep : behindAt(frame(place));
+    const behind: number = share > 0 ? middle - deep : behindAt(section);
     return {
       place,
-      girth: { headCircumference: 2 * Math.PI * radius / head.circumference },
+      girth: { headCircumference: 2 * Math.PI * radius / circumference },
       ratio: deep / side,
       square: SQUARE,
       squareAhead: corner,
@@ -260,28 +265,44 @@ export function layHumanSkull(
       4 * crown * x * x * y * y +
       forehead * Math.max(0, y) * before * before;
   };
-  const plane: number = (ear[2] - vault.ahead) / vault.deep;
-  const crown: number = arc === undefined
-    ? CROWN.usual
-    : fillCrown(
-        { arc, ear, plane },
-        (cos, sin, share): AutoMovieVector3Tuple => {
-          // The radial correction scales depth too. Intersect the finished
-          // vault with the plane through the ears, not the unit sphere.
-          const miss = (z: number): number => {
-            const radius: number = Math.sqrt(1 - z * z);
-            return z * stand(radius * cos, radius * sin, z, share) - plane;
-          };
-          const z = plane === 0 ? 0 : AutoMovieGeometryMath.bracketedRoot(miss, -1, 1, RAY_TOL);
-          const radius: number = Math.sqrt(1 - z * z);
-          const x: number = radius * cos;
-          const y: number = radius * sin;
-          const far: number = stand(x, y, z, share);
-          const height: number = up + vault.high * y * far;
-          return [side * x * far * Math.sqrt(spread(height)), height, ear[2]];
-        },
-        notes,
-      );
+  const coronal = (arc: number): number => {
+    const depth = ear[2];
+    const plane = (depth - vault.ahead) / vault.deep;
+    return fillCrown(
+      { arc, ear: [earWidth, earHeight, depth], plane },
+      (cos, sin, share): AutoMovieVector3Tuple => {
+        // The radial correction scales depth too. Find the point
+        // on this ray of the finished vault in the plane of the ears.
+        // At either pole x and y vanish, so the correction is one.
+        let z: number | undefined;
+        let x = cos;
+        let y = sin;
+        let far = 1;
+        const read = (trial: number): number => {
+          z = trial;
+          const radius = Math.sqrt(1 - trial * trial);
+          x = radius * cos;
+          y = radius * sin;
+          far = stand(x, y, trial, share);
+          return trial * far - plane;
+        };
+        if (plane === 0) far = stand(x, y, 0, share);
+        else {
+          const root = AutoMovieGeometryMath.bracketedRoot(
+            (trial) => trial === -1 || trial === 1 ? trial - plane : read(trial),
+            -1,
+            1,
+            RAY_TOL,
+          );
+          if (root !== z) read(root);
+        }
+        const height = up + vault.high * y * far;
+        return [side * x * far * Math.sqrt(spread(height)), height, depth];
+      },
+      notes,
+    );
+  };
+  const crown = arc === undefined ? CROWN.usual : coronal(arc);
   /** A point of the skin on the closed surface of the vault, and its height on the unit sphere and direction there. */
   const close = (
     point: AutoMovieVector3Tuple,
@@ -341,7 +362,7 @@ export function layHumanSkull(
           ...station,
           median: {
             ...(station.place === last && { front: brow.middle + brow.half }),
-            behind: Math.min(-COVER * head.length, behindAt(frame(station.place))),
+            behind: Math.min(-COVER * length, behindAt(station.place === last ? lastFrame : frame(station.place))),
           },
         })),
         ...[0, 0.5, 1].map(over),
@@ -378,9 +399,9 @@ function fillCrown(
     return 2 * sum - arc;
   };
   const { least, most }: typeof CROWN = CROWN;
-  const low: number = long(least);
-  const high: number = long(most);
+  const low = long(least);
   if (low === 0) return least;
+  const high = long(most);
   if (high === 0) return most;
   if ((low < 0) !== (high < 0))
     return AutoMovieGeometryMath.bracketedRoot(
@@ -533,28 +554,34 @@ function runBack(
     share <= 0
       ? nape(hollow + share * (hollow - foot), -90)
       : [0, up - leave - (1 - share) * span, between(1 - share)];
+  // The end of the nape is common to every station. Either limit
+  // can be irrelevant when the frame already cuts the upper oval.
+  const top = at(1);
+  let bottom: AutoMovieVector3Tuple | undefined;
   const behindAt = (frame: IHumanRigFrame): number => {
-    const { origin, along, front }: IHumanRigFrame = frame;
-    const beyond = (share: number): number => {
-      const [, y, z]: AutoMovieVector3Tuple = V.sub(at(share), origin);
-      return along[1] * y + along[2] * z;
-    };
-    const topBeyond: number = beyond(1);
+    const { origin, along, front } = frame;
+    const distance = (point: AutoMovieVector3Tuple): number =>
+      along[1] * (point[1] - origin[1]) + along[2] * (point[2] - origin[2]);
+    const topBeyond = distance(top);
     if (topBeyond <= 0) {
-      const { middle, half }: IChord = cut(frame, { up, high, deep, ahead: hindmost + deep });
+      const { middle, half } = cut(frame, { up, high, deep, ahead: hindmost + deep });
       return middle - half;
     }
-    const lowBeyond: number = beyond(-1);
-    const share: number = lowBeyond >= 0
-      ? -1
-      : AutoMovieGeometryMath.bracketedRoot(
-          (trial) => trial === -1 ? lowBeyond : trial === 1 ? topBeyond : beyond(trial),
-          -1,
-          1,
-          BACK_TOL,
-        );
-    const [, y, z]: AutoMovieVector3Tuple = V.sub(at(share), origin);
-    return front[1] * y + front[2] * z;
+    bottom ??= at(-1);
+    const lowBeyond = distance(bottom);
+    let point = bottom;
+    if (lowBeyond < 0) {
+      let last = -1;
+      const share = AutoMovieGeometryMath.bracketedRoot((trial) => {
+        if (trial === -1) return lowBeyond;
+        if (trial === 1) return topBeyond;
+        last = trial;
+        point = at(trial);
+        return distance(point);
+      }, -1, 1, BACK_TOL);
+      if (last !== share) point = share === 1 ? top : share === -1 ? bottom : at(share);
+    }
+    return front[1] * (point[1] - origin[1]) + front[2] * (point[2] - origin[2]);
   };
   return {
     hollow: { place: hollow, up: height },

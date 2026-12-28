@@ -62,3 +62,30 @@ test("the round never begins farther back than the floor has room", () => {
   const edge = round(section(30, 8, 3), 2);
   assert.ok(edge.from >= OVER - 0.02 - 1e-9);
 });
+
+test.each([8, 16])("the two tangents of %i jaw rounds read each section once", (count) => {
+  let probes = 0;
+  let places = 0;
+  for (let i = 0; i < count; ++i) {
+    // Alternate a vertical cheek at the full reach with a gentler
+    // corner whose contact falls strictly inside the interval.
+    const skin = i % 2 ? section(17, 3, 4) : section(20, 15, 5);
+    const seen = new Set<number>();
+    const edge = round((place) => {
+      ++probes;
+      seen.add(place);
+      return skin(place);
+    });
+    places += seen.size;
+    const expected = round(skin);
+    assert.equal(edge.from, expected.from);
+    assert.equal(edge.to, expected.to);
+    for (const q of [0, 0.25, 0.5, 0.75, 1]) {
+      const p = edge.from + q * (edge.to - edge.from);
+      assert.deepEqual(edge.at(p), expected.at(p));
+    }
+  }
+  // Two tangent samples at the limit, two at each contact. When
+  // the limit is the upper contact the same pair serves both.
+  assert.ok(places > 0 && probes <= places && probes <= 5 * count, JSON.stringify({ probes, places }));
+});

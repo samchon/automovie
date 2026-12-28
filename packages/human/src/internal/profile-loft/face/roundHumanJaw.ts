@@ -38,13 +38,14 @@ export function roundHumanJaw(
   },
 ): IHumanJawRound | undefined {
   const { border, way } = floor;
-  const step = (place: number): AutoMovieVector3Tuple => V.sub(read(place + TANGENT), read(place));
+  const limit = read(reach);
+  const tangent = V.sub(read(reach + TANGENT), limit);
   // A circle of one radius touches a corner the nearer to it the less the corner turns, by the tangent of half the turn.
-  const bend: number = V.dot(way, V.unit(step(reach)) ?? way);
+  const bend: number = V.dot(way, V.unit(tangent) ?? way);
   const to: number = over + (reach - over) * Math.min(1, Math.sqrt(Math.max(0, 1 - bend) / Math.max(STRAIGHT, 1 + bend)));
   if (to - over <= TANGENT) return undefined;
-  const end: AutoMovieVector3Tuple = read(to);
-  const after: AutoMovieVector3Tuple = step(to);
+  const end = to === reach ? limit : read(to);
+  const after = to === reach ? tangent : V.sub(read(to + TANGENT), end);
   const out = V.unit(after);
   if (!out) return undefined;
   // Both lines cross at a corner. The circle touches them equally far from it.

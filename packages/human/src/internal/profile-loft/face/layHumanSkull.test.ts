@@ -135,3 +135,80 @@ test("layHumanSkull bounds nape reads during station placement with derived tole
   const lateral = skull.back.close([55, 215, 73]);
   assert.ok(M.hypot(lateral[0] - 55, lateral[1] - 215, lateral[2] - 73) < 0.05);
 });
+
+test.each([2, 4])("Reuse skull pole residuals and shared nape endpoints in vault fitting — the fixed dimensions of %i vaults need one read and no ear plane without a tape", (count) => {
+  const costs: {
+    lengths: number;
+    girths: number;
+    planes: number;
+    requested: boolean;
+  }[] = [];
+  for (let i = 0; i < count; ++i) {
+    const z = i % 2 ? 40 : 0;
+    const draw = (arc?: number) => {
+      let lengths = 0;
+      let girths = 0;
+      let planes = 0;
+      const ear = new Proxy([65, 190, z] as AutoMovieVector3Tuple, {
+        get: (point, key) => {
+          if (key === "2") ++planes;
+          return Reflect.get(point, key);
+        },
+      });
+      const notes: IAutoMovieConstructionDiagnostic[] = [];
+      const skull = layHumanSkull(
+        HUMAN_HEAD_FORM, [[0, 0, 0], [0, 100, 0], [0, 200, 0], [0, 300, 0]],
+        [0, 210, 100], 310, {
+          get length() { ++lengths; return 200; },
+          cephalicIndex: 80,
+          get circumference() { ++girths; return 560 + i; },
+        },
+        { at: (p, d) => [50 * M.cos(M.radians(d)), 100 * p, 50 * M.sin(M.radians(d))] },
+        "female", {}, ear, [55, 215, 73], arc, notes,
+      );
+      costs.push({ lengths, girths, planes, requested: arc !== undefined });
+      return { notes, point: skull.back.close([60, 260, z]) };
+    };
+    assert.deepEqual(draw().notes, []);
+    const low = draw(0);
+    // A zero target leaves the exact arc in the measured residual.
+    const limit = Number(low.notes[0]?.detail.match(/ mm by ([^ ]+) and /)?.[1]);
+    assert.ok(limit > 0);
+    const exact = draw(limit);
+    assert.deepEqual(exact.notes, []);
+    assert.deepEqual(exact.point, low.point);
+    const high = draw(1000);
+    assert.notDeepEqual(high.point, low.point);
+    assert.deepEqual(draw(limit), exact);
+  }
+  assert.ok(costs.every(({ lengths, girths, planes, requested }) =>
+    lengths <= 1 && girths <= 1 && planes <= (requested ? 1 : 0)), JSON.stringify(costs));
+});
+
+test.each([2, 4])("Reuse skull pole residuals and shared nape endpoints in vault fitting — nape sections of %i skulls share the foot of the bracket and its final reading", (count) => {
+  const costs: { feet: number; consecutive: number }[] = [];
+  for (let i = 0; i < count; ++i) {
+    const draw = (measure: boolean) => {
+      let feet = 0;
+      let consecutive = 0;
+      let previous: number | undefined;
+      const notes: IAutoMovieConstructionDiagnostic[] = [];
+      const skull = layHumanSkull(
+        HUMAN_HEAD_FORM, [[0, 0, 0], [0, 100, 0], [0, 200, 0], [0, 300, 0]],
+        [0, 210, 100], 310, { length: 200, cephalicIndex: 80, circumference: 560 },
+        { at(place, turn) {
+          assert.equal(turn, -90);
+          if (place === -0.25) ++feet;
+          if (previous === place) ++consecutive;
+          previous = place;
+          return [0, place * 100, -88 + (11 + i) * place];
+        } },
+        "female", i % 2 ? { ahead: -72 } : {}, [65, 190, 0], [55, 215, 73], undefined, notes,
+      );
+      if (measure) costs.push({ feet, consecutive });
+      return { stations: skull.laid.stations, notes, line: [120, 150, 180].map((height) => skull.back.line(height)) };
+    };
+    assert.deepEqual(draw(true), draw(false));
+  }
+  assert.ok(costs.every(({ feet, consecutive }) => feet <= 1 && consecutive === 0), JSON.stringify(costs));
+});
