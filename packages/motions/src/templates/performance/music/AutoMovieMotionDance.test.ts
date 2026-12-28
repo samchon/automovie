@@ -149,6 +149,27 @@ test("who sways stands on both feet but for the parts that are free", (): void =
   assert.deepEqual(standing(["leftToePads"]), FEET.filter((part) => part !== "leftToePads"));
 });
 
+test.each([0, 8, 16])("a sway with %i passes resolves leg frames only for distinct hip poses", (passes) => {
+  let reads = 0;
+  const body = { id: "a", names: { get leftSole() { ++reads; return "sole"; } } };
+  const dance = AutoMovieMotionDance.sway({
+    id: "sway", from: STAGE_START, body, opens: 0.5, seconds: 0.5, passes,
+    closes: 0.25, aside: 0.05, trails: 0.2, sinks: 0.02,
+  });
+  const way = findStatement(dance, "way");
+  assert.ok(way.type === "group");
+  assert.equal(way.statements.some(({ id }) => id === "sways"), passes > 0);
+  const root = findStatement(dance, "way", "enters", "way", "rootAt1");
+  assert.ok(root.type === "goal" && root.aim.type === "frame" && root.aim.in.type === "offset");
+  const x = root.aim.in.shift?.x;
+  assert.ok(x && typeof x === "object" && x.type === "length");
+  assert.deepEqual(x.to, onPart("a", "sole"));
+  assert.equal(x.share, 0.05);
+  // Three axes per pose and one shared spread. Only a repeated sway
+  // needs the two poses on the opposite side.
+  assert.ok(reads <= (passes === 0 ? 10 : 16), JSON.stringify({ passes, reads }));
+});
+
 test("the last rise keeps the stated trail until the return to standing", () => {
   for (const passes of [0, 2])
     for (const ends of [undefined, "far"] as const) {

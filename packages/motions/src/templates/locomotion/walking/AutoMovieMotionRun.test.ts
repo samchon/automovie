@@ -93,6 +93,27 @@ describe("Running and running to a stop", (): void => {
     assert.deepEqual(facings.at(-1), ["stands", 20]);
   });
 
+  test.each([8, 16])("each of %i strides supplies its timing and place once through the final stop", (count) => {
+    for (const halt of [false, true]) {
+      const reads = { x: 0, z: 0, turn: 0, stands: 0 };
+      const step = (i: number) => ({
+        get x() { ++reads.x; return 0; },
+        get z() { ++reads.z; return i; },
+        get turn() { ++reads.turn; return i === count ? 20 : 0; },
+        get stands() { ++reads.stands; return i === count ? 0.5 : 0.25; },
+        flies: 0.125,
+      });
+      const props = { ...START, id: "runs", steps: [step(1), ...Array.from({ length: count - 1 }, (_, i) => step(i + 2))] as const };
+      const act = halt ? AutoMovieMotionRun.runAndStop({ ...props, halt: HALT }) : AutoMovieMotionRun.run(props);
+      const { beats, delay, sites } = readSupports(act, "a");
+      assert.equal(beats.at(-2), halt ? "stands" : "land" + count);
+      assert.deepEqual(sites("land" + count), ["leftHeel", "leftToePads"]);
+      const half = { type: "sum", terms: [{ value: 0.5, factor: 0.5 }] };
+      assert.deepEqual([delay("mid" + (count - 1)), delay("leaves" + count)], [half, half]);
+      for (const value of Object.values(reads)) assert.ok(value <= count, JSON.stringify(reads));
+    }
+  });
+
   test("runHelpers declares a forefoot flight without adding time to the stride", (): void => {
     for (const heels of [false, true]) for (const flies of [0, 0.17]) {
       const { beats } = runHelpers.parts({

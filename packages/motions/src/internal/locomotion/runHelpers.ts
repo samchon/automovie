@@ -65,17 +65,19 @@ export namespace runHelpers {
     const footed = (index: number): AutoMovieBodySide => ((index % 2 === 1) === (first === "left")
       ? "left"
       : "right");
-    const placeOf = (
-      index: number,
-    ): Required<Pick<AutoMovieMotionRun.IStep, "x" | "z" | "turn">> => {
-      const { x = 0, z, turn = 0 } = index <= 0 ? { z: 0 } : steps[index - 1]!;
-      return { x, z, turn };
-    };
+    // A landing, the next takeoff and the final stop use the same footfall.
+    const start = { x: 0, z: 0, turn: 0 };
+    const strides = steps.map(({ x = 0, z, turn = 0, stands, flies, trunk: own, swings: arms = swings }, i) => ({
+      x, z, turn, flies, arms, trunk: own === undefined ? trunk : own,
+      stand: i === 0 ? stands : sum({ value: stands, factor: 0.5 }),
+    }));
+    const placeOf = (index: number) => index === 0 ? start : strides[index - 1]!;
+    const startRoot: IAutoMovieFrameReference = held(onPart(person), stood);
     const hipsOver = (index: number, y: number): IAutoMovieMotionPlacing => {
       const { x, z, turn } = placeOf(index);
       return {
         frame: onPart(person),
-        in: wayFrom(held(onPart(person), stood), { x, z }),
+        in: wayFrom(startRoot, { x, z }),
         place: { x: 0, y: limbs.leg(y), z: 0 },
         facing: turn,
         spread: spreads.going,
@@ -88,13 +90,12 @@ export namespace runHelpers {
       pelvis: number,
     ): IAutoMovieMotionPlacing => ({
       frame: onPart(person),
-      in: held(onPart(person), stood),
+      in: startRoot,
       facing: sum(placeOf(index).turn, { value: sign, factor: pelvis }),
       leans: 0,
       tips: 0,
       spread: spreads.going,
     });
-    const startRoot: IAutoMovieFrameReference = held(onPart(person), stood);
     const firstStep = placeOf(1);
     const firstLean: IAutoMovieMotionPlacing = {
       frame: onPart(person),
@@ -121,10 +122,7 @@ export namespace runHelpers {
       spread: spreads.chest,
     });
     /** The arm of the foot that pushes swings ahead, and the other one back, as joint values. */
-    const armsAt = (step: number): readonly IAutoMovieMotionBend[] => {
-      const arms: readonly AutoMovieBodySide[] = steps[step -
-        1]!.swings ??
-        swings;
+    const armsAt = (step: number, arms: readonly AutoMovieBodySide[]): readonly IAutoMovieMotionBend[] => {
       return SIDES.filter((side) => arms.includes(side)).flatMap((side) =>
         armBends(
           { body: person, side },
@@ -202,6 +200,7 @@ export namespace runHelpers {
       middle: string | null,
     ): readonly AutoMovieMotionPassage.ICourse.IContact[] => {
       const { x, z, turn } = placeOf(index);
+      const goes = { ...limbs.ways(by, { x, z }), turn };
       // Who stands bears on whole feet, also before a sprint, since the pads alone are ahead of the mass.
       return FOOT_PARTS.filter((part) => heels || index === 0 || part !== "Heel").map(
         (part) =>
@@ -209,26 +208,25 @@ export namespace runHelpers {
             body: person,
             stood,
             part: `${side}${part}`,
-            goes: { ...limbs.ways(by, { x, z }), turn },
+            goes,
             about: "body",
             span: { from, to: part === "Heel" ? middle : to, sets: null },
           }),
       );
     };
-    const each: readonly number[] = steps.map((_, index) => index + 1);
     return {
       beats: [
         beat("leans", leans, { root: firstLean, sets: "begin" }),
-        ...each.flatMap((index) => {
-          const { stands, flies, trunk: own } = steps[index - 1]!;
-          const { pelvis, chest: shoulders } = (own !== undefined ? own : trunk) ?? { pelvis: 0, chest: 0 };
+        ...strides.flatMap(({ stand, flies, trunk: turns, arms }, i) => {
+          const index = i + 1;
+          const { pelvis, chest: shoulders } = turns ?? { pelvis: 0, chest: 0 };
           const sign: number = outOf(footed(index));
-          const armBendsAt = armsAt(index);
+          const armBendsAt = armsAt(index, arms);
           // In a sprint each foot pivots about the pads. Lead both pads clear
           // between the two pivots without fixing the pitch of either foot.
           const air = heels || flies === 0 ? null : sum({ value: flies, factor: 0.5 });
           return [
-            beat(`leaves${index}`, index === 1 ? stands : sum({ value: stands, factor: 0.5 }), {
+            beat(`leaves${index}`, stand, {
               root: hipsTurn(index - 1, sign, pelvis),
               named: [...(shoulders === 0 ? [] : [chest(index - 1, sign, shoulders)]), lifted(index)],
               ...(armBendsAt.length === 0 ? {} : { bends: armBendsAt }),
@@ -237,13 +235,13 @@ export namespace runHelpers {
               named: [index, index - 1].map((step) => raised(`${footed(step)}ToePads`, lifts)),
             })] : []),
             beat(`land${index}`, air ?? flies, { root: hipsTurn(index, sign, pelvis), named: [trails(index), ...bearing(index)] }),
-            ...(index === each.length ? [] : [beat(`mid${index}`, sum({ value: steps[index]!.stands, factor: 0.5 }), { root: hipsOver(index, hips.stands), named: [passes(index), ...bearing(index)] })]),
+            ...(index === strides.length ? [] : [beat(`mid${index}`, strides[index]!.stand, { root: hipsOver(index, hips.stands), named: [passes(index), ...bearing(index)] })]),
           ];
         }),
       ],
       contacts: [
         ...on(0, footed(1), "begin", "leans", "leans"), ...on(0, footed(0), "begin", "leaves1", "leans"),
-        ...each.slice(0, -1).flatMap((index) => on(index, footed(index), `land${index}`, `leaves${index + 1}`, `mid${index}`)),
+        ...strides.flatMap((_, i) => i === 0 ? [] : on(i, footed(i), `land${i}`, `leaves${i + 1}`, `mid${i}`)),
       ],
       last: footed(steps.length), on: (to) => on(steps.length, footed(steps.length), `land${steps.length}`, to, to),
       halted: ({ slows, closes, stands, up }) => ({
