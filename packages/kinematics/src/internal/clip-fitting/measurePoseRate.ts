@@ -32,6 +32,7 @@ export function measurePoseRate(
   repeats: boolean,
   sides?: ReadonlyMap<number, -1 | 0 | 1>,
   keys?: ReturnType<typeof prepareClipNeighbours>,
+  native?: Float64Array,
 ): IClipPoseRate {
   const neighbours: readonly IClipNeighbour[] = findClipNeighbours(
     frames,
@@ -43,7 +44,7 @@ export function measurePoseRate(
     3,
   );
   const weights: readonly number[] = weighClipNeighbours(neighbours);
-  const travel: IAutoMovieVector3 = neighbours.reduce<IAutoMovieVector3>(
+  const travel = native ? undefined : neighbours.reduce<IAutoMovieVector3>(
     (sum, { index: there, from }, order) => {
       const moved: IAutoMovieVector3 = V.subtract(
         vectorAt(poses[there]!.root, 0),
@@ -64,12 +65,14 @@ export function measurePoseRate(
     turn,
     index,
     neighbours,
+    weights,
   );
   const width: number = poses[index]!.values.length;
   const values: Float64Array = measureClipRate(
     (at) => poses[at]!.values,
     width,
     neighbours,
+    weights,
   );
   if (sides !== undefined && sides.size > 0) {
     let leftNeighbours: readonly IClipNeighbour[] | null = null;
@@ -107,7 +110,7 @@ export function measurePoseRate(
     }
   }
   return {
-    travel: Float64Array.of(travel.x, travel.y, travel.z),
+    travel: travel ? Float64Array.of(travel.x, travel.y, travel.z) : native!,
     turning: Float64Array.of(turning.x, turning.y, turning.z),
     values,
   };

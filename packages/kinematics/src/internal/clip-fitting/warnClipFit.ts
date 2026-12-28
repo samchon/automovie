@@ -9,7 +9,7 @@ import type { IClipHold } from "./IClipHold";
 import type { IClipSpan } from "./IClipSpan";
 import { clipFinding } from "./clipFinding";
 import { compareClipPoses } from "./compareClipPoses";
-import { prepareClipBody } from "./prepareClipBody";
+import type { prepareClipBody } from "./prepareClipBody";
 
 /**
  * What an author has to see although the fit was written: a jump of the recording that no
@@ -18,19 +18,19 @@ import { prepareClipBody } from "./prepareClipBody";
  * @param bodies The swept links of the rig at each sample.
  */
 export function warnClipFit(
-  { rig, map, tolerance }: AutoMovieKinematicsClipFitting.IProps,
+  { map, tolerance }: AutoMovieKinematicsClipFitting.IProps,
   frames: readonly IClipFrame[],
-  bodies: readonly Float64Array[],
+  bodyAt: (index: number) => Float64Array,
   spans: readonly IClipSpan[],
   holds: readonly IClipHold[],
-  estimates?: ReadonlySet<number>,
+  estimates: ReadonlySet<number>,
+  place: ReturnType<typeof prepareClipBody>,
 ): readonly Finding[] {
   const findings: Finding[] = [];
-  const place: ReturnType<typeof prepareClipBody> = prepareClipBody(rig);
   let jump: { readonly distance: number; readonly angle: number; readonly time: number } | null = null;
   frames.forEach(({ jumps }, index) => {
     if (!jumps) return;
-    const { distance, angle } = compareClipPoses(place(bodies[index]!), place(bodies[index + 1]!));
+    const { distance, angle } = compareClipPoses(place(bodyAt(index)), place(bodyAt(index + 1)));
     if (
       !jump || distance / tolerance.distance + angle / tolerance.angle > jump.distance / tolerance.distance + jump.angle / tolerance.angle
     )
@@ -52,7 +52,7 @@ export function warnClipFit(
         kind: "conflict", segments: ["map", "contacts", contact, "when"], value: [slide, lift],
         expected: `A point that stays within ${tolerance.distance} m`,
         reason: `From ${start} to ${end} s ${id} slides by ${slide} m and leaves its support by ${lift} m, and the relation holds it at one place.` +
-          (estimates?.has(contact) ? " The endpoint leaves the plane. The mean and extremes are sampled estimates because the motion between samples could not be bounded." : ""),
+          (estimates.has(contact) ? " The endpoint leaves the plane. The mean and extremes are sampled estimates because the motion between samples could not be bounded." : ""),
         fix: "Let the times be found, state two spans with the step between them, or open the direction in which it slides.",
       }));
     if (bent > tolerance.distance)

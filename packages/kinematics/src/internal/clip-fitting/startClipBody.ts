@@ -7,7 +7,7 @@ import type { IAutoMovieStagingBodyStart } from "@automovie/interface";
 import type { AutoMovieKinematicsClipFitting } from "../../services/AutoMovieKinematicsClipFitting";
 import { quaternionAt } from "../frame-reading/quaternionAt";
 import { vectorAt } from "../frame-reading/vectorAt";
-import { listLedCoordinates } from "../rig-asking/listLedCoordinates";
+import type { listLedCoordinates } from "../rig-asking/listLedCoordinates";
 import type { IClipPose } from "./IClipPose";
 import type { IClipPoseRate } from "./IClipPoseRate";
 import type { nameRigCoordinate } from "./nameRigCoordinate";
@@ -24,9 +24,10 @@ export function startClipBody(
   rate: IClipPoseRate,
   pace: number,
   coordinateName: ReturnType<typeof nameRigCoordinate>,
+  leaders: ReturnType<typeof listLedCoordinates>,
 ): IAutoMovieStagingBodyStart {
   const followers: ReadonlySet<number> = new Set(
-    listLedCoordinates(rig).map(({ follower }) => follower),
+    leaders.map(({ follower }) => follower),
   );
   return {
     in: map.place.in,

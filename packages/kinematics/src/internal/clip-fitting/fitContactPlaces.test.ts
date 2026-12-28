@@ -29,6 +29,49 @@ const touch: IClipTouch = {
   site: "sole", link: 0, frame: TRIAL_ORIGIN, ratio: 1,
 };
 
+test.each([16, 32])("standing hold readers integrate a %i metre cubic without a radial grid", (height) => {
+  const rig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: createChain([1]) }));
+  const frames = [0, 1].map((time) => ({
+    time, jumps: false, numbers: new Float64Array(), places: new Float64Array(),
+    turns: new Float64Array(), mirrors: new Float64Array(),
+  }));
+  const poses = frames.map(() => ({
+    root: Float64Array.of(0, 0, 0, 0, 0, 0, 1), values: new Float64Array(3),
+  }));
+  const rates = [1, -1].map((sign) => ({
+    travel: Float64Array.of(4 * height * sign, 0, 0), turning: new Float64Array(3), values: new Float64Array(3),
+  }));
+  let unresolved = 0;
+  const sample = prepareHoldSamples({
+    clip: { id: "cubic", name: null, duration: 1, loop: "none", tracks: [] },
+    rig, links: [], body: "foot", from: { type: "instant", id: "start" },
+    map: { place: { in: { type: "world" }, turn: TRIAL_ORIGIN.rotation, root: TRIAL_ORIGIN },
+      pairs: [], contacts: [], slides: [], chains: [], channels: [], ends: [], scale: 1, pace: 1 },
+    tolerance: { distance: 0.001, angle: 0.2, time: 0.001 },
+  }, [], [touch], frames, { poses, rates, kept: [0, 1], distance: 0, angle: 0 }, 1,
+  () => { ++unresolved; }, {
+    read: (t) => rates[t]!.travel, firm: new Set<number>(), incoming: new Map<number, Float64Array>(), unresolved: false,
+  });
+  const samples: number[] = [];
+  sample(0, 0, TRIAL_ORIGIN, TRIAL_ORIGIN, (p) => { samples.push(p.position.x); });
+  const [answer] = fitContactPlaces([touch], [{ contact: 0, during }], frames, () => TRIAL_ORIGIN, [{}], sample);
+  assert.ok(Math.abs(answer!.place.x - 2 * height / 3) < 1e-12);
+  assert.equal(answer!.slide, answer!.place.x);
+  assert.equal(unresolved, 0);
+  assert.equal(samples.length, 3);
+  assert.deepEqual(samples, [0, height, 0]);
+
+  // With w = 2t - 1, the squared distance to the mean (1/2, 0)
+  // is w²/4 + 9w²(1-w²)². Its maximum is between coordinate extrema.
+  for (const { travel } of rates) travel.set([1, 0, -12]);
+  const [curve] = fitContactPlaces([touch], [{ contact: 0, during }], frames,
+    (_, i) => ({ ...TRIAL_ORIGIN, position: { x: i, y: 0, z: 0 } }), [{}], sample);
+  const y = (36 - Math.sqrt(297)) / 54;
+  const peak = Math.sqrt(y / 4 + 9 * y * (1 - y) * (1 - y));
+  assert.ok(Math.abs(curve!.slide - peak) <= 0.001, String(curve!.slide));
+  assert.equal(unresolved, 0);
+});
+
 test("standing hold readers sweep the contacted chain once per fraction across sites", () => {
   const counts = [16, 32].map((count) => {
     const rig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: createChain(Array.from({ length: count }, () => 1)) }));

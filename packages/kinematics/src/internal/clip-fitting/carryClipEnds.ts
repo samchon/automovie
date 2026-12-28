@@ -52,6 +52,7 @@ export function carryClipEnds(
   firm: readonly number[],
   findings: StagedFinding[],
 ): readonly IClipWay[] {
+  if (!map.ends.length) return [];
   const endOf = findRigEnd(rig);
   const linkOf = findClipLink(links);
   return map.ends.flatMap(({ end, carrier, tip }): readonly IClipWay[] => {

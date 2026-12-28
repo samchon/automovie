@@ -88,8 +88,8 @@ export function fitContactPlaces(
         };
         if (integrate && frame > first && frames[frame]!.time > frames[prevFrame]!.time) {
           const previous = ownList.at(-1)!;
-          interior!(contact, prevFrame, previous, sample, (pose, weight) => {
-            const item: ISample = { position: pose.position, rotation: pose.rotation, weight: weight * ratio };
+          interior!(contact, prevFrame, previous, sample, (pose, weight, radius) => {
+            const item: ISample = { position: pose.position, rotation: pose.rotation, weight: weight * ratio, radius };
             ownList.push(item);
           });
         }
@@ -167,6 +167,8 @@ export function fitContactPlaces(
         slide = Math.max(slide, M.hypot(openX ? 0 : position.x - place.x, openZ ? 0 : position.z - place.z));
         lift = Math.max(lift, Math.abs(position.y - height));
       }
+      if (!openX && !openZ)
+        for (const { radius } of own) if (radius) slide = radius(place, slide);
       found[span] = {
         place, bent: layout.bent,
         turn: meanClipTurn(own.map((sample) => sample.rotation), own.map((
@@ -187,4 +189,5 @@ interface ISample {
   readonly position: IAutoMovieVector3;
   readonly rotation: IAutoMovieQuaternion;
   readonly weight: number;
+  readonly radius?: (place: IAutoMovieVector3, known: number) => number;
 }

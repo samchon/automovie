@@ -33,7 +33,7 @@ const RAD_PER_DEG: number = Math.PI / 180;
  * All coordinates share their keys, and the error is measured at the body. So the joints
  * of a chain need no parts of a tolerance.
  *
- * @param bodies The swept links at each sample.
+ * @param bodyAt The swept links at each sample.
  * @param sweep Place the links for a pose.
  * @param firm Samples that are keys in any case.
  */
@@ -41,7 +41,7 @@ export function keyClipPoses(
   { rig, clip, map, tolerance }: AutoMovieKinematicsClipFitting.IProps,
   frames: readonly IClipFrame[],
   poses: readonly IClipPose[],
-  bodies: readonly Float64Array[],
+  bodyAt: (index: number) => Float64Array,
   sweep: (pose: IClipPose) => Float64Array,
   firm: readonly number[],
   contactSides?: ReadonlyMap<number, ReadonlyMap<number, -1 | 0 | 1>>,
@@ -50,6 +50,9 @@ export function keyClipPoses(
   fits?: (from: number, to: number, piece: number) => boolean,
   numbers?: readonly IClipNumber[],
   incoming?: ReadonlyMap<number, Float64Array>,
+  led: readonly ILedCoordinate[] = orderClipLeaders(rig),
+  place = prepareClipBody(rig),
+  resolved?: readonly number[],
 ): IClipKeys {
   // A stated edge may differ from a native key only by the rounding
   // of a sum (for instance a phase added to a period). Preserve both
@@ -81,15 +84,16 @@ export function keyClipPoses(
       clip.loop === "repeat",
       contactSides?.get(index),
       neighbours,
+      travel?.[index],
     );
     if (!travel) return rate;
     const arrival = frames[index]!.jumps || frames[index - 1]?.jumps
       ? undefined : incoming?.get(frames[index]!.time);
-    return { ...rate, travel: travel[index]!, ...(arrival && { incomingTravel: arrival }) };
+    return arrival ? { ...rate, incomingTravel: arrival } : rate;
   });
-  const resolve = findRigCoordinates(rig);
-  const channels = map.channels.map(({ to, error }) => ({
-    coordinate: resolve({ of: to })!.coordinates[0]!,
+  const resolve = !resolved && map.channels.length ? findRigCoordinates(rig) : undefined;
+  const channels = map.channels.map(({ to, error }, i) => ({
+    coordinate: resolved ? resolved[i]! : resolve!({ of: to })!.coordinates[0]!,
     error,
   }));
   // Scalar Hermite tracks already supply their rates. Even a piece too
@@ -120,6 +124,8 @@ export function keyClipPoses(
       rates[i]!.values[coordinate] = value < least || value > most ? 0 : slope * factor;
     }
   });
+  // Adjacent firm keys leave no candidate to place or certify.
+  if (firm.length === frames.length) return { kept: firm, poses, rates, distance: 0, angle: 0 };
   // Precompute downstream lever-arm upper bounds per link so smooth spans skip full FK sweeps.
   // Returns `null` when non-link site offsets or unbounded prismatic slides cannot be bounded statically.
   const reachFromLink: Float64Array | null = computeDownstreamReach(rig);
@@ -141,12 +147,10 @@ export function keyClipPoses(
       }
     }
   }
-  const led: readonly ILedCoordinate[] = orderClipLeaders(rig);
-  const place: ReturnType<typeof prepareClipBody> = prepareClipBody(rig);
   /** The samples that were compared with joined poses, each with its sites. */
   const placed: Map<number, IClipBody> = new Map();
   const sampled = (at: number): IClipBody => {
-    const known: IClipBody = placed.get(at) ?? place(bodies[at]!);
+    const known: IClipBody = placed.get(at) ?? place(bodyAt(at));
     placed.set(at, known);
     return known;
   };
@@ -196,6 +200,7 @@ export function keyClipPoses(
         width * Math.abs(slope - rates[at]!.values[coordinate]!) / 3) / error;
       if (err > channel) channel = err;
     }
+    if (channel > 1) return { distance: 0, angle: 0, channel };
     if (reachFromLink !== null) {
       // Cheap sound Lipschitz upper bound before full FK sweep.
       const rootDist: number = V.distance(
@@ -234,12 +239,10 @@ export function keyClipPoses(
       known.distance = Math.max(known.distance, distance);
       known.angle = Math.max(known.angle, angle);
     } else errors.set(from, { to, distance, angle });
-    return Math.max(
-      distance / tolerance.distance,
-      angle / tolerance.angle,
-      fits && (!fits(from, to, at - 1) || (at === to - 1 && !fits(from, to, at))) ? 2 : 0,
-      channel,
-    );
+    const miss = Math.max(distance / tolerance.distance, angle / tolerance.angle, channel);
+    // Reduction splits on the first miss and never ranks rejected intervals.
+    if (miss > 1 || !fits) return miss;
+    return !fits(from, to, at - 1) || (at === to - 1 && !fits(from, to, at)) ? 2 : miss;
   });
   let distance: number = 0;
   let angle: number = 0;

@@ -19,6 +19,7 @@ export function prepareStandingHold(
   rig: IAutoMovieResolvedRig,
   touches: readonly IClipTouch[],
   { poses, rates }: Pick<IClipKeys, "poses" | "rates">,
+  ordered = orderClipLeaders(rig),
 ): (link: number, index: number, duration: number, u: number) => Float64Array {
   const links = new Map<number, IAutoMovieResolvedRig["links"][number]>();
   const uses = new Map<number, number>();
@@ -46,7 +47,7 @@ export function prepareStandingHold(
   }
 
   const values = new Float64Array(rig.coordinates.length);
-  const followers = new Map(orderClipLeaders(rig).map((entry, rank) => [entry.follower, { entry, rank }]));
+  const followers = new Map(ordered.map((entry, rank) => [entry.follower, { entry, rank }]));
   const segment = (link: number) => {
     const path: number[] = [];
     const coordinates = new Set<number>();

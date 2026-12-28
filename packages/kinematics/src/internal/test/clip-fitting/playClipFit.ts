@@ -25,18 +25,47 @@ import { acceptStaged } from "../acceptStaged";
  * This is the base alone. No relation of the fit corrects it.
  */
 export function playClipFit(fit: IAutoMovieClipFit, rig: IAutoMovieResolvedRig): (second: number) => (id: string) => IAutoMovieRigidTransform {
-  const names = ({ of, axis }: IAutoMovieStagingValue, one: IAutoMovieResolvedRig["coordinates"][number]): boolean =>
-    of === one.of && (axis === undefined || axis === one.axis);
-  const base = fit.statements.flatMap((statement) => statement.type === "base" ? statement.keys : []);
-  const coordinates = rig.coordinates.map((one) => {
-    const keys: readonly IRow[] = base.flatMap(({ at, values: stated }) => {
-      const value: IAutoMovieStagingValue | undefined = stated.find((key) => names(key, one));
-      if (!value) return [];
-      const limits = value.incoming ? [value.incoming, value] : [value];
-      return limits.map((limit) => ({ time: offset(at), row: [Number(limit.value)], rate: [Number(limit.rate)] }));
-    });
-    return keys.length ? keys : Number(fit.start.values?.find((value) => names(value, one))?.value ?? one.rest);
+  const indices = new Map<string, number[]>();
+  for (const [i, { of }] of rig.coordinates.entries()) {
+    const group = indices.get(of) ?? [];
+    group.push(i);
+    indices.set(of, group);
+  }
+  const rows: IRow[][] = rig.coordinates.map(() => []);
+  // A key can contain a whole joint and one of its axes. As in the
+  // statement reader the first matching value wins for that axis.
+  const seen = new Uint32Array(rows.length);
+  let key = 0;
+  const each = (values: readonly IAutoMovieStagingValue[], add: (i: number, value: IAutoMovieStagingValue) => void) => {
+    ++key;
+    for (const value of values) {
+      const group = indices.get(value.of);
+      if (!group) continue;
+      for (const i of group) {
+        if (seen[i] === key || (value.axis !== undefined && value.axis !== rig.coordinates[i]!.axis)) continue;
+        seen[i] = key;
+        add(i, value);
+      }
+    }
+  };
+  for (const statement of fit.statements) {
+    if (statement.type !== "base") continue;
+    for (const { at, values } of statement.keys) {
+      const time = offset(at);
+      each(values, (i, value) => {
+        const append = (limit: Pick<IAutoMovieStagingValue, "value" | "rate">) =>
+          rows[i]!.push({ time, row: [Number(limit.value)], rate: [Number(limit.rate)] });
+        if (value.incoming) append(value.incoming);
+        append(value);
+      });
+    }
+  }
+  const coordinates: (IRow[] | number)[] = rows.map((list, i) => list.length ? list : rig.coordinates[i]!.rest);
+  if (fit.start.values) each(fit.start.values, (i, value) => {
+    if (!rows[i]!.length) coordinates[i] = Number(value.value);
   });
+  const links = new Map(rig.links.map(({ id }, i) => [id, i]));
+  const sites = new Map(rig.rig.sites?.map((site) => [site.id, site]));
 
   const courses = fit.statements.flatMap((statement) => (statement.type === "path" && statement.course.type === "points" ? [statement.course] : []));
   const way = courses.find(({ attitude }) => attitude.type === "keyed");
@@ -74,10 +103,10 @@ export function playClipFit(fit: IAutoMovieClipFit, rig: IAutoMovieResolvedRig):
       return { position: { x: at(0), y: at(1), z: at(2) }, rotation: { x: at(3), y: at(4), z: at(5), w: at(6) } };
     };
     return (id) => {
-      const site = rig.rig.sites?.find((one) => one.id === id);
-      if (site?.on.type !== "link") return frame(rig.links.findIndex((one) => one.id === id));
+      const site = sites.get(id);
+      if (site?.on.type !== "link") return frame(links.get(id) ?? -1);
       const { id: carrier, frame: inside } = site.on;
-      const { position, rotation } = frame(rig.links.findIndex((one) => one.id === carrier));
+      const { position, rotation } = frame(links.get(carrier) ?? -1);
       return { position: V.add(position, Q.rotateVector(rotation, inside.position)), rotation: Q.multiply(rotation, inside.rotation) };
     };
   };
@@ -124,8 +153,8 @@ function join(keys: readonly IRow[], second: number): readonly number[] {
   if (after === 0) return to.row;
   const from: IRow = keys[after - 1]!;
   const piece: Float64Array = new Float64Array(4);
+  const span = to.time - from.time;
   return from.row.map((value, index) => {
-    const span = to.time - from.time;
     Cubic.writeCubicPiece(piece, 0, 1, value, from.rate[index]! * span, to.row[index]!, to.rate[index]! * span);
     return Cubic.cubicValue(piece, 0, (second - from.time) / span);
   });

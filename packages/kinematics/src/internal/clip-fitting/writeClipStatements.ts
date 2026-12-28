@@ -74,7 +74,7 @@ export function writeClipStatements(
   const counts = new Uint32Array(touches.length);
   const relations: readonly IAutoMovieStagingRelation[] = spans.map(
     ({ contact, during: { start, end } }, index) => {
-      const { entry, site }: IClipTouch = touches[contact]!;
+      const { entry, site, siteIndex }: IClipTouch = touches[contact]!;
       const before: number = counts[contact]!;
       counts[contact] = before + 1;
       const hold: IAutoMovieDirections | undefined = entry.hold && restClipHold(entry.hold, holds[index]!);
@@ -84,7 +84,7 @@ export function writeClipStatements(
       const restsPlace: boolean =
         entry.meet === "surfaces" &&
         (entry.hold?.x?.type === "rested" || entry.hold?.z?.type === "rested") &&
-        rig.rig.sites?.find(({ id }) => id === site)?.surface.type === "point";
+        siteIndex !== undefined && rig.rig.sites![siteIndex]!.surface.type === "point";
       return {
         type: "relation",
         location,

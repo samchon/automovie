@@ -24,6 +24,7 @@ export function settleRigValues(
   tell: ClipFindingReport,
   coordinateName: ReturnType<typeof nameRigCoordinate>,
 ): readonly IAutoMovieStagingValue[] {
+  if (!stated.length) return [];
   const resolve = findRigCoordinates(rig);
   const cache = { resolve };
   return stated.flatMap((

@@ -21,8 +21,8 @@ export function measureClipTurning(
   turn: (index: number) => IAutoMovieQuaternion,
   index: number,
   neighbours: readonly IClipNeighbour[],
+  weights = weighClipNeighbours(neighbours),
 ): IAutoMovieVector3 {
-  const weights: readonly number[] = weighClipNeighbours(neighbours);
   return neighbours.reduce<IAutoMovieVector3>((
     sum,
     { index: there, from },

@@ -56,11 +56,12 @@ export function guardClipTurns(
       findClipNeighbours(window.map((n) => n.frame), i, seam));
     return current.speed;
   };
+  const candidate = {};
   const build = (current: INode) => {
     const next = current.after!;
     const end = next.frame.time;
     if (current.frame.jumps) return null;
-    return boundClipTurns(path, axes, current.frame, end, current.turn);
+    return boundClipTurns(path, axes, current.frame, end, current.turn, candidate);
   };
   const accepts = (from: INode, to: INode, current: INode): boolean => {
     if (current.piece === undefined) current.piece = build(current);

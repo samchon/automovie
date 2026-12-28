@@ -53,7 +53,7 @@ export function settleClipMap(
     links.map(({ id }, index) => [id, index]),
   );
   const targets: ReadonlyMap<string, number> = new Map(
-    rig.links.map(({ id }, index) => [id, index]),
+    map.pairs.length || map.chains.length ? rig.links.map(({ id }, index) => [id, index] as const) : [],
   );
   const known = (segments: Segments, id: string): boolean =>
     numbers.has(id) ||
@@ -123,9 +123,9 @@ export function settleClipMap(
   });
   const axes = new Set<string>();
   const scalars = new Set<string>();
-  for (const { of, motion } of rig.coordinates) {
-    if (motion === "slide") axes.add(of);
-    if (motion === "channel") scalars.add(of);
+  if (map.slides.length || map.channels.length) for (const { of, motion } of rig.coordinates) {
+    if (map.slides.length && motion === "slide") axes.add(of);
+    if (map.channels.length && motion === "channel") scalars.add(of);
   }
   const sliding: Set<string> = new Set();
   const driven: Set<string> = new Set();

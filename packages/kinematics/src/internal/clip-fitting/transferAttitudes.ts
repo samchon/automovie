@@ -49,6 +49,7 @@ export function transferAttitudes(
   frames: readonly IClipFrame[],
   values: Float64Array,
   scale: number,
+  all = orderClipLeaders(rig),
 ): IClipTransfer {
   const axes: IAutoMovieQuaternion = map.place.turn;
   const wanted: ReadonlyMap<number, readonly IAutoMovieQuaternion[]> = new Map(
@@ -57,10 +58,9 @@ export function transferAttitudes(
       wantClipAttitudes(joint, frames, compared, axes),
     ]),
   );
-  const linkOf = findClipLink(links);
-  const carrier: number = map.carrier === undefined
-    ? 0
-    : linkOf(map.carrier);
+  const linkOf = map.slides.length ? findClipLink(links) : undefined;
+  const carrier = map.carrier === undefined ? 0 : linkOf
+    ? linkOf(map.carrier) : links.findIndex(({ id }) => id === map.carrier);
   const poses: readonly IClipPose[] = frames.map((frame, second) => {
     const moved: IAutoMovieVector3 = V.subtract(
       vectorAt(frame.places, 3 * carrier),
@@ -77,6 +77,8 @@ export function transferAttitudes(
       values: Float64Array.from(values),
     };
   });
+  if (wanted.size === 1 && !map.slides.length)
+    return { poses, wanted, lost: new Map(), cut: new Map(), moved: [] };
   const real: readonly Float64Array[] = poses.map(({ root }) => {
     const turns: Float64Array = new Float64Array(4 * rig.links.length);
     turns.set(root.subarray(3));
@@ -88,7 +90,6 @@ export function transferAttitudes(
       0))
       cut.set(coordinate, { most, at });
   };
-  const all: readonly ILedCoordinate[] = orderClipLeaders(rig);
   const followers: ReadonlySet<number> = new Set(
     all.map(({ follower }) => follower),
   );
@@ -188,7 +189,7 @@ export function transferAttitudes(
     }
 
     if (slide && motion.slides.length) {
-      const from: number = linkOf(slide.from);
+      const from: number = linkOf!(slide.from);
       const parent: number = links[from]!.parent;
       const own: IAutoMovieVector3 = vectorAt(compared.places, 3 * from);
       const start: IAutoMovieVector3 = parent < 0

@@ -19,7 +19,8 @@ import type { readCarrierTravel } from "./readCarrierTravel";
 import { seeRigTouch } from "./seeRigTouch";
 
 type Pose = IAutoMovieRigidTransform;
-type Emit = (pose: Pose, seconds: number) => void;
+type Radius = (place: IAutoMovieVector3, known: number) => number;
+type Emit = (pose: Pose, seconds: number, radius?: Radius) => void;
 
 /**
  * Integrate a hold between adjacent samples. A translated rigid site
@@ -37,11 +38,12 @@ export function prepareHoldSamples(
   scale: number,
   uncertain?: (contact: number) => void,
   carrier?: ReturnType<typeof readCarrierTravel>,
+  leaders?: Parameters<typeof prepareStandingHold>[3],
 ): (contact: number, index: number, a: Pose, b: Pose, emit: Emit) => void {
-  const moving = prepareMovingHold(clip, links, scale);
+  let moving: ReturnType<typeof prepareMovingHold> | undefined;
   // Endpoint agreement cannot exclude a whole turn between the keys.
   // Only take the rigid shortcut when the source supplies no such motion.
-  const rigid = carrier && !map.slides.length && !links.some(({ used, rotation, scale: size }) =>
+  const rigid = carrier && touches.some(({ entry }) => entry.stands) && !map.slides.length && !links.some(({ used, rotation, scale: size }) =>
     used && [rotation, size].some((track) =>
       track && track.interpolation !== "step" && !constantClipTrack(track)));
   let standing: ReturnType<typeof prepareStandingHold> | undefined;
@@ -66,7 +68,8 @@ export function prepareHoldSamples(
         duration, emit, tolerance.distance, () => uncertain?.(contact));
       return;
     }
-    const support = stands ? undefined : moving(touch, start);
+    if (!stands) moving ??= prepareMovingHold(clip, links, scale);
+    const support = stands ? undefined : moving!(touch, start);
     const second = (u: number) => u === 1 ? end : start + u * duration;
     if (support && jump) b = support.at(end, true);
     if (!support) uncertain?.(contact);
@@ -78,7 +81,7 @@ export function prepareHoldSamples(
     const site = stands ? { ...touch, link: 0 } : undefined;
     const read = (u: number): Pose => {
       if (site) {
-        standing ??= prepareStandingHold(rig, touches, { poses, rates });
+        standing ??= prepareStandingHold(rig, touches, { poses, rates }, leaders);
         return seeRigTouch(site, frames[index]!, standing(touch.link, index, duration, u), scale);
       }
       return support!.at(second(u), false);
@@ -106,11 +109,12 @@ export function prepareHoldSamples(
       const width = (hi - lo) * duration;
       const centre = (lo + hi) / 2;
       const proved = bounded(lo, hi, width);
-      if ((support && !proved) || bent(p, mid, q) || !support) {
+      const curved = (!proved && !!support) || bent(p, mid, q);
+      if (curved || !support) {
         if (remaining > 0 && second(centre) > second(lo) && second(centre) < second(hi)) {
           const first = read((lo + centre) / 2);
           const last = read((centre + hi) / 2);
-          if ((support && !proved) || bent(p, mid, q) || bent(p, first, mid) || bent(mid, last, q)) {
+          if (curved || bent(p, first, mid) || bent(mid, last, q)) {
             --remaining;
             integrate(lo, centre, p, first, mid);
             integrate(centre, hi, mid, last, q);
@@ -144,22 +148,64 @@ function translated(
     position: V.create(Cubic.cubicValue(rows, 0, t), Cubic.cubicValue(rows, 4, t), Cubic.cubicValue(rows, 8, t)),
     rotation: a.rotation,
   });
-  emit(a, duration / 6);
+  // In one dimension the coordinate extrema suffice. Otherwise the
+  // center is only known after fitting all sites in the group.
+  const fixed = (axis: "x" | "z") => a.position[axis] === b.position[axis] && !left[axis] && !right[axis];
+  const radius: Radius | undefined = fixed("x") || fixed("z") ? undefined : (place, known) =>
+    radialMaximum(a.position, b.position, left, right, place, known, distance, uncertain);
+  emit(a, duration / 6, radius);
   emit(site(0.5), duration * (2 / 3));
   emit(b, duration / 6);
   for (const t of extrema) if (t !== 0.5) emit(site(t), 0);
-  // Between extrema of x and z their radial distance can still turn.
-  // A cubic's second derivative is affine, so its norm is greatest at
-  // one of the ends. Linear interpolation misses by at most M h² / 8.
-  const acceleration = (axis: "x" | "z") => {
-    const delta = b.position[axis] - a.position[axis];
-    return Math.max(
-      Math.abs(6 * delta - 4 * left[axis] - 2 * right[axis]),
-      Math.abs(4 * right[axis] + 2 * left[axis] - 6 * delta),
-    );
+}
+
+/**
+ * Relative to the fitted center the norm is convex. A cubic stays in
+ * the hull of its four Bernstein controls, so no interior point can
+ * exceed their greatest radius. Split only a hull still able to improve
+ * the measured maximum by the requested distance. Midpoints are actual
+ * witnesses, including peaks between extrema of different coordinates.
+ */
+function radialMaximum(
+  a: IAutoMovieVector3, b: IAutoMovieVector3, left: IAutoMovieVector3, right: IAutoMovieVector3,
+  place: IAutoMovieVector3, known: number, distance: number, uncertain: () => void,
+): number {
+  const x = a.x - place.x;
+  const z = a.z - place.z;
+  const y = b.x - place.x;
+  const w = b.z - place.z;
+  // Control construction and half sums can cancel. Carry an absolute
+  // error in both coordinates through each subdivision level.
+  const scale = Math.max(Math.abs(x), Math.abs(z), Math.abs(y), Math.abs(w),
+    Math.abs(left.x), Math.abs(left.z), Math.abs(right.x), Math.abs(right.z));
+  const unit = 16 * (Number.EPSILON * scale + Number.MIN_VALUE);
+  let remaining = 1024;
+  const visit = (ax: number, az: number, bx: number, bz: number, cx: number, cz: number,
+    dx: number, dz: number, error: number): void => {
+    // Both endpoints are already witnesses.
+    const upper = Math.max(M.hypot(bx, bz), M.hypot(cx, cz));
+    if (upper + error <= known + distance && error <= distance) return;
+    if (!remaining || error > distance || !(upper < Infinity)) {
+      uncertain();
+      return;
+    }
+    --remaining;
+    const ex = (ax + bx) / 2;
+    const ez = (az + bz) / 2;
+    const fx = (bx + cx) / 2;
+    const fz = (bz + cz) / 2;
+    const gx = (cx + dx) / 2;
+    const gz = (cz + dz) / 2;
+    const hx = (ex + fx) / 2;
+    const hz = (ez + fz) / 2;
+    const ix = (fx + gx) / 2;
+    const iz = (fz + gz) / 2;
+    const mx = (hx + ix) / 2;
+    const mz = (hz + iz) / 2;
+    known = Math.max(known, M.hypot(mx, mz));
+    visit(ax, az, ex, ez, hx, hz, mx, mz, error + unit);
+    visit(mx, mz, ix, iz, gx, gz, dx, dz, error + unit);
   };
-  const count = Math.ceil(Math.sqrt(M.hypot(acceleration("x"), acceleration("z")) / (8 * distance)));
-  if (count > 1024) uncertain();
-  const n = Math.min(1024, count);
-  for (let i = 1; i < n; ++i) if (2 * i !== n) emit(site(i / n), 0);
+  visit(x, z, x + left.x / 3, z + left.z / 3, y - right.x / 3, w - right.z / 3, y, w, unit);
+  return known;
 }

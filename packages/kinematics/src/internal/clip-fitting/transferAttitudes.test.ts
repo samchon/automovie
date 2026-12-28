@@ -10,14 +10,18 @@ import { createChain } from "../test/clip-fitting/createChain";
 import { playClipFit } from "../test/clip-fitting/playClipFit";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { atMoment } from "../test/trial/atMoment";
+import { boundClipTurns } from "./boundClipTurns";
 import { guardClipTurns } from "./guardClipTurns";
 import { keyClipPoses } from "./keyClipPoses";
 import { listClipSeconds } from "./listClipSeconds";
 import { prepareClipFrames } from "./prepareClipFrames";
+import { prepareClipJoints } from "./prepareClipJoints";
 import { prepareClipLinks } from "./prepareClipLinks";
 import { prepareClipNeighbours } from "./prepareClipNeighbours";
+import { readRigNumber } from "./readRigNumber";
 import { sampleClip } from "./sampleClip";
 import { settleClipLinks } from "./settleClipLinks";
+import { sweepClipPose } from "./sweepClipPose";
 import { turnAbout } from "./turnAbout";
 import { writeClipStatements } from "./writeClipStatements";
 
@@ -46,6 +50,160 @@ function request(motion: IAutoMovieRigJointMotion, track: IAutoMovieTrack): Auto
     tolerance: { distance: 0.001, angle: 0.001, time: 0.001 },
   };
 }
+
+test.each([16, 32])("key reduction skips turn proofs after a decisive miss on %i pieces", (count) => {
+  const props = request(ball(90), {
+    channel: { kind: "node", node: "root", path: "translation" },
+    interpolation: "linear", times: [0, 1], values: [0, 0, 0, 1, 0, 0],
+  });
+  const empty = new Float64Array();
+  const frames = Array.from({ length: 2 * count + 1 }, (_, i) => ({
+    time: i / (2 * count), jumps: false, places: empty, turns: empty, mirrors: empty, numbers: empty,
+  }));
+  const firm = Array.from({ length: count + 1 }, (_, i) => 2 * i);
+  for (const offset of [1, 0]) {
+    let checks = 0;
+    const poses = frames.map((_, i) => ({
+      root: Float64Array.of((i % 2) * offset, 0, 0, 0, 0, 0, 1), values: new Float64Array(3),
+    }));
+    const result = keyClipPoses(props, frames, poses,
+      (i) => sweepClipPose(props.rig, poses[i]!), (pose) => sweepClipPose(props.rig, pose), firm,
+      undefined, undefined, poses.map(() => new Float64Array(3)), () => { ++checks; return false; });
+    assert.deepEqual(result.kept, frames.map((_, i) => i));
+    assert.equal(result.distance, 0);
+    assert.equal(checks, offset ? 0 : count);
+  }
+});
+
+test.each([16, 32])("turn refinement prepares the same playback controls once for %i restrictions", (count) => {
+  const empty = new Float64Array();
+  const identity = Q.identity();
+  const frame = { time: 0, jumps: false, places: empty, turns: empty, mirrors: empty, numbers: empty };
+  const fits = boundClipTurns([], identity, frame, 1, identity);
+  let reads = 0;
+  const speed = { get x() { ++reads; return 0; }, y: 0, z: 0 };
+  for (let i = 0; i < count; ++i)
+    assert.equal(fits(identity, identity, speed, speed, 1, i / count, (i + 1) / count, 0.01), true);
+  assert.equal(fits(identity, identity, x, speed, 1, 0, 1, 0.01), false);
+  assert.equal(reads, 3);
+});
+
+test.each([16, 32])("coordinate naming resolves a rest length only once across %i requests", (count) => {
+  const rig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({
+    rig: createChain(Array.from({ length: count }, () => 1)),
+  }));
+  let reads = 0;
+  const watched = { ...rig, links: rig.links.map((link) => ({
+    ...link, get id() { ++reads; return link.id; },
+  })) };
+  const cache = {};
+  for (let i = 0; i < count; ++i)
+    assert.equal(readRigNumber(watched, "chain", {
+      type: "length", from: { type: "body", body: "chain" },
+      to: { type: "body", body: "chain", frame: "tip" }, share: 1,
+    }, cache), count);
+  assert.ok(reads > 0 && reads <= count + 1, String(reads));
+});
+
+test.each([16, 32])("coordinate naming indexes %i playback channels before reading a site", (count) => {
+  const props = request(ball(90), {
+    channel: { kind: "node", node: "root", path: "translation" },
+    interpolation: "linear", times: [0, 1], values: [0, 0, 0, 1, 0, 0],
+  });
+  const fit = acceptStaged(AutoMovieKinematicsClipFitting.fit(props));
+  const ids = Array.from({ length: count }, (_, i) => "level-" + i);
+  const rig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: {
+    ...createChain([1], () => ball(90)),
+    channels: ids.map((id) => ({ id, unit: "1", range: null, rest: 0 })),
+  } }));
+  let reads = 0;
+  const statements = fit.statements.map((statement) => statement.type !== "base" ? statement : {
+    ...statement, keys: statement.keys.map((key) => ({
+      ...key, values: ids.map((id, i) => ({ get of() { ++reads; return id; }, value: i, rate: 0 })),
+    })),
+  });
+  const play = playClipFit({ ...fit, statements }, rig);
+  assert.deepEqual(play(0.5)("tip").position, { x: 0.5, y: -1, z: 0 });
+  assert.ok(reads > 0 && reads <= 4 * count, String(reads));
+});
+
+test.each([16, 32])("fitted base and start leave %i unrelated links and sites unplaced", (count) => {
+  const props = request(ball(90), {
+    channel: { kind: "node", node: "root", path: "translation" },
+    interpolation: "linear", times: [0, 1], values: [0, 0, 0, 1, 0, 0],
+  });
+  const chain = createChain(Array.from({ length: count }, () => 1));
+  const rig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: {
+    ...chain, sites: Array.from({ length: count }, (_, i) => ({ ...chain.sites![0]!, id: i ? "tip-" + i : "tip" })),
+  } }));
+  const map = { ...props.map, pairs: [] };
+  const plain = AutoMovieKinematicsClipFitting.fit({ ...props, map, rig });
+  let sites = 0;
+  let joints = 0;
+  let masses = 0;
+  const watched = { ...rig, rig: { ...rig.rig,
+    sites: rig.rig.sites!.map((site) => ({ ...site, get on() { ++sites; return site.on; } })),
+    joints: rig.rig.joints!.map((joint) => ({ ...joint, get frame() { ++joints; return joint.frame; } })),
+    links: rig.rig.links.map((link) => ({ ...link, get mass() { ++masses; return link.mass; } })),
+  } };
+  const answer = AutoMovieKinematicsClipFitting.fit({ ...props, map, rig: watched });
+  assert.deepEqual(answer, plain);
+  assert.deepEqual({ sites, joints, masses }, { sites: 0, joints: 0, masses: 0 });
+  const positive = acceptStaged(AutoMovieKinematicsClipFitting.fit({ ...props, rig: watched }));
+  assert.ok(joints > 0);
+  assert.equal(masses, 0);
+  assert.equal(playClipFit(positive, rig)(0.5)("part-0").position.x, 0.5);
+});
+
+test.each([16, 32])("sample refinement bounds an almost singular turn repeated in %i pieces", (count) => {
+  const times = Array.from({ length: count + 1 }, (_, i) => i / count);
+  const props = request(ball(90), {
+    channel: { kind: "node", node: "root", path: "rotation" },
+    interpolation: "cubicspline", times,
+    values: times.flatMap((_, i) => {
+      const sign = i % 2 ? -1 : 1;
+      return [0, 0, 0, 2 * count * sign, 0, 0, 1e-12, sign, 0, 0, 0, -2 * count * sign];
+    }),
+  });
+  const links = prepareClipLinks(props);
+  const read = prepareClipFrames(props.clip, links, []);
+  let visits = 0;
+  let exhausted = 0;
+  const frames = sampleClip((t, jumps) => {
+    ++visits;
+    return read(t, jumps);
+  }, links, [], listClipSeconds(props, links, []), props.tolerance, () => { ++exhausted; });
+  assert.equal(exhausted, 1);
+  assert.ok(frames.some(({ turns }) => Math.abs(turns[2]!) > 0.99));
+  assert.ok(visits <= 3 * (4096 + 2 * count) + 1, String(visits));
+});
+
+test.each([16, 32])("chains and stars need no descendant lookup for %i single attitude pairs", (count) => {
+  const props = request(ball(90), {
+    channel: { kind: "node", node: "root", path: "translation" },
+    interpolation: "linear", times: [0, 1], values: [0, 0, 0, 1, 0, 0],
+  });
+  const rig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({
+    rig: createChain(Array.from({ length: count }, () => 1)),
+  }));
+  let visits = 0;
+  const watched = { ...rig, links: rig.links.map((link) => ({
+    ...link, get last() { ++visits; return link.last; },
+  })) };
+  const links = rig.links.map(({ id }, i) => ({ id, parent: i ? rig.links[i - 1]!.id : null, rest }));
+  const pairs = links.slice(1).map(({ id }) => ({ from: id, to: id, align: "attitude" as const }));
+  const mapped = { ...props, rig: watched, links, map: { ...props.map, pairs } };
+  const source = prepareClipLinks(mapped);
+  const compared = prepareClipFrames(props.clip, source, [])(0, false);
+  const body = sweepClipPose(rig, {
+    root: Float64Array.of(0, 0, 0, 0, 0, 0, 1), values: new Float64Array(rig.coordinates.length),
+  });
+  const { joints, findings } = prepareClipJoints(mapped, source, compared, body);
+  assert.deepEqual(findings, []);
+  assert.equal(joints.length, count + 1);
+  assert.ok(joints.every(({ link, sources, share }) => sources[1] === link && share === 1));
+  assert.equal(visits, 0);
+});
 
 test("key reduction never takes a velocity stencil through an event", () => {
   const frames = [0, 1, 2, 3, 3, 3.5, 4, 4, 5, 6, 7].map((time, i) => ({
@@ -82,7 +240,7 @@ test.each([32, 64])("key reduction finds the two nearest source keys without wal
   const keys = new Set([0, 1]);
   const has = keys.has.bind(keys);
   keys.has = (t) => { ++lookups; return has(t); };
-  const answer = keyClipPoses(props, frames, poses, firm.map(() => empty), () => empty, firm, sides, keys);
+  const answer = keyClipPoses(props, frames, poses, () => empty, () => empty, firm, sides, keys);
   assert.deepEqual(answer.kept, firm);
   assert.ok(answer.rates.every(({ values }) => values[0] === 1));
   assert.ok(lookups <= 6 * (count + 1), String(lookups));

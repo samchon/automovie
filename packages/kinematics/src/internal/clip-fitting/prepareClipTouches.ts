@@ -26,6 +26,7 @@ export function prepareClipTouches(
   compared: IClipFrame,
   frames: Float64Array,
 ): readonly (IClipTouch | string)[] {
+  if (!map.contacts.length) return [];
   const endOf = findRigEnd(rig);
   const linkOf = findClipLink(links);
   return map.contacts.map((entry) => {
@@ -56,6 +57,7 @@ export function prepareClipTouches(
         link: linkOf(entry.support.link),
         at: entry.support.at,
       },
+      siteIndex: site, endIndex: end,
       site: rig.sites[site]!.id,
       link,
       frame: face(transform),

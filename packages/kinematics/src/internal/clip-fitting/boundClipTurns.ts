@@ -36,8 +36,8 @@ function rounding(size: number, steps: number): number {
 // Its absolute sum is at most |a| |b| by Cauchy-Schwarz. The four
 // components cost a factor of two in Euclidean length. A Bernstein
 // control then weights and accumulates at most min(m+1,n+1) products.
-function productError(a: Row, b: Row): number {
-  return rounding(2 * up(hull(a) * hull(b)), 7 + 2 + Math.min(a.length, b.length));
+function productError(a: Row, b: Row, left = hull(a), right = hull(b)): number {
+  return rounding(2 * up(left * right), 7 + 2 + Math.min(a.length, b.length));
 }
 
 // Each blossom level forms 1-t, two products and a sum. The parameter
@@ -60,17 +60,17 @@ function restrict(row: Row, low: number, high: number): Row {
   return row.map((_, i) => blossom(i));
 }
 
-function binomial(n: number): number[] {
-  const row = [1];
-  for (let i = 1; i <= n; ++i) row.push(row[i - 1]! * (n + 1 - i) / i);
-  return row;
-}
+// Products pair at most two cubics. Degree elevation uses the same rows.
+const binomial = [
+  [1], [1, 1], [1, 2, 1], [1, 3, 3, 1],
+  [1, 4, 6, 4, 1], [1, 5, 10, 10, 5, 1], [1, 6, 15, 20, 15, 6, 1],
+];
 
 /** The product B_i^m B_j^n is a positive multiple of B_(i+j)^(m+n). */
 function multiply(a: Row, b: Row): Row {
-  const left = binomial(a.length - 1);
-  const right = binomial(b.length - 1);
-  const total = binomial(a.length + b.length - 2);
+  const left = binomial[a.length - 1]!;
+  const right = binomial[b.length - 1]!;
+  const total = binomial[a.length + b.length - 2]!;
   const result: Turn[] = total.map(() => ({ x: 0, y: 0, z: 0, w: 0 }));
   for (let i = 0; i < a.length; ++i)
     for (let j = 0; j < b.length; ++j) {
@@ -84,8 +84,10 @@ function multiply(a: Row, b: Row): Row {
  * by the differences of controls after elevating the Hermite cubic. */
 function compose(a: ICurve, b: ICurve): ICurve {
   let row = multiply(a.row, b.row);
-  let error = up(up(up(a.error * up(hull(b.row) + b.error)) + up(hull(a.row) * b.error)) +
-    productError(a.row, b.row));
+  const left = hull(a.row);
+  const right = hull(b.row);
+  let error = up(up(up(a.error * up(right + b.error)) + up(left * b.error)) +
+    productError(a.row, b.row, left, right));
   const n = row.length - 1;
   if (n > 3) {
     const edge = (p: Turn, q: Turn) => add(scale(p, 1 - n / 3), scale(q, n / 3));
@@ -154,6 +156,7 @@ function local(track: IAutoMovieTrack, start: number, end: number): ICurve | und
  */
 export function boundClipTurns(
   path: readonly IClipLink[], axes: Turn, frame: IClipFrame, end: number, start: Turn,
+  cache: { play?: ReturnType<typeof playback> } = {},
 ) {
   let source: ICurve = { row: [start], error: 0 };
   for (const { parent, rotation } of path) {
@@ -174,13 +177,28 @@ export function boundClipTurns(
     const error = up(up(localError + up(size * direction)) + productError(row, [back]));
     source = compose({ row: row.map((q) => Q.multiply(q, back)), error }, source);
   }
+  if (norm(source.row[0]!) <= source.error || norm(source.row.at(-1)!) <= source.error) return () => undefined;
+  const size = hull(source.row);
   return (a: Turn, b: Turn, left: IAutoMovieVector3, right: IAutoMovieVector3,
     span: number, low: number, high: number, radians: number): boolean | undefined => {
-    // At a singular endpoint no further split can make normalization
-    // reliable. Report it instead of exhausting the whole curve budget.
-    if (norm(source.row[0]!) <= source.error || norm(source.row.at(-1)!) <= source.error) return undefined;
-    return fitsClipTurn(source, a, b, left, right, span, low, high, radians);
+    // A candidate is tested on successive source intervals. A changed
+    // neighbour gives a fresh velocity and invalidates the candidate.
+    const last = cache.play;
+    if (!last || last.a !== a || last.b !== b || last.left !== left || last.right !== right || last.span !== span)
+      cache.play = playback(a, b, left, right, span);
+    return fitsClipTurn(source, size, cache.play!, low, high, radians);
   };
+}
+
+function playback(a: Turn, b: Turn, left: IAutoMovieVector3, right: IAutoMovieVector3, span: number) {
+  const end = Q.dot(a, b) < 0 ? scale(b, -1) : b;
+  const control = (q: Turn, rate: IAutoMovieVector3, factor: number) =>
+    add(q, scale(Q.multiply({ ...rate, w: 0 }, q), factor));
+  const raw = [a, control(a, left, span / 6), control(end, right, -span / 6), end];
+  const size = hull(raw);
+  // Two endpoints bound the absolute sum in each tangent control.
+  const playError = up(rounding(2 * (1 + size), 7 + 3) + restrictionError(size, 3));
+  return { a, b, left, right, span, raw, size, playError };
 }
 
 /**
@@ -190,19 +208,13 @@ export function boundClipTurns(
  * @reference [Bézier convex hull and subdivision](https://sferrazza.cc/download/icra2017_appendix.pdf)
  */
 function fitsClipTurn(
-  source: ICurve, a: Turn, b: Turn, left: IAutoMovieVector3, right: IAutoMovieVector3,
-  span: number, low: number, high: number, radians: number,
+  source: ICurve, size: number, candidate: ReturnType<typeof playback>, low: number, high: number, radians: number,
 ): boolean {
-  const end = Q.dot(a, b) < 0 ? scale(b, -1) : b;
-  const control = (q: Turn, rate: IAutoMovieVector3, factor: number) =>
-    add(q, scale(Q.multiply({ ...rate, w: 0 }, q), factor));
-  const raw = [a, control(a, left, span / 6), control(end, right, -span / 6), end];
+  const { raw, playError } = candidate;
   const play = restrict(raw, low, high);
-  const size = hull(raw);
-  // Two endpoints bound the absolute sum in each tangent control.
-  const playError = up(rounding(2 * (1 + size), 7 + 3) + restrictionError(size, 3));
-  const error = up(up(up(source.error * up(hull(play) + playError)) +
-    up(hull(source.row) * playError)) + productError(play, source.row));
+  const played = play === raw ? candidate.size : hull(play);
+  const error = up(up(up(source.error * up(played + playError)) +
+    up(size * playError)) + productError(play, source.row, played, size));
   if (error === Infinity) return false;
   const product = multiply(play.map(conjugate), source.row);
   const sign = Math.sign(product[0]!.w);

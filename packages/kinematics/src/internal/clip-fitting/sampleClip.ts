@@ -35,6 +35,7 @@ export function sampleClip(
   numbers: readonly IClipNumber[],
   seconds: readonly IClipSecond[],
   error: IAutoMovieTolerance,
+  unresolved?: () => void,
 ): readonly IClipFrame[] {
   // Store the two limits at one instant. Every interval of positive
   // duration has its own continuous endpoints, even at another track's cut.
@@ -76,7 +77,12 @@ export function sampleClip(
     return node.rate;
   };
   let dirty = new Set(initial.slice(0, -1));
-  while (dirty.size) {
+  // Allow one full three-probe check per source interval plus the
+  // same refinement budget as the continuous turn proof. Retain every
+  // confirmed split in the last round, even when the next probe is refused.
+  let remaining = 3 * (4096 + initial.length - 1);
+  let exhausted = false;
+  while (dirty.size && !exhausted) {
     const split: IStretch[] = [];
     for (const node of dirty) {
       const { frame } = node;
@@ -88,12 +94,24 @@ export function sampleClip(
         continue;
       const misses = (sample: IClipFrame): boolean =>
         differs(links, numbers, frame, rate(node), sample, to, rate(next), error);
+      if (!node.middle && --remaining < 0) {
+        exhausted = true;
+        break;
+      }
       node.middle ??= read(middle, false);
       if (misses(node.middle)) split.push(node);
       else if (curved) {
+        if (!node.left && --remaining < 0) {
+          exhausted = true;
+          break;
+        }
         node.left ??= read(frame.time + (middle - frame.time) / 2, false);
         if (misses(node.left)) split.push(node);
         else {
+          if (!node.right && --remaining < 0) {
+            exhausted = true;
+            break;
+          }
           node.right ??= read(middle + (to.time - middle) / 2, false);
           if (misses(node.right)) split.push(node);
         }
@@ -119,6 +137,7 @@ export function sampleClip(
       }
     }
   }
+  if (exhausted) unresolved?.();
   samples.length = 0;
   for (let node: IStretch | undefined = initial[0]; node; node = node.after) samples.push(node.frame);
   return samples;

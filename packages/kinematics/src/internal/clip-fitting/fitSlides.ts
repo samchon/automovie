@@ -67,6 +67,7 @@ export function fitSlides(
     let share = 1;
     let stop = -1;
     let edge = 0;
+    let target = 0;
     for (const [k, i] of free.entries()) {
       const { least, most } = bounds[i]!;
       const aim = goal[k]!;
@@ -77,6 +78,7 @@ export function fitSlides(
         share = fraction;
         stop = i;
         edge = bound;
+        target = aim;
       }
     }
     for (const [k, i] of free.entries()) {
@@ -84,7 +86,7 @@ export function fitSlides(
       values[i] = stop < 0 ? goal[k]! : value + share * (goal[k]! - value);
     }
     if (stop >= 0) {
-      cut[stop] = Math.abs(edge - goal[free.indexOf(stop)]!);
+      cut[stop] = Math.abs(edge - target);
       values[stop] = edge;
       fixed.add(stop);
       continue;
