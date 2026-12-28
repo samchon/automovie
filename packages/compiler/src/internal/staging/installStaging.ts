@@ -28,6 +28,7 @@ import type { IServiceHost } from "../session/IServiceHost";
 import { WORN_RELATIONS } from "../session/WORN_RELATIONS";
 import { createPartModelDrawnReader } from "../session/part-model/createPartModelDrawnReader";
 import { resolveStagedControls } from "../session/part-model/resolveStagedControls";
+import { resolveStagedReport } from "../session/part-model/resolveStagedReport";
 import { projectStagingReport } from "../staging-compilation/projectStagingReport";
 import { registerPasses } from "../staging-compilation/registerPasses";
 import { registerStaging } from "../staging-compilation/registerStaging";
@@ -73,6 +74,7 @@ export function installStaging(
     },
     passes,
     (context, staging) => resolveStagedControls(context, staging, () => openPartModelQueries(registry)),
+    (context, staging, asked) => resolveStagedReport(context, staging, asked, () => openPartModelQueries(registry)),
   );
   const recorded = recordCompilation(records, { compile });
   const ask = (

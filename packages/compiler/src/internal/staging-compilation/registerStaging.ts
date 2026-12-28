@@ -38,6 +38,14 @@ export function registerStaging(
     context: IAutoMovieCompilerQueryContext,
     staging: IAutoMovieStaging,
   ) => IAutoMovieStagingResult<IAutoMovieStaging>,
+  resolveReport?: (
+    context: IAutoMovieCompilerQueryContext,
+    staging: IAutoMovieStaging,
+    asked: NonNullable<IAutoMovieStaging["report"]>,
+  ) => {
+    readonly requests: NonNullable<IAutoMovieStaging["report"]>;
+    restore(answer: AutoMovieKinematicsStagingPlaying.IReported): AutoMovieKinematicsStagingPlaying.IReported;
+  } | undefined,
 ): {
   readonly compile: Operation<IAutoMovieStagingCompilation>;
   readonly motion: Operation<IAutoMovieStagedMotion>;
@@ -201,10 +209,10 @@ export function registerStaging(
         ...(drawn.warnings && { warnings: drawn.warnings }),
       };
     const { motion, reportBasis } = drawn.value;
+    const baseStaging = reportBasis.type === "played"
+      ? reportBasis.timed.staging
+      : reportBasis.staging;
     if (request.demand?.report === false) {
-      const baseStaging = reportBasis.type === "played"
-        ? reportBasis.timed.staging
-        : reportBasis.staging;
       const staging = withAuthoredReport(baseStaging, authoredReport);
       const compilation: IAutoMovieStagingCompilation = {
         motion,
@@ -214,30 +222,15 @@ export function registerStaging(
         ? { ...drawn, value: compilation }
         : { ...drawn, value: compilation };
     }
-    const reportTarget: AutoMovieKinematicsStagingPlaying.IPlayed =
-      reportBasis.type === "played"
-        ? {
-            ...drawn.value,
-            reportBasis: {
-              ...reportBasis,
-              timed: {
-                ...reportBasis.timed,
-                staging: withAuthoredReport(
-                  reportBasis.timed.staging,
-                  authoredReport,
-                ),
-              },
-            },
-          }
-        : {
-            ...drawn.value,
-            reportBasis: {
-              ...reportBasis,
-              staging: withAuthoredReport(reportBasis.staging, authoredReport),
-            },
-          };
-    const reported: AutoMovieKinematicsStagingPlaying.IReported =
-      AutoMovieKinematicsStagingPlaying.report(passes(context), reportTarget);
+    const bound = authoredReport && resolveReport?.(context, baseStaging.staging, authoredReport);
+    const staging = withAuthoredReport(baseStaging, bound?.requests ?? authoredReport);
+    const result = AutoMovieKinematicsStagingPlaying.report(passes(context), {
+      ...drawn.value,
+      reportBasis: reportBasis.type === "played"
+        ? { ...reportBasis, timed: { ...reportBasis.timed, staging } }
+        : { ...reportBasis, staging },
+    });
+    const reported = bound ? bound.restore(result) : result;
     const all = AutoMovieKinematicsFindingPlacing.distinct([
       ...AutoMovieKinematicsFindingPlacing.read(drawn),
       ...reported.findings,
