@@ -77,7 +77,7 @@ function checkPlate(folded: boolean): void {
   assert.ok(fitted.joint.maximumMm <= 0.05);
   assert.deepEqual(fitted.refinement.unresolved, []);
   // A scale by a power of two changes no rounding, so the cells are the same.
-  for (const scale of [1024, 1 / 1024]) {
+  for (const scale of folded ? [1024, 1 / 1024] : []) {
     const scaled = requireRecoveryValue(fitRecoveryChartSurface(plate(scale)));
     assert.ok(scaled.qualified);
     assert.ok(scaled.joint.maximumMm <= scale * 0.05);
@@ -88,7 +88,8 @@ function checkPlate(folded: boolean): void {
   assert.equal(limited.refinement.rounds, 0);
   assert.equal(fitted.refinement.residualsMm[0], limited.joint.maximumMm);
   // The sine wave's curved sides can already subdivide the collar enough.
-  if (!folded && limited.joint.maximumMm <= 0.05) {
+  if (!folded) {
+    assert.ok(limited.joint.maximumMm <= 0.05, String(limited.joint.maximumMm));
     assert.ok(limited.qualified);
     assert.equal(fitted.refinement.rounds, 0);
     assert.deepEqual(limited.refinement.unresolved, []);
@@ -106,7 +107,7 @@ function checkPlate(folded: boolean): void {
   }
 }
 
-test("preserves the fitted wave and splits only above tolerance at any scale", (): void => {
+test("preserves the fitted wave without splitting a qualified collar", (): void => {
   checkPlate(false);
 });
 

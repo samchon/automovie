@@ -8,15 +8,7 @@ import { recoveryImageFixture } from "../test/recovery/recoveryImageFixture";
 import { observeRecoveryImages } from "./observeRecoveryImages";
 
 describe("observeRecoveryImages", (): void => {
-  test("observes fixed-background RGB support and refuses invalid masks", (): void => {
-    /** An independently authored malformed pixel or camera input. */
-    interface RecoveryImageMutation {
-      name: string;
-      make: (value: IAutoMovieRecoveryImageInput) => void;
-      reason: string;
-      retained?: number;
-    }
-
+  test("observes fixed-background RGB support in physical pixel centres", (): void => {
     const input: IAutoMovieRecoveryImageInput = recoveryImageFixture();
     const result: ReturnType<typeof observeRecoveryImages> =
       observeRecoveryImages(input);
@@ -56,6 +48,9 @@ describe("observeRecoveryImages", (): void => {
       128,
       "result camera metadata does not alias input",
     );
+  });
+
+  test("distinguishes threshold neighbours and retains diagonal support", (): void => {
     const threshold: IAutoMovieRecoveryImageInput = recoveryImageFixture();
     threshold.background.threshold = 210;
     assert.equal(
@@ -92,40 +87,46 @@ describe("observeRecoveryImages", (): void => {
         `exact threshold in channel ${channel} establishes foreground`,
       );
     }
-    const tiny: IAutoMovieRecoveryImageInput = {
-      ...input,
-      background: { rgb: [0, 127, 255], threshold: 20 },
-      budget: { maxPixels: 108, maxViews: 3, maxRows: 12 },
-      views: input.views.map(
-        (view: (typeof input.views)[number]): (typeof input.views)[number] => ({
-          ...view,
-          width: 6,
-          height: 6,
-          rgb8: new Uint8Array(108),
-          camera: { ...view.camera, principalPointPx: [3, 5] },
-        }),
-      ),
-    };
-    for (let channel: number = 0; channel < 3; channel++) {
-      for (const view of tiny.views)
-        for (let at: number = 0; at < view.rgb8.length; at += 3)
-          view.rgb8.set(tiny.background.rgb, at);
-      for (const distance of [0.5, 20, 20.5, 255]) {
-        tiny.background.threshold = distance;
-        for (let value: number = 0; value < 256; value++) {
-          for (const view of tiny.views)
-            for (let row: number = 1; row <= 4; row++)
-              for (let column: number = 1; column <= 4; column++)
-                view.rgb8[3 * (row * 6 + column) + channel] = value;
-          assert.deepStrictEqual(
-            observeRecoveryImages(tiny).type,
-            Math.abs(value - tiny.background.rgb[channel]) >= distance
-              ? "complete"
-              : "refused",
-            `channel ${channel}, byte ${value}, threshold ${distance} follows the declared distance predicate`,
-          );
-        }
+  });
+
+  test("classifies every byte of each channel on both sides of four thresholds", (): void => {
+    // Each view varies just one channel. Row 1 + value carries that byte.
+    // A separate white-red row keeps even an empty selection observable.
+    const input = recoveryImageFixture();
+    const background: [number, number, number] = [0, 127, 255];
+    const views = input.views.map((view, channel) => {
+      const width: number = 6;
+      const height: number = 260;
+      const rgb8 = new Uint8Array(3 * width * height);
+      for (let at: number = 0; at < rgb8.length; at += 3) rgb8.set(background, at);
+      for (let column: number = 1; column <= 4; ++column) {
+        for (let value: number = 0; value < 256; ++value)
+          rgb8[3 * ((value + 1) * width + column) + channel] = value;
+        rgb8[3 * (258 * width + column)] = 255;
       }
+      return { ...view, width, height, rgb8,
+        camera: { ...view.camera, principalPointPx: [3, 259] as [number, number], pixelPitchMm: 1 } };
+    });
+    for (const threshold of [0.5, 20, 20.5, 255]) {
+      const result = observeRecoveryImages({ ...input, views, background: { rgb: background, threshold } });
+      assert.ok(result.success, recoveryReasons(result).join(" "));
+      assert.equal(result.value.views.length, 3);
+      for (const [channel, view] of result.value.views.entries()) {
+        const rows = new Set(view.rows.map(({ yMm }) => yMm));
+        assert.ok(rows.has(0.5));
+        for (let value: number = 0; value < 256; ++value)
+          assert.equal(rows.has(257.5 - value), Math.abs(value - background[channel]!) >= threshold,
+            `channel ${channel}, byte ${value}, threshold ${threshold}`);
+      }
+    }
+  });
+
+  test("refuses invalid masks and budgets and retains usable sibling views", (): void => {
+    interface RecoveryImageMutation {
+      name: string;
+      make: (value: IAutoMovieRecoveryImageInput) => void;
+      reason: string;
+      retained?: number;
     }
     const variants: RecoveryImageMutation[] = [
       {
@@ -253,6 +254,10 @@ describe("observeRecoveryImages", (): void => {
     assert.ok(!refusal.success && refusal.type === "partial");
     assert.equal(refusal.errors[0]?.path, "$input.views[0].camera");
     assert.equal(refusal.value.views.length, 2);
+  });
+
+  test("reports pre-aborted observations and failing callbacks", (): void => {
+    const input = recoveryImageFixture();
     const controller: AbortController = new AbortController();
     controller.abort();
     assert.equal(

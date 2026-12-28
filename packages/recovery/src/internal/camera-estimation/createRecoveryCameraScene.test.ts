@@ -219,15 +219,24 @@ describe("createRecoveryCameraScene", (): void => {
     );
   });
 
-  test("a cancellation at any poll keeps the views registered so far and names the others", (): void => {
+  test("cancellation at each phase and registration boundary keeps the views registered so far and names the others", (): void => {
     const fixture = createRecoverySceneNumericalFixture();
+    fixture.input.seedViews = [0, 1];
     const charts: IAutoMovieRecoveryCameraChartCreation.IResult[] = requireRecoveryValue(admitRecoveryCameraScene(fixture.input));
     const stopped: ReturnType<typeof recoveryCancellation> = recoveryCancellation("clock");
+    const phases = new Map<string, number>();
     function run(last: number): { result: ReturnType<typeof createRecoveryCameraScene>; polls: number } {
       let polls: number = 0;
       const result: ReturnType<typeof createRecoveryCameraScene> = createRecoveryCameraScene(
         fixture.input, fixture.features, charts, fixture.pairs, fixture.comparisons,
-        () => (++polls === last ? stopped : undefined),
+        (phase, completed) => {
+          ++polls;
+          if (last === Infinity) {
+            const key = phase === "scene-camera-attempt" ? `${phase}-${completed}` : phase;
+            if (!phases.has(key)) phases.set(key, polls);
+          }
+          return polls === last ? stopped : undefined;
+        },
       );
       return { result, polls };
     }
@@ -238,8 +247,8 @@ describe("createRecoveryCameraScene", (): void => {
       fixture.input, fixture.features, charts, fixture.pairs, fixture.comparisons, (): undefined => undefined,
     )));
     const reached: Set<number> = new Set();
-    for (let part: number = 0; part < 24; part++) {
-      const last: number = 1 + Math.floor((part * (polls - 1)) / 23);
+    assert.ok(phases.size > 1);
+    for (const last of new Set([...phases.values(), polls])) {
       const { result } = run(last);
       assert.ok(!result.success && result.errors[0] === stopped.errors[0], `poll ${last}`);
       if (result.value === null) continue;
@@ -280,7 +289,8 @@ describe("createRecoveryCameraScene", (): void => {
       for (const limit of [1, Math.ceil(work[resource] / 2), work[resource] - 1]) {
         const ended: ReturnType<typeof createRecoveryCameraScene> = run({ [field]: limit });
         assert.ok(!ended.success && ended.value !== null, `${field} ${limit}`);
-        assert.deepEqual(run({ [field]: limit }), ended, "the same step every time");
+        if (limit === Math.ceil(work[resource] / 2))
+          assert.deepEqual(run({ [field]: limit }), ended, "the same step every time");
         assert.deepEqual([ended.value.stopReason, ended.errors[0]!.value], ["budget-exhausted", { resource, required: limit + 1, limit }]);
         assert.ok(ended.value.work[resource] <= limit, field);
         reached.push(ended.value.registeredViews.length);

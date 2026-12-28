@@ -24,6 +24,7 @@ import {
 import {
   evaluateRecoveryEventCurve,
 } from "../internal/event-curves/evaluateRecoveryEventCurve";
+import { prepareRecoveryEventCurve } from "../internal/event-curves/prepareRecoveryEventCurve";
 import {
   readRecoveryEventCurveControls,
 } from "../internal/event-curves/readRecoveryEventCurveControls";
@@ -162,6 +163,14 @@ export namespace AutoMovieRecoveryEventCurve {
   }
 
   /**
+   * With no phase, retain a snapshot of the normalized chart and the oriented
+   * cubic control points for repeated evaluation in millimetres. At a shared
+   * knot the earlier piece supplies the value. Out-of-range phases throw.
+   */
+  export function evaluate(
+    arc: IAutoMovieRecoveryEventCurveArc,
+  ): (phase: number) => Readonly<AutoMovieVector3Tuple>;
+  /**
    * Evaluate the arc at one normalized phase from zero to one. Return a
    * position in millimetres, including exact supplied endpoints at chart
    * boundaries. An out-of-range phase throws.
@@ -169,8 +178,12 @@ export namespace AutoMovieRecoveryEventCurve {
   export function evaluate(
     arc: IAutoMovieRecoveryEventCurveArc,
     t: number,
-  ): Readonly<AutoMovieVector3Tuple> {
-    return evaluateRecoveryEventCurve(arc, t);
+  ): Readonly<AutoMovieVector3Tuple>;
+  export function evaluate(
+    arc: IAutoMovieRecoveryEventCurveArc,
+    t?: number,
+  ): Readonly<AutoMovieVector3Tuple> | ((phase: number) => Readonly<AutoMovieVector3Tuple>) {
+    return t === undefined ? prepareRecoveryEventCurve(arc) : evaluateRecoveryEventCurve(arc, t);
   }
 
   /**
