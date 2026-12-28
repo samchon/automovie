@@ -6,8 +6,12 @@ import type {
   IAutoMovieProductionWaveSourceFormat,
 } from "@automovie/interface";
 
+import type { IPreparedDialogueAudio } from "../internal/speech/IPreparedDialogueAudio";
 import { admitDialogueReceipt } from "../internal/speech/admitDialogueReceipt";
+import { admitPreparedDialogueReceipt } from "../internal/speech/admitPreparedDialogueReceipt";
 import { admitRecordedLine } from "../internal/speech/admitRecordedLine";
+import { prepareDialogueAudio } from "../internal/speech/prepareDialogueAudio";
+import { prepareDialogueReceiptJson } from "../internal/speech/prepareDialogueReceiptJson";
 import { admitWaveMetadata } from "../internal/wave/admitWaveMetadata";
 import { decodeWaveAudio } from "../internal/wave/decodeWaveAudio";
 import { decodeWaveSound } from "../internal/wave/decodeWaveSound";
@@ -284,6 +288,42 @@ export namespace AutoMovieIngestAudio {
     props: IAutoMovieAdmitProductionTtsReceipt.IProps,
   ): IAdmission {
     return admitDialogueReceipt(props);
+  }
+
+  /** Decoded mono WAVE audio and digests reusable across shared line/cue reads. */
+  export type IPreparedAudio = IPreparedDialogueAudio;
+
+  /**
+   * Decode a WAVE recording once and precompute its raw/float digests and
+   * target-rate mono samples for reuse across lines and cues sharing the file.
+   */
+  export function prepareAudio(props: {
+    readonly path: string;
+    readonly bytes: Uint8Array;
+    readonly sampleRate: number;
+  }): IPreparedAudio {
+    return prepareDialogueAudio(props);
+  }
+
+  /** Parse a UTF-8 receipt JSON buffer once for shared multi-line validation. */
+  export function prepareReceiptJson(bytes: Uint8Array): {
+    readonly record: Record<string, unknown> | null;
+    readonly findings: readonly IAutoMovieGltfInspection.IFinding[];
+  } {
+    return prepareDialogueReceiptJson(bytes);
+  }
+
+  /** Validate one dialogue line against an already-decoded {@link IPreparedAudio}. */
+  export function admitPreparedReceipt(props: {
+    readonly line: IAutoMovieAdmitProductionTtsReceipt.IProps["line"];
+    readonly prepared: IPreparedAudio;
+    readonly receipt?: Uint8Array;
+    readonly parsedReceipt?: {
+      readonly record: Record<string, unknown> | null;
+      readonly findings: readonly IAutoMovieGltfInspection.IFinding[];
+    };
+  }): IAdmission {
+    return admitPreparedDialogueReceipt(props);
   }
 
   /** The sound of a generated line with its receipt. */

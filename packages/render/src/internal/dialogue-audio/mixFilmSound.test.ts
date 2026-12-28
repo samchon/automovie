@@ -1,6 +1,7 @@
+import { AutoMovieIngestAudio } from "@automovie/exchange";
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieFilmSound,
@@ -263,5 +264,98 @@ describe("mixFilmSound", (): void => {
     assert.deepEqual(partial.value.plan.cues.map(({ id }) => id), ["door"]);
     assert.deepEqual(partial.value.lines.map(({ line: spoken }) => spoken.id), ["l1"]);
     assert.ok(energy(partial.value.wav, 24, 48) > 0);
+  });
+
+  test("reads and decodes each shared recording once across N lines and one cue while keeping N independent validations (#8757)", async (): Promise<void> => {
+    for (const count of [8, 16]) {
+      const sharedLines: IAutoMovieFilmSound.ILine[] = Array.from({ length: count }, (_, i) => ({
+        id: i === 0 ? "l1" : `line-${i}`,
+        text: i === 0 ? "hello" : `other-${i}`,
+        language: "en",
+        startFrame: i * 2,
+        pcm: "l1.pcm",
+        receipt: "l1.json",
+      }));
+      const distinctLines: IAutoMovieFilmSound.ILine[] = sharedLines.map((entry, i) => ({
+        ...entry,
+        pcm: `p-${i}.pcm`,
+        receipt: `r-${i}.json`,
+      }));
+      const reads: string[] = [];
+      const prepareSpy = vi.spyOn(AutoMovieIngestAudio, "prepareAudio");
+      try {
+        const shared = await mixFilmSound({
+          sound: {
+            lines: sharedLines,
+            cues: [{ ...effect, id: "shared-cue", asset: "l1.pcm" }],
+            speakers: [],
+          },
+          frameRate: { numerator: 24, denominator: 1 },
+          totalFrames: 48,
+          read: async (path: string): Promise<Uint8Array> => {
+            reads.push(path);
+            const found = files.get(path);
+            if (!found) throw new Error(`missing ${path}`);
+            return found;
+          },
+        });
+        // Exactly 2 reads (1 PCM + 1 receipt, vs 2N+1 = 17/33 before) and 1 WAVE decode (vs N+1 = 9/17).
+        assert.deepEqual(reads, ["l1.pcm", "l1.json"]);
+        assert.equal(prepareSpy.mock.calls.length, 1);
+        // Line 0 matches; lines 1..N-1 each receive independent ordered receipt mismatch findings with exact seconds.
+        if (shared.success) throw new Error("expected shared line mismatch errors");
+        for (let i: number = 1; i < count; ++i) {
+          const lineErrors = shared.errors.filter((e) => e.path === `$input.sound.lines[${i}].receipt`);
+          assert.ok(lineErrors.length >= 2, `line-${i} must report independent receipt mismatches`);
+          assert.equal(lineErrors[0]!.location?.filmTime, (i * 2) / 24);
+        }
+
+        // Parity against non-shared distinct file paths.
+        const distinct = await mixFilmSound({
+          sound: {
+            lines: distinctLines,
+            cues: [{ ...effect, id: "shared-cue", asset: "cue-copy.pcm" }],
+            speakers: [],
+          },
+          frameRate: { numerator: 24, denominator: 1 },
+          totalFrames: 48,
+          read: async (path: string): Promise<Uint8Array> =>
+            path.endsWith(".json") ? line.receiptBytes : line.pcm,
+        });
+        if (distinct.success) throw new Error("expected distinct line mismatch errors");
+        assert.equal(shared.value.sha256, distinct.value.sha256);
+        assert.deepEqual(
+          shared.errors.map((e) => [e.path, e.location?.filmTime]),
+          distinct.errors.map((e) => [e.path, e.location?.filmTime]),
+        );
+      } finally {
+        prepareSpy.mockRestore();
+      }
+    }
+
+    // Absent recording reads once, never reads receipt, and reports every line referencing it.
+    const missingReads: string[] = [];
+    const missing = await mixFilmSound({
+      sound: {
+        lines: [
+          { ...dialogue, id: "m0", pcm: "gone.pcm", receipt: "gone.json" },
+          { ...dialogue, id: "m1", startFrame: 6, pcm: "gone.pcm", receipt: "gone.json" },
+        ],
+        cues: [{ ...effect, asset: "gone.pcm" }],
+        speakers: [],
+      },
+      frameRate: { numerator: 24, denominator: 1 },
+      totalFrames: 48,
+      read: async (path: string): Promise<Uint8Array> => {
+        missingReads.push(path);
+        throw new Error(`no ${path}`);
+      },
+    });
+    if (missing.success) throw new Error("expected missing recording errors");
+    assert.deepEqual(missingReads, ["gone.pcm"]);
+    assert.deepEqual(
+      missing.errors.map((e) => e.path),
+      ["$input.sound.lines[0].pcm", "$input.sound.lines[1].pcm", "$input.sound.cues[0].asset"],
+    );
   });
 });

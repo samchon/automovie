@@ -20,7 +20,6 @@ import type { IFilmRecordings } from "./IFilmRecordings";
 import type { IMixFilmProps } from "./IMixFilmProps";
 import type { IMixedFilm } from "./IMixedFilm";
 import { filmSoundFinding } from "./filmSoundFinding";
-import { listFilmRecordings } from "./listFilmRecordings";
 import { listSingleCues } from "./listSingleCues";
 import { placeFilmDialogue } from "./placeFilmDialogue";
 import { readFilmSoundEvents } from "./readFilmSoundEvents";
@@ -86,7 +85,20 @@ export function mixFilm(
 
   const assets: Map<string, Float32Array> = new Map();
   const digests: Record<string, string> = {};
-  for (const { asset, path } of listFilmRecordings(props).assets) {
+  const listedAssets: Map<string, string> = new Map();
+  for (const { cue, index } of single)
+    if (!listedAssets.has(cue.asset))
+      listedAssets.set(cue.asset, `$input.sound.cues[${index}].asset`);
+  for (const [index, event] of (events?.events ?? []).entries())
+    if (
+      event.sound?.source?.type === "recording" &&
+      !listedAssets.has(event.sound.source.asset)
+    )
+      listedAssets.set(
+        event.sound.source.asset,
+        `$input.events.events[${index}].sound.source.asset`,
+      );
+  for (const [asset, path] of listedAssets) {
     const read: ReturnType<typeof recordings.assets.get> = recordings.assets.get(asset);
     if (read === undefined) {
       errors.push(filmSoundFinding(
