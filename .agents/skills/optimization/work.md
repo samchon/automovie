@@ -5,6 +5,9 @@
 Calculate only what the picture needs. Choose the first sufficient method.
 
 1. Skip work that changes no picture, sound, required output, effect or check.
+
+   For geometry or joints alone, skip mass aggregation. A property query, automatic balance or a required check may need total mass or the center of mass. Compute inertia and loads only when used. Never report an uncomputed value as zero. After a mass-only edit, reuse shapes independent of mass.
+
 2. Declare a path, cycle, constraint or base motion with a target.
 3. Evaluate a closed form whose conditions hold.
 4. Solve only unknowns without closed forms, such as joints reaching a target or the [time of first contact](solving.md#root-finding).
