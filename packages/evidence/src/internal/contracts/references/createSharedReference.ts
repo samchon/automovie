@@ -1,7 +1,6 @@
 import type { IEvidenceMarkdownReference } from "@wrtnlabs/evidence";
 
-import type { IContractLocation } from "../../IContractLocation";
-import { createContractRoot } from "../createContractRoot";
+import type { IStory } from "../../manuscript/IStory";
 
 /**
  * Creates one reference against a shared contract document.
@@ -28,7 +27,7 @@ export function createSharedReference(
 ): IEvidenceMarkdownReference {
   return {
     type: "markdown",
-    root: createContractRoot(props.contracts, "shared"),
+    root: props.contracts.contractTree("shared").root,
     files: [props.file],
     symbol: "h2",
     ...(props.checklist ? { checklist: true } : {}),
@@ -37,7 +36,7 @@ export function createSharedReference(
 }
 
 interface ICreateSharedReferenceProps {
-  contracts: IContractLocation;
+  contracts: IStory;
   file: string;
   checklist: boolean;
   exclusion: boolean;

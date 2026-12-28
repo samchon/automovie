@@ -4,6 +4,8 @@ import path from "node:path";
 import { test, vi } from "vitest";
 
 import type { IAutoMovieEvidenceLayer } from "../../narrative/IAutoMovieEvidenceLayer";
+import { createDutyReference } from "../contracts/references/createDutyReference";
+import { createLanguageReferences } from "../contracts/references/createLanguageReferences";
 import { prefixFiles } from "../selection/prefixFiles";
 import { ProductionWorkflowFixture } from "../test/evidence/ProductionWorkflowFixture";
 import type { IStory } from "./IStory";
@@ -11,6 +13,36 @@ import type { IStoryDuty } from "./IStoryDuty";
 import { createLayerStory } from "./createLayerStory";
 import { findLayer } from "./findLayer";
 import { isCitable } from "./isCitable";
+
+test("resolves each installed contract root once for all shared and local duties", () => {
+  ProductionWorkflowFixture.withRoot((root) => {
+    for (const size of [8, 16]) {
+      const skills = "shared-" + size;
+      const shared = skills + "/contracts/story";
+      const local = "docs/contracts";
+      for (const folder of [shared, local + "/language"])
+        ProductionWorkflowFixture.write(root, folder + "/principles/common.md", "# Common\n");
+      const relative = vi.spyOn(path, "relative");
+      try {
+        const story = createLayerStory({ location: root, skills },
+          Array.from({ length: size }, (_, i) => ({ name: "layer" + i })));
+        for (const layer of story.layers) {
+          const duty = layer.duties[0]!;
+          assert.equal(createDutyReference(story, duty)?.root, shared);
+          const references = createLanguageReferences(story, layer, "principles");
+          assert.deepEqual(references.map(({ root }) => root), [local]);
+        }
+        for (const folder of [shared, local]) {
+          const directory = path.join(root, folder);
+          assert.equal(relative.mock.calls.filter(([from, to]) =>
+            from === root && to === directory).length, 1);
+        }
+      } finally {
+        relative.mockRestore();
+      }
+    }
+  });
+});
 
 test("lists a cited folder once per story and sees later edits", () => {
   ProductionWorkflowFixture.withRoot((root) => {

@@ -18,12 +18,9 @@ import { resolveSkillsDirectory } from "../resolveSkillsDirectory";
  */
 export function createContractDirectory(
   contracts: IContractLocation,
-  scope: "shared" | "language" | "work",
+  scope: "shared" | "local",
 ): string {
   return scope === "shared"
-    ? path.join(
-        resolveSkillsDirectory(contracts),
-        ...STORY_CONTRACTS.split("/"),
-      )
-    : path.join(contracts.location, ...PRODUCTION_CONTRACTS.split("/"));
+    ? path.join(resolveSkillsDirectory(contracts), STORY_CONTRACTS)
+    : path.join(contracts.location, PRODUCTION_CONTRACTS);
 }

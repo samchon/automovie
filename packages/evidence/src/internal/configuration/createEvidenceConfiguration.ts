@@ -91,7 +91,7 @@ export function createEvidenceConfiguration(
         (props.research === undefined &&
           narrative?.mode === "short" &&
           hasSelectedFile(props.location, RESEARCH_FILES, story?.readDirectory))
-        ? createResearchClaims({
+        ? createResearchClaims(story ?? {
             location: props.location,
             skills: props.skills,
           })

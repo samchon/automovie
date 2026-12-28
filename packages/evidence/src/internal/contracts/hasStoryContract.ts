@@ -1,7 +1,6 @@
 import path from "node:path";
 
 import type { IStory } from "../manuscript/IStory";
-import { createContractDirectory } from "./createContractDirectory";
 
 /**
  * Checks whether an optional checklist exists at its citation address.
@@ -14,6 +13,6 @@ export function hasStoryContract(
   file: string,
 ): boolean {
   return contracts.hasContract(
-    path.join(createContractDirectory(contracts, "shared"), file),
+    path.join(contracts.contractTree("shared").directory, file),
   );
 }
