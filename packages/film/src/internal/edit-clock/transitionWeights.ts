@@ -9,9 +9,15 @@ export function transitionWeights(
   if (curve === undefined)
     return kind === "fade" ?
       [Math.max(0, 1 - 2 * progress), Math.max(0, 2 * progress - 1)] : [1 - progress, progress];
-  const later: number = curve.findIndex(({ at }): boolean => at > progress);
+  let low: number = 0;
+  let high: number = curve.length;
+  while (low < high) {
+    const mid: number = (low + high) >>> 1;
+    if (curve[mid]!.at > progress) high = mid;
+    else low = mid + 1;
+  }
   // The left limit at the end of the overlap lies after every key.
-  const next: number = later === -1 ? curve.length - 1 : later;
+  const next: number = low === curve.length ? curve.length - 1 : low;
   const a: NonNullable<typeof curve>[number] = curve[next - 1]!;
   const b: NonNullable<typeof curve>[number] = curve[next]!;
   const share: number = (progress - a.at) / (b.at - a.at);

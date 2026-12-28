@@ -31,6 +31,7 @@ export function renderEventSignal(
   limit: number,
   recording?: Float32Array<ArrayBufferLike>,
 ): Float64Array {
+  if (limit <= 0) return new Float64Array();
   const source: AutoMovieEventSoundSource | undefined = event.sound?.source;
   if (source?.type === "graph")
     return renderSoundGraph(source, sampleRate, event.seed, limit);
@@ -44,22 +45,29 @@ export function renderEventSignal(
   const { contact }: IAutoMovieProductionSoundEvent = event;
   if (event.kind !== "contact" || !contact?.participants.length)
     return new Float64Array();
-  const stream: IAutoMovieRandom = noiseStream(event.seed);
   const voice: IProductionContactVoice = productionContactVoice(
     contact,
     sampleRate / 2,
   );
+  const outLength: number = Math.min(Math.round(voice.seconds * sampleRate), limit);
+  if (outLength <= 0) return new Float64Array();
+  const stream: IAutoMovieRandom = noiseStream(event.seed);
   // An event may declare the impulse and the time of its strike as `sound.strike`.
   // Without them the pulse is one sample at the level of the impact speed.
-  const pulse: Float64Array = strikePulse(contact.strike, sampleRate);
+  const pulseCount: number = Math.max(
+    1,
+    Math.round((contact.strike?.seconds ?? 0) * sampleRate),
+  );
+  const pulse: Float64Array = strikePulse(contact.strike, sampleRate, outLength);
   const sample: ReturnType<typeof prepareContactSampler> = prepareContactSampler(
     voice,
     sampleRate,
     stream,
     pulse,
+    pulseCount,
   );
   return Float64Array.from(
-    { length: Math.min(Math.round(voice.seconds * sampleRate), limit) },
+    { length: outLength },
     (_: unknown, index: number): number =>
       voice.level * (sample(index) * CONTACT_MODES.ringLevel + (pulse[index] ?? 0) * CONTACT_MODES.pulseLevel),
   );

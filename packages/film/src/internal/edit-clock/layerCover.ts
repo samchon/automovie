@@ -21,7 +21,14 @@ export function layerCover(
 ): { readonly cover: number; readonly window: IAutoMovieFilmStack.IWindow | null } {
   if (weights === null) return { cover: 1, window: null };
   const second: number = displayTime(subtractTime(time, start));
-  const later: number = weights.findIndex(({ at }): boolean => at > second);
+  let low: number = 0;
+  let high: number = weights.length;
+  while (low < high) {
+    const mid: number = (low + high) >>> 1;
+    if (weights[mid]!.at > second) high = mid;
+    else low = mid + 1;
+  }
+  const later: number = low === weights.length ? -1 : low;
   const b: IAutoMovieSequenceClipKey = later === -1
     ? weights.at(-1)!
     : weights[later]!;

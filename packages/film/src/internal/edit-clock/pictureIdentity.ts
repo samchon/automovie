@@ -32,10 +32,13 @@ export function pictureIdentity(active: readonly ISpan[], time: IRatio, left: bo
   windows: readonly (IAutoMovieFilmStack.IWindow | null)[];
   transition: IAutoMovieCompilerFilm.IFrame["transition"];
 } {
-  let weights: number[] = [1];
+  const activeCount: number = active.length;
+  const totalCount: number = activeCount + layers.length;
+  const weights: number[] = new Array<number>(totalCount);
+  weights[0] = 1;
   let transition: IAutoMovieCompilerFilm.IFrame["transition"] = null;
   let central: number = 0;
-  for (let i: number = 1; i < active.length; ++i) {
+  for (let i: number = 1; i < activeCount; ++i) {
     const before: ISpan = active[i - 1]!;
     const span: ISpan = active[i]!;
     const duration: IRatio = subtractTime(before.activeEnd, span.activeStart);
@@ -47,39 +50,62 @@ export function pictureIdentity(active: readonly ISpan[], time: IRatio, left: bo
     );
     const joint = before.entry.play!.transition!;
     const [outgoing, incoming] = transitionWeights(joint, progress);
-    weights =
-      [...weights.map((weight: number): number => weight * outgoing), incoming];
+    if (outgoing !== 1) {
+      for (let j: number = 0; j < i; ++j)
+        weights[j] = weights[j]! * outgoing;
+    }
+    weights[i] = incoming;
     transition =
-      active.length === 2 && !layers.length ? { kind: joint.kind, progress } : null;
+      activeCount === 2 && !layers.length ? { kind: joint.kind, progress } : null;
     const cut: bigint = orderTime(time, before.end);
     if (cut > 0n || (cut === 0n && !left)) central = i;
   }
-  const windows: (IAutoMovieFilmStack.IWindow | null)[] = active.map(
-    () => null,
-  );
+  const windows: (IAutoMovieFilmStack.IWindow | null)[] = new Array<
+    IAutoMovieFilmStack.IWindow | null
+  >(totalCount);
+  for (let i: number = 0; i < activeCount; ++i) windows[i] = null;
   let parts: number[] = weights;
-  for (const span of layers) {
+  for (let l: number = 0; l < layers.length; ++l) {
+    const span: ILayerSpan = layers[l]!;
+    const slot: number = activeCount + l;
     const { cover, window }: ReturnType<typeof layerCover> = layerCover(
       span,
       time,
     );
-    const part: number = window ? cover * windowArea(window) : cover;
-    parts = [...parts.map((one: number): number => one * (1 - part)), part];
-    weights = [
-      ...(window
-        ? weights
-        : weights.map((weight: number): number => weight * (1 - cover))),
-      cover,
-    ];
-    windows.push(window);
+    if (window !== null) {
+      const part: number = cover * windowArea(window);
+      if (parts === weights) parts = weights.slice(0, slot);
+      if (part !== 0) {
+        const keep: number = 1 - part;
+        for (let j: number = 0; j < slot; ++j)
+          parts[j] = parts[j]! * keep;
+      }
+      parts[slot] = part;
+      weights[slot] = cover;
+    } else {
+      if (cover !== 0) {
+        const keep: number = 1 - cover;
+        for (let j: number = 0; j < slot; ++j)
+          weights[j] = weights[j]! * keep;
+        if (parts !== weights) {
+          for (let j: number = 0; j < slot; ++j)
+            parts[j] = parts[j]! * keep;
+        }
+      }
+      weights[slot] = cover;
+      if (parts !== weights) parts[slot] = cover;
+    }
+    windows[slot] = window;
   }
-  const all: readonly ISpan[] = [...active, ...layers];
+  function spanAt(i: number): ISpan {
+    return i < activeCount ? active[i]! : layers[i - activeCount]!;
+  }
   // A clip over a gap is shown, however little it covers.
   let heaviest: number = layers.length && !active[0]!.entry.play ? 1 : central;
-  for (const [i, part] of parts.entries())
-    if (all[i]!.entry.play && part > parts[heaviest]!) heaviest = i;
+  for (let i: number = 0; i < totalCount; ++i)
+    if (spanAt(i).entry.play && parts[i]! > parts[heaviest]!) heaviest = i;
   function name(i: number): string | null {
-    const { entry } = all[i]!;
+    const { entry } = spanAt(i);
     return entry.play ? entry.entryId : null;
   }
   return {

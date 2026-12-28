@@ -9,6 +9,8 @@ import type {
 
 import type { IProductionContactVoice } from "./IProductionContactVoice";
 import { productionContactVoice } from "./productionContactVoice";
+import { strikePulse } from "./strikePulse";
+import { renderEventSignal } from "../sound-rendering/renderEventSignal";
 
 /** The mix's Nyquist frequency at 48 kHz. */
 const NYQUIST: number = 24_000;
@@ -128,5 +130,72 @@ describe("productionContactVoice", (): void => {
       productionContactVoice(struck("soft", 2), NYQUIST).modes,
       productionContactVoice(struck("soft", 0.02), NYQUIST).modes,
     );
+  });
+
+  test("strikePulse rotation recurrence matches exact cosine pulse within 1e-13 and honours prefix limits", (): void => {
+    const rate: number = 48_000;
+    for (const count of [1, 2, 17, 1024, 2401]) {
+      const pulse: Float64Array = strikePulse(
+        { impulse: 1, seconds: count / rate },
+        rate,
+      );
+      assert.equal(pulse.length, count);
+      let sum: number = 0;
+      let maxErr: number = 0;
+      for (let i: number = 0; i < count; ++i) {
+        const expected: number =
+          count === 1
+            ? 1
+            : (1 - Math.cos((2 * Math.PI * (i + 0.5)) / count)) / count;
+        maxErr = Math.max(maxErr, Math.abs(pulse[i]! - expected));
+        sum += pulse[i]!;
+        assert.ok(Object.is(pulse[i], pulse[count - 1 - i]), `symmetry at ${i}`);
+      }
+      assert.ok(maxErr < 1e-13, `count=${count} maxErr=${maxErr}`);
+      assert.ok(Math.abs(sum - 1) < 1e-13, `count=${count} sum=${sum}`);
+
+      // Prefix lengths 0, 1, and half+3 match the full pulse bit-for-bit.
+      for (const prefixLen of [0, 1, Math.min(count, Math.ceil(count / 2) + 3)]) {
+        const prefix: Float64Array = strikePulse(
+          { impulse: 1, seconds: count / rate },
+          rate,
+          prefixLen,
+        );
+        assert.equal(prefix.length, prefixLen);
+        for (let i: number = 0; i < prefixLen; ++i)
+          assert.ok(Object.is(prefix[i], pulse[i]), `prefix ${prefixLen}[${i}]`);
+      }
+    }
+
+    // renderEventSignal with limit = 0 or limit < P matches full render prefix exactly.
+    const event: IAutoMovieProductionSoundEvent = {
+      id: "0:shot:hit",
+      shot: "shot",
+      event: "hit",
+      kind: "contact",
+      frame: 0,
+      timeSeconds: 0,
+      emitter: { x: 0, y: 0, z: 0 },
+      listener: { x: 0, y: 0, z: 0 },
+      distanceMeters: 1,
+      memberCount: 1,
+      spreadRadiusMeters: 0,
+      densityGain: 1,
+      pan: 0,
+      attenuation: 1,
+      seed: 7,
+      contact: {
+        ...struck("wood", 0.3, 2),
+        strike: { impulse: 1, seconds: 0.05 },
+      },
+    };
+    const full: Float64Array = renderEventSignal(event, rate, 4096);
+    assert.equal(renderEventSignal(event, rate, 0).length, 0);
+    for (const limit of [1, 16, 512]) {
+      const partial: Float64Array = renderEventSignal(event, rate, limit);
+      assert.equal(partial.length, limit);
+      for (let i: number = 0; i < limit; ++i)
+        assert.ok(Object.is(partial[i], full[i]), `limit=${limit}[${i}]`);
+    }
   });
 });

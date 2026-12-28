@@ -97,3 +97,41 @@ test("prepareMinimumPhaseFilter builds the cepstral kernel once and reuses it ac
     assert.ok(Object.is(outB[i], freshB[i]), `B[${i}]`);
   }
 });
+
+test("eighth-wave twiddle recurrence matches direct DFT across small and large power-of-two sizes", (): void => {
+  for (const size of [2, 4, 8, 16, 256, 4096]) {
+    const fourier: IFourier = prepareFourier(size);
+    assert.equal(fourier.size, size);
+    const re: Float64Array = Float64Array.from(
+      { length: size },
+      (_, n): number => Math.sin(0.37 * n + 1) + 0.25 * Math.cos(1.13 * n),
+    );
+    const im: Float64Array = Float64Array.from(
+      { length: size },
+      (_, n): number => Math.cos(0.71 * n - 0.5) / (1 + (n % 7)),
+    );
+    const origRe: Float64Array = re.slice();
+    const origIm: Float64Array = im.slice();
+    fourier.forward(re, im);
+    // Spot-check DFT bins directly against exact trig formula.
+    const bins: number[] =
+      size <= 16
+        ? Array.from({ length: size }, (_, k): number => k)
+        : [0, 1, size >> 3, size >> 2, (size >> 1) - 1, size - 1];
+    for (const k of bins) {
+      let a: number = 0;
+      let b: number = 0;
+      for (let n: number = 0; n < size; ++n) {
+        const phase: number = (-2 * Math.PI * k * n) / size;
+        a += origRe[n]! * Math.cos(phase) - origIm[n]! * Math.sin(phase);
+        b += origRe[n]! * Math.sin(phase) + origIm[n]! * Math.cos(phase);
+      }
+      assert.ok(Math.hypot(re[k]! - a, im[k]! - b) < 1e-10, `size=${size} bin=${k}`);
+    }
+    fourier.inverse(re, im);
+    let maxRt: number = 0;
+    for (let n: number = 0; n < size; ++n)
+      maxRt = Math.max(maxRt, Math.hypot(re[n]! - origRe[n]!, im[n]! - origIm[n]!));
+    assert.ok(maxRt < 1e-12, `size=${size} roundtrip=${maxRt}`);
+  }
+});

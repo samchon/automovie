@@ -23,12 +23,17 @@ export function prepareContactSampler(
   sampleRate: number,
   stream: IAutoMovieRandom,
   pulse: Float64Array,
+  pulseCount: number = pulse.length,
 ): (index: number) => number {
   const { burstSeconds, modes } = voice;
   const count: number = modes.length;
+  const fullPulseCount: number = Math.max(pulse.length, pulseCount);
+  const isSingleSamplePulse: boolean = fullPulseCount === 1;
   let pulseAbsSum: number = 0;
-  for (let i: number = 0; i < pulse.length; ++i)
-    pulseAbsSum += Math.abs(pulse[i]!);
+  if (pulse.length >= fullPulseCount) {
+    for (let i: number = 0; i < pulse.length; ++i)
+      pulseAbsSum += Math.abs(pulse[i]!);
+  }
   const pulseFactor: number = Math.max(1, pulseAbsSum);
   const modeThreshold: number = CONTACT_RETIRE_SHARE / Math.max(1, count);
   const ordered: {
@@ -41,8 +46,8 @@ export function prepareContactSampler(
       const peak: number = Math.abs(mode.gain) * pulseFactor;
       const endSample: number =
         peak <= modeThreshold
-          ? pulse.length
-          : pulse.length +
+          ? fullPulseCount
+          : fullPulseCount +
             Math.ceil(
               sampleRate *
                 mode.decaySeconds *
@@ -95,7 +100,7 @@ export function prepareContactSampler(
   let activeCount: number = count;
   return (index: number): number => {
     while (activeCount > 0 && index >= modeEnd[activeCount - 1]!) --activeCount;
-    if (pulse.length > 1 && index < pulse.length) {
+    if (!isSingleSamplePulse && index < pulse.length) {
       const impulse: number = pulse[index]!;
       for (let m: number = 0; m < activeCount; ++m)
         stateRe[m] = stateRe[m]! + modeGain[m]! * impulse;
@@ -104,7 +109,7 @@ export function prepareContactSampler(
       const t: number = index / sampleRate;
       if (index < burstEnd)
         burst = AutoMovieGeometryMath.exp(-t / burstSeconds);
-      if (pulse.length === 1) {
+      if (isSingleSamplePulse) {
         for (let m: number = 0; m < activeCount; ++m) {
           const level: number =
             modeGain[m]! * AutoMovieGeometryMath.exp(-t / modeDecay[m]!);

@@ -52,4 +52,47 @@ describe("measureDialogueLipSync", (): void => {
     assert.ok(result?.status === "measured");
     assert.deepEqual([result.verdict, result.constant, result.unread], ["inconclusive", "channel", 3]);
   });
+
+  test("skips reading dialogue PCM when no bound speaker is staged inside the line and computes levels once when staged", (): void => {
+    let unstagedReads: number = 0;
+    const unstagedPcm = new Proxy(SAMPLES, {
+      get(target, prop): unknown {
+        if (typeof prop === "string" && /^\d+$/u.test(prop)) ++unstagedReads;
+        const v = Reflect.get(target, prop, target);
+        return typeof v === "function" ? v.bind(target) : v;
+      },
+    });
+    // Seen only on frame 3 (outside [0, 2)): unmeasured with 0 PCM reads.
+    const unstaged = AutoMovieFilmSound.measureDialogueLipSync({
+      lines: [{ ...LINE, samples: unstagedPcm }],
+      speakers: [{ speaker: "ann", actor: "a" }, { speaker: "ann", actor: "b" }],
+      plan: { fps: 24, sampleRate: 48_000, totalFrames: 4 },
+      drawn: [[null, null], [null, null], [null, null], [1, 1]],
+    });
+    assert.deepEqual(unstaged, [
+      { line: "l", actor: "a", status: "unmeasured", reason: "voice-not-staged" },
+      { line: "l", actor: "b", status: "unmeasured", reason: "voice-not-staged" },
+    ]);
+    assert.equal(unstagedReads, 0);
+
+    // Positive control: two staged actors on one line read the PCM once and match plain Float32Array.
+    let stagedReads: number = 0;
+    const stagedPcm = new Proxy(SAMPLES, {
+      get(target, prop): unknown {
+        if (typeof prop === "string" && /^\d+$/u.test(prop)) ++stagedReads;
+        const v = Reflect.get(target, prop, target);
+        return typeof v === "function" ? v.bind(target) : v;
+      },
+    });
+    const drawn = [[0, 0], [1, 1], [0, 0], [0, 0]];
+    const speakers = [{ speaker: "ann", actor: "a" }, { speaker: "ann", actor: "b" }];
+    const staged = AutoMovieFilmSound.measureDialogueLipSync({
+      lines: [{ ...LINE, samples: stagedPcm }],
+      speakers,
+      plan: { fps: 24, sampleRate: 48_000, totalFrames: 4 },
+      drawn,
+    });
+    assert.equal(stagedReads, SAMPLES.length);
+    assert.deepEqual(staged, measure(speakers, drawn));
+  });
 });

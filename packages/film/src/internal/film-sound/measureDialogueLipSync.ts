@@ -39,40 +39,39 @@ export function measureDialogueLipSync(
       const bound: readonly IBoundSpeaker[] = bindDialogueSpeakers(line, speakers);
       if (bound.length === 0)
         return [{ line: line.id, actor: null, status: "unmeasured", reason: "speaker-not-bound" }];
-      const levels: Float64Array = dialogueFrameLevels(plan, line, samples);
+      let levels: Float64Array | null = null;
       return bound.map((
         { binding, startFrame, endFrame },
       ): IAutoMovieDialogueLipSync => {
         const { actor } = binding;
         const own: number = speakers.indexOf(binding);
         const channel: (number | null)[] = [];
-        const level: number[] = [];
         let staged: boolean = false;
+        const first: number = Math.max(0, startFrame - reach);
         const last: number = Math.min(plan.totalFrames, endFrame + reach);
-        for (
-          let frame: number = Math.max(0, startFrame - reach);
-          frame < last;
-          ++frame
-        ) {
+        for (let frame: number = first; frame < last; ++frame) {
           const open: number | null = drawn[frame]?.[own] ?? null;
           staged ||= open !== null && frame >= startFrame && frame < endFrame;
           channel.push(open);
-          level.push(levels[frame - line.startFrame] ?? 0);
         }
-        return staged
-          ? {
-              line: line.id,
-              actor,
-              status: "measured",
-              ...measureLipSyncLag({
-                channel,
-                level,
-                fps: plan.fps,
-                windowSeconds: LIP_SYNC_WINDOW_SECONDS,
-                minimumCorrelation: LIP_SYNC_MINIMUM_CORRELATION,
-              }),
-            }
-          : { line: line.id, actor, status: "unmeasured", reason: "voice-not-staged" };
+        if (!staged)
+          return { line: line.id, actor, status: "unmeasured", reason: "voice-not-staged" };
+        levels ??= dialogueFrameLevels(plan, line, samples);
+        const level: number[] = new Array<number>(last - first);
+        for (let frame: number = first; frame < last; ++frame)
+          level[frame - first] = levels[frame - line.startFrame] ?? 0;
+        return {
+          line: line.id,
+          actor,
+          status: "measured",
+          ...measureLipSyncLag({
+            channel,
+            level,
+            fps: plan.fps,
+            windowSeconds: LIP_SYNC_WINDOW_SECONDS,
+            minimumCorrelation: LIP_SYNC_MINIMUM_CORRELATION,
+          }),
+        };
       });
     },
   );

@@ -53,13 +53,26 @@ export function soundSpectrogram(
   const endOffset: number = Math.min(windowSize, frames + halfWindow);
   const windowLength: number = endOffset - firstOffset;
   const window: Float64Array = new Float64Array(windowLength);
-  for (let tap: number = 0; tap < windowLength; ++tap)
-    window[tap] =
-      0.5 -
-      0.5 *
-        AutoMovieGeometryMath.cos(
-          (2 * Math.PI * (firstOffset + tap)) / HANN_PERIOD_SAMPLES,
-        );
+  if (windowLength > 0) {
+    const step: number = (2 * Math.PI) / HANN_PERIOD_SAMPLES;
+    const stepCos: number = AutoMovieGeometryMath.cos(step);
+    const stepSin: number = AutoMovieGeometryMath.sin(step);
+    let c: number =
+      firstOffset === 0
+        ? 1
+        : AutoMovieGeometryMath.cos(firstOffset * step);
+    let s: number =
+      firstOffset === 0
+        ? 0
+        : AutoMovieGeometryMath.sin(firstOffset * step);
+    for (let tap: number = 0; tap < windowLength; ++tap) {
+      window[tap] = 0.5 - 0.5 * c;
+      const nextC: number = c * stepCos - s * stepSin;
+      const nextS: number = s * stepCos + c * stepSin;
+      c = nextC;
+      s = nextS;
+    }
+  }
   const fourier: IFourier = prepareFourier(windowSize);
   const real: Float64Array = new Float64Array(windowSize);
   const imaginary: Float64Array = new Float64Array(windowSize);

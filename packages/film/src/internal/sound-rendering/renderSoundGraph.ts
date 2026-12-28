@@ -82,6 +82,12 @@ export function renderSoundGraph(
           let stepCos: number = 1;
           let stepSin: number = 0;
           let hasStep: boolean = false;
+          let prevDeltaTurns: number = 0;
+          let hasPrevDelta: boolean = false;
+          let ddTurns: number = 0;
+          let ddCos: number = 1;
+          let ddSin: number = 0;
+          let hasChirp: boolean = false;
           let sinceAnchor: number = 0;
           for (let index: number = 0; index < length; ++index) {
             let value: number = 0;
@@ -117,6 +123,22 @@ export function renderSoundGraph(
               c1 = nextC1;
               s1 = nextS1;
               ++sinceAnchor;
+            } else if (
+              sinceAnchor < OSCILLATOR_CHIRP_REANCHOR_INTERVAL &&
+              hasChirp &&
+              hasPrevDelta &&
+              Math.abs(deltaTurns - prevDeltaTurns - ddTurns) <=
+                OSCILLATOR_CHIRP_TOL
+            ) {
+              const nextStepCos: number = stepCos * ddCos - stepSin * ddSin;
+              const nextStepSin: number = stepSin * ddCos + stepCos * ddSin;
+              stepCos = nextStepCos;
+              stepSin = nextStepSin;
+              const nextC1: number = c1 * stepCos - s1 * stepSin;
+              const nextS1: number = s1 * stepCos + c1 * stepSin;
+              c1 = nextC1;
+              s1 = nextS1;
+              ++sinceAnchor;
             } else {
               const phase: number = twoPi * turns;
               c1 = AutoMovieGeometryMath.cos(phase);
@@ -130,10 +152,34 @@ export function renderSoundGraph(
                   stepSin = AutoMovieGeometryMath.sin(stepPhase);
                   hasStep = true;
                 }
+                hasChirp = false;
+              } else if (hasPrevDelta) {
+                const curDd: number = deltaTurns - prevDeltaTurns;
+                if (curDd !== 0) {
+                  const stepPhase: number = twoPi * deltaTurns;
+                  stepCos = AutoMovieGeometryMath.cos(stepPhase);
+                  stepSin = AutoMovieGeometryMath.sin(stepPhase);
+                  if (
+                    !hasChirp ||
+                    Math.abs(curDd - ddTurns) > OSCILLATOR_CHIRP_TOL
+                  ) {
+                    const ddPhase: number = twoPi * curDd;
+                    ddTurns = curDd;
+                    ddCos = AutoMovieGeometryMath.cos(ddPhase);
+                    ddSin = AutoMovieGeometryMath.sin(ddPhase);
+                  }
+                  hasChirp = true;
+                } else {
+                  hasChirp = false;
+                }
+                hasStep = false;
               } else {
                 hasStep = false;
+                hasChirp = false;
               }
             }
+            prevDeltaTurns = deltaTurns;
+            hasPrevDelta = true;
             now = next;
           }
           values.push(samples);
@@ -210,3 +256,15 @@ export function renderSoundGraph(
  * rotation so cumulative drift stays near `1e-13`.
  */
 const OSCILLATOR_REANCHOR_INTERVAL: number = 1024;
+
+/**
+ * Re-anchor interval in samples for linear-chirp coupled phasor rotation so
+ * quadratic phase drift stays well below `1e-11`.
+ */
+const OSCILLATOR_CHIRP_REANCHOR_INTERVAL: number = 256;
+
+/**
+ * Maximum binary64 deviation in second phase difference (turns / sample^2)
+ * allowed before falling back to exact `cos`/`sin` evaluation.
+ */
+const OSCILLATOR_CHIRP_TOL: number = 1e-15;
