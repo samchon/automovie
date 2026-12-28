@@ -285,4 +285,43 @@ test("writeNoise sliding cell recurrence preserves exact values and rates across
   assert.equal(laid(0), d0);
   // After setup, the input scale curve is never re-scanned per distinct delay.
   assert.equal(scaleCoeffReads, setupReads);
+
+  // #8651: zero scale returns null immediately; multi-scale product computes final extrema lazily once across 8/16 positive & negative delays.
+  const zeroLaid = layAddition({
+    statement: 0,
+    addition: {
+      type: "addition", id: "zero-scale", ramp: 0,
+      during: { type: "interval", from: { type: "instant", id: "start" }, to: null },
+      law: { type: "noise", parts: 2, frequency: 1, seed: 7 },
+      on: [{ type: "coordinate" as const, coordinate: { body: "b", of: "j" }, factor: 1, delay: 0 }],
+    },
+    begin: 0, end: 1, given: null, scales: [constantPieces(0, 0, 1)], steps: 1,
+    uses: [], frames: [], ahead: null,
+  }, 1e-3, null, []);
+  assert.equal(zeroLaid, null);
+
+  for (const delayCount of [8, 16]) {
+    const delays = Array.from({ length: delayCount }, (_, k) => (k - delayCount / 2) * 0.05);
+    const multi = layAddition({
+      statement: 0,
+      addition: {
+        type: "addition", id: `multi-${delayCount}`, ramp: 0.1,
+        during: { type: "interval", from: { type: "instant", id: "start" }, to: null },
+        law: { type: "noise", parts: 2, frequency: 1, seed: 11 },
+        on: delays.map((delay) => ({
+          type: "coordinate" as const,
+          coordinate: { body: "b", of: "j" },
+          factor: 1,
+          delay,
+        })),
+      },
+      begin: 0, end: 1, given: null, scales: [rampPieces(0.25, 0, 1), rampPieces(0.2, 0, 1)], steps: 2,
+      uses: [], frames: [], ahead: null,
+    }, 1e-3, null, []);
+    assert.ok(multi);
+    const first = multi(delays[0]!);
+    assert.ok(first);
+    for (const delay of delays) assert.ok(multi(delay));
+    assert.equal(multi(delays[0]!), first);
+  }
 });

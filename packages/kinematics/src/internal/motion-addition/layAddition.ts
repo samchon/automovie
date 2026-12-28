@@ -102,12 +102,14 @@ export function layAddition(
     );
     if (next === null) return null;
     scale = next;
-    greatest = greatestSize(scale);
+    if (index + 1 < scales.length) greatest = greatestSize(scale);
   }
+  let finalGreatest: number | undefined = scales.length <= 1 ? greatest : undefined;
   const laid: Map<number, IAutoMovieStagedCurve | null> = new Map();
   return (delay) => {
     const known: IAutoMovieStagedCurve | null | undefined = laid.get(delay);
     if (known !== undefined) return known;
+    const scaleBound: number = (finalGreatest ??= greatestSize(scale));
     const held: IAutoMovieStagedCurve = spanPieces(
       shiftPieces(written, delay),
       begin,
@@ -115,10 +117,10 @@ export function layAddition(
     );
     // An addition that grows from nothing also sets out gently where it is late. Half of the error serves that.
     const law: IAutoMovieStagedCurve = ramp > 0
-      ? leaveHeld(held, written.times[0]! + delay, each / 2 / greatest)
+      ? leaveHeld(held, written.times[0]! + delay, each / 2 / scaleBound)
       : held;
     const product: IAutoMovieStagedCurve | null = reach(
-      size * greatest,
+      size * scaleBound,
       law === held ? each : each / 2,
       (error) => multiplyPieces(law, scale, error),
     );

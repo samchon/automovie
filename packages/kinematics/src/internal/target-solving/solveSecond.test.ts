@@ -841,3 +841,119 @@ test.each([5, 32, 39])("the first pose clears its own hanging link turned in by 
     assert.ok(room(value) >= -0.001 && room(value) <= 0.005, JSON.stringify({ angle, value, room: room(value) }));
   }
 });
+
+test("solveSecond indexes active locks linearly across repeated coordinates and isolates lock flips and couplings", (): void => {
+  const runLocked = (count: number, flipBody0: boolean, target0: number) => {
+    const rig = drawRig([-1, 0]);
+    const timed = timeStaging({
+      ...TRIAL_SETTING,
+      id: `locked-${count}`,
+      end: atMoment("end"),
+      bodies: Array.from({ length: count }, (_, i) =>
+        placeBody(`b${i}`, { ...rig, id: `b${i}` }, { place: TRIAL_ORIGIN }, true)),
+      statements: [
+        momentAt("begin", 0),
+        momentAt("end", 1),
+        goalOnValue({ id: "g0", at: atMoment("end"), body: "b0", of: "j1", axis: "turn", value: target0, spread: 0 }),
+        goalOnValue({ id: "g1", at: atMoment("end"), body: "b1", of: "j1", axis: "turn", value: 15, spread: 0 }),
+      ],
+    });
+    const { pieces } = acceptStaged(layBase(timed));
+    let lockReads = 0;
+    const locks = Array.from({ length: count }, (_, i) => {
+      const interval = i === 0 && !flipBody0 ? { start: 2, end: 3 } : { start: 0, end: 2 };
+      return {
+        statement: 0,
+        get body() { ++lockReads; return i; },
+        get coordinate() { ++lockReads; return 0; },
+        interval,
+        value: 0,
+        rate: 0,
+      };
+    });
+    const open = Array.from({ length: count }, (_, body) => ({
+      body,
+      root: false,
+      coordinates: Int32Array.of(0),
+    }));
+    const knot = acceptStaged(solveSecond(timed, {
+      unit: `locked-${count}`,
+      second: 1,
+      pieces,
+      solved: [],
+      stated: () => true,
+      open,
+      locks,
+    }));
+    return {
+      lockReads,
+      b0: knot.pose.bodies.find(({ body }) => body === 0)!.values[0]!,
+      b1: knot.pose.bodies.find(({ body }) => body === 1)!.values[0]!,
+    };
+  };
+
+  // Scaling bodies and locks 8 -> 16 keeps lock reads linear O(L), not quadratic O(O * L).
+  const r8 = runLocked(8, true, 20);
+  const r16 = runLocked(16, true, 20);
+  assert.ok(r16.lockReads <= 2.2 * r8.lockReads, `lock reads must scale linearly: 8->${r8.lockReads}, 16->${r16.lockReads}`);
+  // Both body 0 and body 1 are locked at 0.
+  assert.equal(r8.b0, 0);
+  assert.equal(r8.b1, 0);
+
+  // Flipping body 0's lock at the same second frees body 0 to reach target0 while body 1 stays locked.
+  const flipped = runLocked(8, false, 20);
+  assert.ok(Math.abs(flipped.b0 - 20) < 0.5, `unlocked body 0 should reach 20, got ${flipped.b0}`);
+  assert.equal(flipped.b1, 0);
+
+  // Positive control: changing body 0's RHS target updates only body 0.
+  const shifted = runLocked(8, false, 30);
+  assert.ok(Math.abs(shifted.b0 - 30) < 0.5, `shifted body 0 should reach 30, got ${shifted.b0}`);
+  assert.equal(shifted.b1, 0);
+
+  // Coupling control: a sum coupling joins only its two coordinates, leaving a third independent hinge out.
+  const threeHinge = drawRig([-1, 0, 0, 0]);
+  const solveCoupled = (coupled: boolean) => {
+    const rig = coupled
+      ? {
+          ...threeHinge,
+          couplings: [{
+            type: "sum" as const,
+            id: "pair",
+            terms: [
+              { coordinate: { of: "j1", axis: "turn" }, factor: 1 },
+              { coordinate: { of: "j2", axis: "turn" }, factor: -1 },
+            ],
+            range: { least: 0, most: 0 },
+          }],
+        }
+      : threeHinge;
+    const timed = timeStaging({
+      ...TRIAL_SETTING,
+      id: `coupled-${coupled}`,
+      end: atMoment("end"),
+      bodies: [placeBody("arm", rig, { place: TRIAL_ORIGIN }, true)],
+      statements: [
+        momentAt("begin", 0),
+        momentAt("end", 1),
+        goalOnValue({ id: "g1", at: atMoment("end"), body: "arm", of: "j1", axis: "turn", value: 15, spread: 0 }),
+      ],
+    });
+    const { pieces } = acceptStaged(layBase(timed));
+    const knot = acceptStaged(solveSecond(timed, {
+      unit: `coupled-${coupled}`,
+      second: 1,
+      pieces,
+      solved: [],
+      stated: () => true,
+      open: [{ body: 0, root: false, coordinates: Int32Array.of(0, 1, 2) }],
+    }));
+    const sizes = knot.asked.map(({ unknowns }) => unknowns.reduce((sum, u) => sum + u.coordinates.length, 0));
+    return { sizes, values: [...knot.pose.bodies[0]!.values] };
+  };
+  const plain = solveCoupled(false);
+  const coupled = solveCoupled(true);
+  assert.deepEqual(plain.sizes, [1]);
+  assert.deepEqual(coupled.sizes, [2]);
+  assert.ok(Math.abs(plain.values[0]! - 15) < 0.5 && plain.values[1] === 0 && plain.values[2] === 0);
+  assert.ok(Math.abs(coupled.values[0]! - 15) < 0.5 && Math.abs(coupled.values[1]! - 15) < 0.5 && coupled.values[2] === 0);
+});
