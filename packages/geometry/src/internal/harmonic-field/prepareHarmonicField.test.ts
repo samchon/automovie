@@ -228,4 +228,30 @@ describe("prepareHarmonicField", (): void => {
     assert.deepEqual(field.vertices, [0]);
     assert.deepEqual([...field.row], [0, -1, -1, -1, -1, -1]);
   });
+
+  test("computes triangle 2*area once per triangle instead of three times", (): void => {
+    const mesh: IGrid = MESHES.sheet!;
+    const triCount: number = mesh.indices.length / 3;
+    const free: Uint8Array = Uint8Array.from(
+      mesh.at,
+      ([, v]: [number, number]): number => (v > 0.01 && v < 0.99 ? 1 : 0),
+    );
+    const origSqrt: (x: number) => number = Math.sqrt;
+    let sqrtCalls: number = 0;
+    Math.sqrt = (x: number): number => {
+      ++sqrtCalls;
+      return origSqrt(x);
+    };
+    try {
+      const field = prepareHarmonicField({ ...mesh, free });
+      assert.ok(field.vertices.length > 0);
+    } finally {
+      Math.sqrt = origSqrt;
+    }
+    // At most 1 sqrt per triangle (old code computed hypotBinary64 up to 3x per triangle -> ~196 calls on 70 tris).
+    assert.ok(
+      sqrtCalls <= triCount,
+      `expected <= ${triCount} sqrt calls (1 per triangle), got ${sqrtCalls}`,
+    );
+  });
 });
