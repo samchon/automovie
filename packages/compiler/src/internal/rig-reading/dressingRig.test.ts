@@ -11,7 +11,7 @@ import type { IMadeRig } from "./IMadeRig";
 const dressingRig = AutoMovieKinematicsRigMaking.dressing;
 
 const fabric: IAutoMovieGarmentFabric = {
-  id: "sheet", density: 0.2, thickness: 0.001, warp: 800, weft: 400, shear: 50, bending: 0.0001, damping: 0.03,
+  id: "sheet", density: 0.2, thickness: 0.001, warp: 800, weft: 400, shear: 50, bending: 0.0001, damping: 0.03, friction: 0,
 };
 
 /** A tube 0.2 m high, sewn from two panels 0.3 m wide whose warp runs upright. */
