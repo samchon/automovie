@@ -46,7 +46,8 @@ import { placeTold } from "./placeTold";
 import { preparePlaces } from "./preparePlaces";
 import { preparePlannedHorizon } from "./preparePlannedHorizon";
 import { readBegunTies } from "./readBegunTies";
-import { markUnread, unreadParts } from "./unreadParts";
+import { markUnread } from "./markUnread";
+import { unreadParts } from "./unreadParts";
 
 /**
  * Play a staging from one decision to the next, and join what was played.

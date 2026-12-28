@@ -15,7 +15,7 @@ import { playStated } from "../test/playStated";
 import { atMoment } from "../test/trial/atMoment";
 import { createReachRig } from "../test/trial/createReachRig";
 import { spanOf } from "../test/trial/spanOf";
-import { prepareGrowth } from "./assumedGrowth";
+import { prepareGrowth } from "./prepareGrowth";
 import { reportHeld } from "./reportHeld";
 import { reportLimits } from "./reportLimits";
 

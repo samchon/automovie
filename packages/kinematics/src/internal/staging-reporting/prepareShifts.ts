@@ -9,7 +9,7 @@ import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import { statementBodies } from "./statementBodies";
 
 /**
- * The manners that move the time or the place of a statement within an interval.
+ * Index the manners that move the time or the place of a statement within an interval.
  *
  * A statement is judged as it was declared, so what such a manner takes from it is a miss, and
  * the manner is its cause. One that names no statements bears on all that its body takes

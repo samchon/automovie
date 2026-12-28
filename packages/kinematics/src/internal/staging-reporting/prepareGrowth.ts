@@ -10,7 +10,7 @@ import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import { keyedCoordinates } from "./keyedCoordinates";
 import { statedRates } from "./statedRates";
 
-/** Prepare the growth questions for one report. */
+/** Index the possible sources of correction growth for one report. */
 export function prepareGrowth(
   context: IMeasureContext,
   reads: IAutoMovieResolvedReads,

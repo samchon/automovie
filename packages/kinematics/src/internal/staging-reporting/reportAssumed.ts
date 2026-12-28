@@ -8,7 +8,7 @@ import type {
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import { askedTime } from "./askedTime";
 import { assumedBearing } from "./assumedBearing";
-import type { prepareGrowth } from "./assumedGrowth";
+import type { prepareGrowth } from "./prepareGrowth";
 import { assumedPlace } from "./assumedPlace";
 import { assumedPose } from "./assumedPose";
 import { assumedRest } from "./assumedRest";
