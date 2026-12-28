@@ -43,6 +43,10 @@ export function readHumanNose({ head, lids, mouth }: ReturnType<typeof layHumanF
   readonly cut: IDistance;
   readonly ridge: IDistance;
   readonly side: (ahead: number, over: number) => number;
+  /** The same head and lips joined to both lids, before the nasal joins. */
+  readonly cheek: IDistance;
+  /** A single unblended original sketch, in the same frame as the join. */
+  readonly original: (name: "head" | "lids") => IDistance;
   readonly describe: (point: AutoMovieVector3Tuple) => string;
 } {
   const { nose } = head;
@@ -78,18 +82,34 @@ export function readHumanNose({ head, lids, mouth }: ReturnType<typeof layHumanF
     const { tree, mirror, used } = composeHumanSkin(part, sketches);
     return [...previous, [[...used].join("+"), AutoMovieGeometryLoftAssembly.prepareDistance(tree, mirror)]];
   }
+  function originals(): NonNullable<typeof leaves> {
+    return leaves ??= Object.entries(sketches).filter(([key]) => key !== "nostril").map(([key, sketch]) =>
+      [key, key === "nose" ? bridge : AutoMovieGeometryLoftAssembly.prepareDistance(sketch)] as const);
+  }
+  function prefixes(): NonNullable<typeof stages> {
+    return stages ??= joins(node.children[0]!);
+  }
+  let cheek: IDistance | undefined;
   return {
     node, sketches, body, cut,
+    cheek: (point) => {
+      if (!cheek) {
+        const before = prefixes().find(([key]) => key.includes("lids") && !key.includes("nose"));
+        assert.ok(before, "Expected the joined cheek before the nasal ridge");
+        cheek = before[1];
+      }
+      return cheek(point);
+    },
+    original: (name) => originals().find(([key]) => key === name)![1],
     ridge: bridge,
     // Only a failed observation needs the individual parts. A positive
     // distance to every part at a joined crossing measures blend growth.
     describe: (point) => {
-      leaves ??= Object.entries(sketches).filter(([key]) => key !== "nostril").map(([key, sketch]) =>
-        [key, key === "nose" ? bridge : AutoMovieGeometryLoftAssembly.prepareDistance(sketch)] as const);
-      stages ??= joins(node.children[0]!);
+      const parts = originals();
+      const joinsSoFar = prefixes();
       return `at ${point} mm, before cutting ${body(point)}, after cutting ${cut(point)}, ` +
-        `joins ${stages.map(([key, read]) => `${key} ${read(point)}`).join(", ")}, ` +
-        `original parts ${leaves.map(([key, read]) => `${key} ${read(point)}`).join(", ")}`;
+        `joins ${joinsSoFar.map(([key, read]) => `${key} ${read(point)}`).join(", ")}, ` +
+        `original parts ${parts.map(([key, read]) => `${key} ${read(point)}`).join(", ")}`;
     },
     side: (ahead, over) => {
       const at = (x: number): number => body(nose.place(x, ahead * nose.long, -over * nose.long));
