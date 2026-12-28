@@ -9,9 +9,11 @@ const NECK = { female: 103 / 106, male: 123 / 117 } as const;
 
 /** The two upper bellies divide the distance from the umbilicus to the lower ribs. */
 const NAVEL = 1.057;
-const RIBS = 1.804;
 /** Both calipers and the tape over the bust belong to the same rib section, even when the upright tape moves it. */
 const CHEST = 2.018;
+/** Distance from the point down to the fold in bones. */
+const FOLD = 0.242;
+const RIBS = CHEST - FOLD;
 const HALF = (RIBS - NAVEL) / 4;
 const RECTUS = {
   direction: 68.4, tissue: "muscle", abdomen: true, height: 0.075,
@@ -126,7 +128,8 @@ export const HUMAN_TRUNK_FORM: IHumanLimbForm = {
   hip: { crotch: -0.526, seat: 0.196, highHip: 0.773, waist: 1.346, end: CHEST },
   // ESTIMATE: one third of the front quadrant outwards from the bust point. A broader base reaches the side caliper
   // on a shallow chest and makes the fit trade the projection of the bust for squarer ribs.
-  breast: { place: CHEST, half: 30, fold: 0.242, upper: 0.48 },
+  // The lower pole ends on the rib tape. A longer fold adds projection to the given girth of the bare ribs.
+  breast: { place: CHEST, half: 30, fold: FOLD, upper: 0.48 },
   // Behind, the floor closes in half an ellipse (power 2) so the cleft arches under without a level step behind the thighs.
   // In front, the pubis hangs fuller (front 2.7) before turning under, avoiding a recessed dark hollow or side-view notch above the crotch.
   // ESTIMATE for adults and minors of both sexes.

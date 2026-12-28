@@ -180,6 +180,9 @@ test.each([
   const trunk = layHumanTrunk(joints, body, [], undefined, floor);
   const { tube, form } = trunk;
   const { place, fold } = form.breast!;
+  // A guide for the back alone carries a copy of the next girth, without measuring it.
+  const ribs = form.stations.find((s) => !s.alone && s.girth.underbustCircumference === 1)!;
+  assert.equal(place - fold, ribs.place);
   const { rows } = prepareHumanBodyDrawing(body).torso(trunk);
   const read = (points: readonly AutoMovieVector3Tuple[]) => {
     const median = Math.max(...points.filter(([x]) => Math.abs(x) < 1e-6).map((p) => p[2]));
