@@ -52,11 +52,12 @@ export namespace AutoMovieGeometryTolerance {
     const ey: number = expected.y / eScale;
     const ez: number = expected.z / eScale;
     const ew: number = expected.w / eScale;
-    // Relative quaternion conj(expected) * actual: norms cancel identically in atan2(|vec|, |w|)
-    // with zero 1 - cos(h) cancellation and exact 0 for equal/antipodal non-axis scaled inputs.
-    const rx: number = ax * ew - ay * ez + az * ey - aw * ex;
-    const ry: number = ax * ez + ay * ew - az * ex - aw * ey;
-    const rz: number = -ax * ey + ay * ex + az * ew - aw * ez;
+    // Relative quaternion actual * conj(expected): pairing antisymmetric differences before
+    // summing cancels identically to 0 for any 4-component equal/antipodal scaled quaternion,
+    // and norms cancel identically in atan2(|vec|, |w|) with zero 1 - cos(h) cancellation.
+    const rx: number = (ax * ew - aw * ex) + (az * ey - ay * ez);
+    const ry: number = (ay * ew - aw * ey) + (ax * ez - az * ex);
+    const rz: number = (az * ew - aw * ez) + (ay * ex - ax * ey);
     const rw: number = ax * ex + ay * ey + az * ez + aw * ew;
     const sinHalf: number = hypotBinary64(rx, ry, rz);
     if (sinHalf === 0) return 0;
@@ -66,9 +67,9 @@ export namespace AutoMovieGeometryTolerance {
   /**
    * Shortest orientation difference between two quaternions, in degrees.
    *
-   * Evaluates `2 * atan2(|vec(conj(expected) * actual)|, |w(conj(expected) * actual)|)`
-   * so equal and antipodal (including non-axis and scaled) quaternions evaluate to exact `0`
-   * without normalization or `1 - cos` cancellation loss. Returns `NaN` on invalid inputs.
+   * Evaluates `2 * atan2(|vec(actual * conj(expected))|, |w(actual * conj(expected))|)`
+   * so equal and antipodal (including 4-component non-axis and scaled) quaternions evaluate
+   * to exact `0` without normalization or `1 - cos` cancellation loss. Returns `NaN` on invalid inputs.
    */
   export function rotationErrorDegrees(
     actual: IAutoMovieQuaternion,

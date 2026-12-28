@@ -33,6 +33,20 @@ describe("AutoMovieGeometryTolerance", () => {
     assert.equal(Tol.rotationErrorDegrees(diag, scaledDiag), 0);
     assert.equal(Tol.withinRotation(diag, negDiag, 0), true);
     assert.equal(Tol.withinRotation(diag, scaledDiag, 0), true);
+    // 4-component non-axis quaternions where left-associated subtraction would leave rounding residual.
+    for (const q of [
+      { x: 0.1, y: 0.7, z: 0.8, w: 1 },
+      { x: 0.1, y: 1, z: 1, w: 1 },
+    ] as const) {
+      const neg: IAutoMovieQuaternion = { x: -q.x, y: -q.y, z: -q.z, w: -q.w };
+      const scaled: IAutoMovieQuaternion = { x: 4 * q.x, y: 4 * q.y, z: 4 * q.z, w: 4 * q.w };
+      assert.equal(Tol.rotationErrorDegrees(q, q), 0);
+      assert.equal(Tol.rotationErrorDegrees(q, neg), 0);
+      assert.equal(Tol.rotationErrorDegrees(q, scaled), 0);
+      assert.equal(Tol.withinRotation(q, q, 0), true);
+      assert.equal(Tol.withinRotation(q, neg, 0), true);
+      assert.equal(Tol.withinRotation(q, scaled, 0), true);
+    }
 
     // Exact angle calibration at 90 deg and 180 deg.
     assert.ok(Math.abs(Tol.rotationErrorDegrees(turnY(90), turnY(0)) - 90) < 1e-12);
@@ -45,19 +59,35 @@ describe("AutoMovieGeometryTolerance", () => {
     const wrappedQ: IAutoMovieQuaternion = { x: 0, y: 0, z: M.sin(wrappedH), w: M.cos(wrappedH) };
     assert.equal(Tol.withinRotation(wrappedQ, id), true);
     assert.equal(Tol.withinRotation(wrappedQ, negId), true);
-    for (const deg of [-0.5, 0.5] as const) {
-      const h: number = M.radians(deg) / 2;
-      const q: IAutoMovieQuaternion = { x: 0, y: 0, z: M.sin(h), w: M.cos(h) };
-      const negQ: IAutoMovieQuaternion = { x: -q.x, y: -q.y, z: -q.z, w: -q.w };
-      assert.equal(Tol.withinRotation(q, id), true, `expected ${deg} deg vs id to pass`);
-      assert.equal(Tol.withinRotation(negQ, id), true, `expected -q at ${deg} deg vs id to pass`);
-    }
-    for (const deg of [-0.51, 0.51, -0.500001, 0.500001] as const) {
-      const h: number = M.radians(deg) / 2;
-      const q: IAutoMovieQuaternion = { x: 0, y: 0, z: M.sin(h), w: M.cos(h) };
-      const negQ: IAutoMovieQuaternion = { x: -q.x, y: -q.y, z: -q.z, w: -q.w };
-      assert.equal(Tol.withinRotation(q, id), false, `expected ${deg} deg vs id to fail`);
-      assert.equal(Tol.withinRotation(negQ, id), false, `expected -q at ${deg} deg vs id to fail`);
+    for (const axis of ["x", "y", "z"] as const) {
+      for (const deg of [-0.5, 0.5] as const) {
+        const h: number = M.radians(deg) / 2;
+        const s: number = M.sin(h);
+        const q: IAutoMovieQuaternion = {
+          x: axis === "x" ? s : 0,
+          y: axis === "y" ? s : 0,
+          z: axis === "z" ? s : 0,
+          w: M.cos(h),
+        };
+        const negQ: IAutoMovieQuaternion = { x: -q.x, y: -q.y, z: -q.z, w: -q.w };
+        assert.equal(Tol.withinRotation(q, id), true, `expected ${axis} ${deg} deg vs id to pass`);
+        assert.equal(Tol.withinRotation(negQ, id), true, `expected -q ${axis} ${deg} deg vs id to pass`);
+        assert.equal(Tol.withinRotation(q, negId), true, `expected ${axis} ${deg} deg vs -id to pass`);
+      }
+      for (const deg of [-0.51, 0.51, -0.500001, 0.500001] as const) {
+        const h: number = M.radians(deg) / 2;
+        const s: number = M.sin(h);
+        const q: IAutoMovieQuaternion = {
+          x: axis === "x" ? s : 0,
+          y: axis === "y" ? s : 0,
+          z: axis === "z" ? s : 0,
+          w: M.cos(h),
+        };
+        const negQ: IAutoMovieQuaternion = { x: -q.x, y: -q.y, z: -q.z, w: -q.w };
+        assert.equal(Tol.withinRotation(q, id), false, `expected ${axis} ${deg} deg vs id to fail`);
+        assert.equal(Tol.withinRotation(negQ, id), false, `expected -q ${axis} ${deg} deg vs id to fail`);
+        assert.equal(Tol.withinRotation(q, negId), false, `expected ${axis} ${deg} deg vs -id to fail`);
+      }
     }
 
     // Measured poses below, near/at and above 0.5 deg inclusive.
