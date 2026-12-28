@@ -24,15 +24,19 @@ export function leaveUnread(
     )
       return true;
     const { may, reads: inputs, moves } = reads.statements[number]!;
-    // A scalar channel moves no link. Its only writer can be left out when no other
-    // statement, tie, decision or requested output reads the channel.
+    // On a fixed root the demand trace already names every ancestor of a
+    // requested link. An independent, unread branch cannot move that link.
     if (statement.aim.type === "measure" && statement.aim.measure.type === "coordinate" &&
       inputs.length === 1 && moves.length === 1 && inputs[0] === moves[0] && may.length === 1 &&
       !tied.has(moves[0]!) && !used.has(moves[0]!)) {
       const { body, coordinates } = may[0]!;
       const coordinate = coordinates[0]!;
-      if (staging.bodies[body]!.rig.coordinates[coordinate]?.motion === "channel" &&
-        reads.bodies[body]!.coordinates[coordinate]!.length === 1) return false;
+      const owner = staging.bodies[body]!;
+      if (
+        (owner.rig.coordinates[coordinate]?.motion === "channel" ||
+          (owner.fixed && !may[0]!.root && coordinates.length === 1)) &&
+        reads.bodies[body]!.coordinates[coordinate]!.length === 1
+      ) return false;
     }
     return may.length === 0 ||
       may.some(({ body }): boolean => needed.has(body));

@@ -21,12 +21,16 @@ import { HORSE_TROTS_STAGING } from "../internal/test/HORSE_TROTS_STAGING";
 import { PERSON_LIFTS_STAGING } from "../internal/test/PERSON_LIFTS_STAGING";
 import { TWO_LEGGED_RIG } from "../internal/test/TWO_LEGGED_RIG";
 import { acceptStaged } from "../internal/test/acceptStaged";
+import { askPose } from "../internal/test/askPose";
+import { drawChain } from "../internal/test/drawChain";
+import { stateBodies } from "../internal/test/stateBodies";
 import { drawRig } from "../internal/test/drawRig";
 import { measureApart } from "../internal/test/measureApart";
 import { placeFrame } from "../internal/test/placeFrame";
 import { readStaged } from "../internal/test/readStaged";
 import { relateBodies } from "../internal/test/relateBodies";
 import { AutoMovieKinematicsMotionDemand } from "./AutoMovieKinematicsMotionDemand";
+import { AutoMovieKinematicsPoseSolve } from "./AutoMovieKinematicsPoseSolve";
 import { AutoMovieKinematicsSolveOrder } from "./AutoMovieKinematicsSolveOrder";
 import { AutoMovieKinematicsStatementReads } from "./AutoMovieKinematicsStatementReads";
 
@@ -42,6 +46,57 @@ describe("Order of solving", (): void => {
   /** What each body has without its root, as if a movement of the mass had placed it. */
   const joints = (staging: IAutoMovieResolvedStaging): readonly IAutoMovieResolvedPart.IUnknown[] =>
     staging.bodies.map((body, index) => ({ body: index, root: false, coordinates: Int32Array.from(body.rig.coordinates, (_, number) => number) }));
+
+  test.each([8, 16])("one requested hinge among %i independent limbs keeps only its live rows", (count) => {
+    const siblings = Array.from({ length: count }, (_, i) => i + 1);
+    for (const mode of ["single", "coupled", "required", "whole", "single"]) {
+      const chain = drawChain("panel", siblings.map(() => ({ length: 0.1 })));
+      const rig: IAutoMovieRig = {
+        ...chain,
+        joints: chain.joints!.map((joint) => ({ ...joint, parent: "base" })),
+        couplings: mode !== "coupled" ? [] : [{
+          type: "sum", id: "geared", range: { least: 0, most: 0 },
+          terms: [{ coordinate: { of: "joint-1" }, factor: 1 }, { coordinate: { of: "joint-2" }, factor: -1 }],
+        }],
+      };
+      const scene = stateBodies({
+        bodies: [{ rig, fixed: true }],
+        statements: siblings.map((i) => ({
+          type: "goal", id: "set-" + i, when: { type: "moment", at: { type: "instant", id: "start" } },
+          ...(mode === "required" && i === 2 ? { required: true } : {}),
+          aim: {
+            type: "measure", within: { least: 15, most: 15 },
+            measure: { type: "coordinate", coordinate: { body: "panel", of: "joint-" + i } },
+          },
+        })),
+      });
+      const { staging } = scene;
+      const reads = acceptStaged(AutoMovieKinematicsStatementReads.find({ staging }));
+      const link = staging.bodies[0]!.rig.links.findIndex(({ id }) => id === "link-1");
+      const demand = acceptStaged(AutoMovieKinematicsMotionDemand.trace({
+        staging, reads,
+        outputs: [{ body: 0, links: mode === "whole" ? null : Int32Array.of(link), channels: null, from: 0, to: 1 }],
+      }));
+      const active = numbers(staging, siblings.map((i) => "set-" + i));
+      const selected = order(staging, { reads, active, demand });
+      const rows = selected.parts.flatMap(({ statements }) => Array.from(statements)).sort((a, b) => a - b);
+      const wanted = mode === "whole" ? count : mode === "single" ? 1 : 2;
+      assert.deepEqual([...demand.statements].filter((i) => active.includes(i)), [...active.slice(0, wanted)], mode);
+      assert.deepEqual(rows, [...active.slice(0, wanted)], mode);
+      assert.equal(selected.parts.length, mode === "coupled" ? 1 : wanted);
+      let columns = 0;
+      for (const part of selected.parts) {
+        const unknowns = part.unknowns.flatMap((one) => [...one.coordinates]);
+        columns += unknowns.length;
+        const solved = acceptStaged(AutoMovieKinematicsPoseSolve.solve(askPose(scene, { part })));
+        assert.equal(solved.stopped, "settled");
+        assert.ok(solved.answers.every(({ outcome }) => outcome.type === "met"));
+        for (const coordinate of unknowns)
+          assert.ok(Math.abs(solved.pose.bodies[0]!.values[coordinate]! - 15) < 1e-8);
+      }
+      assert.equal(columns, wanted);
+    }
+  });
 
   test("a body that is held whole follows without a solve, unless it has to share a miss", (): void => {
     const declared: IAutoMovieStaging = {
