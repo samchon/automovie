@@ -111,20 +111,52 @@ describe("A number inside a moment", (): void => {
     assert.ok(result.value.statements.some(({ statement }) => statement.id === "late"));
   });
 
-  test("names the same moment for a statement that is read later", (): void => {
-    withTimed(createDrive([mark("dyadic", after(byHaste(0.25, 0.75))), mark("tabled", after(byHaste(0.4, 0.8))), manner(0.5, "dyadic", "tabled")]), ({ staging, schedule }) => {
+  test("confirms a single manner within an undecided choice using that trial's bounds", (): void => {
+    const read = (start: number) => readStaged(createDrive([{
+      type: "choice", id: "which", at: atMoment("begin"),
+      groups: [{
+        id: "first", when: {
+          type: "within", measure: { type: "distance", from: TRIAL_WORLD, to: onBody("box") },
+          within: { most: 1 },
+        },
+        statements: [
+          mark("late", { type: "instant", id: "half", offset: byHaste(0.4, 0.8) }),
+          { ...manner(0, "late"), during: spanOf(after({ ...byHaste(start, start + 0.1), otherwise: start })) },
+        ],
+      }, { id: "other", statements: [] }],
+    }]));
+    const inside = read(0.1);
+    const outside = read(2.5);
+    if (!inside.success) assert.fail(JSON.stringify(inside.errors));
+    assert.deepEqual(inside.warnings?.filter(({ kind }) => kind === "ambiguous").map(({ segments }) => segments), [
+      ["statements", 4, "groups", 0, "statements", 1, "during"],
+    ]);
+    assert.equal(outside.success, false);
+    assert.ok(outside.errors.some(({ reason }) => reason.includes("does not count")));
+  });
+
+  test("names a dyadic table moment by its exact offset", (): void => {
+    withTimed(createDrive([mark("dyadic", after(byHaste(0.25, 0.75))), manner(0.5, "dyadic")]), ({ staging, schedule }) => {
       const exact = resolveStatement({
         staging,
         statement: { type: "condition", id: "asksDyadic", when: { type: "moment", at: after(0.5) }, that: { type: "active", statement: "drives" } },
       });
       assert.equal(exact.success, true);
       near(schedule.seconds[exact.value.from]!, 0.5, 1e-12, "exact dyadic moment");
+    });
+  });
 
+  test("names the same moment for a statement that is read later", (): void => {
+    withTimed(createDrive([mark("late", after(byHaste(0.4, 0.8))), manner(0.5, "late")]), ({ staging, schedule }) => {
       const interpolated = resolveStatement({
         staging,
         statement: { type: "condition", id: "asks", when: { type: "moment", at: after(0.6) }, that: { type: "active", statement: "drives" } },
       });
       assert.ok(interpolated.success);
+      const original = staging.durations.find(({ statement }) => statement?.path[0] === "late");
+      assert.ok(original);
+      assert.equal(interpolated.value.from, original.from);
+      assert.equal(interpolated.value.to, original.from);
       near(schedule.seconds[interpolated.value.from]!, 0.6, 1e-12, "the moment that the table made");
       const absent = resolveStatement({
         staging,
@@ -133,6 +165,53 @@ describe("A number inside a moment", (): void => {
       assert.equal(absent.success, false);
       assert.ok(absent.errors.some(({ kind }) => kind === "reference"));
     });
+  });
+
+  test("keeps both rounding ties in either declaration order and rejects competing moments", (): void => {
+    const ask = (staging: ITimed["staging"], offset: number) => resolveStatement({
+      staging,
+      statement: { type: "condition", id: "asks", when: { type: "moment", at: after(offset) }, that: { type: "active", statement: "drives" } },
+    });
+    const results = [false, true].map((reverse) => {
+      const read = (left: number, middle: number, right: number, exact: boolean) => {
+        const first = mark("a", after(byHaste(left, middle)));
+        const second = mark("b", after(byHaste(middle, right)));
+        return acceptStaged(readStaged(createDrive([
+          ...reverse ? [second, first] : [first, second],
+          ...exact ? [mark("literal", after(middle))] : [],
+          manner(0.5, "a", "b"),
+        ])));
+      };
+      const one = read(0.6, 0.6000000000000001, 0.6000000000000002, false);
+      const original = acceptStaged(ask(one, 0.6000000000000001)).from;
+      const competing = ask(read(0.5999999999999999, 0.6, 0.6000000000000001, false), 0.6);
+      const three = read(0.5999999999999999, 0.6, 0.6000000000000001, true);
+      const literal = acceptStaged(ask(three, 0.6)).from;
+      assert.notEqual(literal, acceptStaged(ask(three, 0.5999999999999999)).from);
+      assert.notEqual(literal, acceptStaged(ask(three, 0.6000000000000001)).from);
+      return [
+        ...[0.6, 0.6000000000000002].map((offset) => {
+          const result = ask(one, offset);
+          return result.success && result.value.from === original && result.value.to === original;
+        }),
+        !competing.success && competing.errors.some(({ kind }) => kind === "ambiguous"),
+      ];
+    });
+    assert.deepEqual(results, [[true, true, true], [true, true, true]]);
+  });
+
+  test("rejects a final addition tie when the original rows give a unique nearest offset", (): void => {
+    const staging = acceptStaged(readStaged(createDrive([
+      mark("quarter", after(byHaste(2 ** -54, 1))), manner(0.5, "quarter"),
+    ])));
+    const ask = (offset: number) => resolveStatement({
+      staging,
+      statement: { type: "condition", id: "asks", when: { type: "moment", at: after(offset) }, that: { type: "active", statement: "drives" } },
+    });
+    assert.ok(ask(0.5).success);
+    const other = ask(0.5000000000000001);
+    assert.equal(other.success, false);
+    assert.ok(other.errors.some(({ kind }) => kind === "reference"));
   });
 
   test("prefers exact offsets and never merges nearby authored moments", (): void => {
@@ -230,6 +309,19 @@ describe("A number inside a moment", (): void => {
 });
 
 describe("A number inside a frame, a rotation or a vector", (): void => {
+  test("adds a measured displacement along the authored direction to independent axes", (): void => {
+    const shift = { y: 2, along: { direction: { x: 3, y: 0, z: -4 }, distance: byHaste(4, 6) } };
+    const push = last([manner(0.5, "push"), {
+      type: "influence", id: "push", when: spanOf(atMoment("begin")),
+      law: {
+        type: "force", in: TRIAL_WORLD, force: { x: 1, y: 0, z: 0 },
+        at: { type: "offset", from: onBody("box"), by: TRIAL_ORIGIN, shift },
+      },
+    }]);
+    assert.ok(push.type === "influence" && push.law.type === "force" && push.law.at.type === "offset");
+    assert.deepEqual(push.law.at.shift, { x: 3, y: 2, z: -4 });
+  });
+
   test("follows the value of a manner", (): void => {
     const push = last([manner(0.5, "push"), {
       type: "influence", id: "push", when: spanOf(atMoment("begin")),

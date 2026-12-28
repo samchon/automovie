@@ -142,6 +142,7 @@ const lengths: StatementField = record({
   x: number(),
   y: number(),
   z: number(),
+  along: record({ direction: direction("in"), distance: number() }),
 });
 const tied: StatementField = union({
   coordinate: { coordinate },

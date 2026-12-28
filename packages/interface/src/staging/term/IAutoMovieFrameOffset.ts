@@ -3,6 +3,7 @@ import type { IAutoMovieStagingNumber } from "../number/IAutoMovieStagingNumber"
 import type { IAutoMovieFrameReference } from "./IAutoMovieFrameReference";
 import type { IAutoMovieScatter } from "./IAutoMovieScatter";
 import type { IAutoMovieStagingRotation } from "./IAutoMovieStagingRotation";
+import type { IAutoMovieStagingVector3 } from "./IAutoMovieStagingVector3";
 
 /** A frame placed in another one by a fixed transform. */
 export interface IAutoMovieFrameOffset {
@@ -41,5 +42,17 @@ export namespace IAutoMovieFrameOffset {
 
     /** Along `+Z`. */
     readonly z?: IAutoMovieStagingNumber;
+
+    /** A further displacement along a direction. Absent, only the axes count. */
+    readonly along?: IAutoMovieFrameOffset.IAlong;
+  }
+
+  /** A distance along a direction in the same axes as the shift. */
+  export interface IAlong {
+    /** Only the direction counts. A zero vector adds no displacement. */
+    readonly direction: IAutoMovieStagingVector3;
+
+    /** Metres along the direction. A negative value moves the other way. */
+    readonly distance: IAutoMovieStagingNumber;
   }
 }

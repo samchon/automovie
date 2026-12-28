@@ -154,7 +154,16 @@ function findResolved(
   const key: string = `${base} ${offset}`;
   if (reading.closed && !reading.derived.has(key)) {
     const alternate: number | undefined = reading.derived.get(`tie ${key}`);
-    if (alternate !== undefined && alternate >= 0) return alternate;
+    if (alternate !== undefined) {
+      if (alternate < 0)
+        Reading.addFinding(report, {
+          kind: "ambiguous", segments, value: offset,
+          expected: "One moment at this offset",
+          reason: "Two different interpolated moments are equally near this offset.",
+          fix: "Name one of the two moments by its exact offset.",
+        });
+      return alternate;
+    }
   }
   const foundOffset: number = derive(key, segments, (): number => {
     const owner: IAutoMovieStagingAddress | null = reading.moments[base]!.statement;
@@ -171,8 +180,17 @@ function findResolved(
     const offsetTie: number | undefined = reading.offsetTies.get(
       ownMomentKey(reader.address, segments.join(".")),
     );
-    if (offsetTie !== undefined)
-      reading.moments[foundOffset] = { ...reading.moments[foundOffset]!, offsetTie };
+    if (offsetTie !== undefined) {
+      const moment = reading.moments[foundOffset]!;
+      const known = moment.offsetTies;
+      if (!known?.includes(offsetTie))
+        reading.moments[foundOffset] = {
+          ...moment,
+          offsetTies: known === undefined
+            ? [offsetTie]
+            : [Math.min(known[0]!, offsetTie), Math.max(known[0]!, offsetTie)],
+        };
+    }
   }
   return foundOffset;
 
@@ -260,12 +278,11 @@ function findResolved(
         named,
       );
     }
-    // A missing source belongs to this occurrence. Its dependants share the
-    // failure in this report. A cycle witness depends on the active path.
+    // A failed guard can be shared only once the whole occurrence has
+    // returned and no other member of the cycle can change its witness.
     if (result < 0) {
-      for (let index: number = errorsBefore; index < report.errors.length; ++index)
-        if (report.errors[index]!.kind === "cycle") return result;
-      rememberEdge(entry, side, result);
+      if (reading.resolvedEdges?.get(entry)?.get(`guard:${name.join(".")}`) === result)
+        rememberEdge(entry, side, result);
     } else if (
       report.errors.length === errorsBefore &&
       report.warnings.length === warningsBefore &&
@@ -442,6 +459,12 @@ function findResolved(
     const key: string = ownMomentKey(target.address, slot);
     if (openSet.has(key)) {
       const at: number = open.indexOf(key);
+      // A self-reference always closes at its own field. Longer cycles
+      // have a different closing field for each entry into the ring.
+      if (at + 1 < open.length) {
+        const members = (reading.cycleMembers ??= new Set());
+        for (let i: number = at; i < open.length; ++i) members.add(open[i]!);
+      }
       Reading.addFinding(report, {
         kind: "cycle",
         segments,
@@ -460,8 +483,9 @@ function findResolved(
     const moment: number = find();
     open.pop();
     openSet.delete(key);
-    if (
-      moment >= 0 &&
+    if (moment < 0) {
+      if (!reading.cycleMembers?.has(key)) rememberEdge(target, cacheSlot, moment);
+    } else if (
       report.errors.length === errorsBefore &&
       report.warnings.length === warningsBefore &&
       report.told.length === toldBefore

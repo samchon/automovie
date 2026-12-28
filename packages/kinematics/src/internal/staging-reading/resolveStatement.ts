@@ -146,11 +146,13 @@ function readAgainst(
         JSON.stringify(owner) === JSON.stringify(all[from]!.statement)
       ) {
         reading.derived.set(`${from} ${least}`, to);
-        const other: number | undefined = all[to]!.offsetTie;
-        if (other === undefined) continue;
-        const key: string = `tie ${from} ${other}`;
-        const prior: number | undefined = reading.derived.get(key);
-        reading.derived.set(key, prior === undefined || prior === to ? to : -1);
+        const ties = all[to]!.offsetTies;
+        if (ties === undefined) continue;
+        for (const other of ties) {
+          const key: string = `tie ${from} ${other}`;
+          const prior: number | undefined = reading.derived.get(key);
+          reading.derived.set(key, prior === undefined || prior === to ? to : -1);
+        }
       }
   }
 }

@@ -6,6 +6,7 @@ import type {
 import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
 import type { IReadingTrial } from "./IReadingTrial";
+import { admitManner } from "./admitManner";
 import { boundTracks } from "./boundTracks";
 import { boundWays } from "./boundWays";
 import { listStatements } from "./listStatements";
@@ -34,10 +35,12 @@ export function readTrial(
     operands: undefined,
     open: [...reading.open],
     openSet: undefined,
+    cycleMembers: undefined,
     resolvedEdges: undefined,
     tableRows: undefined,
     mannerTargets: undefined,
-    pendingManners: undefined,
+    pendingManners: new Map(),
+    resolved: undefined,
     offsetTies: undefined,
     manners: [...reading.manners],
     moments: [...reading.moments],
@@ -74,5 +77,11 @@ export function readTrial(
   );
   boundWays(trial);
   boundTracks(trial);
+  if (reading.resolved && read.length === trial.numbered.length - reading.numbered.length) {
+    // Trial entries retain the numbers of the enclosing declarations.
+    // Only the suffix belongs to this trial, including its own bounds.
+    trial.resolved = [...reading.resolved, ...read];
+    admitManner.confirm(trial, trial.resolved);
+  }
   return { reading: trial, statements: read };
 }

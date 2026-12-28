@@ -1,5 +1,6 @@
 import type { PlainStatement } from "./PlainStatement";
 import { addShift } from "./addShift";
+import { readShift } from "./readShift";
 
 /** Add the shift of each point of a way to its place, so nothing after this step knows of shifts. */
 export function foldShifts(statement: PlainStatement): PlainStatement {
@@ -13,7 +14,7 @@ export function foldShifts(statement: PlainStatement): PlainStatement {
       points: course.points.map(({ shift, ...point }) =>
         shift === undefined
           ? point
-          : { ...point, place: addShift(point.place, shift) },
+          : { ...point, place: addShift(point.place, readShift.fold(shift)) },
       ),
     },
   };

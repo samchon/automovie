@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryBinary64Operations as Binary,
   AutoMovieGeometryMath,
   AutoMovieGeometryRigReadingOperations as Reading,
   AutoMovieGeometryRigidTransform as Rigid,
@@ -225,7 +226,18 @@ export function plainNumber(
         : low.value - (result - step);
       if (error !== 0) {
         const other: number = AutoMovieGeometryMath.adjacentFloat64(result, error > 0);
-        if (other - result === 2 * error)
+        // Earlier subtractions, division and multiplication may also have
+        // rounded. Compare the original weighted sum to the midpoint after
+        // clearing its positive denominator, without rounding the products.
+        if (
+          other - result === 2 * error &&
+          Binary.binary64SumProductsSign([
+            [2, high.at, low.value], [-2, at, low.value],
+            [2, at, high.value], [-2, low.at, high.value],
+            [-high.at, result], [-high.at, other],
+            [low.at, result], [low.at, other],
+          ]) === 0
+        )
           (reading.offsetTies ??= new Map()).set(
             ownMomentKey(entry.address, segments.slice(0, -1).join(".")),
             other,

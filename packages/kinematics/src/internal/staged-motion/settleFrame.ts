@@ -9,6 +9,7 @@ import type { PlainFrame } from "../staging-reading/PlainFrame";
 import type { ReadOperand } from "../staging-reading/ReadOperand";
 import { orientOffset } from "../staging-reading/orientOffset";
 import { readMoment } from "../staging-reading/readMoment";
+import { readShift } from "../staging-reading/readShift";
 import type { SettledRange } from "./SettledRange";
 import { settledReader } from "./settledReader";
 
@@ -50,7 +51,7 @@ export function settleFrame(
           read,
         );
         return shift
-          ? { ...rest, from, by, shift: settleShift(shift, [...place, "shift"]) }
+          ? { ...rest, from, by, shift: readShift.axes(shift, [...place, "shift"], read) }
           : { ...rest, from, by };
       }
       case "carried":
@@ -118,20 +119,4 @@ export function settleFrame(
     return read(value, place) ?? 0;
   }
 
-  /** Take the axes of a shift that have a number. */
-  function settleShift(
-    shift: NonNullable<Extract<IAutoMovieFrameReference, { readonly type: "offset" }>["shift"]>,
-    place: Reading.ReadingPath,
-  ): { readonly x?: number; readonly y?: number; readonly z?: number } {
-    return Object.fromEntries(
-      (["x", "y", "z"] as const).flatMap(
-        (axis): readonly (readonly [string, number])[] => {
-          const value = shift[axis];
-          if (value === undefined) return [];
-          const settled: number | null = read(value, [...place, axis]);
-          return settled === null ? [] : [[axis, settled]];
-        },
-      ),
-    );
-  }
 }

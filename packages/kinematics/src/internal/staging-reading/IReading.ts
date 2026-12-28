@@ -104,6 +104,9 @@ export interface IReading {
   /** O(1) membership mirror of `open` for cycle checks. */
   openSet?: Set<string>;
 
+  /** Edges whose closing witness depends on which other edge was visited first. */
+  cycleMembers?: Set<string>;
+
   /** Pure resolved edge moments per occurrence and slot for this reading. */
   resolvedEdges?: Map<IReadingEntry, Map<string, number>>;
 

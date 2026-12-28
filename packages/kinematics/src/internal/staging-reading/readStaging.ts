@@ -153,7 +153,9 @@ function readText(
       : endMoment(reading, staging.end);
     boundWays(reading);
     boundTracks(reading);
-    const choices: readonly IReadingChoice[] = readChoices(reading);
+    const choices: readonly IReadingChoice[] = readChoices(
+      statements.length === reading.numbered.length ? { ...reading, resolved: statements } : reading,
+    );
     const cycles: readonly IReadingEntry[] = entries.filter(
       ({ node, open }): boolean => node.type === "cycle" && open,
     );

@@ -9,6 +9,18 @@ const STILL = { x: 0, y: 0, z: 0, w: 1 } as const;
 const ORIGIN = { position: { x: 0, y: 0, z: 0 }, rotation: STILL } as const;
 
 describe("settleFrame", (): void => {
+  test("backs off along the authored reach and keeps the grip at coincidence", (): void => {
+    const report = Reading.openReport();
+    const reach = (x: number, z: number) => {
+      const shift = { y: 1, along: { direction: { x, y: 0, z }, distance: -5 } };
+      const result = settleFrame(report, [], { type: "offset", from: { type: "world" }, by: ORIGIN, shift }, () => null);
+      assert.equal(result.type, "offset");
+      return [result.shift?.x ?? 0, result.shift?.y, result.shift?.z ?? 0];
+    };
+    assert.deepEqual([reach(3, -4), reach(0, 0)], [[-3, 1, 4], [0, 1, 0]]);
+    assert.deepEqual(report.errors, []);
+  });
+
   test("recursively settles nested subframes of carried and aligned frames and reports nested findings", (): void => {
     const report = Reading.openReport();
     const rangeOf = (): readonly [number, number] => [0, 10];

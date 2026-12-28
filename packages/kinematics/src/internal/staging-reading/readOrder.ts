@@ -28,6 +28,7 @@ export function readOrder(reading: IReading): IReadingOrder {
       closed: false,
       operands: undefined,
       openSet: undefined,
+      cycleMembers: undefined,
       resolvedEdges: undefined,
       tableRows: undefined,
       mannerTargets: undefined,
