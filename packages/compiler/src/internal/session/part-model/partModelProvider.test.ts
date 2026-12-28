@@ -2,6 +2,7 @@ import { nclose } from "@automovie/config";
 import type {
   IAutoMovieModelBrokenRequest,
   IAutoMovieModelBrokenSample,
+  IAutoMovieModelReader,
   IAutoMoviePartAssembly,
   IAutoMoviePartLeaf,
   IAutoMoviePartModel,
@@ -73,6 +74,166 @@ const tank = (density: number | undefined, rest: number, color = "#808080", widt
       }],
     },
   },
+});
+
+describe("partModelProvider form edits", () => {
+  const pad = (height: number, x: number, width = 0.2): IAutoMoviePartModel => ({
+    type: "part-model", id: "pad",
+    root: { part: {
+      ...BLOCK,
+      element: { ...BLOCK.element, shape: { type: "box", width, height: 0.2, depth: 0.2 } },
+      sites: {
+        mark: { frame: { xyz: [0, 0.1, 0], xyzw: [0, 0, 0, 1] }, surface: { type: "point" } },
+      },
+      form: {
+        control: "press",
+        rows: [
+          { at: 0 },
+          { at: 1, shape: { type: "box", width: 0.2, height, depth: 0.2 }, sites: { mark: [x, 0, 0] } },
+        ],
+      },
+    } },
+  });
+  const parent: IAutoMoviePartModel = {
+    type: "part-model", id: "press",
+    root: { part: {
+      type: "assembly", base: "pad", joins: {},
+      uses: { pad: { part: { type: "reference", target: "part-model", id: "pad" } } },
+      controls: { lift: { use: "pad", name: "press" } },
+      sites: { point: { use: "pad", name: "mark" } },
+    } },
+  };
+  const ref = { type: "reference", target: "part-model", id: parent.id } as const;
+  const selection = { tables: ["mesh", "site"], sites: ["point"] } as const;
+  const placement = {
+    translation: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 },
+  };
+
+  function sample(reader: IAutoMovieModelReader, part: string, at: number) {
+    const state = { "pad:press": [at] };
+    return reader.batch([
+      { type: "mesh", part, state },
+      { type: "site", id: "point", state, placement },
+    ]);
+  }
+
+  test("a named leaf revises a drawing and a site independently while its old reader stays valid", () => {
+    const runs: string[] = [];
+    using compiler = new AutoMovieCompiler({
+      observe({ type, name }) { if (type === "execute") runs.push(name); },
+    });
+    const initial = pad(0.4, 0.06);
+    assert.ok(compiler.replace([parent, initial]).success);
+    const first = compiler.model.compile(ref);
+    assert.ok(first.success);
+    const part = first.value.model.parts[0]!.id;
+    const kept = compiler.model.prepare(first.value, selection);
+    assert.ok(kept.success);
+    const before = sample(kept.value, part, 1);
+    const keys: string[] = [];
+    const revisions = [[0.4, 0.06, 0], [0.4, 0.08, 0], [0.6, 0.08, 1], [0.4, 0.06, 0]] as const;
+    for (const [height, x, newShapes] of revisions) {
+      runs.length = 0;
+      const leaf = pad(height, x);
+      assert.ok(compiler.update(leaf).success);
+      using cold = new AutoMovieCompiler({ capacity: 0 });
+      assert.ok(cold.replace([parent, leaf]).success);
+      const published = compiler.model.compile(ref);
+      const fresh = cold.model.compile(ref);
+      assert.ok(published.success && fresh.success);
+      assert.deepEqual(published, fresh);
+      assert.deepEqual(compiler.model.product(ref, { type: "sites" }), cold.model.product(ref, { type: "sites" }));
+      assert.deepEqual(compiler.model.product(ref, { type: "statedRig" }), cold.model.product(ref, { type: "statedRig" }));
+      assert.equal(runs.filter((name) => name === "partModel.forms").length, newShapes);
+      keys.push(published.value.key);
+      const live = compiler.model.prepare(ref, selection);
+      const baseline = cold.model.prepare(fresh.value, selection);
+      assert.ok(live.success && baseline.success);
+      runs.length = 0;
+      for (const at of [1, 0, 0.5, 1]) {
+        const read = sample(live.value, part, at);
+        assert.deepEqual(read, sample(baseline.value, part, at));
+        const [mesh, site] = read;
+        assert.ok(mesh.success && site.success, JSON.stringify(read.map((one) => one.success ? [] : one.errors)));
+        const positions = mesh.value.mesh.positions;
+        let top = -Infinity;
+        for (let i = 1; i < positions.length; i += 3) top = Math.max(top, positions[i]!);
+        assert.ok(nclose(top, (1 - at) * 0.1 + at * height / 2, 1e-7), String(top));
+        assert.ok(nclose(site.value.frame.translation.x, at * x, 1e-12));
+        assert.ok(nclose(site.value.frame.translation.y, (1 - at) * 0.1, 1e-12));
+      }
+      assert.deepEqual(sample(kept.value, part, 1), before);
+      assert.deepEqual(runs, []);
+    }
+    assert.equal(new Set(keys).size, 3);
+    assert.equal(keys[0], keys[3]);
+    compiler.close();
+    assert.deepEqual(sample(kept.value, part, 1), before);
+  });
+
+  test.each([4, 8])("rest measurements survive %i changes of a non-rest row", (count) => {
+    const runs: string[] = [];
+    using compiler = new AutoMovieCompiler({
+      observe({ type, name }) { if (type === "execute") runs.push(name); },
+    });
+    const part = parent.root.part;
+    assert.ok(part.type === "assembly");
+    const vessel: IAutoMoviePartModel = {
+      ...parent,
+      root: { part: {
+        ...part,
+        rig: { channels: [{ id: "level", unit: "share", range: { least: 0, most: 1 }, rest: 0 }] },
+        outputs: [{ channel: "level", factor: 1, to: { type: "fill", part: "pad", share: 0.5, density: 1000 } }],
+      } },
+    };
+    assert.ok(compiler.replace([vessel, pad(0.4, 0.06), tank(1000, 0)]).success);
+    const rest = compiler.model.product(ref, { type: "restExtent" });
+    const solids = compiler.model.product(ref, { type: "solids" });
+    const mass = compiler.model.product(ref, { type: "masses" });
+    const fills = compiler.model.product(ref, { type: "fills" });
+    const other = compiler.model.product(source, { type: "restExtent" });
+    assert.ok(rest.success && solids.success && mass.success && other.success && fills.success);
+    assert.equal(fills.value.length, 1);
+    const countRuns = (name: string) => runs.filter((run) => run === name).length;
+    assert.equal(countRuns("partModel.measureFills"), 1);
+    runs.length = 0;
+    for (let i = 1; i <= count; ++i) {
+      assert.ok(compiler.update(pad(0.4 + 0.01 * i, 0.06)).success);
+      assert.deepEqual(compiler.model.product(ref, { type: "restExtent" }), rest);
+      assert.deepEqual(compiler.model.product(ref, { type: "solids" }), solids);
+      assert.deepEqual(compiler.model.product(ref, { type: "masses" }), mass);
+      assert.deepEqual(compiler.model.product(ref, { type: "fills" }), fills);
+      const completed = runs.length;
+      assert.deepEqual(compiler.model.product(source, { type: "restExtent" }), other);
+      assert.deepEqual(compiler.model.product(ref, { type: "restExtent" }), rest);
+      assert.equal(runs.length, completed);
+    }
+    assert.deepEqual({
+      extent: countRuns("partModel.measureExtent"),
+      fill: countRuns("partModel.measureFills"),
+      appearance: countRuns("partModel.appearance"),
+      forms: countRuns("partModel.forms"),
+      compiled: countRuns("partModel.compile"),
+    }, { extent: 0, fill: 0, appearance: 0, forms: count, compiled: 2 * count });
+    const published = compiler.model.compile(ref);
+    assert.ok(published.success);
+    const geometry = published.value.model.parts[0]!.geometry;
+    assert.ok(geometry.type === "mesh" && geometry.mesh.targets?.length);
+
+    const wider = pad(0.4, 0.06, 0.3);
+    assert.ok(compiler.update(wider).success);
+    using cold = new AutoMovieCompiler({ capacity: 0 });
+    assert.ok(cold.replace([vessel, wider]).success);
+    const extent = compiler.model.product(ref, { type: "restExtent" });
+    const liquid = compiler.model.product(ref, { type: "fills" });
+    assert.ok(extent.success && liquid.success);
+    assert.notDeepEqual(extent, rest);
+    assert.notDeepEqual(liquid, fills);
+    assert.deepEqual(extent, cold.model.product(ref, { type: "restExtent" }));
+    assert.deepEqual(liquid, cold.model.product(ref, { type: "fills" }));
+    assert.equal(countRuns("partModel.measureExtent"), 1);
+    assert.equal(countRuns("partModel.measureFills"), 1);
+  });
 });
 
 describe("partModelProvider fills, lines and beams", () => {

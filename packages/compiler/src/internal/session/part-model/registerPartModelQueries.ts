@@ -8,6 +8,7 @@ import type {
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
+  IAutoMovieGeometry,
   IAutoMovieMesh,
   IAutoMovieModel,
   IAutoMovieModelProducts,
@@ -485,7 +486,7 @@ export function registerPartModelQueries(
         };
       const { parts, outputs } = compiled.value.scene;
       const measured = measureFills(context, { input: { scene: {
-        parts: parts.map(({ id, geometry, transform }) => ({ id, geometry, transform })),
+        parts: parts.map(({ id, geometry, transform }) => ({ id, geometry: restGeometry(geometry), transform })),
         outputs,
       } } });
       const errors: Relative[] = [
@@ -545,7 +546,7 @@ export function registerPartModelQueries(
         compiled.value.scene.parts.length > 0
           ? measureExtent(context, {
               input: compiled.value.scene.parts.map(({ geometry, transform }) => ({
-                geometry, transform,
+                geometry: restGeometry(geometry), transform,
               })),
             }).value
           : null;
@@ -613,6 +614,13 @@ export function registerPartModelQueries(
     openingBlockers: (context, key) => openingBlockersQuery(context, { input: key }),
     preparePassage: prepared.prepare,
   };
+}
+
+/** At rest, both the volume and the extent read the triangles before any morph or skinning. */
+function restGeometry(geometry: IAutoMovieGeometry): IAutoMovieGeometry {
+  if (geometry.type !== "mesh") return geometry;
+  const { positions, indices } = geometry.mesh;
+  return { type: "mesh", mesh: { positions, indices, normals: null, uvs: null, skin: null } };
 }
 
 type Build = typeof AutoMovieGeometryModel.buildForms;
