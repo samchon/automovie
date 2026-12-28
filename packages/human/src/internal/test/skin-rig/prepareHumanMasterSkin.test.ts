@@ -217,6 +217,7 @@ describe("prepareHumanMasterSkin cross-session shared reuse", (): void => {
       version: "master-clone-guard-v1",
     });
     const fastSeeder = createHumanTestMasterGenerator({
+      version: HUMAN_TEST_MASTER_GENERATOR.version,
       buildSurface: () => ({
         success: true,
         value: {
@@ -370,6 +371,7 @@ describe("prepareHumanMasterSkin cross-session shared reuse", (): void => {
     let surfaceBuilds: number = 0;
     let skinBuilds: number = 0;
     const seeder = createHumanTestMasterGenerator({
+      version: HUMAN_TEST_MASTER_GENERATOR.version,
       buildSurface: (params: IAutoMovieHumanParameters) => {
         ++surfaceBuilds;
         const shift: number = (params.body.anatomy.stature ?? 1700) / 10_000;

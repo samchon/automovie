@@ -201,6 +201,8 @@ test("a shared appearance read depends only on the chosen attachment revision", 
       // Only the bound tube is supplied. The compiler owns the queries,
       // their input identities, the shared byte charge and the output copy.
       const generator: IAutoMovieCompilerGenerator = {
+        // The query input includes the selected attachment revision.
+        version: "human-test-tube-appearance",
         products: { tube: ["appearance"] } as IAutoMovieCompilerGenerator["products"],
         install(registry) {
           const draw = installHumanAppearance({
