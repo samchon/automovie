@@ -39,13 +39,14 @@ export const prepareGarmentCarrying: IAutoMovieGarmentSolver["prepareCarrying"] 
     touches: {
       readonly base: number | undefined;
       readonly faces: ArrayLike<number> | undefined;
-      readonly touch: IGarmentTouch;
+      readonly readers: IGarmentTouch[];
     }[];
   }>>();
   return { success: true, value: { bind } };
 
   function touchOf(
     { positions, indices, thickness }: IAutoMovieGarmentSolver.IObstacle,
+    uses: Map<IGarmentTouch[], number>,
   ): IGarmentTouch {
     let surfaces = supports.get(positions);
     if (!surfaces) supports.set(positions, surfaces = new Map());
@@ -55,18 +56,24 @@ export const prepareGarmentCarrying: IAutoMovieGarmentSolver["prepareCarrying"] 
       support = { sheet, root: boxGarmentSheet(sheet, positions), touches: [] };
       surfaces.set(indices, support);
     }
-    const existing = support.touches.find(
+    let existing = support.touches.find(
       (entry) => entry.base === thickness?.base && entry.faces === thickness?.faces,
     );
-    if (existing) return existing.touch;
-    const touch: IGarmentTouch = prepareGarmentTouch(
+    if (!existing) {
+      existing = { base: thickness?.base, faces: thickness?.faces, readers: [] };
+      support.touches.push(existing);
+    }
+    // Two slots may share their entire neutral surface but take different
+    // poses at once. Reuse a refit only across independent reads of a slot.
+    const { readers } = existing;
+    const slot = uses.get(readers) ?? 0;
+    uses.set(readers, slot + 1);
+    return readers[slot] ??= prepareGarmentTouch(
       support.sheet,
       positions,
       thickness,
       support.root,
     );
-    support.touches.push({ base: thickness?.base, faces: thickness?.faces, touch });
-    return touch;
   }
 
   function bind(
@@ -95,7 +102,8 @@ export const prepareGarmentCarrying: IAutoMovieGarmentSolver["prepareCarrying"] 
     if (!bound.success) return bound;
     // A failed binding may be retried with fresh copies of the same lower
     // layers. Only a cloth the skin can carry needs their neutral surfaces.
-    const beneath: readonly IGarmentTouch[] = cloth.under.map(touchOf);
+    const uses = new Map<IGarmentTouch[], number>();
+    const beneath = cloth.under.map((layer) => touchOf(layer, uses));
     for (const [i, touch] of beneath.entries()) {
       // Ensure shared lower-layer touches read their neutral surface during binding.
       touch.pose(cloth.under[i]!.positions);
@@ -108,8 +116,19 @@ export const prepareGarmentCarrying: IAutoMovieGarmentSolver["prepareCarrying"] 
         bearer.pose(posed);
         for (const [i, touch] of beneath.entries()) touch.pose(under[i]!);
         const places: Float64Array = new Float64Array(chart.length);
-        carry(posed, places, unturned);
-        settle(places, pierced);
+        // A report can read another pose on this carrier. Finish using all
+        // shared workspaces before delivering the reports in encounter order.
+        let turns: number[] | undefined;
+        let pairs: number[] | undefined;
+        carry(posed, places, unturned && ((face) => {
+          (turns ??= []).push(face);
+        }));
+        settle(places, pierced && ((face, other) => {
+          (pairs ??= []).push(face, other);
+        }));
+        if (unturned && turns) for (const face of turns) unturned(face);
+        if (pierced && pairs)
+          for (let i = 0; i < pairs.length; i += 2) pierced(pairs[i]!, pairs[i + 1]!);
         return places;
       },
     };

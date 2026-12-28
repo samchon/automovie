@@ -45,6 +45,54 @@ const upper = grid(8, 0.02, 0.006);
 const wide = grid(10, 0.02, 0.003);
 
 describe("garment carrying", () => {
+  it("keeps distinct poses of repeated lower surfaces", () => {
+    const support = grid(2, 0.04, 0);
+    const bottom = grid(2, 0.02, 0.002);
+    const raised = grid(2, 0.02, 0.01);
+    const sheet = grid(1, 0.02, 0.006);
+    const carrier = prepareGarmentCarrying(support);
+    assert.ok(carrier.success);
+    const obstacle = { ...bottom, clearance: 0.001 };
+    const separate = carrier.value.bind(wear(sheet, [obstacle, {
+      ...obstacle, positions: bottom.positions.slice(), indices: bottom.indices.slice(),
+    }]));
+    assert.ok(separate.success);
+    for (const count of [2, 4]) {
+      const same = carrier.value.bind(wear(sheet, Array.from({ length: count }, () => obstacle)));
+      assert.ok(same.success);
+      for (const last of [false, true]) {
+        const layers = Array.from({ length: count }, (_, i) =>
+          i === (last ? count - 1 : 0) ? raised.positions : bottom.positions);
+        const expected: Float64Array = separate.value(support.positions, [layers[0]!, layers[count - 1]!]);
+        assert.ok(expected[2]! >= 0.011);
+        assert.deepEqual(same.value(support.positions, layers), expected);
+      }
+    }
+  });
+
+  it("isolates a pose read reentered from an unturned face report", () => {
+    const support = grid(1, 0.125, 0);
+    const flat = support.positions.map((v, i) => i % 3 === 1 ? 0 : v);
+    const base = grid(1, 0.125, 0.003);
+    const raised = grid(1, 0.125, 0.01);
+    const carrier = prepareGarmentCarrying(support);
+    assert.ok(carrier.success);
+    const sheet = wear(grid(1, 0.0625, 0.006), [{ ...base, clearance: 0.001 }]);
+    const outer = carrier.value.bind(sheet);
+    const inner = carrier.value.bind(sheet);
+    assert.ok(outer.success && inner.success);
+    const order: number[] = [];
+    const expected = outer.value(flat, [base.positions], (face) => order.push(face));
+    assert.ok(order.length > 0);
+    const reports: number[] = [];
+    const actual = outer.value(flat, [base.positions], (face) => {
+      reports.push(face);
+      inner.value(support.positions, [raised.positions]);
+    });
+    assert.deepEqual(reports, order);
+    assert.deepEqual(actual, expected);
+  });
+
   it("keeps the same contact band when a sheet and its support change scale", () => {
     const heights: number[] = [];
     for (const scale of [1, 16, 1 / 16]) {
