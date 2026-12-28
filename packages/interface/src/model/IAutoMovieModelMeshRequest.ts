@@ -1,8 +1,10 @@
 import type { IAutoMovieModelReader } from "./IAutoMovieModelReader";
 
 /**
- * Realize one rigid part's drawing at the requested joint coordinates.
- * Refuse an unknown part, an absent drawing or a required deformation.
+ * Realize one part's drawing at the requested joint coordinates. The drawing
+ * may include positions resolved from its declared morph targets at that pose.
+ * Refuse an unknown part, an absent drawing, an unknown target or deformation
+ * that still needs skinning or contact information.
  */
 export interface IAutoMovieModelMeshRequest {
   readonly type: "mesh";
