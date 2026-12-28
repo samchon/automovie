@@ -129,3 +129,29 @@ test("a leader without a range and a formula without a value are told, and the f
   assert.match(fail({ type: "sqrt", of: "leader" }, [dial, slide()]), /has no sqrt/);
   assert.match(fail({ type: "+", left: 1, right: "leader" }, [dial, slide()]), /does not preserve rest/);
 });
+
+test("aliased periodic formulas and poles between coarse probes are resolved or refused, while affine laws evaluate endpoints only", (): void => {
+  // Aliased sine: zero at every i/16, but 1 at 1/64.
+  const aliased: Term = { type: "sin", of: { type: "*", left: 5760, right: "leader" } };
+  const waved = formulaRows({ value: aliased, within: 0.01 }, [0, 1]);
+  assert.ok(Math.abs(between(waved, 1 / 64) - 1) <= 0.01, `missed peak at 1/64: ${between(waved, 1 / 64)}`);
+  // Pole at 1/32 lies between 0 and 1/16 coarse samples.
+  const pole: Term = { type: "/", left: "leader", right: { type: "-", left: "leader", right: 1 / 32 } };
+  assert.throws(() => formulaRows({ value: pole, within: 1000 }, [0, 1]), RangeError);
+  // Control: pole outside [0, 1] is accepted within tolerance.
+  const safePole: Term = { type: "/", left: "leader", right: { type: "-", left: "leader", right: 2 } };
+  const safeRows = formulaRows({ value: safePole, within: 0.01 }, [0, 1]);
+  assert.ok(Math.abs(between(safeRows, 0.5) - readFormula(safePole, 0.5)) <= 0.01);
+  // Affine formula evaluates at most 3 points (ends and rest).
+  let affineReads: number = 0;
+  const affine: Term = {
+    get type(): "*" {
+      ++affineReads;
+      return "*";
+    },
+    left: 2,
+    right: "leader",
+  };
+  assert.deepEqual(formulaRows({ value: affine }, [-1, 3]), [-1, 0, 3].map((leader) => ({ leader, follower: 2 * leader })));
+  assert.ok(affineReads <= 3, `affine formula read ${affineReads} times`);
+});

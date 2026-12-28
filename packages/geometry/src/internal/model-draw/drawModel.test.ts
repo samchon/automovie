@@ -43,6 +43,22 @@ test("midpoints cover finite ranges even when their sum or width overflows", ():
   }
 });
 
+test("seeded sampling over a wide opposite-sign continuous band stays interior without overflowing", (): void => {
+  const wide: number = 1e308;
+  let interior: number = 0;
+  for (let seed: number = 1; seed <= 16; ++seed) {
+    const result = drawModel({
+      family: "wide", units: { x: "" }, seed,
+      bands: { x: { unit: "", minimum: -wide, maximum: wide, source: { type: "estimate", reason: "wide" } } },
+    });
+    assert.ok(result.success);
+    const x: number = result.value.dimensions.x!;
+    assert.ok(x >= -wide && x <= wide);
+    if (x > -wide && x < wide) ++interior;
+  }
+  assert.ok(interior > 0, "expected interior draws rather than clamping overflowed span to maximum");
+});
+
 test("unseeded axes skip incompatible options and preserve explicit choices", (): void => {
   const input: IAutoMovieModelDraw = {
     family: "rack", unseeded: "midpoint", units: { slots: "" },

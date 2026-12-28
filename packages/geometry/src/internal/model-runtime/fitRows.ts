@@ -26,36 +26,106 @@ export function fitRows(
   ) {
     faults.push("leader");
     const [low, high] = leader;
-    const read = (at: number): IPoint => {
-      const next: number = table.findIndex((row) => row.leader >= at);
-      if (next <= 0) return { leader: at, follower: table.at(next)!.follower };
-      const [a, b] = [table[next - 1]!, table[next]!];
-      return {
-        leader: at,
-        follower: a.follower + (b.follower - a.follower) * ((at - a.leader) / (b.leader - a.leader)),
-      };
-    };
-    rows =
-      [read(low), ...table.filter((row) => row.leader > low && row.leader < high), read(high)];
+    const lowIndex: number = lowerBound(table, low);
+    const highIndex: number = lowerBound(table, high);
+    const first: IPoint = sampleAt(table, low, lowIndex);
+    const last: IPoint = sampleAt(table, high, highIndex);
+    const interiorStart: number =
+      lowIndex < table.length && table[lowIndex]!.leader === low
+        ? lowIndex + 1
+        : lowIndex;
+    const clipped: IPoint[] = [first];
+    for (let i: number = interiorStart; i < highIndex; ++i)
+      clipped.push(table[i]!);
+    clipped.push(last);
+    rows = clipped;
   }
-  if (
-    follower &&
-    rows.some((row) => row.follower < follower[0] || row.follower > follower[1])
-  ) {
-    faults.push("follower");
-    rows = rows.flatMap((row, i): IPoint[] => {
-      const last: IPoint | undefined = rows[i - 1];
-      const held: IPoint = { leader: row.leader, follower: Math.max(follower[0], Math.min(follower[1], row.follower)) };
-      if (!last) return [held];
-      const met: IPoint[] = follower.filter((stop) => (last.follower - stop) * (row.follower - stop) < 0).map((
-        stop,
-      ) => ({
-        leader: last.leader + (row.leader - last.leader) * ((stop - last.follower) / (row.follower - last.follower)), follower: stop,
-      })).filter((at) => at.leader > last.leader && at.leader < row.leader);
-      return [...met.sort((a, b) => a.leader - b.leader), held];
-    });
+  if (follower) {
+    const [fMin, fMax] = follower;
+    let outOfRange: boolean = false;
+    for (let i: number = 0; i < rows.length; ++i) {
+      const f: number = rows[i]!.follower;
+      if (f < fMin || f > fMax) {
+        outOfRange = true;
+        break;
+      }
+    }
+    if (outOfRange) {
+      faults.push("follower");
+      const out: IPoint[] = [];
+      for (let i: number = 0; i < rows.length; ++i) {
+        const row: IPoint = rows[i]!;
+        const held: IPoint = {
+          leader: row.leader,
+          follower: Math.max(fMin, Math.min(fMax, row.follower)),
+        };
+        if (i > 0) {
+          const last: IPoint = rows[i - 1]!;
+          const df: number = row.follower - last.follower;
+          const dl: number = row.leader - last.leader;
+          const crossMin: boolean =
+            (last.follower - fMin) * (row.follower - fMin) < 0;
+          const crossMax: boolean =
+            fMax > fMin && (last.follower - fMax) * (row.follower - fMax) < 0;
+          if (crossMin && crossMax) {
+            const firstStop: number = df > 0 ? fMin : fMax;
+            const secondStop: number = df > 0 ? fMax : fMin;
+            const at1: number =
+              last.leader + dl * ((firstStop - last.follower) / df);
+            const at2: number =
+              last.leader + dl * ((secondStop - last.follower) / df);
+            if (at1 > last.leader && at1 < row.leader)
+              out.push({ leader: at1, follower: firstStop });
+            if (at2 > last.leader && at2 < row.leader && at2 !== at1)
+              out.push({ leader: at2, follower: secondStop });
+          } else if (crossMin) {
+            const at: number =
+              last.leader + dl * ((fMin - last.follower) / df);
+            if (at > last.leader && at < row.leader)
+              out.push({ leader: at, follower: fMin });
+          } else if (crossMax) {
+            const at: number =
+              last.leader + dl * ((fMax - last.follower) / df);
+            if (at > last.leader && at < row.leader)
+              out.push({ leader: at, follower: fMax });
+          }
+        }
+        out.push(held);
+      }
+      rows = out;
+    }
   }
   return { rows, faults };
+}
+
+function lowerBound(table: readonly IPoint[], at: number): number {
+  let lo: number = 0;
+  let hi: number = table.length;
+  while (lo < hi) {
+    const mid: number = (lo + hi) >>> 1;
+    if (table[mid]!.leader < at) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
+function sampleAt(
+  table: readonly IPoint[],
+  at: number,
+  next: number,
+): IPoint {
+  if (next === 0) return { leader: at, follower: table[0]!.follower };
+  if (next >= table.length)
+    return { leader: at, follower: table.at(-1)!.follower };
+  const b: IPoint = table[next]!;
+  if (b.leader === at) return { leader: at, follower: b.follower };
+  const a: IPoint = table[next - 1]!;
+  return {
+    leader: at,
+    follower:
+      a.follower +
+      (b.follower - a.follower) * ((at - a.leader) / (b.leader - a.leader)),
+  };
 }
 
 type IPoint = IJointLaw.IRow;

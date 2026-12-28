@@ -82,4 +82,29 @@ describe("The rows of a closed loop", () => {
     const swapped: IClosure = { ...loop, miss: (way, angle) => loop.miss(angle, way), ends: [0, 0.05], most: 5 };
     assert.deepEqual(closureRows(swapped), { rows: [[0, 0]], stops: [0] });
   });
+
+  test("a subnormal travel terminates in bounded probes without duplicating zero", () => {
+    let calls: number = 0;
+    const subnormal: IClosure = {
+      miss: (a, b) => {
+        if (++calls > 200) throw new Error(`closureRows did not terminate (${calls} probes)`);
+        return b - a;
+      },
+      ends: [0, Number.MIN_VALUE],
+      within: 0.001,
+      met: 1e-12,
+      most: Infinity,
+      probe: 1e-5,
+    };
+    const { rows, stops } = closureRows(subnormal);
+    assert.deepEqual(stops, []);
+    assert.equal(rows.length, 2);
+    assert.deepEqual(rows[0], [0, 0]);
+    assert.equal(rows[1]![0], Number.MIN_VALUE);
+    assert.ok(Math.abs(rows[1]![1] - Number.MIN_VALUE) <= subnormal.met);
+    assert.ok(calls <= 20, `${calls} probes`);
+    // Positive control: ordinary travel still follows to end = 1.
+    const ordinary = closureRows({ ...subnormal, miss: (a, b) => b - a, ends: [0, 1] });
+    assert.equal(ordinary.rows.at(-1)![0], 1);
+  });
 });

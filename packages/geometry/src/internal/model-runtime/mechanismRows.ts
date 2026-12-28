@@ -195,18 +195,31 @@ export function mechanismRows(
       throw new RangeError("The passing point must ride the slider");
     const crossed = located(coupling, "other");
     const normal = axis(crossed, "y");
-    const start = dot(normal, subtract(crossed.translation, located(coupling, "point").translation)) /
-      dot(normal, rotateVector(leader.frame.rotation, way));
+    const rate: number = dot(normal, rotateVector(leader.frame.rotation, way));
     const end = leader.travel;
     const full = follower.travel;
-    if (over <= 0 || !end || !full || full <= 0 || start < 0 || start >= end ||
-      leader.reverse || follower.reverse) throw new RangeError("A passing drive must cross the plane within its stroke");
-    const finish = Math.min(end, start + over);
-    const rows = [{ leader: 0, follower: 0 }];
-    if (start > 0) rows.push({ leader: start, follower: 0 });
-    rows.push({ leader: finish, follower: full });
-    if (finish < end) rows.push({ leader: end, follower: full });
-    return rows;
+    if (
+      rate === 0 ||
+      over <= 0 ||
+      !end ||
+      end <= 0 ||
+      !full ||
+      full <= 0 ||
+      leader.reverse ||
+      follower.reverse
+    )
+      throw new RangeError("A passing drive must cross the plane within its stroke");
+    const start: number =
+      dot(normal, subtract(crossed.translation, located(coupling, "point").translation)) / rate;
+    if (start >= 0 && start < end) {
+      const finish = Math.min(end, start + over);
+      const rows = [{ leader: 0, follower: 0 }];
+      if (start > 0) rows.push({ leader: start, follower: 0 });
+      rows.push({ leader: finish, follower: full });
+      if (finish < end) rows.push({ leader: end, follower: full });
+      return rows;
+    }
+    throw new RangeError("A passing drive must cross the plane within its stroke");
   }
 
   /** Follow one of the two joints over the range of the other one, and give the rows by the leader. */

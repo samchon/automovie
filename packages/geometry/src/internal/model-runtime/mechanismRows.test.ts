@@ -223,3 +223,29 @@ test("a hoist keeps the same stroke with part of the sheave radius stated as cle
     assert.ok(nclose(motion.value.state.lift![0]!, taken / 2, 0.005));
   }
 });
+
+test("a passing coupling whose slider runs parallel to the plane is refused, while a crossing slider passes", (): void => {
+  const parallel = (): IModelRecord =>
+    linkage({ pin: [0, 0], gate: [0, 0] }, [
+      { id: "slide", kind: "slider", at: { part: null }, carries: ["pin"], rides: null, travel: 1 },
+      { id: "open", kind: "slider", at: { part: null }, carries: ["gate"], rides: null, travel: 1 },
+    ], [{
+      type: "passing", id: "pass", leader: { of: "slide" }, follower: { of: "open" },
+      point: { part: "pin" }, plane: { part: null }, over: 0.5,
+    }]);
+  assert.throws(parallel, /cross the plane within its stroke/);
+  // Positive control: slider along +Y crosses the +Y plane at y = 0.25.
+  const crossing: IModelRecord = linkage({ pin: [0, 0], gate: [0, 0] }, [
+    { id: "slide", kind: "slider", at: { part: null, turn: { z: 90 } }, carries: ["pin"], rides: null, travel: 1 },
+    { id: "open", kind: "slider", at: { part: null }, carries: ["gate"], rides: null, travel: 1 },
+  ], [{
+    type: "passing", id: "pass", leader: { of: "slide" }, follower: { of: "open" },
+    point: { part: "pin" }, plane: { part: null, offset: { y: 0.25 } }, over: 0.5,
+  }]);
+  assert.deepEqual(rowsOf(crossing, "open"), [
+    { leader: 0, follower: 0 },
+    { leader: 0.25, follower: 0 },
+    { leader: 0.75, follower: 1 },
+    { leader: 1, follower: 1 },
+  ]);
+});

@@ -647,8 +647,14 @@ function sample(
   whole: boolean,
   share: number,
 ): number {
-  const value: number = whole
-    ? low + Math.floor(share * (high - low + 1))
-    : low + share * (high - low);
+  let value: number;
+  if (whole) value = low + Math.floor(share * (high - low + 1));
+  else {
+    const span: number = high - low;
+    // Wide opposite-sign finite bounds can overflow high - low to Infinity.
+    value = span === Infinity
+      ? (1 - share) * low + share * high
+      : low + share * span;
+  }
   return Math.max(low, Math.min(high, value));
 }

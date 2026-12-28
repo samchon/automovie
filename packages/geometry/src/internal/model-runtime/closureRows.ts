@@ -20,35 +20,45 @@ export function closureRows(loop: IClosure): IClosure.IResult {
   for (const [side, end] of ends.entries()) {
     const way: IClosure.Row[] = [[0, 0]];
     const longest: number = Math.abs(end) / STEPS;
-    let step: number = longest;
+    let step: number = longest > 0 ? longest : Math.abs(end);
     let slope: number = resting;
     let dead: IClosure.Row | null = null;
     while (way.at(-1)![0] !== (dead ? dead[0] : end)) {
       const from: IClosure.Row = way.at(-1)!;
       const last: IClosure.Row | undefined = way.at(-2);
-      const left: number = (dead ? dead[0] : end) - from[0];
-      const parts: number = Math.ceil(Math.abs(left) / step);
-      const tried: number = Math.abs(left) / parts;
-      const goal: number = parts > 1 ? from[0] + left / parts : dead ? dead[0] : end;
+      const target: number = dead ? dead[0] : end;
+      const left: number = target - from[0];
+      const absLeft: number = Math.abs(left);
+      const parts: number =
+        step > 0 && absLeft > step ? Math.ceil(absLeft / step) : 1;
+      const tried: number = absLeft / parts;
+      const goal: number = parts > 1 ? from[0] + left / parts : target;
+      if (goal === from[0]) {
+        dead = from;
+        break;
+      }
       const rate: number = last ? (from[1] - last[1]) / (from[0] - last[0]) : 0;
       const found: ISettled | null = parts === 1 && dead
         ? { followed: dead[1], slope }
         : settle(goal, from[1] + rate * (goal - from[0]), slope);
-      const open: number = found && Math.abs(found.followed - from[1]) <= most
-        ? openBetween(from, [goal, found.followed])
-        : NaN;
-      if (found && open <= within) {
+      const open: number | null =
+        found !== null && Math.abs(found.followed - from[1]) <= most
+          ? openBetween(from, [goal, found.followed])
+          : null;
+      if (found !== null && open !== null && open <= within) {
         way.push([goal, found.followed]);
         ({ slope } = found);
-        step = Math.min(longest, tried * stretchOf(open));
+        step = longest > 0
+          ? Math.min(longest, tried * stretchOf(open))
+          : Math.abs(end);
         continue;
       }
-      if (Number.isNaN(open) && !dead) {
+      if (open === null && !dead) {
         dead = findDeadCentre(loop, from, goal);
         if (dead) continue;
       }
-      step = tried * (Number.isNaN(open) ? 0.5 : stretchOf(open));
-      if (step < longest * LEAST) {
+      step = tried * (open === null ? 0.5 : stretchOf(open));
+      if (step <= longest * LEAST || from[0] + Math.sign(left) * step === from[0]) {
         dead = from;
         break;
       }
@@ -87,7 +97,8 @@ export function closureRows(loop: IClosure): IClosure.IResult {
     let slope: number = before;
     let wrong: number = miss(driver, followed);
     let read: boolean = false;
-    for (let round: number = 0; Math.abs(wrong) > met; ++round) {
+    for (let round: number = 0; ; ++round) {
+      if (Math.abs(wrong) <= met) return { followed, slope };
       if (round === ROUNDS) return null;
       const next: number = followed - wrong / slope;
       const left: number = miss(driver, next);
@@ -97,7 +108,6 @@ export function closureRows(loop: IClosure): IClosure.IResult {
       } else if (read) return null;
       else [slope, read] = [slopeAt(driver, followed), true];
     }
-    return Number.isNaN(wrong) ? null : { followed, slope };
   }
 }
 

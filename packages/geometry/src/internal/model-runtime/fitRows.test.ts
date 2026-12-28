@@ -25,3 +25,33 @@ test("a follower stands at its stop while the rows are past it", (): void => {
   ]);
   assert.deepEqual(faults, ["follower"]);
 });
+
+test("coincident follower stops emit one crossing row and leader clipping uses logarithmic probes", (): void => {
+  const zero = fitRows([{ leader: -1, follower: -1 }, { leader: 1, follower: 1 }], [-1, 1], [0, 0]);
+  assert.deepEqual(zero.faults, ["follower"]);
+  assert.deepEqual(zero.rows, [
+    { leader: -1, follower: 0 },
+    { leader: 0, follower: 0 },
+    { leader: 1, follower: 0 },
+  ]);
+  // Positive control: distinct stops in decreasing crossing order stay strictly ascending in leader.
+  const descending = fitRows([{ leader: 0, follower: 4 }, { leader: 4, follower: -4 }], [0, 4], [-2, 2]);
+  assert.deepEqual(descending.rows, [
+    { leader: 0, follower: 2 },
+    { leader: 1, follower: 2 },
+    { leader: 3, follower: -2 },
+    { leader: 4, follower: -2 },
+  ]);
+  // Counted work guard: clipping a 256-row table to an interior slice probes O(log N) rows at boundaries.
+  let reads: number = 0;
+  const table = Array.from({ length: 256 }, (_, i) => ({
+    get leader(): number {
+      ++reads;
+      return i;
+    },
+    follower: i,
+  }));
+  const clipped = fitRows(table, [120.5, 130.5], null);
+  assert.equal(clipped.rows.length, 12);
+  assert.ok(reads <= 60, `leader clipping read ${reads} leaders on a 256-row table`);
+});

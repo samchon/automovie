@@ -78,3 +78,21 @@ test("a law without a bracket, in another unit or about itself gives no size", (
     assert.equal(result.value?.dimensions.x, undefined);
   }
 });
+
+test("a wide opposite-sign bracket solves without overflowing and a fixed bound evaluates once", (): void => {
+  const wide = solve({ measure: X, value: 0, minimum: -1e308, maximum: 1e308 });
+  assert.ok(wide.success);
+  assert.equal(wide.value.dimensions.x, 0);
+  // Fixed bound (low === high) measures once instead of 17 times.
+  let reads: number = 0;
+  const counted = {
+    get dimension(): string {
+      ++reads;
+      return "x";
+    },
+  };
+  const fixed = solve({ measure: counted, value: 2, minimum: 2, maximum: 2 });
+  assert.ok(fixed.success);
+  assert.equal(fixed.value.dimensions.x, 2);
+  assert.equal(reads, 1);
+});

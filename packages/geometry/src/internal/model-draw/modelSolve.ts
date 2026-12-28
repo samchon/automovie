@@ -33,10 +33,29 @@ export function modelSolve(
   if (low > high)
     throw new RangeError(`${open.name} cannot lie between ${low} and ${high}`);
   let failure: unknown;
-  const step: number = (high - low) / STATIONS;
+  if (low === high) {
+    const only: IStation | undefined = station(low);
+    if (only === undefined) throw failure;
+    const accuracy: number =
+      ACCURACY * Math.max(Math.abs(target.value), Math.abs(only.value));
+    return resultWith(only, accuracy);
+  }
+  const span: number = high - low;
+  // Wide opposite-sign finite brackets can overflow high - low to Infinity.
+  const step: number =
+    span === Infinity ? high / STATIONS - low / STATIONS : span / STATIONS;
   const stations: (IStation | undefined)[] = Array.from(
     { length: STATIONS + 1 },
-    (_, k: number) => station(k === STATIONS ? high : low + step * k),
+    (_, k: number) =>
+      station(
+        k === 0
+          ? low
+          : k === STATIONS
+            ? high
+            : span === Infinity
+              ? ((STATIONS - k) / STATIONS) * low + (k / STATIONS) * high
+              : low + step * k,
+      ),
   );
   const known: IStation[] = stations.filter((here) => here !== undefined);
   if (!known.length) throw failure;
@@ -44,15 +63,15 @@ export function modelSolve(
     Math.max(Math.abs(target.value), ...known.map(({ value }) => Math.abs(value)));
   for (const [k, here] of stations.entries()) {
     if (here === undefined) continue;
-    if (here.miss === 0) return result(here);
+    if (here.miss === 0) return resultWith(here, accuracy);
     const next: IStation | undefined = stations[k + 1];
     if (next === undefined || here.miss > 0 === next.miss > 0) continue;
     const found: IStation | undefined = close(here, next);
     if (found !== undefined && Math.abs(found.miss) <= accuracy)
-      return result(found);
+      return resultWith(found, accuracy);
   }
   const nearest: IStation = known.reduce(closer);
-  if (step <= 0) return result(nearest);
+  if (step <= 0) return resultWith(nearest, accuracy);
   const { at } = bracketedMinimum(
     (x: number): number => Math.abs(station(x)?.miss ?? Infinity),
     Math.max(low, nearest.at - step),
@@ -60,7 +79,7 @@ export function modelSolve(
     minimumWidth(low, high),
     MAX_MINIMUM_ITERATIONS,
   );
-  return result(closer(nearest, station(at) ?? nearest));
+  return resultWith(closer(nearest, station(at) ?? nearest), accuracy);
 
   /** The measure at one size, or nothing where it has none. */
   function station(at: number): IStation | undefined {
@@ -148,11 +167,14 @@ export function modelSolve(
     return station(search.success ? search.value : search.value.at);
   }
 
-  function result({ at: size, value, miss }: IStation): IModelMeasure {
+  function resultWith(
+    { at: size, value, miss }: IStation,
+    limit: number,
+  ): IModelMeasure {
     return {
       value: size,
       unit: open.unit,
-      ...(Math.abs(miss) <= accuracy ? {} : {
+      ...(Math.abs(miss) <= limit ? {} : {
         missed: `No ${open.name} from ${low} to ${high} gives the measure ${target.value}; the nearest gives ${value}`,
       }),
     };
