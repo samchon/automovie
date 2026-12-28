@@ -1,16 +1,17 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeHairCare } from "../../models/props/household/AutoMovieArchetypeHairCare";
+import { authoredLimit } from "../authored-measures/authoredLimit";
 import { difference } from "../authored-measures/difference";
 import { larger } from "../authored-measures/larger";
+import { quantity } from "../authored-measures/quantity";
 import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { HAIR_CARE_COLORS } from "../hair-care/HAIR_CARE_COLORS";
+import { paddleColumnFit } from "../hair-care/paddleColumnFit";
 import { BAR_LAYS } from "../object-parts/BAR_LAYS";
 import type { IObjectPart } from "../object-parts/IObjectPart";
-import { MATTER_DENSITIES } from "../object-parts/MATTER_DENSITIES";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { bodyGrip } from "../object-parts/bodyGrip";
 import { composedTurn } from "../object-parts/composedTurn";
@@ -79,21 +80,20 @@ function paddleBrush(
     scaled<string>(0.5, headWidth),
     scaled<string>(0.5, headLength),
   ];
-  const columns = field.map((count, index) => ({
-    count,
-    x: scaled<string>(
+  const bristle = bristleBody(pin, tall);
+  const columns = field.map((count, index) => {
+    const x = scaled<string>(
       field.length === 1 ? 0 : form.field * (index / (field.length - 1) - 0.5),
       headWidth,
-    ),
-  }));
+    );
+    const reach = scaled<string>((count - 1) / 2, spacing);
+    return { count, x, start: scaled<string>(-1, reach), end: sum<string>(reach, pin) };
+  });
   const last: number = columns.length - 1;
   // One edge round the outer bristles, up the columns and back.
   const edge = (up: 1 | -1) =>
-    columns.flatMap(({ count, x }, index) => {
-      const y: Measure = scaled<string>(
-        up,
-        sum<string>(scaled<string>((count - 1) / 2, spacing), pin),
-      );
+    columns.flatMap(({ end: rim, x }, index) => {
+      const y: Measure = scaled<string>(up, rim);
       return [
         ...(index === 0 ? [{ x: difference<string>(x, pin), y }] : []),
         ...(index > 0 && index < last ? [{ x, y }] : []),
@@ -126,31 +126,43 @@ function paddleBrush(
         matter: "rubber",
         color: colors.cushion,
         at: [0, seat, middle],
+        sizing: {
+          draw: {
+            family: "hairCare",
+            units: { headWidth: "m", headThickness: "m", headLength: "m", bristleSpacing: "m" },
+            limits: { bristleSpacing: authoredLimit("m", "Bristles stand apart along a column.") },
+            constraints: [paddleColumnFit(form.cushion, field)],
+          },
+          bindings: { headWidth, headThickness, headLength, bristleSpacing: spacing },
+        },
         shape: {
           type: "ellipsoid",
-          radii: { x: scaled<string>(form.cushion, side), y: dome, z: scaled<string>(form.cushion, end) },
+          radii: {
+            x: scaled<string>(form.cushion / 2, quantity("headWidth")),
+            y: scaled<string>(form.dome, quantity("headThickness")),
+            z: scaled<string>(form.cushion / 2, quantity("headLength")),
+          },
         },
       },
       // One solid stands for the field, as heavy as its bristles, which high detail shows.
       bristles: {
         matter: "plastic",
         color: colors.bristle,
-        ...bristlesOf(
-          field.reduce((left, right) => left + right, 0),
-          pin,
-          tall,
-        ),
+        stock: {
+          count: field.reduce((left, right) => left + right, 0),
+          shape: { type: "cylinder", radius: pin, height: tall },
+        },
         at: [0, sum<string>(seat, scaled<string>(0.5, tall)), middle],
         turn: OBJECT_TURNS.Y_TO_POS_Z,
         shape: { type: "extrusion", outer: [...edge(1), ...edge(-1).reverse()], depth: tall },
-        drawing: Sketch.group<string>(
-          columns.flatMap(({ count, x }) =>
-            Array.from({ length: count }, (_, index) => ({
-              form: bristleForm(pin, tall),
-              offset: { x, y: scaled<string>(index - (count - 1) / 2, spacing), z: 0 },
-            })),
-          ),
-        ),
+        drawing: {
+          type: "finish",
+          bodies: columns.map(({ count, x, start }) => ({
+            ...bristle,
+            at: { x: [0, x], y: [0, start] },
+            repeat: { type: "row", count, step: { y: [0, spacing] } },
+          })),
+        },
       },
     },
     sites: {
@@ -195,10 +207,8 @@ function roundBrush(
   const reach: Measure = sum<string>(barrel, size.bristleLength);
   const tall: Measure = difference<string>(reach, root);
   const middle: Measure = sum<string>(handleLength, scaled<string>(0.5, headLength));
-  const row: Measure = sum<string>(
-    scaled<string>(form.last - form.first, headLength),
-    scaled<string>(2, pin),
-  );
+  const span: Measure = scaled<string>(form.last - form.first, headLength);
+  const row: Measure = sum<string>(span, scaled<string>(2, pin));
   // Butt and first ring touch the ground. With `far` from the middle of the round butt to
   // that ring, far sin(p) - reach cos(p) = -half gives the way p the brush rises.
   const far: Measure = difference<string>(
@@ -250,25 +260,27 @@ function roundBrush(
             turn: rod,
           },
         ),
-        ...bristlesOf(rings * around, pin, tall),
-        drawing: Sketch.group<string>(
-          Array.from({ length: rings * around }, (_, index) => ({
-            form: bristleForm(pin, tall),
-            offset: {
-              x: 0,
-              y: scaled<string>(
-                rings === 1
-                  ? 0
-                  : (form.last - form.first) * (Math.floor(index / around) / (rings - 1) - 0.5),
-                headLength,
-              ),
-              z: 0,
+        stock: { count: rings * around, shape: { type: "cylinder", radius: pin, height: tall } },
+        drawing: {
+          type: "finish",
+          bodies: [{
+            at: { y: [0, rings === 1 ? 0 : scaled<string>(-0.5, span)] },
+            repeat: {
+              type: "row",
+              count: rings,
+              step: { y: [0, rings === 1 ? 0 : scaled<string>(1 / (rings - 1), span)] },
             },
-            // The first one of a ring points to the ground.
-            turn: { y: (360 * (index % around)) / around },
-            reach: { x: 0, y: 0, z: scaled<string>(0.5, sum<string>(root, reach)) },
-          })),
-        ),
+            form: {
+              type: "finish",
+              bodies: [{
+                ...bristleBody(pin, tall),
+                // The first bristle of each ring points to the ground.
+                at: { z: [0, scaled<string>(0.5, sum<string>(root, reach))] },
+                repeat: { type: "round", count: around },
+              }],
+            },
+          }],
+        },
       },
     },
     sites: {
@@ -310,23 +322,10 @@ function handleBar(
   };
 }
 
-/** Mass of so many round bristles. */
-function bristlesOf(
-  count: number,
-  radius: Measure,
-  length: Measure,
-): Pick<IObjectPart.IPiece, "kg"> {
-  const volume: Measure = product<string>(count * Math.PI, radius, radius, length);
-  return { kg: scaled<string>(MATTER_DENSITIES.plastic, volume) };
-}
-
-/** One bristle along its own `Z`, about its middle. */
-function bristleForm(radius: Measure, length: Measure) {
-  const wide: Measure = scaled<string>(2, radius);
-  return Sketch.bevel<string>({
-    width: wide,
-    height: wide,
-    depth: length,
-    inset: scaled<string>(0.3, radius),
-  });
+/** A bevelled bristle along local Z. Finish sizes are half lengths in metres. */
+function bristleBody(radius: Measure, length: Measure) {
+  return {
+    size: { x: [0, radius], y: [0, radius], z: [0, scaled<string>(0.5, length)] },
+    form: { type: "block", unit: "x", edge: 0.3, cut: true },
+  } as const;
 }

@@ -11,6 +11,7 @@ import { HAIR_CARE_COLORS } from "./HAIR_CARE_COLORS";
 import { HAIR_CARE_UNITS } from "./HAIR_CARE_UNITS";
 import { declarePaddleHead } from "./declarePaddleHead";
 import { declareRoundHead } from "./declareRoundHead";
+import { paddleColumnFit } from "./paddleColumnFit";
 
 type Dimension = AutoMovieArchetypeHairCare.Dimension;
 type Affordance = AutoMovieArchetypeHairCare.Affordance;
@@ -102,20 +103,7 @@ export function createHairbrush(
           },
         },
       },
-      constraints: [
-        ...(paddle === null
-          ? []
-          : [
-              {
-                terms: {
-                  headLength: plate.cushion,
-                  bristleSpacing: 1 - Math.max(...field),
-                },
-                minimum: 0,
-                reason: "The longest column of bristles stands on the cushion.",
-              },
-            ]),
-      ],
+      constraints: paddle === null ? [] : [paddleColumnFit(plate.cushion, field)],
     },
     stands: true,
     parts: [
