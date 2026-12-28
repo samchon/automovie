@@ -51,41 +51,24 @@ export function layMassCourse(
   const alone: IMassTrack | null = isAlone()
     ? layTrack({ seconds: [], read: () => STILL }, [])
     : null;
-  const leans: readonly (IMassLean | null)[] = base
-    ? leanBase(course, base, world, burdens)
-    : leanMass(course, world, burdens, rises() ? ease(alone ?? layTrack(layTrack(null, stretches.map(() => null)), []), []) : null).map(
-        (lean, index) => {
-          const own: readonly IMassLed[] = leads[index]!;
-          return lean && own.length > 0
-            ? {
-                ...lean,
-                read: (second: number, side: AutoMovieCompilerSide) =>
-                  followMassLeads(
-                    own,
-                    lean.read(second, side),
-                    own.map(({ read }) => read(second, side)),
-                    null,
-                  ),
-              }
-            : lean;
-        },
-      );
-  const level: IMassTrack = layTrack(null, leans);
-  const height: IMassTrack = alone ?? layTrack(level, leans);
-  const eased: IMassTrack = ease(
-    {
-      seconds: [
-        ...level.seconds,
-        ...height.seconds,
-        ...leans.flatMap((lean) => lean?.seconds ?? []),
-      ],
-      read: (second, side) => {
-        const [a, b] = [level.read(second, side), height.read(second, side)];
-        return { place: V.add(a.place, b.place), rate: V.add(a.rate, b.rate) };
-      },
-    },
-    leans.map((lean) => lean !== null),
-  );
+  const preview = !base && rises()
+    ? ease(alone ?? layTrack(layTrack(null, stretches.map(() => null)), []), [])
+    : null;
+  let leans = base ? leanBase(course, base, world, burdens) : follow(preview);
+  let level: IMassTrack = layTrack(null, leans);
+  let height: IMassTrack = alone ?? layTrack(level, leans);
+  let eased: IMassTrack = combine(level, height, leans);
+  // Reach is measured over the leaned course. Where a chain shortened
+  // the rise, use its actual lift to place the pressure once more.
+  if (preview && !alone && leans.some(Boolean) &&
+    stretches.some(({ source }) => source.reaches?.length) &&
+    [...height.seconds, ...preview.seconds].some((second) =>
+      Math.abs(eased.read(second, "right").place.y - preview.read(second, "right").place.y) > world.tolerance)) {
+    leans = follow(eased);
+    level = layTrack(null, leans);
+    height = layTrack(level, leans);
+    eased = combine(level, height, leans);
+  }
   const from: number = stretches[0]!.begin;
   const to: number = stretches[stretches.length - 1]!.end;
   const isInside = (second: number): boolean => second > from + world.near &&
@@ -148,6 +131,43 @@ export function layMassCourse(
       course.wants.every(({ along }) => along.every((
         { direction: { x, y, z } },
       ) => y === 0 || (x === 0 && z === 0)));
+  }
+
+  function follow(rise: IMassTrack | null): readonly (IMassLean | null)[] {
+    return leanMass(course, world, burdens, rise).map(
+      (lean, index) => {
+        const own: readonly IMassLed[] = leads[index]!;
+        return lean && own.length > 0
+          ? {
+              ...lean,
+              read: (second: number, side: AutoMovieCompilerSide) =>
+                followMassLeads(
+                  own,
+                  lean.read(second, side),
+                  own.map(({ read }) => read(second, side)),
+                  null,
+                ),
+            }
+          : lean;
+      },
+    );
+  }
+
+  function combine(level: IMassTrack, height: IMassTrack, leans: readonly (IMassLean | null)[]): IMassTrack {
+    return ease(
+      {
+        seconds: [
+          ...level.seconds,
+          ...height.seconds,
+          ...leans.flatMap((lean) => lean?.seconds ?? []),
+        ],
+        read: (second, side) => {
+          const [a, b] = [level.read(second, side), height.read(second, side)];
+          return { place: V.add(a.place, b.place), rate: V.add(a.rate, b.rate) };
+        },
+      },
+      leans.map((lean) => lean !== null),
+    );
   }
 
   /** Let the load set in and run out beside each flight. A lean needs the height with it, because it follows the force that lifts the mass. */

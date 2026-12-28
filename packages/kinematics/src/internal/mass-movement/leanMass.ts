@@ -553,11 +553,10 @@ export function leanMass(
       for (const { x, z } of along)
         wished.push({ x, z, second, miss: missing.x * x + missing.z * z, rank: isBorne ? (second === null ? 0 : 1) : 2 });
     };
-    // A load where the mass would come to rest by its speed gives it that speed. Where nothing bears that load, the mass tips over at any rate.
+    // Minimize the whole entry velocity residual over the pressure polygon first.
+    // Missing an edge in one direction does not release the other components.
     if (known)
-      ask(V.scale(V.subtract(level(known.rate), way[0]!.read(0).rate), 1 / pace), null, LEVEL, takes(
-        first, since, "right", V.addScaled(level(known.place), level(known.rate), 1 / pace),
-      ));
+      ask(V.scale(V.subtract(level(known.rate), way[0]!.read(0).rate), 1 / pace), null, LEVEL, true);
     for (const [second, place] of lines.slice(1)) {
       // Its supports before a flight decide where the mass is in it and where it lands.
       const index: number | undefined = own.find(
@@ -918,8 +917,11 @@ export function leanMass(
     return placed;
 
     function endOf(index: number, second: number): Vector {
-      if (second === to)
-        return place(index, second, "left", lineAt(second), end || wantedAt(second) ? "wished" : "kept");
+      if (second === to) {
+        const stated = end || wantedAt(second);
+        const target = !stated && lines.length > 1 && standingPlace(index);
+        return place(index, second, "left", target || lineAt(second), stated ? "wished" : "kept");
+      }
       const rule = wantedAt(second) ? "wished" : "inner";
       if (
         index === final ||
@@ -938,6 +940,22 @@ export function leanMass(
         ? shared
         : place(index, second, "left", lineAt(second), rule);
     }
+  }
+
+  /** Once another chain plants after the last aim, balance about the
+   * middle of the final pressure region. Its outline already accounts
+   * for loads, friction and any preferred parts of the contacts. */
+  function standingPlace(index: number): Vector | null {
+    const { begin, source: { reaches } } = stretches[index]!;
+    if (!reaches || reaches.length < 2 || lines.at(-1)![0] >= begin ||
+      reaches.length <= (stretches[index - 1]?.source.reaches?.length ?? 0) ||
+      reaches.some(({ fixed }) => !fixed)) return null;
+    const region = regionOf(index, to, "left");
+    const corners = (region?.habit ?? region?.whole)?.corners;
+    if (!corners?.length) return null;
+    const mean = (axis: "x" | "z"): number =>
+      corners.reduce((sum, point) => sum + point[axis], 0) / corners.length;
+    return { x: mean("x"), y: 0, z: mean("z") };
   }
 
   function wantedAt(second: number): boolean {

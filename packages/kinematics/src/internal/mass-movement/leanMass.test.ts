@@ -79,6 +79,86 @@ function makeCourse(inner: IAutoMovieStagedCurve): IMassCourse {
   };
 }
 
+test.each([0, -0.125, 0.125])("a support offset by %d preserves the attainable component of entry speed", (x) => {
+  const base = makeCourse({
+    kind: "place", width: 3, times: Float64Array.of(0, 0.5), coefficients: new Float64Array(12),
+  });
+  const stretch = base.stretches[0]!;
+  const { at } = stretch.source.contacts[0]!;
+  const corners = [x - 0.05, x + 0.05].flatMap((side) =>
+    [-0.125, 0.2].map((z) => ({ x: side, y: 0, z })));
+  const world = { ...makeWorld(), gravity: { ...ZERO, y: -1 }, fall: 1 };
+  const calls: string[] = [];
+  const [lean] = leanMass({
+    ...base, end: null,
+    stretches: [{
+      ...stretch, end: 0.5, source: {
+        ...stretch.source, inner: null, interval: { start: 0, end: 0.5 },
+        contacts: [{ moves: null, at: { ...at, corners, friction: 1 } }],
+      },
+    }],
+    wants: [{ second: 0.25, rank: 1, weight: 1, along: [{ direction: { ...ZERO, z: 1 }, place: 0.01 }] }],
+  }, world, (second, side) => { calls.push(second + side); return []; });
+  const count = calls.length;
+  const start = lean!.read(0, "right");
+  const mid = lean!.read(0.25, "right");
+  assert.ok(Math.abs(start.rate.z) <= world.tolerance, JSON.stringify(start.rate));
+  // Integrate pressure on the near edge until 0.25 then a ramp to the kept inner edge at 0.1.
+  const residual = 0.075 + 0.025 * (Math.exp(-0.25) - Math.exp(-0.5)) / 0.25;
+  assert.ok(Math.abs(start.rate.x - Math.sign(x) * residual) <= world.tolerance);
+  // From rest a pressure no farther back than -0.125 bounds the forward motion.
+  assert.ok(mid.place.z <= 0.125 * (Math.cosh(0.25) - 1) + world.tolerance);
+  assert.deepEqual(lean!.read(0, "right"), start);
+  assert.ok(count > 0 && count <= 4);
+  assert.equal(new Set(calls).size, count);
+  assert.equal(calls.length, count);
+});
+
+test.each([[1, false], [-1, false], [1, true], [-1, true]] as const)(
+  "a newly planted chain shares the standing load in direction %i with incoming speed %s", (sign, moving) => {
+  const middle = (z: number): IAutoMovieStagedCurve => ({
+    kind: "place", width: 3, times: Float64Array.of(0, 2),
+    coefficients: Float64Array.of(0, 0, 0, 0, 0, 0, 0, 0, z, 0, 0, 0),
+  });
+  const base = makeCourse(middle(0));
+  const initial = base.stretches[0]!;
+  const stretches: IMassCourse["stretches"] = [0, 1].map((phase) => {
+    const supports = phase ? [0, (moving ? 1 : 0.2) * sign] : [0];
+    const begin = phase ? (moving ? 0.25 : 1) : 0;
+    const end = begin + (!phase && moving ? 0.25 : 1);
+    return {
+      ...initial, begin, end,
+      source: {
+        ...initial.source, phase, interval: { start: begin, end }, inner: null,
+        contacts: supports.map((z, relation) => {
+          const { at } = initial.source.contacts[0]!;
+          return { moves: null, at: { ...at, relation, friction: 1, corners: moving ? [{ ...ZERO, z }] : at.corners.map((p) => ({ ...p, z: p.z + z })) } };
+        }),
+        reaches: supports.map((z) => ({ middle: middle(z), span: 2, fixed: true })),
+      },
+    };
+  });
+  // With unit gravity and height, integrate exp(-t) p(t) for pressure
+  // through (.25, 0), (.75, .75), (1.25, .5), constant thereafter.
+  // The first support is a point, so c(t) = speed sinh(t) before .25.
+  const rise = 1 - Math.exp(-0.5);
+  const speed = moving ? sign * Math.exp(-0.25) * (1 - Math.exp(-1) + rise * rise) / 2 : 0;
+  const second = moving ? 0.125 : 0.5;
+  const place = speed * Math.sinh(second);
+  const course: IMassCourse = {
+    ...base, stretches, end: null, start: { ...base.start, rate: { ...ZERO, z: speed } },
+    wants: [{ second, rank: 1, weight: 1, along: [{ direction: { ...ZERO, z: 1 }, place }] }],
+  };
+  const world = moving ? { ...makeWorld(), gravity: { ...ZERO, y: -1 }, fall: 1 } : makeWorld();
+  const path = leanMass(course, world, () => []);
+  const initialRate = path[0]!.read(0, "right").rate.z;
+  assert.ok(Math.abs(initialRate - speed) <= world.tolerance, String(initialRate));
+  assert.ok(Math.abs(path[0]!.read(second, "right").place.z - place) <= world.tolerance);
+  const read = path[1]!.read(stretches[1]!.end, "left");
+  const resting = read.place.z + read.rate.z / Math.sqrt(world.fall);
+  assert.ok(Math.abs(resting - sign * (moving ? 0.5 : 0.1)) < world.close, String(resting));
+});
+
 test("a mass that goes from one support to the next outlines each of them once at a second", (): void => {
   const course: IMassCourse = makeCourse({
     kind: "place", width: 3, times: Float64Array.of(0, 1), coefficients: new Float64Array(12),
@@ -104,6 +184,7 @@ test("a mass that goes from one support to the next outlines each of them once a
     },
   );
   assert.ok(leans.every((lean) => lean !== null));
+  assert.ok(asked.length > 0);
   assert.deepEqual([...asked].sort(), [...new Set(asked)].sort());
 });
 
