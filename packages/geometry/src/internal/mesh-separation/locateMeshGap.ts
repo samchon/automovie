@@ -1,6 +1,7 @@
 import type { IMeshGapBest } from "./IMeshGapBest";
 import type { IMeshGapSurface } from "./IMeshGapSurface";
-import { locateMeshGapPair } from "./locateMeshGapPair";
+import type { IMeshGapWitness } from "./IMeshGapWitness";
+import { materializeMeshGapWitness } from "./materializeMeshGapWitness";
 import { visitMeshGap } from "./visitMeshGap";
 
 /**
@@ -20,10 +21,21 @@ export function locateMeshGap(
   second: IMeshGapSurface,
   margins?: { readonly first?: ArrayLike<number>; readonly second?: ArrayLike<number> },
 ): { distance: number; first: number[]; second: number[] } {
+  const witness: IMeshGapWitness = {
+    kind: 0,
+    i: 0,
+    j: 0,
+    k: 0,
+    l: 0,
+    s0: 0,
+    s1: 0,
+    s2: 0,
+  };
   const best: IMeshGapBest = margins === undefined
-    ? { distance2: Infinity }
+    ? { distance2: Infinity, witness }
     : {
         distance2: Infinity,
+        witness,
         margins: {
           ...margins,
           maximum: maximum(margins.first) + maximum(margins.second),
@@ -32,7 +44,8 @@ export function locateMeshGap(
       };
   const scratch: Float64Array = new Float64Array(3);
   visitMeshGap(first.root, second.root, best, scratch);
-  const places = locateMeshGapPair(best.first!, best.second!, scratch);
+  const places: { first: number[]; second: number[] } =
+    materializeMeshGapWitness(witness);
   return {
     distance: best.margins?.gap ?? best.distance ?? Math.sqrt(best.distance2),
     ...places,

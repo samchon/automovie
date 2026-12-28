@@ -83,6 +83,7 @@ export function prepareRegionContactDepth(
   let pose: number = 0;
   const seen: Int32Array = new Int32Array(vertexCount);
   const generation: { stamp: number } = { stamp: 0 };
+  const pocketNeighbors: Map<number, Map<number, Int32Array>> = new Map();
   const share: Float64Array = new Float64Array(3);
 
   /** Squared distance from a point to a triangle. */
@@ -380,7 +381,15 @@ export function prepareRegionContactDepth(
       return turns !== 0 && turns > 0 === side < 0 ? found.distance : null;
     }
 
-    return floodRegionPocket(input, inner, seeds, reach, seen, generation);
+    return floodRegionPocket(
+      input,
+      inner,
+      seeds,
+      reach,
+      seen,
+      generation,
+      pocketNeighbors,
+    );
   }
 
   return (

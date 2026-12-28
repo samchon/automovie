@@ -20,34 +20,87 @@ export function triangleTree(
 ): ITriangleTree | null {
   const n: number = list.length;
   if (n === 0) return null;
-  const boxes: Float64Array = new Float64Array(4 * n);
-  for (let i: number = 0; i < n; ++i) boxes.set(list[i]!.bounds, 4 * i);
-  const whole: number[] = emptyBounds();
-  for (let i: number = 0; i < n; ++i) widen(whole, boxes, i);
-  if (n <= LEAF_LIMIT) return { type: "leaf", bounds: whole, triangles: list };
+  if (n <= LEAF_LIMIT) {
+    const whole: number[] = emptyBounds();
+    for (let i: number = 0; i < n; ++i) {
+      const b: number[] = list[i]!.bounds;
+      if (b[0]! < whole[0]!) whole[0] = b[0]!;
+      if (b[1]! < whole[1]!) whole[1] = b[1]!;
+      if (b[2]! > whole[2]!) whole[2] = b[2]!;
+      if (b[3]! > whole[3]!) whole[3] = b[3]!;
+    }
+    return { type: "leaf", bounds: whole, triangles: list };
+  }
 
-  const keys: readonly [Float64Array, Float64Array] = [
-    new Float64Array(n),
-    new Float64Array(n),
-  ];
-  for (let i: number = 0; i < n; ++i)
-    for (let axis: number = 0; axis < 2; ++axis)
-      keys[axis]![i] = boxes[4 * i + axis]! / 4 + boxes[4 * i + axis + 2]! / 4;
-  const sorted = (axis: 0 | 1, ties: boolean): Int32Array => {
-    const main: Float64Array = keys[axis];
-    const other: Float64Array = keys[1 - axis]!;
-    return Int32Array.from({ length: n }, (_: unknown, i: number): number => i).sort(
-      (a: number, b: number): number =>
-        main[a]! - main[b]! || (ties ? other[a]! - other[b]! : 0) || a - b,
-    );
-  };
+  const boxes: Float64Array = new Float64Array(4 * n);
+  const whole: number[] = emptyBounds();
+  for (let i: number = 0; i < n; ++i) {
+    const b: number[] = list[i]!.bounds;
+    const off: number = 4 * i;
+    const b0: number = b[0]!;
+    const b1: number = b[1]!;
+    const b2: number = b[2]!;
+    const b3: number = b[3]!;
+    boxes[off] = b0;
+    boxes[off + 1] = b1;
+    boxes[off + 2] = b2;
+    boxes[off + 3] = b3;
+    if (b0 < whole[0]!) whole[0] = b0;
+    if (b1 < whole[1]!) whole[1] = b1;
+    if (b2 > whole[2]!) whole[2] = b2;
+    if (b3 > whole[3]!) whole[3] = b3;
+  }
+
   const top: 0 | 1 = widest(whole);
-  // While every split above went along the first axis, level triangles keep the list's own order.
-  // Below the first split along the other axis they keep the order of the axis before.
-  const first: Int32Array = sorted(top, false);
-  const orders: readonly [Int32Array, Int32Array] = [sorted(0, true), sorted(1, true)];
-  const upper: Uint8Array = new Uint8Array(n);
-  const scratch: Int32Array = new Int32Array(n);
+  const keyTop: Float64Array = new Float64Array(n);
+  for (let i: number = 0; i < n; ++i)
+    keyTop[i] = boxes[4 * i + top]! / 4 + boxes[4 * i + top + 2]! / 4;
+  const first: Int32Array = Int32Array.from(
+    { length: n },
+    (_: unknown, i: number): number => i,
+  ).sort((a: number, b: number): number => keyTop[a]! - keyTop[b]! || a - b);
+
+  // When both children of the root are leaves (9..16 triangles), no secondary
+  // axis order or partition is ever needed.
+  if (n <= 2 * LEAF_LIMIT) {
+    const middle: number = Math.floor(n / 2);
+    const lower: number[] = emptyBounds();
+    const higher: number[] = emptyBounds();
+    const leftTris: IProjectedClearanceTriangle[] = new Array<IProjectedClearanceTriangle>(middle);
+    const rightTris: IProjectedClearanceTriangle[] = new Array<IProjectedClearanceTriangle>(n - middle);
+    for (let i: number = 0; i < middle; ++i) {
+      const id: number = first[i]!;
+      widen(lower, boxes, id);
+      leftTris[i] = list[id]!;
+    }
+    for (let i: number = middle; i < n; ++i) {
+      const id: number = first[i]!;
+      widen(higher, boxes, id);
+      rightTris[i - middle] = list[id]!;
+    }
+    return {
+      type: "branch",
+      bounds: whole,
+      children: [
+        { type: "leaf", bounds: lower, triangles: leftTris },
+        { type: "leaf", bounds: higher, triangles: rightTris },
+      ],
+    };
+  }
+
+  let keyOther: Float64Array | null = null;
+  let upper: Uint8Array | null = null;
+  let scratch: Int32Array | null = null;
+
+  function ensureOtherKeys(): Float64Array {
+    if (keyOther === null) {
+      const otherAxis: 0 | 1 = top === 0 ? 1 : 0;
+      keyOther = new Float64Array(n);
+      for (let i: number = 0; i < n; ++i)
+        keyOther[i] = boxes[4 * i + otherAxis]! / 4 + boxes[4 * i + otherAxis + 2]! / 4;
+    }
+    return keyOther;
+  }
 
   /** Bring the lower half of a range before its upper one without changing either's order. */
   function divide(order: Int32Array, from: number, middle: number, to: number): void {
@@ -55,48 +108,119 @@ export function triangleTree(
     let high: number = middle;
     for (let i: number = from; i < to; ++i) {
       const id: number = order[i]!;
-      scratch[upper[id] === 0 ? low++ : high++] = id;
+      scratch![upper![id] === 0 ? low++ : high++] = id;
     }
-    order.set(scratch.subarray(from, to), from);
+    order.set(scratch!.subarray(from, to), from);
   }
 
-  function build(
+  function buildPaired(
     from: number,
     to: number,
     bounds: number[],
-    above: Int32Array,
+    orders: readonly [Int32Array, Int32Array],
   ): ITriangleTree {
-    if (to - from <= LEAF_LIMIT)
-      return {
-        type: "leaf",
-        bounds,
-        triangles: Array.from(
-          above.subarray(from, to),
-          (id: number): IProjectedClearanceTriangle => list[id]!,
-        ),
-      };
     const axis: 0 | 1 = widest(bounds);
-    const order: Int32Array = above === first && axis === top ? first : orders[axis];
+    const order: Int32Array = orders[axis];
     const middle: number = from + Math.floor((to - from) / 2);
     const lower: number[] = emptyBounds();
     const higher: number[] = emptyBounds();
+    const splitLeft: boolean = middle - from > LEAF_LIMIT;
+    const splitRight: boolean = to - middle > LEAF_LIMIT;
+    const needDivide: boolean = splitLeft || splitRight;
     for (let i: number = from; i < to; ++i) {
       const id: number = order[i]!;
-      upper[id] = i < middle ? 0 : 1;
+      if (needDivide) upper![id] = i < middle ? 0 : 1;
       widen(i < middle ? lower : higher, boxes, id);
     }
-    // Both nonempty children follow from length > 8 and the interior median.
-    for (const other of orders) if (other !== order) divide(other, from, middle, to);
+    if (needDivide) divide(orders[1 - axis]!, from, middle, to);
     return {
       type: "branch",
       bounds,
       children: [
-        build(from, middle, lower, order),
-        build(middle, to, higher, order),
+        splitLeft
+          ? buildPaired(from, middle, lower, orders)
+          : {
+              type: "leaf",
+              bounds: lower,
+              triangles: Array.from(
+                order.subarray(from, middle),
+                (id: number): IProjectedClearanceTriangle => list[id]!,
+              ),
+            },
+        splitRight
+          ? buildPaired(middle, to, higher, orders)
+          : {
+              type: "leaf",
+              bounds: higher,
+              triangles: Array.from(
+                order.subarray(middle, to),
+                (id: number): IProjectedClearanceTriangle => list[id]!,
+              ),
+            },
       ],
     };
   }
-  return build(0, n, whole, first);
+
+  function buildPrimary(
+    from: number,
+    to: number,
+    bounds: number[],
+  ): ITriangleTree {
+    const axis: 0 | 1 = widest(bounds);
+    if (axis !== top) {
+      // First switch off the root's primary axis: materialize both tie-broken
+      // orders on this subtree alone, preserving exact `(axis, 1-axis, id)` order.
+      const otherKeys: Float64Array = ensureOtherKeys();
+      const subLen: number = to - from;
+      const slice: Int32Array = first.subarray(from, to);
+      const primaryOrder: Int32Array = slice.slice().sort(
+        (a: number, b: number): number =>
+          keyTop[a]! - keyTop[b]! || otherKeys[a]! - otherKeys[b]! || a - b,
+      );
+      const secondaryOrder: Int32Array = slice.slice().sort(
+        (a: number, b: number): number =>
+          otherKeys[a]! - otherKeys[b]! || keyTop[a]! - keyTop[b]! || a - b,
+      );
+      upper ??= new Uint8Array(n);
+      scratch ??= new Int32Array(subLen);
+      if (scratch.length < subLen) scratch = new Int32Array(subLen);
+      const orders: readonly [Int32Array, Int32Array] =
+        top === 0 ? [primaryOrder, secondaryOrder] : [secondaryOrder, primaryOrder];
+      return buildPaired(0, subLen, bounds, orders);
+    }
+    const middle: number = from + Math.floor((to - from) / 2);
+    const lower: number[] = emptyBounds();
+    const higher: number[] = emptyBounds();
+    for (let i: number = from; i < middle; ++i) widen(lower, boxes, first[i]!);
+    for (let i: number = middle; i < to; ++i) widen(higher, boxes, first[i]!);
+    return {
+      type: "branch",
+      bounds,
+      children: [
+        middle - from > LEAF_LIMIT
+          ? buildPrimary(from, middle, lower)
+          : {
+              type: "leaf",
+              bounds: lower,
+              triangles: Array.from(
+                first.subarray(from, middle),
+                (id: number): IProjectedClearanceTriangle => list[id]!,
+              ),
+            },
+        to - middle > LEAF_LIMIT
+          ? buildPrimary(middle, to, higher)
+          : {
+              type: "leaf",
+              bounds: higher,
+              triangles: Array.from(
+                first.subarray(middle, to),
+                (id: number): IProjectedClearanceTriangle => list[id]!,
+              ),
+            },
+      ],
+    };
+  }
+  return buildPrimary(0, n, whole);
 }
 
 function emptyBounds(): number[] {

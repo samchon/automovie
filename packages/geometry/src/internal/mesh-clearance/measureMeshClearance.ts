@@ -70,6 +70,10 @@ export function measureMeshClearance(
     const a2x: number = ap2[0]!;
     const a2y: number = ap2[1]!;
     const a2z: number = ap2[2]!;
+    const a10x: number = a1x - a0x;
+    const a10y: number = a1y - a0y;
+    const a20x: number = a2x - a0x;
+    const a20y: number = a2y - a0y;
     const aArea: number = a.area;
 
     let minimum: number = Infinity;
@@ -103,16 +107,20 @@ export function measureMeshClearance(
           const b2x: number = bp2[0]!;
           const b2y: number = bp2[1]!;
           const b2z: number = bp2[2]!;
+          const b10x: number = b1x - b0x;
+          const b10y: number = b1y - b0y;
+          const b20x: number = b2x - b0x;
+          const b20y: number = b2y - b0y;
           const bArea: number = b.area;
           for (let ci: number = 0; ci < clippedCount; ++ci) {
             const px: number = bufB[2 * ci]!;
             const py: number = bufB[2 * ci + 1]!;
             const paX: number = px - a0x;
             const paY: number = py - a0y;
-            const bA1: number = paX * (a2y - a0y);
-            const bA2: number = paY * (a2x - a0x);
-            const gA1: number = (a1x - a0x) * paY;
-            const gA2: number = (a1y - a0y) * paX;
+            const bA1: number = paX * a20y;
+            const bA2: number = paY * a20x;
+            const gA1: number = a10x * paY;
+            const gA2: number = a10y * paX;
             const betaA: number = (bA1 - bA2) / aArea;
             const gammaA: number = (gA1 - gA2) / aArea;
             const alphaA: number = 1 - betaA - gammaA;
@@ -124,10 +132,10 @@ export function measureMeshClearance(
 
             const pbX: number = px - b0x;
             const pbY: number = py - b0y;
-            const bB1: number = pbX * (b2y - b0y);
-            const bB2: number = pbY * (b2x - b0x);
-            const gB1: number = (b1x - b0x) * pbY;
-            const gB2: number = (b1y - b0y) * pbX;
+            const bB1: number = pbX * b20y;
+            const bB2: number = pbY * b20x;
+            const gB1: number = b10x * pbY;
+            const gB2: number = b10y * pbX;
             const betaB: number = (bB1 - bB2) / bArea;
             const gammaB: number = (gB1 - gB2) / bArea;
             const alphaB: number = 1 - betaB - gammaB;
@@ -265,29 +273,36 @@ function clipTrianglePair(
       overflowsBinary64(fromDist)
     )
       throw new Error("Mesh clearance clipping must remain finite.");
+    const firstDist: number = fromDist;
+    const lastIndex: number = count - 1;
     for (let i: number = 0; i < count; ++i) {
       const currX: number = src[2 * i]!;
       const currY: number = src[2 * i + 1]!;
-      const currDx: number = currX - ax;
-      const currDy: number = currY - ay;
-      const currP1: number = edx * currDy;
-      const currP2: number = edy * currDx;
-      const toDist: number = sign * (currP1 - currP2);
-      // Check clipping differences and products before opposite infinities cancel to NaN.
-      if (
-        overflowsBinary64(currDx) ||
-        overflowsBinary64(currDy) ||
-        overflowsBinary64(currP1) ||
-        overflowsBinary64(currP2) ||
-        overflowsBinary64(toDist)
-      )
-        throw new Error("Mesh clearance clipping must remain finite.");
+      let toDist: number;
+      if (i === lastIndex) {
+        toDist = firstDist;
+      } else {
+        const currDx: number = currX - ax;
+        const currDy: number = currY - ay;
+        const currP1: number = edx * currDy;
+        const currP2: number = edy * currDx;
+        toDist = sign * (currP1 - currP2);
+        // Check clipping differences and products before opposite infinities cancel to NaN.
+        if (
+          overflowsBinary64(currDx) ||
+          overflowsBinary64(currDy) ||
+          overflowsBinary64(currP1) ||
+          overflowsBinary64(currP2) ||
+          overflowsBinary64(toDist)
+        )
+          throw new Error("Mesh clearance clipping must remain finite.");
+      }
       const inside: boolean = toDist >= 0;
       if (inside !== fromDist >= 0) {
         // Normalize before dividing so opposite finite signs cannot overflow dp-dc.
         const scale: number = Math.max(Math.abs(fromDist), Math.abs(toDist));
-        const t: number =
-          fromDist / scale / (fromDist / scale - toDist / scale);
+        const normFrom: number = fromDist / scale;
+        const t: number = normFrom / (normFrom - toDist / scale);
         dst[2 * outCount] = prevX * (1 - t) + currX * t;
         dst[2 * outCount + 1] = prevY * (1 - t) + currY * t;
         outCount++;

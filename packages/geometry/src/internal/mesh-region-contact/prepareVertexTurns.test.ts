@@ -59,3 +59,32 @@ test("moves the tree of the first pose to each later one", () => {
   });
   assert.deepEqual(told, anew);
 });
+
+test("copies first pose once and refits only when coordinates change in place", () => {
+  const { positions, triangles } = cone(0.5);
+  const count: number = positions.length / 3;
+  const turns = prepareVertexTurns(triangles);
+  let coord0Reads: number = 0;
+  const live: number[] = positions.slice();
+  const watched: ArrayLike<number> = new Proxy(live, {
+    get(target: number[], prop: string | symbol): unknown {
+      if (prop === "0") ++coord0Reads;
+      return Reflect.get(target, prop, target);
+    },
+  });
+  // First pose copies vertex 0 once for tree build (plus one query read at v=0 = 2 total,
+  // down from 3 when place() copied the first pose twice).
+  assert.equal(turns(watched)(0), 0);
+  assert.equal(coord0Reads, 2);
+
+  // Repeating the identical array reads coordinates to compare and skips refit.
+  const identicalAllocs: number = countArrayElements(() => {
+    assert.equal(turns(live)(0), 0);
+  });
+  assert.equal(identicalAllocs, 0);
+
+  // Positive control: mutating the same array in place (inverting the cone inside out)
+  // triggers a refit and changes the vertex turn from 0 to -1.
+  for (let v: number = 0; v < count; ++v) live[3 * v + 2] = 1 - live[3 * v + 2]!;
+  assert.equal(turns(live)(0), -1);
+});

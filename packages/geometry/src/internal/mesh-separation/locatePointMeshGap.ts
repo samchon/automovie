@@ -2,7 +2,7 @@ import type { IMeshGapBest } from "./IMeshGapBest";
 import type { IMeshGapSurface } from "./IMeshGapSurface";
 import type { IPointMeshGapProbe } from "./IPointMeshGapProbe";
 import { createPointMeshGapProbe } from "./createPointMeshGapProbe";
-import { locateMeshGapPair } from "./locateMeshGapPair";
+import { materializeMeshGapWitness } from "./materializeMeshGapWitness";
 import { visitMeshGap } from "./visitMeshGap";
 
 /**
@@ -10,8 +10,8 @@ import { visitMeshGap } from "./visitMeshGap";
  * same metre frame.
  *
  * Uses a reusable single-leaf `(p, p, p)` probe with the exact `visitMeshGap`
- * traversal and `locateMeshGapPair` tie order of `locateMeshGap` on a
- * single-triangle point surface, without allocating a per-point hierarchy.
+ * traversal and witness tie order of `locateMeshGap` on a single-triangle point
+ * surface, without allocating a per-point hierarchy.
  *
  * @returns The distance, the query point as `first`, and the nearest place on
  * `surface` as `second`.
@@ -45,10 +45,7 @@ export function locatePointMeshGap(
   best.first = undefined;
   best.second = undefined;
   visitMeshGap(active.root, surface.root, best, active.scratch);
-  const places: { first: number[]; second: number[] } = locateMeshGapPair(
-    best.first!,
-    best.second!,
-    active.scratch,
-  );
+  const places: { first: number[]; second: number[] } =
+    materializeMeshGapWitness(best.witness!);
   return { distance: best.distance ?? Math.sqrt(best.distance2), ...places };
 }

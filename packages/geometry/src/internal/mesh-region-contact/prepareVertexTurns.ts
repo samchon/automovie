@@ -31,7 +31,15 @@ export function prepareVertexTurns(
     return (v: number): number => {
       let turns: number | undefined = known.get(v);
       if (turns !== undefined) return turns;
-      wind ??= (tree ??= prepareTree(triangles, positions))(positions);
+      if (wind === undefined) {
+        if (tree === undefined) {
+          const prepared = prepareTree(triangles, positions);
+          tree = prepared.update;
+          wind = prepared.wind;
+        } else {
+          wind = tree(positions);
+        }
+      }
       const [x, y, z]: [number, number, number] =
         [positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!];
       const quick: number = wind(x, y, z);
@@ -51,7 +59,10 @@ export function prepareVertexTurns(
 function prepareTree(
   triangles: ArrayLike<number>,
   first: ArrayLike<number>,
-): (positions: ArrayLike<number>) => ReturnType<typeof prepareFastWindingNumber> {
+): {
+  readonly wind: ReturnType<typeof prepareFastWindingNumber>;
+  readonly update: (positions: ArrayLike<number>) => ReturnType<typeof prepareFastWindingNumber>;
+} {
   const slotOf: Map<number, number> = new Map();
   const corners: Int32Array = Int32Array.from(triangles, (v: number): number => {
     const slot: number = slotOf.get(v) ?? slotOf.size;
@@ -60,13 +71,13 @@ function prepareTree(
   });
   const vertices: Int32Array = Int32Array.from(slotOf.keys());
   const places: Float64Array = new Float64Array(3 * vertices.length);
-  const place = (positions: ArrayLike<number>): void =>
-    vertices.forEach((v: number, slot: number): void => {
-      for (let axis: number = 0; axis < 3; ++axis)
-        places[3 * slot + axis] = positions[3 * v + axis]!;
-    });
-
-  place(first);
+  for (let slot: number = 0; slot < vertices.length; ++slot) {
+    const src: number = 3 * vertices[slot]!;
+    const dst: number = 3 * slot;
+    places[dst] = first[src]!;
+    places[dst + 1] = first[src + 1]!;
+    places[dst + 2] = first[src + 2]!;
+  }
   const boxes: Float64Array = new Float64Array(2 * corners.length);
   for (let t: number = 0; t < corners.length / 3; ++t)
     for (let axis: number = 0; axis < 3; ++axis) {
@@ -82,9 +93,30 @@ function prepareTree(
   const leaf: Float64Array = new Float64Array(12 * bvh.maxLeafCount);
   const wind: ReturnType<typeof prepareFastWindingNumber> =
     prepareFastWindingNumber(bvh, corners, places, moments);
-  return (positions: ArrayLike<number>): ReturnType<typeof prepareFastWindingNumber> => {
-    place(positions);
-    refitFastWindingNodes(bvh, corners, places, bounds, moments, leaf);
-    return wind;
+  refitFastWindingNodes(bvh, corners, places, bounds, moments, leaf);
+  return {
+    wind,
+    update: (positions: ArrayLike<number>): ReturnType<typeof prepareFastWindingNumber> => {
+      let changed: boolean = false;
+      for (let slot: number = 0; slot < vertices.length; ++slot) {
+        const src: number = 3 * vertices[slot]!;
+        const dst: number = 3 * slot;
+        const x: number = positions[src]!;
+        const y: number = positions[src + 1]!;
+        const z: number = positions[src + 2]!;
+        if (
+          !Object.is(places[dst], x) ||
+          !Object.is(places[dst + 1], y) ||
+          !Object.is(places[dst + 2], z)
+        ) {
+          places[dst] = x;
+          places[dst + 1] = y;
+          places[dst + 2] = z;
+          changed = true;
+        }
+      }
+      if (changed) refitFastWindingNodes(bvh, corners, places, bounds, moments, leaf);
+      return wind;
+    },
   };
 }

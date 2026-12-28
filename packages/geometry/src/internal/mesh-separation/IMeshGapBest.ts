@@ -1,4 +1,5 @@
 import type { IMeshGapTriangle } from "./IMeshGapTriangle";
+import type { IMeshGapWitness } from "./IMeshGapWitness";
 
 /** The running least squared distance of one walk. */
 export interface IMeshGapBest {
@@ -20,4 +21,7 @@ export interface IMeshGapBest {
 
   /** The second surface's triangle of that pair. */
   second?: IMeshGapTriangle;
+
+  /** When provided, captures the winning feature and shares in one pass. */
+  readonly witness?: IMeshGapWitness;
 }

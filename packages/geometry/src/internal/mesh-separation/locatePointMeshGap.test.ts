@@ -270,8 +270,9 @@ describe("locatePointMeshGap", () => {
       assert.equal(probe.best, initialBest);
       assert.equal(probe.scratch, initialScratch);
     }
-    // Every triangle check reads corners once in visitMeshGap (plus once in locateMeshGapPair),
-    // so total reads stay well below an unpruned scan of all 36 triangles across 64 points.
+    // Every triangle check reads corners once in visitMeshGap (and materializes
+    // witness coordinates directly without rereading corners), so total reads stay
+    // well below an unpruned scan of all 36 triangles across 64 points.
     assert.ok(totalProbeReads < 64 * 36);
   });
 

@@ -91,4 +91,36 @@ describe("locateMeshGap", () => {
     assert.equal(tiltedLocated.first.length, 3);
     assert.equal(tiltedLocated.second[2], 1e200);
   });
+
+  test("materializes witness coordinates from the search pass without rereading triangle corners", () => {
+    let firstReads: number = 0;
+    let secondReads: number = 0;
+    const rawFirst = prepareMeshGapSurface(mesh([1, 1, 0.5, 1, 2, 2, 2, 1, 2]), "Tip");
+    const rawSecond = prepareMeshGapSurface(mesh([0, 0, 0, 4, 0, 0, 0, 4, 0]), "Floor");
+    assert.equal(rawFirst.root.type, "leaf");
+    assert.equal(rawSecond.root.type, "leaf");
+    const wrap = (
+      leaf: Extract<typeof rawFirst.root, { type: "leaf" }>,
+      bump: () => void,
+    ): typeof rawFirst => ({
+      root: {
+        ...leaf,
+        triangles: leaf.triangles.map((tri) => ({
+          ...tri,
+          get corners(): Float64Array {
+            bump();
+            return tri.corners;
+          },
+        })),
+      },
+    });
+    const result = locateMeshGap(
+      wrap(rawFirst.root, () => ++firstReads),
+      wrap(rawSecond.root, () => ++secondReads),
+    );
+    assert.deepEqual(result, { distance: 0.5, first: [1, 1, 0.5], second: [1, 1, 0] });
+    // Each winning triangle's corners are read once during visitMeshGap (was 2 with locateMeshGapPair).
+    assert.equal(firstReads, 1);
+    assert.equal(secondReads, 1);
+  });
 });

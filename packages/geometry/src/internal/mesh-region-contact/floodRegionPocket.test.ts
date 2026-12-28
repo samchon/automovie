@@ -52,4 +52,39 @@ describe("floodRegionPocket", () => {
     assert.equal(rolled.visits, 2);
     assert.equal(rolloverGen.stamp, 1);
   });
+
+  test("caches distinct inner-region neighbours per vertex across pocket floods", () => {
+    // Two triangles in region 0 sharing edge (0, 1): vertex 0 has corners in both triangles
+    // (0,1,2) and (0,3,1) so raw corner scans read 4 incident entries per flood while cached
+    // neighbours hold 3 distinct vertices (1, 2, 3) and skip corner array scans on repeats.
+    const rawCorners: Int32Array = new Int32Array([0, 3, 1, 5, 2, 4]);
+    let cornerReads: number = 0;
+    const watchedCorners: Int32Array = new Proxy(rawCorners, {
+      get(target: Int32Array, prop: string | symbol): unknown {
+        if (typeof prop === "string" && prop !== "length" && /^\d+$/.test(prop)) ++cornerReads;
+        return Reflect.get(target, prop, target);
+      },
+    });
+    const topology = {
+      indices: new Int32Array([0, 1, 2, 0, 3, 1]),
+      vertexRegions: new Int32Array([0, 0, 0, 0]),
+      representatives: new Int32Array([0, 1, 2, 3]),
+      regionalCopies: new Map<number, Map<number, number>>(),
+      offsets: new Int32Array([0, 2, 4, 5, 6]),
+      corners: watchedCorners,
+    };
+    const seen: Int32Array = new Int32Array(4);
+    const generation: { stamp: number } = { stamp: 0 };
+    const cache: Map<number, Map<number, Int32Array>> = new Map();
+    const reach = (v: number): number | null => (v + 1) * 0.1;
+
+    const first = floodRegionPocket(topology, 0, [0], reach, seen, generation, cache);
+    assert.deepEqual(first, { vertex: 3, depth: 0.4 });
+    const afterFirst: number = cornerReads;
+    assert.ok(afterFirst > 0);
+
+    const second = floodRegionPocket(topology, 0, [0], reach, seen, generation, cache);
+    assert.deepEqual(second, first);
+    assert.equal(cornerReads, afterFirst);
+  });
 });

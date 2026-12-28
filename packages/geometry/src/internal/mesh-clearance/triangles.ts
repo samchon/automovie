@@ -38,6 +38,22 @@ export function triangles(
   const result: IProjectedClearanceTriangle[] = new Array<IProjectedClearanceTriangle>(
     triCount,
   );
+  const indexed: boolean = mesh.indices !== null;
+  const vertexCount: number = positions.length / 3;
+  const projected: Float64Array | null = indexed
+    ? new Float64Array(3 * vertexCount)
+    : null;
+  const seen: Uint8Array | null = indexed ? new Uint8Array(vertexCount) : null;
+
+  function projectVertex(vIdx: number): void {
+    if (seen![vIdx] === 1) return;
+    const o: number = 3 * vIdx;
+    projected![o] = along(u, o);
+    projected![o + 1] = along(v, o);
+    projected![o + 2] = along(depth, o);
+    seen![vIdx] = 1;
+  }
+
   for (let t: number = 0, i: number = 0; t < triCount; ++t, i += 3) {
     const v0: number = indices[i]!;
     const v1: number = indices[i + 1]!;
@@ -45,15 +61,39 @@ export function triangles(
     const o0: number = 3 * v0;
     const o1: number = 3 * v1;
     const o2: number = 3 * v2;
-    const a0: number = along(u, o0);
-    const a1: number = along(v, o0);
-    const a2: number = along(depth, o0);
-    const b0: number = along(u, o1);
-    const b1: number = along(v, o1);
-    const b2: number = along(depth, o1);
-    const c0: number = along(u, o2);
-    const c1: number = along(v, o2);
-    const c2: number = along(depth, o2);
+    let a0: number;
+    let a1: number;
+    let a2: number;
+    let b0: number;
+    let b1: number;
+    let b2: number;
+    let c0: number;
+    let c1: number;
+    let c2: number;
+    if (projected !== null) {
+      projectVertex(v0);
+      projectVertex(v1);
+      projectVertex(v2);
+      a0 = projected[o0]!;
+      a1 = projected[o0 + 1]!;
+      a2 = projected[o0 + 2]!;
+      b0 = projected[o1]!;
+      b1 = projected[o1 + 1]!;
+      b2 = projected[o1 + 2]!;
+      c0 = projected[o2]!;
+      c1 = projected[o2 + 1]!;
+      c2 = projected[o2 + 2]!;
+    } else {
+      a0 = along(u, o0);
+      a1 = along(v, o0);
+      a2 = along(depth, o0);
+      b0 = along(u, o1);
+      b1 = along(v, o1);
+      b2 = along(depth, o1);
+      c0 = along(u, o2);
+      c1 = along(v, o2);
+      c2 = along(depth, o2);
+    }
     const abx: number = b0 - a0;
     const aby: number = b1 - a1;
     const acx: number = c0 - a0;

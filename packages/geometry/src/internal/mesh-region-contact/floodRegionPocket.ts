@@ -15,6 +15,7 @@ export function floodRegionPocket(
   reach: (v: number) => number | null,
   seen: Int32Array,
   generation: { stamp: number },
+  neighborCache?: Map<number, Map<number, Int32Array>>,
 ): IRegionContactPocket | null {
   if (seeds.length === 0) return null;
   const {
@@ -48,6 +49,15 @@ export function floodRegionPocket(
     );
   }
 
+  let innerNeighbors: Map<number, Int32Array> | undefined;
+  if (neighborCache !== undefined) {
+    innerNeighbors = neighborCache.get(inner);
+    if (innerNeighbors === undefined) {
+      innerNeighbors = new Map();
+      neighborCache.set(inner, innerNeighbors);
+    }
+  }
+
   for (const seed of seeds) enqueue(seed);
   while (pending.length > 0) {
     const v: number = pending.pop()!;
@@ -58,12 +68,44 @@ export function floodRegionPocket(
       depth = reached;
     }
     const r: number = representatives[v]!;
-    for (let at: number = offsets[r]!; at < offsets[r + 1]!; ++at) {
-      const corner: number = corners[at]!;
-      const slot: number = corner % 3;
-      for (let step: number = 1; step <= 2; ++step) {
-        const next: number = indices[corner - slot + ((slot + step) % 3)]!;
-        if (vertexRegions[next] === inner) enqueue(next);
+    if (innerNeighbors !== undefined) {
+      let adj: Int32Array | undefined = innerNeighbors.get(r);
+      if (adj === undefined) {
+        // Deduplicate inner-region neighbour representatives in first-encounter order.
+        const list: number[] = [];
+        const added: Set<number> = new Set([r]);
+        for (let at: number = offsets[r]!; at < offsets[r + 1]!; ++at) {
+          const corner: number = corners[at]!;
+          const slot: number = corner % 3;
+          for (let step: number = 1; step <= 2; ++step) {
+            const next: number = indices[corner - slot + ((slot + step) % 3)]!;
+            if (vertexRegions[next] !== inner) continue;
+            const nr: number = representatives[next]!;
+            if (added.has(nr)) continue;
+            added.add(nr);
+            list.push(
+              vertexRegions[nr] === inner ? nr : regionalCopies.get(nr)!.get(inner)!,
+            );
+          }
+        }
+        adj = Int32Array.from(list);
+        innerNeighbors.set(r, adj);
+      }
+      for (let i: number = 0; i < adj.length; ++i) {
+        const copy: number = adj[i]!;
+        const nr: number = representatives[copy]!;
+        if (seen[nr] === stamp) continue;
+        seen[nr] = stamp;
+        pending.push(copy);
+      }
+    } else {
+      for (let at: number = offsets[r]!; at < offsets[r + 1]!; ++at) {
+        const corner: number = corners[at]!;
+        const slot: number = corner % 3;
+        for (let step: number = 1; step <= 2; ++step) {
+          const next: number = indices[corner - slot + ((slot + step) % 3)]!;
+          if (vertexRegions[next] === inner) enqueue(next);
+        }
       }
     }
   }

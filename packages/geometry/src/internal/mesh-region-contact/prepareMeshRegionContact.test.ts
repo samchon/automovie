@@ -382,6 +382,28 @@ describe("prepareMeshRegionContact", (): void => {
     assert.throws(() => wrong.inspect(2), /triangle/u);
   });
 
+  it("reuses prepared face-edge adjacency across poses in inspect while detecting new folds", (): void => {
+    const rest: number[] = [0, 0, 0, 2, 0, 0, 0, 2, 0, 2, 0, 0, 0, 0, 0, 1, -1, 0];
+    const posed: number[] = rest.slice();
+    posed[16] = 0.5;
+    const query: IMeshRegionContact = prepareMeshRegionContact({
+      regions: ["strip"],
+      vertexRegions: new Int32Array(6),
+      positions: rest,
+      indices: [0, 1, 2, 3, 4, 5],
+    }, MARGIN);
+    const open: IRegionContactMeasurement = query.measure(rest);
+    const fold: IRegionContactMeasurement = query.measure(posed);
+    const firstAllocs: number = countArrayElements(() => {
+      assert.deepEqual(open.inspect(0), { openEdges: 2, invalidEdges: 0, folds: 0, collapsed: false });
+    });
+    assert.equal(firstAllocs, 6);
+    const secondAllocs: number = countArrayElements(() => {
+      assert.deepEqual(fold.inspect(0), { openEdges: 2, invalidEdges: 0, folds: 1, collapsed: false });
+    });
+    assert.equal(secondAllocs, 0);
+  });
+
   it("rejects lossy index conversion before assigning regions", (): void => {
     const surface: IMeshRegionSurface = join([
       { region: 0, ...sheet(1, 1, 0, false) },

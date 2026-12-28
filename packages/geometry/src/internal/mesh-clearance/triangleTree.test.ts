@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+import { countArrayElements } from "../test/countArrayElements";
 import type { IProjectedClearanceTriangle } from "./IProjectedClearanceTriangle";
 import type { ITriangleTree } from "./ITriangleTree";
 import { triangleTree } from "./triangleTree";
@@ -100,5 +101,21 @@ describe("triangleTree", () => {
       [0, 0, 7, 1],
       [8, 0, 17, 1],
     ]);
+  });
+
+  test("skips box copies for a root leaf and skips secondary orders for shallow 9-face splits", () => {
+    const leafAllocs: number = countArrayElements(() => {
+      const tree = triangleTree(row(8));
+      assert.equal(tree?.type, "leaf");
+    });
+    assert.equal(leafAllocs, 0);
+
+    // 9 faces: only boxes (36) + keyTop (9) + first (9) = 54 typed elements,
+    // no secondary axis keys/orders/upper/scratch (old code allocated 4*9 + 2*9 + 3*9 + 2*9 = 99).
+    const shallowAllocs: number = countArrayElements(() => {
+      const tree = triangleTree(row(9));
+      assert.equal(tree?.type, "branch");
+    });
+    assert.ok(shallowAllocs <= 54, `shallowAllocs=${shallowAllocs}`);
   });
 });
