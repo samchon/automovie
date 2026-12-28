@@ -13,6 +13,7 @@ import { foldPins } from "./foldPins";
 import { isBeyondRoot } from "./isBeyondRoot";
 import { isMet } from "./isMet";
 import { keyRows } from "./keyRows";
+import { keyedDrive } from "./keyedDrive";
 import { linesToward } from "./linesToward";
 import { movePose } from "./movePose";
 import { prepareBalance } from "./prepareBalance";
@@ -104,6 +105,10 @@ function solveDirect(
     limit < 1))
     return { state: start, rounds: 0 };
 
+  if (spared === undefined && share === limit && limit > 0) {
+    const driven = keyedDrive(problem, start);
+    if (driven) return { state: driven, rounds: 1 };
+  }
   const series = prepareSeries(freedoms);
   /** Unknowns at a bound, with the side. */
   const pressed: Int8Array = new Int8Array(count);

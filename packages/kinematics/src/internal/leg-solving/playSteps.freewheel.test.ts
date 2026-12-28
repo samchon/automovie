@@ -26,12 +26,31 @@ const rig: IAutoMovieRig = {
   ],
 };
 
-for (const wheel of ["coasting", "early", "blocked"] as const)
-  test(`a keyed crank with opposed pedals when the wheel is ${wheel}`, () => {
+function withChain(count: number): IAutoMovieRig {
+  return {
+    ...drawRig([-1, 0, 0, 1, 1, 0, ...Array<number>(count).fill(0)], () => ({ range: null })),
+    couplings: [
+      ...rig.couplings!,
+      {
+        type: "sum", id: "chain",
+        terms: [{ coordinate: { of: "j5" }, factor: 1 }, { coordinate: { of: "j1" }, factor: -1 }],
+        range: { least: 0, most: 0 },
+      },
+      ...Array.from({ length: count }, (_, i) => ({
+        type: "table" as const, id: "link" + i, leader: { of: "j5" }, follower: { of: "j" + (6 + i) },
+        repeats: true as const,
+        rows: [{ leader: 0, follower: 0 }, { leader: 120, follower: i + 1 }, { leader: 360, follower: 0 }],
+      })),
+    ],
+  };
+}
+
+for (const [wheel, count] of [["coasting", 0], ["early", 0], ["blocked", 0], ["coasting", 8], ["coasting", 16]] as const)
+  test(`a keyed crank with opposed pedals when the wheel is ${wheel} with ${count} links`, () => {
     const keys = wheel === "blocked" ? [[0, 0], [60, 0]] : [[0, 0], [60, 120], [60, 170]];
     const { played: { movement, checked: { violations } }, timed } = playInLegs({
       ...TRIAL_SETTING, id: "drive", end: atMoment("key" + (keys.length - 1)),
-      bodies: [placeBody("drive", rig, {}, true)],
+      bodies: [placeBody("drive", count ? withChain(count) : rig, {}, true)],
       statements: [
         ...keys.map((_, i) => momentAt("key" + i, i)),
         {
@@ -46,7 +65,8 @@ for (const wheel of ["coasting", "early", "blocked"] as const)
         },
       ],
     });
-    const coordinates = [1, 2, 3, 4].map((j) => {
+    const coordinates = Array.from({ length: count ? 5 + count : 4 }, (_, i) => {
+      const j = i + 1;
       const index = timed.staging.bodies[0]!.rig.coordinates.findIndex(({ of }) => of === "j" + j);
       return movement.pieces[0]!.coordinates[index]!;
     });
@@ -72,5 +92,7 @@ for (const wheel of ["coasting", "early", "blocked"] as const)
       const [crank, spin, left, right] = coordinates.map((curve) => evaluateStagedCurve(curve, second)[0]!);
       assert.ok(Math.abs(left! + crank!) < 1e-9 && Math.abs(right! + crank!) < 1e-9, detail);
       assert.ok(Math.abs(spin! - 2 * crank! - (second > 1 ? 25 : 0)) < 1e-9, detail);
+      for (let i = 0; i < count; ++i)
+        assert.ok(Math.abs(evaluateStagedCurve(coordinates[5 + i], second)[0]! - crank! * (i + 1) / 120) < 1e-9, detail);
     }
   });
