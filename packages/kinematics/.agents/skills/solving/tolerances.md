@@ -1,6 +1,6 @@
 # Pose tolerances
 
-Use the statement's [tolerance](../../../../../.agents/skills/optimization/solving.md#tolerance) or, if absent, the staging's. Apply it at the declared scale without adding any allowance.
+For distance, angle and time, use the statement's [tolerance](../../../../../.agents/skills/optimization/solving.md#tolerance) for each quantity it specifies and the staging's for the rest. Resolve body-relative distances at the declared scale. Add no allowance.
 
 - Hold rig laws and stated couplings to one tenth of that tolerance. Leave the rest for contacts.
 - Use distance tolerance for a slide beyond its range and time tolerance for an instant.

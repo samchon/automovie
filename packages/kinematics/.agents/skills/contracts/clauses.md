@@ -6,7 +6,7 @@ Compile all motions on all rigs through the same [passes](../compiler/declaratio
 
 ## Calculation, accuracy and efficiency
 
-Cite the method or state the deterministic indexing, ordering, cutting, formatting or wiring rule. Derive keys, stops and checks from motion and declared [tolerance](../solving/tolerances.md), independent of frame rate and body size. A miss within tolerance adds no key, round or finding.
+Cite the method or state the deterministic indexing, ordering, cutting, formatting or wiring rule. Derive keys, stops and checks from motion and the effective [tolerance](../solving/tolerances.md), never from the output frame rate or arbitrary body size thresholds. Account for how geometry amplifies error. A miss within tolerance adds no key, round or finding.
 
 Check clocks, active constraints, forward kinematics, balance and one-sided rates at knots, extrema and both sides of activation, impact and release. Distinguish success, nearest pose, proven conflict and undecided search. Report each drop, clip, clamp and unresolved part at the offending entry.
 
