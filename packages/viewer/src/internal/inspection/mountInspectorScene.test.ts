@@ -31,6 +31,8 @@ import { filmResponseRendererFields } from "../test/viewer/filmResponseRendererF
 import { InspectorMountRecording } from "../test/viewer/InspectorMountRecording";
 
 import { describeInspectorPicks } from "./describeInspectorPicks";
+import { findInspectorPass } from "./findInspectorPass";
+import { prepareInspectorPasses } from "./prepareInspectorPasses";
 import { mountInspectorScene } from "./mountInspectorScene";
 import { readInspectorAddress } from "./readInspectorAddress";
 
@@ -576,6 +578,25 @@ describe("scene mount of several pictures", () => {
       },
     };
   }
+
+  test("preserves pass identity with and without a prepared table", () => {
+    const pass = ownPass("custom", () => {});
+    const instance = { passes: [pass] };
+    const prepared = prepareInspectorPasses(instance.passes);
+    assert.equal(findInspectorPass(instance, "custom"), pass);
+    assert.equal(findInspectorPass(instance, "custom", prepared.byId), pass);
+    const duplicate = { passes: [pass, pass] };
+    assert.throws(() => prepareInspectorPasses(duplicate.passes), /id of another pass/u);
+    assert.throws(() => findInspectorPass(duplicate, "custom"), /id of another pass/u);
+    let reads = 0;
+    const counted = { get passes() { ++reads; return instance.passes; } };
+    for (const count of [8, 16])
+      for (let i = 0; i < count; ++i) {
+        assert.equal(findInspectorPass(counted, "custom", prepared.byId), pass);
+        assert.equal(findInspectorPass(counted, "missing", prepared.byId), undefined);
+      }
+    assert.equal(reads, 0);
+  });
 
   test("never gives a pass the marks to draw, and leaves them over the picture", async (): Promise<void> => {
     const given: string[] = [];
@@ -1433,6 +1454,20 @@ describe("scene mount inspection reapplication", () => {
       assert.deepEqual(seen, [1, 1]);
       assert.equal(prop.layers.mask, 0);
       assert.deepEqual(unprepared, [["mirror"]]);
+      const subjectStep = subject.placedSteps![1]!;
+      let frame = 1;
+      for (const ids of [["a\nb"], ["a", "b"], [""], []]) {
+        for (const count of [8, 16]) {
+          for (let i = 0; i < count; ++i) {
+            Object.assign(subject, {
+              placedSteps: ids.map((id) => ({ ...subjectStep, id })),
+            });
+            playhead.seek(++frame / 120);
+            await host.run(16 * frame);
+          }
+        }
+      }
+      assert.deepEqual(unprepared, [["mirror"], ["a\nb"], ["a", "b"], [""], []]);
       assert.deepEqual([report.errors, report.refusals], [[], []]);
     } finally {
       mounted.dispose();

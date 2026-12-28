@@ -1,5 +1,6 @@
 import type { AutoMovieViewerInspector } from "../../inspector/AutoMovieViewerInspector";
 import { INSPECTOR_COMMANDS } from "./INSPECTOR_COMMANDS";
+import { foldInspectorKey } from "./foldInspectorKey";
 
 /**
  * The inspector's commands with a host's: one with the id of an own command
@@ -14,29 +15,23 @@ export function joinInspectorCommands(
   for (const command of [...INSPECTOR_COMMANDS, ...added])
     joined.set(command.id, command);
   const commands: AutoMovieViewerInspector.ICommand[] = [...joined.values()];
-  const taken: { key: IKey; id: string }[] = [];
+  const taken: Map<string, { first: string; plain?: string; shifted?: string }> =
+    new Map();
   for (const { id, keys } of commands)
-    for (const key of keys) {
-      const other: (typeof taken)[number] | undefined = taken.find(
-        (entry): boolean => meets(entry.key, key),
-      );
+    for (const { key, ctrl, alt, shift } of keys) {
+      const name: string = `${ctrl ? 1 : 0}${alt ? 1 : 0}${foldInspectorKey(key)}`;
+      const previous = taken.get(name);
+      const entry = previous ?? { first: id };
+      const other: string | undefined = shift === undefined
+        ? previous?.first
+        : shift ? entry.shifted : entry.plain;
       if (other !== undefined)
         throw new Error(
-          `The commands "${other.id}" and "${id}" both answer the key "${key.key}".`,
+          `The commands "${other}" and "${id}" both answer the key "${key}".`,
         );
-      taken.push({ key, id });
+      if (shift !== true) entry.plain = id;
+      if (shift !== false) entry.shifted = id;
+      taken.set(name, entry);
     }
   return commands;
 }
-
-/** Whether one press can match both keys. */
-function meets(a: IKey, b: IKey): boolean {
-  return (
-    a.key.toLowerCase() === b.key.toLowerCase() &&
-    (a.ctrl ?? false) === (b.ctrl ?? false) &&
-    (a.alt ?? false) === (b.alt ?? false) &&
-    (a.shift === undefined || b.shift === undefined || a.shift === b.shift)
-  );
-}
-
-type IKey = AutoMovieViewerInspector.ICommandKey;

@@ -1,4 +1,5 @@
 import type { AutoMovieViewerInspector } from "../../inspector/AutoMovieViewerInspector";
+import { foldInspectorKey } from "./foldInspectorKey";
 import { isInspectorControl } from "./isInspectorControl";
 
 /**
@@ -37,13 +38,9 @@ function matches(
   key: AutoMovieViewerInspector.ICommandKey,
 ): boolean {
   return (
-    fold(event.key) === fold(key.key) &&
+    foldInspectorKey(event.key) === foldInspectorKey(key.key) &&
     event.ctrlKey === (key.ctrl ?? false) &&
     event.altKey === (key.alt ?? false) &&
     (key.shift === undefined || (event.shiftKey ?? false) === key.shift)
   );
-}
-
-function fold(key: string): string {
-  return key.length === 1 ? key.toLowerCase() : key;
 }

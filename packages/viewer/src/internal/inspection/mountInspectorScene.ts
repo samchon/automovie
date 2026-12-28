@@ -462,6 +462,7 @@ export function mountInspectorScene(
     const pass: IAutoMovieRenderPass | undefined = findInspectorPass(
       now.instance,
       cell.pass,
+      now.passes,
     );
     return pass !== undefined && AutoMovieRenderPass.traits(pass).samples;
   }
@@ -906,6 +907,7 @@ export function mountInspectorScene(
         const pass: IAutoMovieRenderPass = findInspectorPass(
           instance,
           cell.pass,
+          now.passes,
         )!;
         const { beauty, composites, draw }: IInspectorPicture = cell.picture;
         function shown(): void {
@@ -1104,6 +1106,7 @@ export function mountInspectorScene(
       now.instance,
       now.applied.inspection,
       pass,
+      now.passes,
     );
     if (refusal !== null) throw new Error(refusal);
     now.inspected = undefined;
@@ -1329,7 +1332,11 @@ export function mountInspectorScene(
 
   /** Tell which drawing steps the picture lacks, once per change. */
   function tellUnprepared(steps: readonly string[]): void {
-    if (steps.join("\n") === reportedUnprepared.join("\n")) return;
+    if (
+      steps.length === reportedUnprepared.length &&
+      steps.every((id, index) => id === reportedUnprepared[index])
+    )
+      return;
     reportedUnprepared = steps;
     report.unprepared?.(steps);
   }
