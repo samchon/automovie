@@ -1,6 +1,5 @@
 import {
   AutoMovieGeometryCubicPieceOperations,
-  AutoMovieGeometryMath,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
@@ -12,8 +11,7 @@ import type {
 
 import { AutoMovieKinematicsEasedStep } from "../../services/AutoMovieKinematicsEasedStep";
 import type { AutoMovieKinematicsPathLaying } from "../../services/AutoMovieKinematicsPathLaying";
-import { ROOT_CLOSENESS } from "../path-timing/ROOT_CLOSENESS";
-import { readEasedStep } from "../path-timing/readEasedStep";
+import { stepShare } from "../path-timing/stepShare";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { IWayPart } from "./IWayPart";
 import type { IWayState } from "./IWayState";
@@ -192,11 +190,9 @@ export function layFreeEnd(
   }
 
   /** The share of the time at which the eased step has gone some of the metres. */
-  const shareAt = (metres: number): number => AutoMovieGeometryMath.bracketedBisection(
-    (share) => readEasedStep(step.value, share)[0] * size >= metres,
-    1,
-    0,
-    ROOT_CLOSENESS,
+  const shareAt = (metres: number): number => stepShare(
+    step.value,
+    metres / size,
   );
   const lifted: number = first
     ? Math.min(1 - 2 * LEAST_SHARE, Math.max(LEAST_SHARE, shareAt(rise!)))
