@@ -277,6 +277,13 @@ test("the last neck interval keeps the incoming velocity on a curved, shared mer
   const p = 0.72 * borderHumanJaw(15).place;
   const step = 1e-7;
   const point = skin(p, 15);
+  // Below either departure these are the very same skin.
+  // A chord between distinct stations of the parabola lies
+  // strictly outside it, even with equal incoming velocities.
+  for (const count of [16, 32]) for (let i = 1; i <= count; ++i) {
+    const sample = skin(p * i / count, 15);
+    assert.ok(V.norm(V.sub(sample, nape(sample[1] / 100, 15))) < 1e-9, JSON.stringify(sample));
+  }
   const incoming = V.scale(V.sub(point, skin(p - step, 15)), 1 / step);
   const outgoing = V.scale(V.sub(skin(p + step, 15), point), 1 / step);
   assert.ok(V.norm(V.sub(incoming, outgoing)) < 1e-3, JSON.stringify({ incoming, outgoing }));

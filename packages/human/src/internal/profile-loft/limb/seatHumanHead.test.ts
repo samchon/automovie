@@ -12,6 +12,7 @@ import { humanSuprasternaleForward } from "../../head/head-joints/humanSupraster
 import { leanHumanNeckTape } from "../../measure-landmarks/leanHumanNeckTape";
 import { placeHumanNeckTape } from "../../measure-landmarks/placeHumanNeckTape";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
+import { humanApproximation } from "../../test/skin-rig/humanApproximation";
 import { drawHumanHead } from "../face/drawHumanHead";
 import { floorHumanChin } from "../face/floorHumanChin";
 import { layHumanFace } from "../face/layHumanFace";
@@ -268,7 +269,7 @@ test.each([-1, 1])("a neck section meeting the side from direction %i leaves no 
   assert.deepEqual(line[1], rows[1]![side]);
 });
 
-function drawNeck(name: "averageWoman" | "averageMan" | "luiza" | "karim" | "kojo" | "oscar" | "caio") {
+function drawNeck(name: "averageWoman" | "averageMan" | "luiza" | "karim" | "kojo" | "oscar" | "caio" | "jun") {
   const params = name === "averageWoman" || name === "averageMan"
     ? HUMAN_TEST_PEOPLE[name].params : HUMAN_CAST[name]!.parameters;
   const body = humanBodyAnatomyResolve(params);
@@ -461,7 +462,7 @@ test.each(["luiza", "karim", "averageWoman", "averageMan"] as const)(
   },
 );
 
-test.each(["luiza", "karim", "kojo", "oscar"] as const)("the seated neck of %s keeps the tape in the same oblique plane", (name) => {
+test.each(["luiza", "karim", "kojo", "oscar", "jun"] as const)("the seated neck of %s keeps the tape in the same oblique plane", (name) => {
   const { body, joints, notes, chin, trunk, draw, raw, seated } = drawNeck(name);
   const { form, way, tube } = trunk;
   const torso = draw.torso(trunk);
@@ -505,6 +506,20 @@ test.each(["luiza", "karim", "kojo", "oscar"] as const)("the seated neck of %s k
   const notch: AutoMovieVector3Tuple = [0, body.suprasternaleHeight, body.cervicaleForward + humanSuprasternaleForward(body)];
   const point = placeHumanNeckTape(chin, [notch, own.at(tip, 90)], [base.back, base.middle]);
   const limit = leanHumanNeckTape(point, joints.atlas!, body.neckCircumference);
+  const low = form.stations.find((s) => s.level === "suprasternale")!.place;
+  const full = tapeHumanPlane.over(own, low, tube.reach.to, 0.08);
+  const finer = tapeHumanPlane.over(own, low, tube.reach.to, 0.04);
+  const trace = (cut: typeof full) => {
+    const probes: { degrees: number; length: number | null }[] = [];
+    const shortest = squareHumanNeckTape((normal) => {
+      const length = cut({ point, normal });
+      probes.push({ degrees: AutoMovieGeometryMath.atan2(normal[2], normal[1]) * 180 / Math.PI, length });
+      return length;
+    }, limit);
+    return { probes, shortest };
+  };
+  const coarse = trace(full);
+  const fine = trace(finer);
   for (const flip of [false, true]) {
     const readings: { normal: AutoMovieVector3Tuple; own: number | null; trunk: number; raw: number | null; seated: number | null; joined: number }[] = [];
     type Cut = { normal: AutoMovieVector3Tuple; length: number; points: [number, number][] };
@@ -574,11 +589,38 @@ test.each(["luiza", "karim", "kojo", "oscar"] as const)("the seated neck of %s k
         return { angle: 15 * (k - 6), at, place, gap: place === null ? null : own.over(at, place) };
       });
     };
-    const fits = Math.abs(shortest - asked) <= Math.max(2, 0.005 * asked);
+    // At a low chin the oblique tape crosses the plane of the
+    // collar. Compare the two supporting arcs on the same rays.
+    const support = (normal: AutoMovieVector3Tuple) => {
+      const collar = V.sub(base.middle, base.back);
+      const rise = collar[1] / collar[2];
+      return Array.from({ length: 13 }, (_, k) => {
+        const turn = 15 * k - 90;
+        const offset = (place: number) => V.dot(normal, V.sub(own.at(place, turn), point));
+        const above = (place: number) => {
+          const delta = V.sub(own.at(place, turn), base.back);
+          return delta[1] - rise * delta[2];
+        };
+        const cut = (f: (place: number) => number) => {
+          if (f(low) > 0 || f(tube.reach.to) < 0) return null;
+          const p = AutoMovieGeometryMath.bracketedRoot(f, low, tube.reach.to, 1e-4);
+          return { p, at: own.at(p, turn), over: above(p) };
+        };
+        return { turn, neck: cut(offset), collar: cut(above) };
+      });
+    };
+    const fits = humanApproximation.size(shortest, asked);
     assert.ok(fits, fits ? undefined :
-      JSON.stringify({ asked, point, flip, shortest, readings, notes, tip, wall, hidden,
-        contacts: best && contacts(best), unburied: unburied && contacts(unburied) }));
+      JSON.stringify({ asked, point, flip, shortest, readings, notes, tip, coarse, fine, base, wall, hidden,
+        support: best && support(best.normal), contacts: best && contacts(best), unburied: unburied && contacts(unburied) }));
   }
+  // The fitting budget is half of a tailor's 0.5 mm. Halving
+  // the spacing cannot spend more than the other half.
+  assert.ok(coarse.shortest !== null && fine.shortest !== null &&
+    Math.abs(coarse.shortest - fine.shortest) <= 0.25 &&
+    Math.abs(fine.shortest - body.neckCircumference) <= 0.5 &&
+    base.girth !== null && Math.abs(base.girth - body.neckBaseCircumference) <= 0.5,
+  JSON.stringify({ coarse, fine, base, neck: body.neckCircumference, collar: body.neckBaseCircumference, notes }));
   assert.ok(wall && (!hidden || (hidden.point[0] < wall.point[0] && hidden.gap !== null && hidden.gap < 0)),
     JSON.stringify({ wall, hidden, tip, raw: side(raw) }));
 });

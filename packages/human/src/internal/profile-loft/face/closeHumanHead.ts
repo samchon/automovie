@@ -17,7 +17,7 @@ type ISkin = (place: number, direction: number) => AutoMovieVector3Tuple;
 type ICarry = (point: AutoMovieVector3Tuple) => AutoMovieVector3Tuple;
 type ICheek = (place: number, direction: number, point?: AutoMovieVector3Tuple) => AutoMovieVector3Tuple;
 type ISection = (place: number) => AutoMovieVector3Tuple;
-type ISections = (direction: number, heights: IHeights) => ISection;
+type ISections = (direction: number, heights: IHeights) => { readonly floor: IFloor; readonly at: ISection };
 
 /** Measured places of the left side: the notch over the tragus, the angle of the jaw and the point at which the throat begins. */
 interface IEnds {
@@ -102,8 +102,7 @@ const FRONT: readonly [from: number, to: number] = [66, 88];
  * cuts them there. Keep the full throat radius until the skin is one
  * radius from the median, then let it vanish with a horizontal tangent.
  */
-const ARC = 180 * ROUND / Math.PI;
-const THROAT: readonly [from: number, to: number] = [90 - ARC, 90];
+const THROAT: readonly [from: number, to: number] = [90 - 180 * ROUND / Math.PI, 90];
 /**
  * Close the skin of a head's form behind the ears and on the neck.
  *
@@ -320,6 +319,7 @@ export function closeHumanHead(
       readonly place: number;
       readonly foot: number;
       readonly slope: number;
+      readonly lift: number;
       readonly shift: AutoMovieVector3Tuple;
     };
     // Retain only the drawing lattice and the current off-grid
@@ -338,10 +338,15 @@ export function closeHumanHead(
       // the floor takes its tangent from the cheek. Releasing the
       // lower slope gives the minimum-bending cubic with zero
       // second derivative there and zero value and slope above.
-      // As at the throat, the held tangent runs out one round
-      // from the fixed meridian, measured on the jaw itself.
-      const slope = 1.5 * U.smoothstepBetween(0, ARC, direction);
-      const angle = { direction, place, foot, slope, shift: V.sub(carry(point), point) };
+      const slope = 1.5 * U.smoothstepBetween(0, jawSide.direction, direction);
+      const shift = V.sub(carry(point), point);
+      // Account for the lift of the angle in the distance available
+      // to release the breadth. At the fixed side keep both slopes.
+      // The vertical Hermite curve stays ordered while 1.5 lifts
+      // fit in the span, its peak speed being 1.5 times the mean.
+      const span = slope > 0 && shift[1] > 0 ? skin(middleOfRamus, direction)[1] - point[1] : 0;
+      const lift = span > 0 ? shift[1] / Math.max(span - shift[1], shift[1] / 2) : 0;
+      const angle = { direction, place, foot, slope, lift, shift };
       if (Number.isInteger(4 * direction)) {
         angles ??= new Map();
         angles.set(direction, angle);
@@ -370,13 +375,43 @@ export function closeHumanHead(
       const under = place < angle.place && place > angle.foot
         ? (place - angle.foot) / (angle.place - angle.foot)
         : 0;
-      const weight = t <= 0
-        ? 1 - angle.slope * t * under * under
-        : (1 - t) * (1 - t) * (1 + (2 - angle.slope) * t);
-      const side = V.add(point, V.scale(angle.shift, weight));
+      // Only the breadth takes the free slope. Releasing the
+      // height too would subtract 1.5 times the lift of the jaw
+      // from the available rise at the border and compress the
+      // first few millimetres of cheek into a second fold.
+      const rest = t <= 0 ? under : 1 - t;
+      const weight = t <= 0 ? 1 : rest * rest * (1 + 2 * t);
+      // Divide the actual rise (linear rise minus the Hermite
+      // lift already lost) by the remaining height. Continue
+      // its initial speed below the border for a common tangent.
+      const u = t + angle.lift * t * (1 - t) * (1 - 2 * t);
+      // Blend the two boundary conditions on the displacement.
+      // The side is clamped in station space. The free border
+      // releases in physical height, however close to the side.
+      const free = t <= 0
+        ? 1 - 1.5 * (1 + angle.lift) * t * rest * rest
+        : (1 - u) * (1 - u) * (1 + 0.5 * u);
+      const aside = weight + angle.slope / 1.5 * (free - weight);
+      const side: AutoMovieVector3Tuple = [
+        point[0] + angle.shift[0] * aside,
+        point[1] + angle.shift[1] * weight,
+        point[2] + angle.shift[2] * weight,
+      ];
       if (share === 0 || place === angle.place) return side;
       return V.add(side, V.scale(V.sub(carry(point), side), share));
     };
+  };
+  /** Station of the neck on a column that will turn out onto the floor. */
+  const stationOf = (place: number, floor: IFloor, y: number): number => {
+    const { places: [end], low, start, excess } = floor;
+    if (place <= LEAVE * end) return low + floor.share * (y - low);
+    const t = (place / end - LEAVE) / (1 - LEAVE);
+    const s = 1 - t;
+    const rise = floor.height - start;
+    // Rational Hermite with the chord's speed at the throat. The
+    // middle controls stay ordered even on a short rising interval.
+    const along = excess === 0 ? t : t + s * s * excess * t / (rise + Math.max(0, excess - rise) * s * t);
+    return start + along * rise;
   };
   /** Skin before the angle of the jaw: the neck, the floor up to the border and the face above it. */
   const under = (
@@ -386,23 +421,15 @@ export function closeHumanHead(
     cheek: ICheek,
     floor: IFloor,
   ): AutoMovieVector3Tuple => {
-    const { places: [end, over], neck, border, low, start, slopes: [first, last] } = floor;
+    const { places: [end, over], neck, border, slopes: [first, last] } = floor;
     if (place >= over) return cheek(place, direction);
-    if (place <= LEAVE * end)
-      return neckAt(low + floor.share * (skin(place, direction)[1] - low), direction, own);
     if (place <= end) {
-      const t: number = (place / end - LEAVE) / (1 - LEAVE);
-      const s = 1 - t;
-      const rise = floor.height - start;
-      // Rational Hermite with the chord's speed at the throat. The
-      // middle controls stay ordered even on a short rising interval.
-      // Scale the weights by the rise so its reciprocal is never needed.
-      const along = floor.excess === 0 ? t : t +
-        s * (floor.excess * s * t / (rise + Math.max(0, floor.excess - rise) * s * t));
-      return V.add(
-        neckAt(start + along * rise, direction, own),
-        V.scale(floor.shift, U.smoothstep(t)),
-      );
+      const below = place <= LEAVE * end;
+      const station = stationOf(place, floor, below ? skin(place, direction)[1] : floor.start);
+      const point = neckAt(station, direction, own);
+      if (below) return point;
+      const t = (place / end - LEAVE) / (1 - LEAVE);
+      return V.add(point, V.scale(floor.shift, U.smoothstep(t)));
     }
     // A place runs over both folds as fast as before them, so that each round lies as much on the floor as beside it.
     const way: number = (place - end) / (over - end);
@@ -436,8 +463,8 @@ export function closeHumanHead(
     direction: number,
     own: IHeights,
     cheek: ICheek,
+    floor: IFloor,
   ): ISection => {
-    const floor: IFloor = floorOf(direction, own, cheek);
     const { places: [end, over], neck, border, start, slopes: [first, last] } = floor;
     const read: ISection = (place) => under(
       place,
@@ -516,15 +543,13 @@ export function closeHumanHead(
     if (!ends.covering || y >= gonion[1] + radius || y <= cervical[1] - radius || direction >= FRONT[1]) return point;
     // A buried border has no exposed edge at the level of the
     // angle. Roll the neck out over one radius on either side.
-    const extra = ends.covering(Math.min(y, gonion[1]), z) - x;
-    if (extra <= 0) return point;
-    // Leave a point already on the neck there. A symmetric
-    // round adds a quarter of its width even at exact contact.
-    // Over the thickness of the mandibular edge a cubic takes
-    // the zero slope at contact to the slope of the outline.
-    const edge = EDGE * gonion[0];
-    const t = extra >= edge ? 1 : extra / edge;
-    const over = extra * t * (2 - t);
+    const support = ends.covering(Math.min(y, gonion[1]), z);
+    const extra = support - x;
+    const half = Math.min(radius, support);
+    if (extra <= -half) return point;
+    // The parabola touches both outlines at their respective
+    // ends. A hard maximum cuts a groove where they cross.
+    const over = extra >= half ? extra : (extra + half) * (extra + half) / (4 * half);
     const front = 1 - U.smoothstepBetween(...FRONT, direction);
     const fade = U.smoothstepBetween(cervical[1] - radius, cervical[1], y) *
       U.smoothstepBetween(gonion[1] + radius, gonion[1] - radius, y);
@@ -550,18 +575,27 @@ export function closeHumanHead(
     // Completing it already at the first side station makes adjacent
     // meridians run back across one another in horizontal sections.
     const shelf = U.smoothstepBetween(0, HUMAN_HEAD_SITES.landmarks.jawBack.direction, direction);
-    if (shelf >= 1) return covered(section(direction, own)(place), direction, shelf);
+    if (shelf >= 1) return covered(section(direction, own).at(place), direction, shelf);
+    const point = faced(place, direction);
+    const y = point[1];
+    const rise = U.smoothstepBetween(leave, reached, y);
     const side = (): AutoMovieVector3Tuple => {
-      const point: AutoMovieVector3Tuple = faced(place, direction);
-      const y: number = point[1];
-      const rise: number = U.smoothstepBetween(leave, reached, y);
       if (rise >= 1) return cheek(place, direction, point);
       const base: AutoMovieVector3Tuple = belowHollow(y, direction, own);
       if (rise <= 0) return base;
       return V.combine([[1 - rise, base], [rise, cheek(place, direction, point)]]);
     };
     if (shelf <= 0) return side();
-    return covered(V.combine([[1 - shelf, side()], [shelf, section(direction, own)(place)]]), direction, shelf);
+    const { floor, at } = section(direction, own);
+    const end = floor.places[0];
+    const blend = (): AutoMovieVector3Tuple => V.combine([[1 - shelf, side()], [shelf, at(place)]]);
+    // Two stations on a curved neck do not have their chord on
+    // the neck. Interpolate the station while both skins coincide
+    // and release it with the first of the two departures.
+    if (place >= end || rise === 1) return covered(blend(), direction, shelf);
+    const together = (1 - rise) * (1 - U.smoothstepBetween(LEAVE * end, end, place));
+    const shared = neckAt(y + shelf * (stationOf(place, floor, y) - y), direction, own);
+    return covered(together === 1 ? shared : V.combine([[together, shared], [1 - together, blend()]]), direction, shelf);
   };
   // A row of directions shares one `skin(place, 0)` sample and side breadth.
   // Keep only the last `place` so repeated directions read the form once with O(1) memory.
@@ -753,14 +787,13 @@ export function closeHumanHead(
     // lattice. Reuse exactly those meridians on this mapped head, without
     // retaining the intervening directions of individual search steps.
     const cheek = prepareCheek(carry);
-    const floors = new Map<number, ISection>();
+    const floors = new Map<number, ReturnType<ISections>>();
     const section: ISections = (direction, own) => {
-      if (!Number.isInteger(4 * direction))
-        return prepareFloor(direction, own, cheek);
       const found = floors.get(direction);
       if (found) return found;
-      const read = prepareFloor(direction, own, cheek);
-      floors.set(direction, read);
+      const floor = floorOf(direction, own, cheek);
+      const read = { floor, at: prepareFloor(direction, own, cheek, floor) };
+      if (Number.isInteger(4 * direction)) floors.set(direction, read);
       return read;
     };
     return (place, direction) => {

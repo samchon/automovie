@@ -13,7 +13,8 @@ const LEAN: { readonly middle: number; readonly step: number; readonly most: num
  * The girth is taken square to the axis of the neck (ISO 8559-1 5.3.2, ANSUR II). An oblique section of a column is longer than the one
  * square to it, so of all planes through a point the one with the least tape stands square to the neck. The bones do not tell its
  * axis: they lean 7 degrees where the nape leans 24 and the throat 5. Three planes lay a parabola, three nearer ones another round the
- * least place of the first. Only a tape read on the skin counts, including one at the hollow of the nape.
+ * least place of the first. A steep rise into the skull can leave the best three readings on a single slope.
+ * In that case try their vertex inside the measured bracket. Only a tape read on the skin counts.
  *
  * @param read Tape in the plane of a normal: left, up and forward.
  * @param limit Greatest lean in degrees before the tape reaches the skull.
@@ -64,6 +65,39 @@ export function squareHumanNeckTape(
   if (best === null) return null;
   const last: number = most <= 2 * NEAR ? first : least(first, NEAR);
   at(last);
+  // A second parabola can still include the occiput. Its steep
+  // side biases the vertex towards the shoulder. If the three
+  // shortest closed cuts are all on one slope, their divided
+  // differences recover that slope's own vertex. Like a safeguarded
+  // parabolic step, it must lie inside the existing closed bracket.
+  let y = direction;
+  let z = direction;
+  let b = Infinity;
+  let c = Infinity;
+  let low = direction;
+  let high = direction;
+  for (const [angle, value] of trials) {
+    if (value === null || angle === direction) continue;
+    if (angle < direction && (low === direction || angle > low)) low = angle;
+    if (angle > direction && (high === direction || angle < high)) high = angle;
+    if (value < b) {
+      z = y;
+      c = b;
+      y = angle;
+      b = value;
+    } else if (value < c) {
+      z = angle;
+      c = value;
+    }
+  }
+  const x = direction;
+  if (low === x || high === x || (y - x) * (z - x) <= 0) return best;
+  const slope = (b - best) / (y - x);
+  const bend = ((c - b) / (z - y) - slope) / (z - x);
+  if (bend > 0) {
+    const vertex = (x + y - slope / bend) / 2;
+    if (vertex > low && vertex < high) at(vertex);
+  }
   return best;
 }
 

@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryIllinois,
+  AutoMovieGeometryUnitStepOperations as U,
   AutoMovieGeometrySolidVector as V,
 } from "@automovie/geometry";
 import type {
@@ -13,6 +14,7 @@ import { leanHumanNeckTape } from "../../measure-landmarks/leanHumanNeckTape";
 import { placeHumanNeckTape } from "../../measure-landmarks/placeHumanNeckTape";
 import type { IHumanChinFloor } from "../face/IHumanChinFloor";
 import { HUMAN_HEAD_REACH } from "./HUMAN_HEAD_REACH";
+import { HUMAN_SQUARE_LIMITS } from "./HUMAN_SQUARE_LIMITS";
 import type { HumanGirthMiss } from "./HumanGirthMiss";
 import type { IHumanGirths } from "./IHumanGirths";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
@@ -494,14 +496,37 @@ export function layHumanNeckBase(
             ...sideOf(girths[low]!, body.biacromialBreadth / 2),
           },
         ];
+    // When the chin lies below the plane of the collar the two
+    // tapes cross. Widening the shoulders alone then widens the
+    // neck tape as well. The free part of the base is at the back.
+    // ESTIMATE: allow the posterior diagonal to fill out by the
+    // depth of the crossing, in units of the posterior half-depth.
+    // Keep the three measured points and the anterior arc fixed.
+    const fill = (): number => {
+      if (!floor) return 0;
+      const { origin, front } = frame(ridge);
+      const middle: AutoMovieVector3Tuple = [0, body.sideNeckPointHeight, origin[2] + front[2] * middleOf(ridge)];
+      const [, up, depth] = V.sub(middle, nape);
+      if (depth <= 0) return 0;
+      const corner = placeHumanNeckTape(floor, [notch, fore], [nape, middle]);
+      const [, height, forward] = V.sub(corner, nape);
+      return Math.max(0, (up * forward - depth * height) / (up * up + depth * depth));
+    };
+    const full = fill();
+    const bottom = Math.min(ridge, cervicale);
+    const top = Math.max(ridge, cervicale);
     /** How much a section stays inside an ellipse before and behind the ridge of the shoulder. The neck itself is round. */
     const hollowOut = (
+      place: number,
       breadth: number,
       square: number,
     ): Pick<IHumanLimbForm.IStation, "square" | "squareAhead"> => {
       const part: number = Math.max(0, 1 - neck * neck / (breadth * breadth));
+      const back = square - part * SHOULDER.behind;
+      const collar = full === 0 ? 0 : full *
+        U.smoothstepBetween(suprasternale, bottom, place) * U.smoothstepBetween(stem.place, top, place);
       return {
-        square: square - part * SHOULDER.behind,
+        square: collar === 0 ? back : Math.min(HUMAN_SQUARE_LIMITS[1], back + collar),
         squareAhead: square - part * SHOULDER.ahead,
       };
     };
@@ -520,7 +545,7 @@ export function layHumanNeckBase(
           ...station,
           girth: { neckCircumference: share },
           ratio: 2 * size / breadth - 1,
-          ...hollowOut(breadth, station.square),
+          ...hollowOut(place, breadth, station.square),
           side: 0,
           median: {
             front,
@@ -531,7 +556,6 @@ export function layHumanNeckBase(
       };
       const { square, front: start } = form.stations[side]!;
       // The nape is straight from cervicale on, which lies below the side neck points on some people.
-      const bottom: number = Math.min(ridge, cervicale);
       // No two stations stand for one place.
       const between: readonly number[] = BETWEEN.map((part) => bottom + part * (stem.place - bottom)).filter(
         (place) => [ridge, cervicale].every((other) => Math.abs(place - other) > APART),
@@ -545,13 +569,13 @@ export function layHumanNeckBase(
         stations: [
           ...lower,
           ...edge, ...spines,
-          { ...form.stations[low]!, place: suprasternale, ...sideOf(girths[low]!, lowBreadth), corner: "front" as const, ...hollowOut(lowBreadth, 0), median: { front: before(notch, suprasternale), middle: middleOf(suprasternale), behind: spine(suprasternale) } },
+          { ...form.stations[low]!, place: suprasternale, ...sideOf(girths[low]!, lowBreadth), corner: "front" as const, ...hollowOut(suprasternale, lowBreadth, 0), median: { front: before(notch, suprasternale), middle: middleOf(suprasternale), behind: spine(suprasternale) } },
           bend,
           ...form.stations.slice(low + 1, side).map((station, i) => {
             const place: number = rise(station.place);
             const [front, middle]: [number, number] = [ahead(place), middleOf(place)];
             const breadth: number = breadthOf(place);
-            return { ...station, place, ...sideOf(girths[low + 1 + i]!, breadth), ...hollowOut(breadth, 0), median: { front, middle, behind: spine(place) ?? null } };
+            return { ...station, place, ...sideOf(girths[low + 1 + i]!, breadth), ...hollowOut(place, breadth, 0), median: { front, middle, behind: spine(place) ?? null } };
           }),
           ...(shared ? [] : [narrow({ ...form.stations[side]!, place: ridge })]),
           ...between.map((place) => narrow({ place, square, front: start })),
@@ -592,17 +616,13 @@ export function layHumanNeckBase(
       ? placeHumanNeckTape(floor, [notch, fore], [base.back, base.middle])
       : fore;
     let missing: number | undefined;
+    // The throat lies above the notch. A steep cut can still
+    // reach the nape almost at the atlas on the opposite side.
+    const cut = tapeHumanPlane.over(skin, suprasternale, end, STEP);
     const girth = squareHumanNeckTape(
-      (normal) =>
-        tapeHumanPlane(
-          skin,
-          { point, normal },
-          find((place) => V.dot(normal, V.sub(bones(place).origin, point))) ?? stem.place,
-          STEP,
-          (turn) => {
-            missing ??= turn;
-          },
-        ),
+      (normal) => cut({ point, normal }, (turn) => {
+        missing ??= turn;
+      }),
       leanHumanNeckTape(point, atlas, body.neckCircumference),
     );
     return {

@@ -19,6 +19,47 @@ export function tapeHumanPlane(
   { at }: Pick<IHumanLimbTube, "at">, plane: { readonly point: AutoMovieVector3Tuple; readonly normal: AutoMovieVector3Tuple }, place: number, step: number,
   missing?: (turn: number) => void,
 ): number | null {
+  return cut((i, turn) => at(place + i * step, 360 * turn / TURNS), -REACH, REACH, plane, missing);
+}
+
+export namespace tapeHumanPlane {
+  /**
+   * Cut several planes through the same interval of a neck. The
+   * throat and the nape can be more than twelve steps from the
+   * intersection with the bones. Anchor the grid to the anatomical
+   * ends instead and share only the sections actually reached.
+   */
+  export function over(
+    { at }: Pick<IHumanLimbTube, "at">,
+    low: number,
+    high: number,
+    step: number,
+  ): (plane: { readonly point: AutoMovieVector3Tuple; readonly normal: AutoMovieVector3Tuple },
+    missing?: (turn: number) => void) => number | null {
+    const count = Math.max(2, Math.ceil((high - low) / step));
+    const middle = Math.floor(count / 2);
+    const rows = new Map<number, readonly AutoMovieVector3Tuple[]>();
+    const sample = (i: number, turn: number): AutoMovieVector3Tuple => {
+      let row = rows.get(i);
+      if (!row) {
+        const k = i + middle;
+        const place = k === count ? high : low + k * (high - low) / count;
+        row = Array.from({ length: TURNS }, (_, j) => at(place, 360 * j / TURNS));
+        rows.set(i, row);
+      }
+      return row[turn]!;
+    };
+    return (plane, missing) => cut(sample, -middle, count - middle, plane, missing);
+  }
+}
+
+function cut(
+  sample: (row: number, turn: number) => AutoMovieVector3Tuple,
+  low: number,
+  high: number,
+  plane: { readonly point: AutoMovieVector3Tuple; readonly normal: AutoMovieVector3Tuple },
+  missing?: (turn: number) => void,
+): number | null {
   const { point: origin, normal: along } = plane;
   const across: AutoMovieVector3Tuple = V.unit(
     V.cross(along, Math.abs(along[0]) < 0.5 ? [1, 0, 0] : [0, 1, 0]),
@@ -30,7 +71,7 @@ export function tapeHumanPlane(
     let row: readonly IPoint[] | undefined = rows.get(i);
     if (!row) {
       row = Array.from({ length: TURNS }, (_, one): IPoint => {
-        const off: AutoMovieVector3Tuple = V.sub(at(place + i * step, 360 * one / TURNS), origin);
+        const off: AutoMovieVector3Tuple = V.sub(sample(i, one), origin);
         return { ahead: V.dot(off, along), x: V.dot(off, across), y: V.dot(off, other) };
       });
       rows.set(i, row);
@@ -43,7 +84,7 @@ export function tapeHumanPlane(
     let current: IPoint = read(i, turn);
     const back: boolean = current.ahead > 0;
     while (
-      Math.abs(i) < REACH &&
+      (back ? i > low : i < high) &&
       current.ahead !== 0 &&
       (current.ahead >
       0) === back
@@ -61,7 +102,7 @@ export function tapeHumanPlane(
     }
     const before: number = back ? i + 1 : i - 1;
     // At the last row the third sample has to be on the inner side.
-    const middle: number = Math.abs(i) < REACH && Math.abs(current.ahead) < Math.abs(read(before, turn).ahead)
+    const middle: number = i > low && i < high && Math.abs(current.ahead) < Math.abs(read(before, turn).ahead)
       ? i
       : before;
     points.push(
