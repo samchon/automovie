@@ -57,18 +57,54 @@ export namespace AutoMovieGeometryWorld {
   export function ramp(
     input: IAutoMovieWorldRamp.IInput,
   ): IAutoMovieWorldSurface {
+    const result: IAutoMovieResult<
+      IAutoMovieWorldSurface,
+      IAutoMovieConstraintError,
+      null
+    > = prepareRamp(input);
+    if (result.success) return result.value;
+    throw new Error(result.errors[0]!.reason);
+  }
+
+  /**
+   * Build a rectangular planar ramp and collect all independent field or plane faults.
+   *
+   * A ramp whose centreline, width, or plane cannot be represented has no usable surface.
+   */
+  export function prepareRamp(
+    input: IAutoMovieWorldRamp.IInput,
+  ): IAutoMovieResult<IAutoMovieWorldSurface, IAutoMovieConstraintError, null> {
+    const errors: IAutoMovieConstraintError[] = [];
+    const fail = (
+      path: string,
+      value: unknown,
+      expected: string,
+      reason: string,
+      fix: string,
+    ): void => {
+      errors.push({
+        domain: "constraint",
+        kind: "range",
+        severity: "error",
+        path,
+        value,
+        expected,
+        reason,
+        fix,
+      });
+    };
     const dx: number = input.to.x - input.from.x;
     const dz: number = input.to.z - input.from.z;
     const length: number = hypotBinary64(dx, dz);
     const halfWidth: number = input.width / 2;
-    // Opposite endpoints can overflow the ramp length.
-    if (
-      input.id.trim().length <= 0 ||
-      length <= 0 || length === Infinity || halfWidth <= 0 || halfWidth === Infinity
-    )
-      throw new Error(
-        `World ramp "${input.id}" requires an id, distinct endpoints a representable distance apart, and a positive bounded width.`,
-      );
+    const basicReason: string = `World ramp "${input.id}" requires an id, distinct endpoints a representable distance apart, and a positive bounded width.`;
+    if (input.id.trim().length <= 0)
+      fail("$input.id", input.id, "A non-blank ramp identifier", basicReason, "Give the ramp a non-blank id.");
+    if (!(length > 0 && length < Infinity))
+      fail("$input.to", { from: input.from, to: input.to }, "Distinct endpoints a representable distance apart", basicReason, "Place the ramp endpoints a positive representable distance apart.");
+    if (!(halfWidth > 0 && halfWidth < Infinity))
+      fail("$input.width", input.width, "A positive bounded width in metres", basicReason, "Set the ramp width to a positive representable number of metres.");
+    if (errors.length > 0) return { success: false, value: null, errors };
 
     // Unit directions keep the width and slope independent of a squared span
     // that can overflow or underflow despite representable geometry.
@@ -98,38 +134,38 @@ export namespace AutoMovieGeometryWorld {
     const toWidth: number =
       (toRight.x - toLeft.x) * uz + (toLeft.z - toRight.z) * ux;
     const grade: number = input.rise / length;
-    // The rise divided by a short length can overflow before projection.
-    if (Math.abs(grade) === Infinity)
-      throw new Error(`World ramp "${input.id}" requires representable footprint widths and plane heights.`);
+    const planeReason: string = `World ramp "${input.id}" requires representable footprint widths and plane heights.`;
+    if (!(fromWidth > 0 && fromWidth < Infinity && toWidth > 0 && toWidth < Infinity))
+      fail("$input.width", input.width, "Representable footprint widths at both ramp ends", planeReason, "Increase the width or move the ramp closer to the origin.");
+    if (Math.abs(grade) === Infinity || (grade === 0 && input.rise !== 0))
+      fail("$input.rise", input.rise, "A representable ramp grade", planeReason, "Keep the ramp rise proportional to its span.");
     const slopeX: number = grade * ux;
     const slopeZ: number = grade * uz;
     const xRise: number = slopeX * input.from.x;
     const zRise: number = slopeZ * input.from.z;
-    // Reject overflowing products before opposite signs can cancel.
-    if (Math.abs(xRise) === Infinity || Math.abs(zRise) === Infinity)
-      throw new Error(`World ramp "${input.id}" requires representable footprint widths and plane heights.`);
     const originHeight: number = input.baseHeight - (xRise + zRise);
     if (
-      fromWidth <= 0 || fromWidth === Infinity ||
-      toWidth <= 0 || toWidth === Infinity ||
-      (grade === 0 && input.rise !== 0) ||
+      Math.abs(xRise) === Infinity ||
+      Math.abs(zRise) === Infinity ||
       Math.abs(originHeight) === Infinity ||
       Math.abs(input.baseHeight + input.rise) === Infinity
     )
-      throw new Error(
-        `World ramp "${input.id}" requires representable footprint widths and plane heights.`,
-      );
+      fail("$input.baseHeight", input.baseHeight, "Representable ramp plane heights", planeReason, "Keep baseHeight, rise and coordinates within representable range.");
+    if (errors.length > 0) return { success: false, value: null, errors };
 
     return {
-      id: input.id,
-      polygon: [fromLeft, toLeft, toRight, fromRight],
-      height: {
-        kind: "plane",
-        originHeight,
-        slopeX,
-        slopeZ,
+      success: true,
+      value: {
+        id: input.id,
+        polygon: [fromLeft, toLeft, toRight, fromRight],
+        height: {
+          kind: "plane",
+          originHeight,
+          slopeX,
+          slopeZ,
+        },
+        walkable: input.walkable,
       },
-      walkable: input.walkable,
     };
   }
 

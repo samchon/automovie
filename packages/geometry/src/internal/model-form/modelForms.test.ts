@@ -60,6 +60,46 @@ test("a reversed face through the origin cannot hide behind a positive signed vo
   assert.equal(result.value[0]!.volume, 0);
 });
 
+test("a mesh with a bad face keeps valid triangles and attributes as drawing only, while all-bad returns null", (): void => {
+  const positions: number[] = [0, 0, 0, 1, 0, 0, 0, 1, 0];
+  const normals: number[] = [0, 0, 1, 0, 0, 1, 0, 0, 1];
+  const uvs: number[] = [0, 0, 1, 0, 0, 1];
+  for (const [indices, pattern] of [
+    [[0, 1, 2, 0, 0, 1], /Triangle 1 is degenerate/u],
+    [[0, 1, 2, 0, 1, 99], /Triangle 1 has an index outside/u],
+  ] as const) {
+    const result = modelForms({
+      shape: {
+        type: "mesh",
+        mesh: { positions, indices: [...indices], normals, uvs, skin: null },
+      },
+      physical: true,
+    });
+    assert.ok(!result.success);
+    assert.equal(result.errors.length, 1);
+    assert.match(result.errors[0]!.reason, pattern);
+    assert.equal(result.value?.length, 1);
+    const form = result.value[0]!;
+    assert.equal(form.solid, undefined);
+    assert.equal(form.volume, 0);
+    assert.ok(form.geometry.type === "mesh");
+    assert.deepEqual(Array.from(form.geometry.mesh.indices!), [0, 1, 2]);
+    assert.equal(form.geometry.mesh.normals?.length, normals.length);
+    assert.equal(form.geometry.mesh.uvs?.length, uvs.length);
+  }
+  // All-bad meshes have nothing drawable and return null.
+  for (const badIndices of [[0, 0, 1], [0, 1, 99]] as const) {
+    const refused = modelForms({
+      shape: {
+        type: "mesh",
+        mesh: { positions, indices: [...badIndices], normals: null, uvs: null, skin: null },
+      },
+      physical: false,
+    });
+    assert.ok(!refused.success && refused.value === null);
+  }
+});
+
 test("an outline that crosses itself is built in its parts and told once", (): void => {
   // Two triangles of one square metre each, whose loops cancel out in the sum.
   const outline: IAutoMovieVector2[] = [{ x: 0, y: 0 }, { x: 2, y: 2 }, { x: 2, y: 0 }, { x: 0, y: 2 }];

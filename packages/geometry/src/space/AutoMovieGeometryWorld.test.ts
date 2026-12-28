@@ -125,18 +125,32 @@ test("world heightfield construction bakes a callback into a complete lattice", 
       }),
     "overflowed height at column 1, row 0",
   );
-  assert.equal(
-    refused && sampled === 2,
-    true,
-    "the first overflowed result refuses at its cell and stops traversal",
-  );
+    assert.equal(
+      refused && sampled === 2,
+      true,
+      "the first overflowed result refuses at its cell and stops traversal",
+    );
 
-  const refusedLattice: ReturnType<typeof AutoMovieGeometryWorld.prepareHeightfield> =
-    AutoMovieGeometryWorld.prepareHeightfield({ ...input, rows: 1, spacing: { x: 0, z: 1 } });
-  assert.equal(refusedLattice.success, false);
-  assert.equal(refusedLattice.value, null);
-  assert.deepEqual(refusedLattice.errors.map(({ path }) => path), ["$input.spacing.x", "$input.rows"]);
-});
+    const refusedLattice: ReturnType<typeof AutoMovieGeometryWorld.prepareHeightfield> =
+      AutoMovieGeometryWorld.prepareHeightfield({ ...input, rows: 1, spacing: { x: 0, z: 1 } });
+    assert.equal(refusedLattice.success, false);
+    assert.equal(refusedLattice.value, null);
+    assert.deepEqual(refusedLattice.errors.map(({ path }) => path), ["$input.spacing.x", "$input.rows"]);
+
+    // prepareRamp collects all independent field faults without throwing and returns value: null.
+    const refusedRamp = AutoMovieGeometryWorld.prepareRamp({
+      id: "   ",
+      from: { x: 0, z: 0 },
+      to: { x: 0, z: 0 },
+      width: 0,
+      baseHeight: 0,
+      rise: 1,
+      walkable: true,
+    });
+    assert.equal(refusedRamp.success, false);
+    assert.equal(refusedRamp.value, null);
+    assert.deepEqual(refusedRamp.errors.map(({ path }) => path), ["$input.id", "$input.to", "$input.width"]);
+  });
 
 describe("AutoMovieGeometryWorld.ramp", (): void => {
   /**

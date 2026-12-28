@@ -70,12 +70,76 @@ export function meshForm(
       mesh.uvs.length === 2 * n) && (mesh.indices?.length ??
       n) % 3 === 0))
     throw new RangeError("Mesh attributes and triangles have incompatible lengths");
-  for (const index of mesh.indices ?? [])
-    if (!Number.isInteger(index) || index < 0 || index >= n)
-      throw new RangeError("Triangle index outside mesh");
-  const welded = weldMeshCorners(mesh, "model form");
-  const topology: IAutoMovieMeshTopology = inspectMeshTopology(mesh, welded);
-  if (!topology.triangles || topology.degenerate)
+  const triCount: number = (mesh.indices?.length ?? n) / 3;
+  const keptIndices: number[] = [];
+  const keptOriginals: number[] = [];
+  let dropped: number = 0;
+  let hadOutOfRange: boolean = false;
+  let hadDegenerate: boolean = false;
+  const pos = mesh.positions;
+  for (let t: number = 0; t < triCount; ++t) {
+    const a: number = mesh.indices ? mesh.indices[3 * t]! : 3 * t;
+    const b: number = mesh.indices ? mesh.indices[3 * t + 1]! : 3 * t + 1;
+    const c: number = mesh.indices ? mesh.indices[3 * t + 2]! : 3 * t + 2;
+    if (
+      !Number.isInteger(a) || a < 0 || a >= n ||
+      !Number.isInteger(b) || b < 0 || b >= n ||
+      !Number.isInteger(c) || c < 0 || c >= n
+    ) {
+      hadOutOfRange = true;
+      ++dropped;
+      tell?.("mesh", `Triangle ${t} has an index outside the mesh, so it is skipped`);
+      continue;
+    }
+    const ax: number = pos[3 * a]!;
+    const ay: number = pos[3 * a + 1]!;
+    const az: number = pos[3 * a + 2]!;
+    const abx: number = pos[3 * b]! - ax;
+    const aby: number = pos[3 * b + 1]! - ay;
+    const abz: number = pos[3 * b + 2]! - az;
+    const acx: number = pos[3 * c]! - ax;
+    const acy: number = pos[3 * c + 1]! - ay;
+    const acz: number = pos[3 * c + 2]! - az;
+    const cx: number = aby * acz - abz * acy;
+    const cy: number = abz * acx - abx * acz;
+    const cz: number = abx * acy - aby * acx;
+    if (a === b || b === c || c === a || (cx === 0 && cy === 0 && cz === 0)) {
+      hadDegenerate = true;
+      ++dropped;
+      tell?.("mesh", `Triangle ${t} is degenerate, so it is skipped`);
+      continue;
+    }
+    keptIndices.push(a, b, c);
+    keptOriginals.push(t);
+  }
+  if (keptIndices.length === 0)
+    throw new RangeError(
+      hadOutOfRange && !hadDegenerate
+        ? "Triangle index outside mesh"
+        : "A surface needs triangles with an area",
+    );
+  if (dropped > 0)
+    mesh = { ...mesh, indices: Uint32Array.from(keptIndices) };
+  let welded = weldMeshCorners(mesh, "model form");
+  let topology: IAutoMovieMeshTopology = inspectMeshTopology(mesh, welded);
+  if (topology.degenerate > 0) {
+    const badSet: ReadonlySet<number> = new Set(topology.degenerateTriangles);
+    const cleanIndices: number[] = [];
+    for (let i: number = 0; i < keptOriginals.length; ++i) {
+      if (badSet.has(i)) {
+        ++dropped;
+        tell?.("mesh", `Triangle ${keptOriginals[i]!} is degenerate, so it is skipped`);
+        continue;
+      }
+      cleanIndices.push(keptIndices[3 * i]!, keptIndices[3 * i + 1]!, keptIndices[3 * i + 2]!);
+    }
+    if (cleanIndices.length === 0)
+      throw new RangeError("A surface needs triangles with an area");
+    mesh = { ...mesh, indices: Uint32Array.from(cleanIndices) };
+    welded = weldMeshCorners(mesh, "model form");
+    topology = inspectMeshTopology(mesh, welded);
+  }
+  if (!topology.triangles)
     throw new RangeError("A surface needs triangles with an area");
   const frame = identity();
   const drawing: IModelForm = {
@@ -86,7 +150,7 @@ export function meshForm(
     unit: { x: 0, y: 0, z: 0 },
     inertiaRotation: frame.rotation,
   };
-  if (!solid || shape.type !== "mesh") return drawing;
+  if (dropped > 0 || !solid || shape.type !== "mesh") return drawing;
   const only = (reason: string): IModelForm => {
     solid("mesh", `${reason}, so the mesh is drawn and has no solid`);
     return drawing;

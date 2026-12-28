@@ -26,6 +26,7 @@ import { modelProduct } from "./modelProduct";
 import { modelReader } from "./modelReader";
 import { poseModel } from "./poseModel";
 import { prepareModelCores } from "./prepareModelCores";
+import { suppliedModel } from "./suppliedModel";
 
 function buildWalkwayRecord(count: number): IModelRecord {
   const parts: IAutoMovieModelElement[] = [];
@@ -998,5 +999,87 @@ describe("modelReader rest caching and O(1) lookups", (): void => {
     for (const r of twoResults) assert.ok(r.success);
     assert.equal(linkReads, 2, `expected 2 link reads for 2 parts across 2 queries, got ${linkReads}`);
     assert.equal(siteRidesReads, 2, `expected 2 site rides reads (1 pose) in positive control, got ${siteRidesReads}`);
+  });
+
+  test("preserves partial bicubic atlas mesh and findings without aborting batch siblings, while refusing incomplete crossing proofs", (): void => {
+    const controls = Array.from({ length: 16 }, (_: unknown, i: number) => ({
+      x: (i % 4) / 3,
+      y: Math.floor(i / 4) / 3,
+      z: 0,
+    }));
+    const second: number[] = [];
+    for (let row: number = 0; row < 4; ++row)
+      for (let column: number = 0; column < 4; ++column) {
+        if (column === 0) second.push(4 * row + 3);
+        else {
+          second.push(controls.length);
+          controls.push({ x: 1 + column / 3, y: row / 3, z: 0 });
+        }
+      }
+    const base: IModelRecord = suppliedModel({
+      id: "atlas-mix",
+      name: "atlas-mix",
+      origin: "procedural",
+      asset: null,
+      parts: [
+        {
+          id: "partial",
+          name: "partial",
+          material: null,
+          attachedBone: null,
+          geometry: {
+            type: "bicubic-atlas",
+            topologyDomain: "generic-plane",
+            controls,
+            patches: [
+              { id: "plane", controlIds: Array.from({ length: 16 }, (_: unknown, i: number) => i) },
+              { id: "second", controlIds: second },
+            ],
+            tolerance: 0.001,
+            maxCells: 16,
+            maxVertices: 5,
+          },
+          transform: identity(),
+        },
+        {
+          id: "clean",
+          name: "clean",
+          material: null,
+          attachedBone: null,
+          geometry: { type: "primitive", shape: { type: "box", width: 1, height: 1, depth: 1 } },
+          transform: identity(),
+        },
+      ],
+      materials: [],
+      body: null,
+      affordances: [],
+    });
+    const reader = modelReader(base, { tables: ["mesh", "crossings"], sites: [] });
+    const [firstPartial, cleanMesh, crossingProof, secondPartial] = reader.batch([
+      { type: "mesh", part: "partial", state: {} },
+      { type: "mesh", part: "clean", state: {} },
+      {
+        type: "crossings",
+        parts: ["partial"],
+        state: {},
+        from: { offset: { x: 0.5, y: 0.5, z: -1 } },
+        to: { offset: { x: 0.5, y: 0.5, z: 1 } },
+      },
+      { type: "mesh", part: "partial", state: {} },
+    ] as const);
+    assert.equal(firstPartial.success, false);
+    assert.ok(firstPartial.value !== null && firstPartial.value.type === "mesh" && firstPartial.value.mesh.positions.length > 0);
+    assert.ok(firstPartial.errors.length > 0);
+    // Clean sibling in the same batch is unaffected.
+    assert.equal(cleanMesh.success, true);
+    assert.ok(cleanMesh.value.type === "mesh" && cleanMesh.value.mesh.positions.length > 0);
+    // Crossing proof refuses incomplete geometry with value: null rather than claiming 0 crossings.
+    assert.equal(crossingProof.success, false);
+    assert.equal(crossingProof.value, null);
+    assert.ok(crossingProof.errors.length > 0);
+    // Cached geometry replays the same findings on repeat reads.
+    assert.equal(secondPartial.success, false);
+    assert.ok(secondPartial.value !== null);
+    assert.equal(secondPartial.errors.length, firstPartial.errors.length);
   });
 });

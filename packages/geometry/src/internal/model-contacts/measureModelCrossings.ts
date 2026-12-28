@@ -27,7 +27,7 @@ export function measureModelCrossings(
     if (part.geometry.type !== "mesh" && part.geometry.type !== "bicubic-atlas")
       continue;
     const mesh: IAutoMovieMesh = placeModelPartMesh(
-      realizeGeometry(part.geometry).mesh,
+      realizeGeometry(part.geometry, "complete").mesh,
       matrices.get(part) ?? null,
       `model crossing part "${part.id}"`,
     );

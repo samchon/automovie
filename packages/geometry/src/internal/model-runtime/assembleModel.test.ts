@@ -28,6 +28,7 @@ import { rotateVector } from "../rotation/quaternion";
 import { assembleTestModel } from "../test/model/assembleTestModel";
 import type { IModelInput } from "./IModelInput";
 import type { IModelRecord } from "./IModelRecord";
+import { admitModelAsset } from "./admitModelAsset";
 import { assembleModel } from "./assembleModel";
 import { modelAttempt } from "./modelAttempt";
 import { modelKey } from "./modelKey";
@@ -813,6 +814,36 @@ test("the links of a supplied entity come in any order, and one that cannot move
   assert.ok(!loose.success);
   assert.deepEqual(loose.errors.map(({ segments }) => segments), [["entity", "joints", 2, "parent"], ["entity", "bodies", 2, "link"]]);
   assert.deepEqual(loose.value?.joints.map(({ id }) => id), ["hinge"]);
+
+  // A supplied asset with two sound boxes and one unresolved material preserves both parts with unassigned material.
+  const twoBoxes = {
+    ...scene,
+    parts: [
+      { ...scene.parts[0]!, id: "good", material: scene.materials[0]?.id ?? null },
+      { ...scene.parts[0]!, id: "unassigned", material: "missing-mat" },
+      { ...scene.parts[0]!, id: "good", material: scene.materials[0]?.id ?? null },
+    ],
+  };
+  const partialSupplied = modelResult("model.supplied", (issues) => {
+    admitModelAsset(twoBoxes, issues);
+    return suppliedModel(twoBoxes, false, issues);
+  });
+  assert.equal(partialSupplied.success, false);
+  assert.ok(partialSupplied.value !== null);
+  assert.deepEqual(partialSupplied.value.model.parts.map((p) => [p.id, p.material]), [
+    ["good", scene.materials[0]?.id ?? null],
+    ["unassigned", null],
+  ]);
+  assert.ok(partialSupplied.errors.some((e) => e.segments.join(".") === "source.model.parts.1.material"));
+  assert.ok(partialSupplied.errors.some((e) => e.segments.join(".") === "source.model.parts.2.id"));
+
+  // Empty supplied asset still returns value: null.
+  const emptySupplied = modelResult("model.supplied", (issues) => {
+    admitModelAsset({ ...scene, parts: [] }, issues);
+    return suppliedModel({ ...scene, parts: [] }, false, issues);
+  });
+  assert.equal(emptySupplied.success, false);
+  assert.equal(emptySupplied.value, null);
 });
 
 test("a joint of a rig keeps its own statement beside the coordinates that a model has", (): void => {

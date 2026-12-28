@@ -22,7 +22,7 @@ export function preparePartOpeningPassage(
 ): (state: Readonly<Record<string, number>>) => IAutoMovieResult<
   readonly (readonly [number, number])[][],
   IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding>,
-  null
+  readonly (readonly [number, number])[][] | null
 > {
   const forwarded: ReadonlySet<string> = new Set(
     opening.controls.map(({ name }) => name),
@@ -46,7 +46,8 @@ export function preparePartOpeningPassage(
 
   return (state) => {
     const issues: ModelIssues = new ModelIssues();
-    for (const name of Object.keys(state))
+    const knownState: Record<string, number> = {};
+    for (const [name, val] of Object.entries(state)) {
       if (!forwarded.has(name))
         issues.tell(
           "model.space",
@@ -55,12 +56,19 @@ export function preparePartOpeningPassage(
           `The opening "${opening.path.join("/")}" forwards no control "${name}".`,
           name,
         );
+      else knownState[name] = val;
+    }
     if (!prepared.success) issues.errors.push(...prepared.errors);
-    if (!prepared.success || issues.errors.length > 0)
+    issues.errors.push(...fixed.errors);
+    if (prepared.value === null)
       return { success: false, value: null, errors: issues.errors };
-    const solids = prepared.value.solids(state);
-    if (!solids.success)
-      return { success: false, value: null, errors: solids.errors };
+    const solids = prepared.value.solids(knownState);
+    const errors: IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding>[] = [
+      ...issues.errors,
+      ...(solids.success ? [] : solids.errors),
+    ];
+    if (solids.value === null || fixed.errors.length > 0)
+      return { success: false, value: null, errors };
     const blockers: IAutoMoviePlanarRegion[] = [];
     let near: number = -opening.wallThickness / 2;
     let far: number = opening.wallThickness / 2;
@@ -74,19 +82,21 @@ export function preparePartOpeningPassage(
       if (shape.near < far && shape.far > near && shape.ring.length >= 3)
         blockers.push({ outer: shape.ring });
 
-    issues.errors.push(...fixed.errors);
+    const clipIssues: ModelIssues = new ModelIssues();
     const free = blockers.length > 0 && passage.length > 0
-      ? clip(passage, blockers, "difference", issues)
+      ? clip(passage, blockers, "difference", clipIssues)
       : passage;
-    if (issues.errors.length > 0)
-      return { success: false, value: null, errors: issues.errors };
-    return {
-      success: true,
-      value: free.flatMap(({ outer, holes = [] }) => [
+    if (clipIssues.errors.length > 0)
+      return { success: false, value: null, errors: [...errors, ...clipIssues.errors] };
+    const polygons: readonly (readonly [number, number])[][] = free.flatMap(
+      ({ outer, holes = [] }) => [
         turned(outer, 1),
         ...holes.map((hole) => turned(hole, -1)),
-      ]),
-    };
+      ],
+    );
+    if (errors.length > 0)
+      return { success: false, value: polygons, errors };
+    return { success: true, value: polygons };
   };
 
   function clip(

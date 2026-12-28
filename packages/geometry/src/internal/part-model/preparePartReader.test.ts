@@ -582,4 +582,42 @@ describe("preparePartReader", () => {
     assert.ok(load.success && load.value.mass > 0);
     assert.equal(deferredReads, 0, `expected 0 deferredMass reads when compiled.moments already exists, got ${deferredReads}`);
   });
+
+  test("preserves valid ports and controls on mixed requests, reports prior-state from errors and typed linkFrameResult", () => {
+    const assembled = AutoMovieGeometryModel.assemblePart({
+      id: "mixed-arm",
+      root: { part: fixturePart(2, 2, "hinge") },
+      mass: "omit",
+    });
+    assert.ok(assembled.success);
+    const compiled = assembled.value;
+    // Mixed request: valid "tip" port + unknown "typo" port yields a usable partial reader + bad index error.
+    const mixed = AutoMovieGeometryModel.preparePart(compiled, {
+      ports: ["tip", "typo"],
+      controls: ["hinge"],
+    });
+    assert.equal(mixed.success, false);
+    assert.ok(mixed.value !== null);
+    assert.deepEqual(mixed.errors.map((e) => e.segments), [["ports", 1]]);
+    const posed = mixed.value.pose({ hinge: 45 });
+    assert.equal(posed.success, true);
+    assert.ok(posed.value.ports.tip !== undefined);
+
+    // Prior-state `from` error is carried under `["from", ...]` instead of discarded.
+    const priorErr = mixed.value.pose({}, { missing: 1 });
+    assert.equal(priorErr.success, false);
+    assert.ok(priorErr.value !== null);
+    assert.ok(priorErr.errors.some((e) => e.segments[0] === "from"));
+
+    // Typed linkFrameResult reports coordinate errors alongside the transform and returns value: null for unknown link.
+    const movingLink: string = compiled.joints[0]!.id;
+    const badCoord = mixed.value.linkFrameResult(movingLink, { hinge: 999 });
+    assert.equal(badCoord.success, false);
+    assert.ok(badCoord.value !== null);
+    assert.ok(badCoord.errors.length > 0);
+    const missingLink = mixed.value.linkFrameResult("absent", {});
+    assert.equal(missingLink.success, false);
+    assert.equal(missingLink.value, null);
+    assert.equal(missingLink.errors[0]!.kind, "reference");
+  });
 });

@@ -13,13 +13,14 @@ import type {
 import { admitRigidTransform } from "../articulated-rig/admitRigidTransform";
 import { supportArea } from "../environment-runtime/supportArea";
 import { familyFinding } from "../family/familyFinding";
+import { findingSegments } from "../family/findingSegments";
 import { poseLines } from "../model-lines/poseLines";
 import { modelSweep } from "../model-sweep/modelSweep";
 import type { IPathTree } from "../path-tree/IPathTree";
 import { pathNode } from "../path-tree/pathNode";
 import { preparePhysicalShapeSpan } from "../physical-shape-reads/preparePhysicalShapeSpan";
 import { copyPlainContent } from "../plain-content/copyPlainContent";
-import { realizeGeometry } from "../primitive-meshing/realizeGeometry";
+import { realizeGeometryResult } from "../primitive-meshing/realizeGeometryResult";
 import { UNIT_TOLERANCE } from "../rig-reading/UNIT_TOLERANCE";
 import { compose } from "../rigid-transforms/transform/compose";
 import { identity } from "../rigid-transforms/transform/identity";
@@ -130,16 +131,75 @@ export function modelReader(
       }
     | undefined;
   let restPose: ReturnType<typeof pose> | undefined;
-  const meshes: Map<IAutoMovieModelPart["geometry"], IAutoMovieMesh> = new Map();
-  function mesh(part: IAutoMovieModelPart): IAutoMovieMesh {
+  const meshes: Map<
+    IAutoMovieModelPart["geometry"],
+    ReturnType<typeof realizeGeometryResult>
+  > = new Map();
+  function realizePart(
+    part: IAutoMovieModelPart,
+  ): ReturnType<typeof realizeGeometryResult> {
     const known = meshes.get(part.geometry);
     if (known) return known;
-    const result = realizeGeometry(part.geometry, "complete").mesh;
+    const result = realizeGeometryResult(part.geometry);
     // A line's moving drawing belongs to the batch. Only retained geometry
     // can be reused by a later batch.
     if (part.geometry === record.model.parts[partIndex.get(part.id)!]?.geometry)
       meshes.set(part.geometry, result);
     return result;
+  }
+  function recordGeometryFindings(
+    part: IAutoMovieModelPart,
+    realized: ReturnType<typeof realizeGeometryResult>,
+    told: ModelIssues,
+  ): void {
+    for (const warning of realized.warnings ?? [])
+      told.warnings.push({
+        ...familyFinding(
+          "model.reader",
+          "range",
+          ["part", part.id, ...findingSegments(warning.path)],
+          null,
+          warning.reason,
+          warning.fix,
+          warning.expected,
+        ),
+        severity: "warning",
+      });
+    if (!realized.success)
+      for (const error of realized.errors)
+        told.errors.push(
+          familyFinding(
+            "model.reader",
+            "range",
+            ["part", part.id, ...findingSegments(error.path)],
+            null,
+            error.reason,
+            error.fix,
+            error.expected,
+          ),
+        );
+  }
+  function displayMesh(part: IAutoMovieModelPart, told: ModelIssues): IAutoMovieMesh {
+    const realized = realizePart(part);
+    recordGeometryFindings(part, realized, told);
+    if (realized.value === null) throw told;
+    return realized.value.mesh;
+  }
+  function completeMesh(part: IAutoMovieModelPart, told: ModelIssues): IAutoMovieMesh {
+    const realized = realizePart(part);
+    recordGeometryFindings(part, realized, told);
+    if (!realized.success || !realized.value.complete) {
+      if (told.errors.length === 0)
+        told.tell(
+          "model.reader",
+          "unsupported",
+          ["part", part.id],
+          `Part "${part.id}" has incomplete geometry, so crossings cannot be proven.`,
+          part.id,
+        );
+      throw told;
+    }
+    return realized.value.mesh;
   }
   const indexed: Map<number, ReturnType<typeof support>> = new Map();
   function support(part: IAutoMovieModelPart) {
@@ -340,7 +400,7 @@ export function modelReader(
             request.part,
           );
           if (!part) throw new RangeError(`Missing part ${request.part}`);
-          return { type: "mesh", mesh: posedMesh(part, mesh(part)) };
+          return { type: "mesh", mesh: posedMesh(part, displayMesh(part, told)) };
         }
         case "solids":
           return {
@@ -408,7 +468,7 @@ export function modelReader(
           );
           const to = posedPoint(record, posed, sites, request.to, lost("to"));
           if (request.type === "crossings") return { type: "crossings",
-            count: modelCrossings(posedParts(record, posed, request.parts, lost("parts"), partIndex, featureIndex), mesh, from, to) };
+            count: modelCrossings(posedParts(record, posed, request.parts, lost("parts"), partIndex, featureIndex), (part) => completeMesh(part, told), from, to) };
           const delta = subtract(to, from);
           const metres: number = request.along ? dot(delta, modelDirection(record, posed, sites,
             { type: "direction", state: resolved, from: request.along }, lost("along")).unit) : length(delta);

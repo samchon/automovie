@@ -134,17 +134,18 @@ describe("evaluatePartOpeningPassage", () => {
     near(free(opening, OPEN), 0.6 * 1.2);
   });
 
-  it("gives no passage for a control or a value that the opening does not have", () => {
+  it("keeps preview polygons on out-of-range control while reporting errors and fixed findings", () => {
     const opening = install({ fills: { controls: ["left"] } });
-    for (const [state, kind] of [
-      [{ right: 10 }, "reference"],
-      [{ left: 91 }, "range"],
-    ] as const) {
-      const result = evaluatePartOpeningPassage(opening, state);
-      assert.ok(!result.success);
-      assert.equal(result.value, null);
-      assert.deepEqual(result.errors.map((error) => error.kind), [kind]);
-    }
+    const unknown = evaluatePartOpeningPassage(opening, { right: 10 });
+    assert.ok(!unknown.success);
+    assert.deepEqual(unknown.errors.map((error) => error.kind), ["reference"]);
+    assert.ok(unknown.value !== null);
+
+    const clamped = evaluatePartOpeningPassage(opening, { left: 91 });
+    assert.ok(!clamped.success);
+    assert.deepEqual(clamped.errors.map((error) => error.kind), ["range"]);
+    // Clamped preview polygons are still computable alongside the range finding.
+    assert.ok(clamped.value !== null && clamped.value.length > 0);
   });
 
   it("skips round polygon hulls for blockers outside depth or plan bounds", async () => {

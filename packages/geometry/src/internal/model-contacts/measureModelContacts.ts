@@ -32,7 +32,7 @@ export function measureModelContacts(
         part.id,
         label,
         placeModelPartMesh(
-          realizeGeometry(part.geometry).mesh,
+          realizeGeometry(part.geometry, "complete").mesh,
           matrices.get(part) ?? null,
           label,
         ),

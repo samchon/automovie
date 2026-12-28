@@ -46,7 +46,7 @@ export function preparePartReader(
 ): IAutoMovieResult<
   IAutoMovieGeometryPartPoseReader,
   IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
-  null
+  IAutoMovieGeometryPartPoseReader | null
 > {
   const issues: ModelIssues = new ModelIssues();
   const requestedPorts: string[] = [];
@@ -85,7 +85,12 @@ export function preparePartReader(
     requestedControls.push(name);
   }
 
-  if (issues.errors.length > 0) {
+  if (
+    issues.errors.length > 0 &&
+    request.ports.length + request.controls.length > 0 &&
+    requestedPorts.length === 0 &&
+    requestedControls.length === 0
+  ) {
     return { success: false, value: null, errors: issues.errors };
   }
 
@@ -104,7 +109,7 @@ export function preparePartReader(
   let lawsByLeader: Map<string, number[]> | undefined;
   let latchesByLocked: Map<string, number[]> | undefined;
   const turnY = prepareAxisAngle({ x: 0, y: 1, z: 0 });
-  const requestedControlSet: ReadonlySet<string> = seenControls;
+  const requestedControlSet: ReadonlySet<string> = new Set(requestedControls);
   const poseTargets: Set<string> = new Set();
   for (const portName of requestedPorts)
     addLinkAncestors(compiled.ports[portName]!.link, poseTargets);
@@ -329,21 +334,29 @@ export function preparePartReader(
       IAutoMoviePartPose | null
     > {
       return modelResult("model.reader", (told: ModelIssues): IAutoMoviePartPose => {
+        let priorCoords: Map<string, number> | undefined;
+        if (from) {
+          const fromIssues: ModelIssues = new ModelIssues();
+          priorCoords = resolveCoordinates(
+            from,
+            requestedControlSet,
+            poseTargets,
+            fromIssues,
+            undefined,
+            true,
+            true,
+          );
+          for (const error of fromIssues.errors)
+            told.errors.push({ ...error, segments: ["from", ...error.segments] });
+          for (const warning of fromIssues.warnings)
+            told.warnings.push({ ...warning, segments: ["from", ...warning.segments] });
+        }
         const coords: Map<string, number> = resolveCoordinates(
           values,
           requestedControlSet,
           poseTargets,
           told,
-          from &&
-            resolveCoordinates(
-              from,
-              requestedControlSet,
-              poseTargets,
-              new ModelIssues(),
-              undefined,
-              true,
-              true,
-            ),
+          priorCoords,
         );
         const linkCache: Map<string, IAutoMovieTransform> = new Map();
         const outPorts: Record<string, IAutoMoviePartFrame> = {};
@@ -373,19 +386,40 @@ export function preparePartReader(
       link: string,
       values: Readonly<Record<string, number>>,
     ): IAutoMovieTransform | null {
-      if (!Object.hasOwn(compiled.linkFrames, link)) return null;
-      const told: ModelIssues = new ModelIssues();
-      const needed: Set<string> = new Set();
-      addLinkAncestors(link, needed);
-      const coords: Map<string, number> = resolveCoordinates(
-        values,
-        null,
-        needed,
-        told,
-        undefined,
-        false,
-      );
-      return evalLink(link, coords, new Map());
+      return reader.linkFrameResult(link, values).value;
+    },
+
+    linkFrameResult(
+      link: string,
+      values: Readonly<Record<string, number>>,
+    ): IAutoMovieResult<
+      IAutoMovieTransform,
+      IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding>,
+      IAutoMovieTransform | null
+    > {
+      return modelResult("model.reader", (told: ModelIssues): IAutoMovieTransform => {
+        if (!Object.hasOwn(compiled.linkFrames, link)) {
+          told.tell(
+            "model.reader",
+            "reference",
+            ["link"],
+            `Unknown link "${link}" on model "${compiled.id}".`,
+            link,
+          );
+          throw told;
+        }
+        const needed: Set<string> = new Set();
+        addLinkAncestors(link, needed);
+        const coords: Map<string, number> = resolveCoordinates(
+          values,
+          null,
+          needed,
+          told,
+          undefined,
+          false,
+        );
+        return evalLink(link, coords, new Map());
+      });
     },
 
     solids(
@@ -571,7 +605,9 @@ export function preparePartReader(
     },
   };
 
-  return { success: true, value: reader };
+  return issues.errors.length === 0
+    ? { success: true, value: reader }
+    : { success: false, value: reader, errors: issues.errors };
 
   function readCoord(
     coords: ReadonlyMap<string, number>,

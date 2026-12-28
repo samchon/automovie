@@ -45,6 +45,20 @@ export interface IAutoMovieGeometryPartPoseReader {
   ): IAutoMovieTransform | null;
 
   /**
+   * Evaluate the model-space transform of one internal link alongside any coordinate findings.
+   *
+   * Returns `value: null` with a reference finding when `link` is unknown.
+   */
+  linkFrameResult(
+    link: string,
+    values: Readonly<Record<string, number>>,
+  ): IAutoMovieResult<
+    IAutoMovieTransform,
+    IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding>,
+    IAutoMovieTransform | null
+  >;
+
+  /**
    * Evaluate all physical collision shapes transformed to the supplied control values.
    */
   solids(

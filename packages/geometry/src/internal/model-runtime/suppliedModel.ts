@@ -38,10 +38,32 @@ export function suppliedModel(
   const links: Map<string, string> = new Map();
   const solids: Map<string, IAutoMoviePhysicalShape[]> = new Map();
   const affordances: IAutoMovieModelPlace[] = [...(scene.affordances ?? [])];
-  for (const part of parts) {
-    if (used.has(part.id))
-      throw new RangeError(`Duplicate supplied part ${part.id}`);
-    used.add(part.id);
+  const materialIds: Set<string> = new Set(materials.map((m) => m.id));
+  const boneNames: Set<string> = new Set(
+    scene.rig?.rig.links.map(({ id: linkId }) => linkId),
+  );
+  const keptParts: IAutoMovieModel["parts"][number][] = [];
+  for (const [index, rawPart] of parts.entries()) {
+    if (used.has(rawPart.id)) {
+      if (!issues) throw new RangeError(`Duplicate supplied part ${rawPart.id}`);
+      if (!issues.errors.some((e) => e.segments.join(".") === `source.model.parts.${index}.id`))
+        issues.tell("model.supplied", "reference", ["parts", index, "id"], `Duplicate supplied part ${rawPart.id}`, rawPart.id);
+      continue;
+    }
+    used.add(rawPart.id);
+    const badMaterial: boolean =
+      rawPart.material !== null && !materialIds.has(rawPart.material);
+    const badBone: boolean =
+      rawPart.attachedBone !== null && !boneNames.has(rawPart.attachedBone);
+    const part: IAutoMovieModel["parts"][number] =
+      issues && (badMaterial || badBone)
+        ? {
+            ...rawPart,
+            ...(badMaterial ? { material: null } : {}),
+            ...(badBone ? { attachedBone: null } : {}),
+          }
+        : rawPart;
+    keptParts.push(part);
     features.push({
       partId: part.id,
       source: { path: [part.id] },
@@ -49,6 +71,8 @@ export function suppliedModel(
       frame: part.transform ?? identity(),
     });
   }
+  if (parts.length > 0 && keptParts.length === 0)
+    throw new RangeError("Supplied model has no readable parts");
   const folded: IFoldedEntity | undefined = scene.entity && foldEntity(scene.entity, (
     segments,
     reason,
@@ -60,10 +84,14 @@ export function suppliedModel(
   const entity: IAutoMovieEntity | undefined = folded?.entity;
   const root: string = entity?.root.id ?? "root";
   if (folded) {
-    admitBodies(
-      scene.entity!.bodies.filter(({ link }) => folded.frames.has(link)),
-      folded.frames,
+    const validBodies = scene.entity!.bodies.filter(({ link }) =>
+      folded.frames.has(link),
     );
+    if (issues)
+      issues.attempt("model.supplied", ["entity", "bodies"], () =>
+        admitBodies(validBodies, folded.frames),
+      );
+    else admitBodies(validBodies, folded.frames);
     for (const name of folded.frames.keys()) {
       const link: string = folded.carrier(name)!;
       // An unassigned drawing rides the root even if its id is also
@@ -112,7 +140,7 @@ export function suppliedModel(
     id,
     name: scene.name ?? id,
     archetype: "supplied-model",
-    parts,
+    parts: keptParts,
     materials,
     images: scene.images ?? [],
     affordances,
@@ -152,7 +180,7 @@ export function suppliedModel(
     : undefined;
   const laws = statedRig ? statedLaws(joints, statedRig) : [];
   return {
-    scene: { ...scene, body, affordances },
+    scene: { ...scene, parts: keptParts, body, affordances },
     model,
     features,
     joints,
@@ -163,6 +191,6 @@ export function suppliedModel(
     solids: Object.fromEntries(solids),
     contacts: [],
     moments: {},
-    unweighed: parts.map((part) => part.id),
+    unweighed: keptParts.map((part) => part.id),
   };
 }
