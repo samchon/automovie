@@ -5,6 +5,7 @@ import {
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IHeading } from "./IHeading";
+import { precedingStep } from "./precedingStep";
 
 /**
  * Carry an upright axis along a way without any turn about the direction of travel.
@@ -70,8 +71,7 @@ export function carryUpright(
     : 0;
   const sign: number = Math.sign(last.at - knots[0]!);
   return (at) => {
-    let index: number = steps.length - 1;
-    while (index > 0 && sign * (at - steps[index]!.at) < 0) --index;
+    const index: number = precedingStep(steps, sign, at);
     const near: IStep = steps[index]!;
     const spot: IStep = near.at === at ? near : step(near, at);
     const share: number = last.metres === 0
