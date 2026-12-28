@@ -1,9 +1,15 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
+import type { IAutoMoviePartLeaf } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
+import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeSketch as Sketch } from "../../core/AutoMovieArchetypeSketch";
 import { AutoMovieArchetypeComb as Comb } from "./AutoMovieArchetypeComb";
 
 test("stands a comb on its teeth and is held at its spine", () => {
@@ -37,3 +43,75 @@ test("weighs a comb without the gaps between its teeth", () =>
       assert.ok(Math.abs(weigh("coarse").mass - 925 * (spine + teeth)) <= 1e-9);
     },
   ));
+
+for (const count of [8, 16]) {
+  const length = (2 * count - 1) * 0.002;
+  const sizes = {
+    length, teeth: count, toothGap: 1, toothHeight: 0.02, toothThickness: 0.002,
+  };
+
+  test(`a comb draws ${count} bevels from one tooth and one contact envelope`, () => {
+    const leaf = Comb.part(sizes).uses.teeth!.part;
+    assert.ok(leaf.type === "leaf");
+    let forms = 0;
+    const compiler = new AutoMovieCompiler({
+      observe({ type, name }) {
+        if (type === "execute" && name === "partModel.forms") ++forms;
+      },
+    });
+    try {
+      const compile = (part: IAutoMoviePartLeaf, detail: "low" | "high") =>
+        requireArchetypeFixture(compiler.model.compile(A.model("teeth", A.use(part, { detail })))).model;
+      const low = compile(leaf, "low");
+      assert.equal(forms, 1);
+      const high = compile(leaf, "high");
+      assert.equal(forms, 1);
+      assert.deepEqual(high.properties, low.properties);
+      assert.ok(low.properties);
+      assertNear(low.properties.mass, 925 * count * 0.002 ** 2 * 0.02, "teeth mass");
+      const explicit = compile({
+        ...leaf,
+        drawing: Sketch.group<string>(Array.from({ length: count }, (_, index) => ({
+          form: Sketch.bevel<string>({ width: 0.002, height: 0.02, depth: 0.002, inset: 0.0002 }),
+          offset: { x: 0, y: 0, z: index * 0.004 + 0.001 - length / 2 },
+        }))),
+      }, "high");
+      const actual = high.parts[0]!.geometry;
+      const expected = explicit.parts[0]!.geometry;
+      assert.ok(actual.type === "mesh" && expected.type === "mesh");
+      assert.deepEqual(actual.mesh.indices, expected.mesh.indices);
+      assert.equal(actual.mesh.positions.length, expected.mesh.positions.length);
+      for (const [i, value] of actual.mesh.positions.entries())
+        assertNear(value, expected.mesh.positions[i]!, `tooth coordinate ${i}`);
+      assert.ok(leaf.drawing?.type === "finish");
+      assert.equal(leaf.drawing.bodies.length, 1);
+      assert.equal(leaf.drawing.bodies[0]!.repeat?.count, count);
+      assert.ok(leaf.element.weight.type === "density");
+      assert.equal(leaf.element.weight.kgPerM3, 925);
+      assert.equal(leaf.element.weight.stock?.count, count);
+    } finally {
+      compiler.close();
+    }
+  });
+
+  test(`a measured comb shares its mass with ${count} teeth in proportion to solid stock`, () => {
+    const part = Comb.part({ ...sizes, kg: 0.01 });
+    const teeth = part.uses.teeth!.part;
+    assert.ok(teeth.type === "leaf" && teeth.element.weight.type === "allocated");
+    const { density } = teeth.element.weight;
+    assert.ok(typeof density === "number");
+    assertNear(density, 925 * count / (2 * count - 1), "relative density");
+    readObjects({ part }, ({ weigh }) => assertNear(weigh("part").mass, 0.01, "whole comb"));
+  });
+}
+
+test("a comb refuses fractional teeth before drawing even with a stated mass", () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    const part = Comb.part({ teeth: 3.5, kg: 0.01 });
+    const result = compiler.model.compile(A.model("comb", A.use(part, { detail: "low" })));
+    assert.ok(!result.success && result.errors.some(({ path }) => path.includes("repeat.count")));
+  } finally {
+    compiler.close();
+  }
+});

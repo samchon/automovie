@@ -1,6 +1,5 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeComb } from "../../models/props/household/AutoMovieArchetypeComb";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";
@@ -41,6 +40,7 @@ export function declareCombPart(
   const gap: number = params.toothGap ?? TEETH.gap;
   // The length in teeth: every tooth and the gaps between them.
   const run: number = count + (count - 1) * gap;
+  const share: number = 1 / run;
   const spine: Measure = difference<string>(width, tooth);
   const middle: Measure = scaled<string>(0.5, length);
   const height: Measure = sum<string>(tooth, scaled<string>(0.5, spine));
@@ -59,24 +59,26 @@ export function declareCombPart(
         ...boxPiece([thin, tooth, length], {
           matter: "plastic",
           color: colors.teeth,
-          kgPerM3: (MATERIAL_DENSITIES.polypropylene * count) / run,
+          // A stated total is divided by relative density. Otherwise weigh one tooth.
+          ...(kg !== undefined
+            ? { kgPerM3: (MATERIAL_DENSITIES.polypropylene * count) / run }
+            : {
+                stock: {
+                  count,
+                  shape: { type: "box", width: thin, height: tooth, depth: scaled<string>(share, length) },
+                },
+              }),
           at: [0, scaled<string>(0.5, tooth), middle],
         }),
-        drawing: Sketch.group<string>(
-          Array.from({ length: count }, (_, index) => ({
-            form: Sketch.bevel<string>({
-              width: thin,
-              height: tooth,
-              depth: scaled<string>(1 / run, length),
-              inset: scaled<string>(0.1 / run, length),
-            }),
-            offset: {
-              x: 0,
-              y: 0,
-              z: scaled<string>((0.5 + index * (1 + gap)) / run - 0.5, length),
-            },
-          })),
-        ),
+        drawing: {
+          type: "finish",
+          bodies: [{
+            size: { z: share },
+            at: { z: share - 1 },
+            form: { type: "block", unit: "z", edge: 0.2, cut: true },
+            repeat: { type: "row", count, step: { z: 2 * (1 + gap) * share } },
+          }],
+        },
       },
     },
     sites: {
