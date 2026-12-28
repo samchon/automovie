@@ -83,7 +83,7 @@ export function commonArrival(
   const allBorders = [
     ...new Set([
       ...cuts,
-      ...questions.flatMap((question) => question.cuts ?? []),
+      ...questions.flatMap((question) => (question.cuts === undefined ? [] : [...question.cuts])),
     ]),
   ]
     .filter((at) => at > start && at < end)

@@ -24,7 +24,7 @@ export namespace AutoMovieKinematicsMeetingTime {
     readonly enclose?: (from: number, to: number) => number | null;
 
     /** Known interior cut or knot seconds to inspect and split certified bounds on. */
-    readonly cuts?: readonly number[];
+    readonly cuts?: Iterable<number>;
 
     /**
      * When `true`, exhausting an uncertified moving subinterval reports `undecided` instead of

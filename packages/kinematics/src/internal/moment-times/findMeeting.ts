@@ -60,7 +60,7 @@ export function findMeeting(
   let least: number = Infinity;
   let standing: ReturnType<typeof target> | undefined;
   let uncertified: boolean = false;
-  const cuts: readonly number[] = props.cuts === undefined || props.cuts.length === 0
+  const cuts: readonly number[] = props.cuts === undefined
     ? []
     : [...new Set(props.cuts)]
         .filter((cut) => cut > interval.start && cut < interval.end)
