@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryNaturalSpline } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test, vi } from "vitest";
 
@@ -589,16 +589,43 @@ describe("the skin of a trunk", (): void => {
     };
     // Every median offset is zero. A trial may change both axes, yet
     // a second solve on the same flat knots has nothing new to read.
-    const solve = vi.spyOn(AutoMovieGeometryNaturalSpline, "create");
     const fast = (() => {
+      // Each spline reads its intervals and fills a diagonal, upper
+      // diagonal, right hand side and curvature vector. Pair the flat
+      // solves with the actual knot vector that supplied the intervals.
+      const intervals = vi.spyOn(Array.prototype, "slice");
+      const buffers = vi.spyOn(Array.prototype, "fill");
       try {
         const result = fit(sizes, form);
-        const flat = solve.mock.calls.filter(([, ys]) => ys.every((y) => y === 0)).map(([xs]) => xs);
+        const width = 2 * form.stations.length - 1;
+        const shapes = new Map<unknown[], { level: boolean; solves: number }>();
+        let next = 0;
+        let knots: unknown[] | undefined;
+        for (const [i, order] of buffers.mock.invocationCallOrder.entries()) {
+          const diagonal = buffers.mock.contexts[i];
+          if (buffers.mock.calls[i]![0] !== 1 || !Array.isArray(diagonal) || diagonal.length !== width) continue;
+          const curve = buffers.mock.contexts[i + 3];
+          if (!Array.isArray(curve) || curve.length !== width) continue;
+          while (next < intervals.mock.calls.length && intervals.mock.invocationCallOrder[next]! < order) {
+            const vector = intervals.mock.contexts[next];
+            if (Array.isArray(vector) && vector.length === width && intervals.mock.calls[next]![0] === 1) knots = vector;
+            ++next;
+          }
+          assert.ok(knots);
+          const level = curve.every((value) => value === 0);
+          const prior = shapes.get(knots);
+          // A corner can return to zero after a curved trial. The
+          // unchanged median must never solve twice in succession.
+          if (level) assert.ok(!prior?.level);
+          shapes.set(knots, { level, solves: (prior?.solves ?? 0) + 1 });
+        }
+        const flat = [...shapes.values()].filter(({ level }) => level);
         assert.ok(flat.length > 0);
-        assert.equal(flat.length, new Set(flat).size);
+        assert.ok(flat.every(({ solves }) => solves === 1));
         return result;
       } finally {
-        solve.mockRestore();
+        buffers.mockRestore();
+        intervals.mockRestore();
       }
     })();
     const full = fit(sizes, { ...form, reach: { ...form.reach, wall: [1000, 1000, 1000, 1000] } });
