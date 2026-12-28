@@ -20,6 +20,7 @@ import type { ISweepPlace } from "../sweep-form/ISweepPlace";
 import type { ISweepRow } from "../sweep-form/ISweepRow";
 import { divideSweepRows } from "../sweep-form/divideSweepRows";
 import { add, dot, scale, subtract } from "../vectors/vector3";
+import { checkSeamWalls } from "./checkSeamWalls";
 
 /**
  * Mesh a loft while optionally omitting authorized internal end caps, enforcing shared
@@ -63,6 +64,9 @@ export function meshLoftWithSeam(
   const uvs: number[] = [];
   const indices: number[] = [];
   const rims: Map<number, IRim> = new Map();
+  const walls = options.ends?.some(({ bend, strip }) => bend && strip > 0)
+    ? new Array<{ first: number; columns: number; rows: number }>()
+    : undefined;
 
   const frameAt = (station: number): IAutoMovieOrientedPlane =>
     readSectionFrame(axis, station);
@@ -198,6 +202,7 @@ export function meshLoftWithSeam(
     const sMin: number = rows[0]!.at;
     const sMax: number = rows.at(-1)!.at;
     const sLen: number = sMax - sMin;
+    const startOfWall = positions.length;
     let before: number[] = [];
 
     for (const [r, { at, place: { loops: [outline] }, loops: [own] }] of rows.entries()) {
@@ -251,6 +256,11 @@ export function meshLoftWithSeam(
       }
       before = ring;
     }
+    walls?.push({
+      first: startOfWall,
+      columns: positions.length - startOfWall === 3 * rows.length * phases.length ? phases.length : 0,
+      rows: rows.length,
+    });
   }
 
   for (const [, { points, vertices, edges }] of rims) {
@@ -287,7 +297,9 @@ export function meshLoftWithSeam(
     }
   }
 
-  return creaseMesh({ positions, normals: null, uvs, indices, skin: null });
+  const mesh = { positions, normals: null, uvs, indices, skin: null };
+  if (walls) checkSeamWalls(mesh, walls);
+  return creaseMesh(mesh);
 }
 
 interface IRim {

@@ -142,6 +142,42 @@ test("a gap within the distance of the seam is closed, and one of another loop i
     assert.ok(geometry.type === "mesh" && inspectMeshTopology(geometry.mesh).watertight);
 });
 
+test("Reject a seam strip that folds through its axis or an inner wall", () => {
+  const accepted: string[] = [];
+  for (const scale of [1, 2]) {
+    for (const bore of [undefined, 0.02 * scale]) {
+      const r = (bore ?? 0) + 0.005 * scale;
+      const strip = 0.08;
+      // At a quarter of the strip the change in slope moves the east corner
+      // in by 9/64 of the strip length for each unit of slope.
+      assert.ok(r - 9 / 64 * scale * strip < (bore ?? 0));
+      const drawn = stack([leaf(r + scale * H, r, bore), leaf(r, r, bore, { strip })], G1, [0]);
+      if (drawn.success) {
+        accepted.push(`radius ${r}, bore ${bore}`);
+        continue;
+      }
+      assert.ok(drawn.value && drawn.errors.some(({ kind, reason }) =>
+        kind === "range" && /cross|fold/i.test(reason)));
+      for (const { geometry } of drawn.value.parts)
+        assert.ok(geometry.type === "mesh" && inspectMeshTopology(geometry.mesh).watertight);
+    }
+  }
+  assert.deepEqual(accepted, []);
+});
+
+test("a thin seam wall stays outside the bore when its cubic bend fits", () => {
+  for (const scale of [1, 2, 1]) {
+    const r = 0.025 * scale;
+    const bore = 0.024 * scale;
+    const strip = 0.08;
+    const slope = 0.02 * scale;
+    assert.ok(4 * strip * slope / 27 < r - bore);
+    const drawn = stack([leaf(r + H * slope, r, bore), leaf(r, r, bore, { strip })], G1, [0]);
+    assert.ok(drawn.success, JSON.stringify(drawn.success || drawn.errors));
+    assert.ok(read(drawn.value).topology.watertight);
+  }
+});
+
 test("a strip on one side takes the whole angle, and strips at both ends of a part bend apart", () => {
   const strip: number = 0.05;
   const lean: number = 0.2;
