@@ -15,7 +15,7 @@ import { cubicLevels } from "../least-work/cubicLevels";
 import { cutSeconds } from "../least-work/cutSeconds";
 import { isStill } from "../staged-motion/isStill";
 import type { IStatedTie } from "./IStatedTie";
-import { levelsBetween } from "./tieCorners";
+import { levelsBetween } from "./levelsBetween";
 import type { tieCuts } from "./tieCuts";
 
 /**
