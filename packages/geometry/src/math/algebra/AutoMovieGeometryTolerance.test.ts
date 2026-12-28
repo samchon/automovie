@@ -21,41 +21,57 @@ describe("AutoMovieGeometryTolerance", () => {
 
   test("evaluates shortest orientation error inclusively at, below and above 0.5 deg with q/-q equivalence", () => {
     const base: IAutoMovieQuaternion = turnY(30);
-    // Equivalent quaternions q and -q have zero error.
+    // Equivalent quaternions q and -q (including non-axis and scaled pairs) give exact 0 error.
     assert.equal(Tol.rotationErrorDegrees(base, { x: -base.x, y: -base.y, z: -base.z, w: -base.w }), 0);
     assert.equal(Tol.withinRotation(base, { x: -base.x, y: -base.y, z: -base.z, w: -base.w }), true);
-    // Unnormalized equivalent quaternion also gives zero error.
-    assert.equal(Tol.withinRotation({ x: 0, y: 2 * base.y, z: 0, w: 2 * base.w }, base), true);
+    const diag: IAutoMovieQuaternion = { x: 1, y: 1, z: 0, w: 0 };
+    const negDiag: IAutoMovieQuaternion = { x: -1, y: -1, z: 0, w: 0 };
+    const scaledDiag: IAutoMovieQuaternion = { x: -3.5, y: -3.5, z: 0, w: 0 };
+    assert.equal(Tol.rotationErrorDegrees(diag, diag), 0);
+    assert.equal(Tol.rotationErrorDegrees(diag, negDiag), 0);
+    assert.equal(Tol.rotationErrorDegrees(diag, scaledDiag), 0);
+    assert.equal(Tol.withinRotation(diag, negDiag, 0), true);
+    assert.equal(Tol.withinRotation(diag, scaledDiag, 0), true);
 
-    // Measured poses below, at and above 0.5 deg inclusive.
-    const below: IAutoMovieQuaternion = turnY(30.49);
+    // Exact angle calibration at 90 deg and 180 deg.
+    assert.ok(Math.abs(Tol.rotationErrorDegrees(turnY(90), turnY(0)) - 90) < 1e-12);
+    assert.ok(Math.abs(Tol.rotationErrorDegrees(turnY(180), turnY(0)) - 180) < 1e-12);
+
+    // Measured poses below, near/at and above 0.5 deg inclusive.
+    const below: IAutoMovieQuaternion = turnY(30.4999);
     const exact: IAutoMovieQuaternion = turnY(30.5);
-    const above: IAutoMovieQuaternion = turnY(30.51);
+    const above: IAutoMovieQuaternion = turnY(30.5001);
     assert.equal(Tol.withinRotation(below, base), true);
     assert.equal(Tol.withinRotation(exact, base), true);
     assert.equal(Tol.withinRotation(above, base), false);
+
+    // Overrides may tighten (e.g. 0.1 deg) but can never relax canonical 0.5 deg limit.
+    assert.equal(Tol.withinRotation(turnY(30.05), base, 0.1), true);
+    assert.equal(Tol.withinRotation(turnY(30.2), base, 0.1), false);
+    assert.equal(Tol.withinRotation(base, base, 0.6), false);
 
     // Shortest arc across 360 deg wrap.
     assert.equal(Tol.withinRotation(turnY(359.6), turnY(0)), true);
     assert.equal(Tol.withinRotation(turnY(359.4), turnY(0)), false);
 
-    // Degenerate zero quaternion never falsely passes.
+    // Degenerate zero or NaN quaternion never falsely passes.
     assert.equal(Tol.withinRotation({ x: 0, y: 0, z: 0, w: 0 }, base), false);
+    assert.equal(Tol.withinRotation({ x: NaN, y: 0, z: 0, w: 1 }, base), false);
   });
 
   test("evaluates local-space position error with translation invariance and strict zero-extent handling", () => {
     // Use exact dyadic binary64 boundary: 0.5% of 25 m = 0.125 m (2^-3, exact in IEEE-754).
     const extent: number = 25;
     const expected: IAutoMovieVector3 = { x: 1, y: 2, z: 3 };
-    const below: IAutoMovieVector3 = { x: 1.124, y: 2, z: 3 };
+    const below: IAutoMovieVector3 = { x: 1.124999, y: 2, z: 3 };
     const exact: IAutoMovieVector3 = { x: 1.125, y: 2, z: 3 };
-    const above: IAutoMovieVector3 = { x: 1.126, y: 2, z: 3 };
+    const above: IAutoMovieVector3 = { x: 1.125001, y: 2, z: 3 };
 
     assert.equal(Tol.withinPosition(below, expected, extent), true);
     assert.equal(Tol.withinPosition(exact, expected, extent), true);
     assert.equal(Tol.withinPosition(above, expected, extent), false);
 
-    // Translation invariance: far from world origin, the same 0.126 m error still fails (never scaled by world distance).
+    // Translation invariance: far from world origin, the same error above 0.125 m still fails.
     const shift = (p: IAutoMovieVector3): IAutoMovieVector3 => ({
       x: p.x + 1_048_576,
       y: p.y - 2_097_152,
@@ -64,24 +80,48 @@ describe("AutoMovieGeometryTolerance", () => {
     assert.equal(Tol.withinPosition(shift(exact), shift(expected), extent), true);
     assert.equal(Tol.withinPosition(shift(above), shift(expected), extent), false);
 
-    // Zero reference extent requires an explicit positive characteristic extent (no arbitrary 1 m fallback).
+    // Invalid (NaN / negative / infinite) reference must NOT fall back to characteristicExtent.
+    assert.ok(Object.is(Tol.positionTolerance(NaN, 25), NaN));
+    assert.ok(Object.is(Tol.positionTolerance(-1, 25), NaN));
+    assert.ok(Object.is(Tol.positionTolerance(Infinity, 25), NaN));
+    assert.equal(Tol.withinPosition(expected, expected, NaN, 25), false);
+    assert.equal(Tol.withinPosition(expected, expected, -1, 25), false);
+
+    // Exact zero reference extent requires an explicit positive characteristic extent.
     assert.ok(Object.is(Tol.positionTolerance(0), NaN));
     assert.equal(Tol.withinPosition(expected, expected, 0), false);
     assert.equal(Tol.withinPosition(expected, expected, 0, 0), false);
     assert.equal(Tol.withinPosition({ x: 1.125, y: 2, z: 3 }, expected, 0, 25), true);
-    assert.equal(Tol.withinPosition({ x: 1.126, y: 2, z: 3 }, expected, 0, 25), false);
+    assert.equal(Tol.withinPosition({ x: 1.125001, y: 2, z: 3 }, expected, 0, 25), false);
+
+    // Overrides may tighten but never relax canonical 0.005 limit.
+    assert.equal(Tol.withinPosition({ x: 1.025, y: 2, z: 3 }, expected, extent, undefined, 0.001), true);
+    assert.equal(Tol.withinPosition({ x: 1.05, y: 2, z: 3 }, expected, extent, undefined, 0.001), false);
+    assert.ok(Object.is(Tol.positionTolerance(extent, undefined, 0.01), NaN));
+    assert.equal(Tol.withinPosition(expected, expected, extent, undefined, 0.01), false);
   });
 
   test("evaluates size error inclusively at, below and above 0.5% with explicit zero-scale handling", () => {
     // 0.5% of 25 = 0.125 exact in IEEE-754 binary64.
-    assert.equal(Tol.withinSize(25.124, 25), true);
+    assert.equal(Tol.withinSize(25.124999, 25), true);
     assert.equal(Tol.withinSize(25.125, 25), true);
-    assert.equal(Tol.withinSize(25.126, 25), false);
+    assert.equal(Tol.withinSize(25.125001, 25), false);
 
-    // Zero reference size refuses without a positive characteristic extent.
+    // Invalid (NaN / infinite) reference must NOT fall back to characteristicExtent.
+    assert.ok(Object.is(Tol.sizeTolerance(NaN, 25), NaN));
+    assert.ok(Object.is(Tol.sizeTolerance(Infinity, 25), NaN));
+    assert.equal(Tol.withinSize(0, NaN, 25), false);
+
+    // Exact zero reference size refuses without a positive characteristic extent.
     assert.ok(Object.is(Tol.sizeTolerance(0), NaN));
     assert.equal(Tol.withinSize(0, 0), false);
     assert.equal(Tol.withinSize(0.125, 0, 25), true);
-    assert.equal(Tol.withinSize(0.126, 0, 25), false);
+    assert.equal(Tol.withinSize(0.125001, 0, 25), false);
+
+    // Overrides may tighten but never relax canonical 0.005 limit.
+    assert.equal(Tol.withinSize(25.025, 25, undefined, 0.001), true);
+    assert.equal(Tol.withinSize(25.05, 25, undefined, 0.001), false);
+    assert.ok(Object.is(Tol.sizeTolerance(25, undefined, 0.01), NaN));
+    assert.equal(Tol.withinSize(25, 25, undefined, 0.01), false);
   });
 });
