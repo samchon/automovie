@@ -18,6 +18,7 @@ import type { IMember } from "./IMember";
 import type { IRoot } from "./IRoot";
 import { choiceOf } from "./choiceOf";
 import { collectionKey } from "./collectionKey";
+import { collectionKind } from "./collectionKind";
 import { digestPositions } from "./digestPositions";
 import { excludes } from "./excludes";
 import { isArrayBuffer } from "./isArrayBuffer";
@@ -122,7 +123,7 @@ export function snapshotRoot(
     try {
       if (Array.isArray(value)) return copyList(value, held);
       if (!plain && isMap(value, brands)) return copyMap(value);
-      if (!plain && (isSet(value, brands) || isUnsupportedObject(value)))
+      if (!plain && (isSet(value, brands) || isUnsupportedObject(value, brands)))
         return refuse(
           "unsupported",
           null,
@@ -575,13 +576,12 @@ function copyViewSlice(
   }
 }
 
-function isUnsupportedObject(value: object): boolean {
+/** Only a foreign plain record may still qualify after the local shape and binary checks. */
+function isUnsupportedObject(value: object, brands?: IBrands): boolean {
   const proto: unknown = Object.getPrototypeOf(value);
-  if (proto === null || proto === Object.prototype) return false;
-  // Allow plain objects from another realm (`Object.getPrototypeOf(foreignObjectProto) === null`).
-  if (typeof proto === "object" && Object.getPrototypeOf(proto) === null)
-    return false;
-  return true;
+  return proto === null || proto === Object.prototype ||
+    typeof proto !== "object" || Object.getPrototypeOf(proto) !== null ||
+    collectionKind(value, brands) === "buffer";
 }
 
 function comparable(key: unknown): boolean {

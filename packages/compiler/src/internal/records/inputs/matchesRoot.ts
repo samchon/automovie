@@ -8,7 +8,6 @@ import type { IBrands } from "./IBrands";
 import type { IRoot } from "./IRoot";
 import { isMap } from "./isMap";
 import { isPlainShape } from "./isPlainShape";
-import { isSet } from "./isSet";
 import { sameBinary } from "./sameBinary";
 
 /**
@@ -45,11 +44,12 @@ export function matchesRoot(
   function isSame(raw: object, saved: object, isTop: boolean): boolean {
     // Nearly every pair is two lists or two records, so their shape is asked once for all brands.
     // `saved` is a clean canonical snapshot from `snapshotRoot` (never a disguised collection).
-    if (!isPlainShape(raw, brands) || !isPlainSaved(saved)) {
+    const plain: boolean = isPlainShape(raw, brands);
+    if (plain !== isPlainSaved(saved)) return false;
+    if (!plain) {
       const binary: boolean | null = sameBinary(raw, saved, brands);
       if (binary !== null) return binary;
-      if (isMap(raw, brands) || saved instanceof Map) return isSameMap(raw, saved);
-      if (isSet(raw, brands)) return false;
+      return isSameMap(raw, saved);
     }
     if (Array.isArray(raw) || Array.isArray(saved)) {
       if (

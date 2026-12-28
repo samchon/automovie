@@ -145,6 +145,32 @@ test("a buffer, a map and a set are known also under the prototype of a record",
 });
 
 
+test("a shared buffer cannot stand in for a record even with matching own fields", () => {
+  for (const brands of [undefined, types]) {
+    const start = stage(emptyForest(DECLARATION_KINDS, 1, brands), [declare({ data: { x: 2 } })], 2);
+    assert.ok(start.success);
+    const root = [...start.value.roots.values()][0]!;
+    for (const prototype of [SharedArrayBuffer.prototype, null, Object.prototype]) {
+      const shared = new SharedArrayBuffer(8);
+      const data = Object.setPrototypeOf(Object.assign(shared, { x: 2 }), prototype);
+      const incoming = declare({ data });
+      assert.equal(matchesRoot(root, incoming, brands), false);
+      const refused = stage(start.value, [incoming], 3);
+      assert.ok(!refused.success);
+      assert.deepEqual(refused.errors.map(({ kind, segments }) => [kind, segments]), [["unsupported", [0, "data"]]]);
+      assert.equal(refused.value, start.value);
+      const bytes = new Uint8Array(shared);
+      bytes[0] = 7;
+      const accepted = stage(start.value, [declare({ data: bytes })], 4);
+      assert.ok(accepted.success);
+      bytes[0] = 3;
+      const saved = [...accepted.value.roots.values()][0]!.node.data.data;
+      assert.ok(saved instanceof Uint8Array);
+      assert.equal(saved[0], 7);
+    }
+  }
+});
+
 test("own fields do not disguise a collection as declaration data", () => {
   const staged = stage(emptyForest(DECLARATION_KINDS, 1), [declare({ data: { x: 2 } })], 2);
   assert.ok(staged.success);
