@@ -1,4 +1,8 @@
-import type { IAutoMovieRigSolid } from "@automovie/interface";
+import type {
+  AutoMovieStagingFindingKind,
+  IAutoMovieCompilerRegistry,
+  IAutoMovieRigSolid,
+} from "@automovie/interface";
 
 import { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhysicsClearancePreparing";
 import type { AutoMoviePhysicsClearanceProof } from "../../services/AutoMoviePhysicsClearanceProof";
@@ -7,68 +11,133 @@ import type { IClearancePair } from "./IClearancePair";
 import type { IClearancePart } from "./IClearancePart";
 import type { IClearancePose } from "./IClearancePose";
 import { boundPartTravel } from "./boundPartTravel";
+import { clearanceFault } from "./clearanceFault";
 import { prepareClearancePart } from "./prepareClearancePart";
+import { proofFault } from "./proofFault";
+
+interface IResolvedLink {
+  readonly part: IClearancePart;
+  readonly solids: readonly IAutoMovieRigSolid[];
+  readonly fault: string | null;
+  readonly dynamic: boolean;
+}
+
+interface IPreparedEntry {
+  readonly base: Omit<IClearancePart, "link" | "spins">;
+  readonly solids: readonly IAutoMovieRigSolid[];
+  readonly fault: string | null;
+  readonly errors: readonly IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[];
+}
 
 /**
  * Prepare a request-scoped cache for time- or parameter-varying link solids.
  *
  * Each distinct immutable `readonly IAutoMovieRigSolid[]` returned by `shapes.solids` is
  * prepared at most once per proof, and each `(link, pose)` queries `shapes.solids` at most once.
- * Static links (where `solids` returns `null`) incur no preparation and return the original pair.
+ * Dynamic preparation faults, empty links, `clearanceFault` and `proofFault` are preserved on
+ * the pair without silently returning clear.
  */
 export function prepareChangingShapes(
   links: readonly AutoMoviePhysicsClearancePreparing.ILink[],
   shapes: AutoMoviePhysicsClearanceProof.IShapes,
   slack: number,
+  onError: (
+    error: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>,
+  ) => void,
 ): IChangingShapes {
   const prepareLinks = AutoMoviePhysicsClearancePreparing.prepareSelections();
-  const bySolids: Map<
-    readonly IAutoMovieRigSolid[],
-    Omit<IClearancePart, "link" | "spins">
-  > = new Map();
-  const byLinkPart: Map<number, Map<readonly IAutoMovieRigSolid[], IClearancePart>> =
+  const bySolids: Map<readonly IAutoMovieRigSolid[], IPreparedEntry> = new Map();
+  const byLinkPart: Map<number, Map<readonly IAutoMovieRigSolid[], IResolvedLink>> =
     new Map();
+  const poseCache: Map<IClearancePose, Map<number, IResolvedLink | null>> = new Map();
+  const pairFaultCache: Map<string, string | null> = new Map();
+  const solidsIds: Map<readonly IAutoMovieRigSolid[], number> = new Map();
+  let nextSolidsId: number = 1;
 
-  function partFor(
+  function idOfSolids(solids: readonly IAutoMovieRigSolid[]): number {
+    let id = solidsIds.get(solids);
+    if (id === undefined) {
+      id = nextSolidsId++;
+      solidsIds.set(solids, id);
+    }
+    return id;
+  }
+
+  function resolveLink(
     link: number,
     pose: IClearancePose,
     fallback: IClearancePart,
-  ): IClearancePart {
-    let poseParts = pose.parts;
-    if (poseParts === undefined) {
-      poseParts = new Map();
-      pose.parts = poseParts;
+  ): IResolvedLink {
+    let perPose = poseCache.get(pose);
+    if (perPose === undefined) {
+      perPose = new Map();
+      poseCache.set(pose, perPose);
     }
-    const cached = poseParts.get(link);
-    if (cached !== undefined) return cached === null ? fallback : cached;
-    const solids: readonly IAutoMovieRigSolid[] | null = shapes.solids(
+    const cached = perPose.get(link);
+    if (cached !== undefined) {
+      return cached ?? {
+        part: fallback,
+        solids: links[link]!.solids,
+        fault: null,
+        dynamic: false,
+      };
+    }
+    const rawSolids: readonly IAutoMovieRigSolid[] | null = shapes.solids(
       link,
       pose.at,
     );
-    if (solids === null) {
-      poseParts.set(link, null);
-      return fallback;
+    if (rawSolids === null) {
+      perPose.set(link, null);
+      return {
+        part: fallback,
+        solids: links[link]!.solids,
+        fault: null,
+        dynamic: false,
+      };
     }
     let perLink = byLinkPart.get(link);
     if (perLink === undefined) {
       perLink = new Map();
       byLinkPart.set(link, perLink);
     }
-    let part = perLink.get(solids);
-    if (part === undefined) {
-      let base = bySolids.get(solids);
-      if (base === undefined) {
+    let resolved = perLink.get(rawSolids);
+    if (resolved === undefined) {
+      let entry = bySolids.get(rawSolids);
+      if (entry === undefined) {
         const prepared = prepareLinks({
-          links: [{ parent: -1, line: links[link]!.line, solids }],
+          links: [{ parent: -1, line: links[link]!.line, solids: rawSolids }],
         });
-        base = prepareClearancePart(prepared.value, 0, slack);
-        bySolids.set(solids, base);
+        const prepErrors = prepared.success ? [] : prepared.errors;
+        const prepFault: string | null =
+          prepared.value.faults[0] ??
+          (prepErrors.length > 0
+            ? prepErrors.map((e) => e.reason).join(" ")
+            : null);
+        entry = {
+          base: prepareClearancePart(prepared.value, 0, slack),
+          solids: prepared.value.links[0]!.solids,
+          fault: prepFault,
+          errors: prepErrors,
+        };
+        bySolids.set(rawSolids, entry);
       }
-      part = { ...base, link, spins: false };
-      perLink.set(solids, part);
+      for (const error of entry.errors) {
+        const segments =
+          error.segments.length >= 2 && error.segments[0] === "links"
+            ? ["links", link, ...error.segments.slice(2)]
+            : error.segments;
+        onError({ ...error, segments });
+      }
+      resolved = {
+        part: { ...entry.base, link, spins: false },
+        solids: entry.solids,
+        fault: entry.fault,
+        dynamic: true,
+      };
+      perLink.set(rawSolids, resolved);
     }
-    poseParts.set(link, part);
-    return part;
+    perPose.set(link, resolved);
+    return resolved;
   }
 
   function readChange(
@@ -97,26 +166,63 @@ export function prepareChangingShapes(
     return Float64Array.of(cx, cy, cz, radius);
   }
 
+  function pairFaultOf(
+    pair: IClearancePair,
+    a: IResolvedLink,
+    b: IResolvedLink,
+  ): string | null {
+    if (pair.type === "measured") return null;
+    const prepFaults: readonly string[] = [a.fault, b.fault].filter(
+      (reason): reason is string => reason !== null,
+    );
+    if (prepFaults.length > 0) return prepFaults.join(" ");
+    if (a.solids.length === 0 || b.solids.length === 0)
+      return `Link ${a.solids.length === 0 ? pair.a.link : pair.b.link} has no solid.`;
+    if (!a.dynamic && !b.dynamic) return null;
+    const key: string = `${pair.number}:${idOfSolids(a.solids)}:${idOfSolids(b.solids)}`;
+    const cached = pairFaultCache.get(key);
+    if (cached !== undefined) return cached;
+    let fault: string | null = clearanceFault(pair.type, a.solids, b.solids);
+    if (fault === null && pair.type === "apart") {
+      fault = proofFault(
+        { type: pair.type, a: pair.a.link, b: pair.b.link, gap: pair.gap },
+        a.part,
+        b.part,
+        slack,
+      );
+    }
+    pairFaultCache.set(key, fault);
+    return fault;
+  }
+
   return {
-    pairAt(pair: IClearancePair, pose: IClearancePose): IClearancePair {
-      if (pair.type === "measured") return pair;
-      const a: IClearancePart = partFor(pair.a.link, pose, pair.a);
-      const b: IClearancePart = partFor(pair.b.link, pose, pair.b);
-      if (a === pair.a && b === pair.b) return pair;
+    resolvePair(
+      pair: IClearancePair,
+      pose: IClearancePose,
+    ): { readonly pair: IClearancePair; readonly fault: string | null } {
+      if (pair.type === "measured") return { pair, fault: null };
+      const a: IResolvedLink = resolveLink(pair.a.link, pose, pair.a);
+      const b: IResolvedLink = resolveLink(pair.b.link, pose, pair.b);
+      const fault: string | null = pairFaultOf(pair, a, b);
+      if (fault !== null) return { pair, fault };
+      if (a.part === pair.a && b.part === pair.b) return { pair, fault: null };
       return {
-        ...pair,
-        a,
-        b,
-        balls: Float64Array.of(
-          a.ball[0]!,
-          a.ball[1]!,
-          a.ball[2]!,
-          a.ball[3]!,
-          b.ball[0]!,
-          b.ball[1]!,
-          b.ball[2]!,
-          b.ball[3]!,
-        ),
+        pair: {
+          ...pair,
+          a: a.part,
+          b: b.part,
+          balls: Float64Array.of(
+            a.part.ball[0]!,
+            a.part.ball[1]!,
+            a.part.ball[2]!,
+            a.part.ball[3]!,
+            b.part.ball[0]!,
+            b.part.ball[1]!,
+            b.part.ball[2]!,
+            b.part.ball[3]!,
+          ),
+        },
+        fault: null,
       };
     },
 
@@ -132,14 +238,15 @@ export function prepareChangingShapes(
       const change: number = readChange(part.link, from.at, to.at);
       if (change < 0) return -1;
       if (change === Infinity) return Infinity;
-      const a: IClearancePart = partFor(part.link, from, part);
-      const b: IClearancePart = from === to ? a : partFor(part.link, to, part);
+      const a: IResolvedLink = resolveLink(part.link, from, part);
+      const b: IResolvedLink =
+        from === to ? a : resolveLink(part.link, to, part);
       const activePart: IClearancePart =
-        a === part && b === part && change === 0
+        !a.dynamic && !b.dynamic && change === 0
           ? part
           : {
-              ...a,
-              ball: encloseBall(a.ball, b.ball, change),
+              ...a.part,
+              ball: encloseBall(a.part.ball, b.part.ball, change),
               spins: false,
             };
       const rigid: number = boundPartTravel(
@@ -173,17 +280,17 @@ export function prepareChangingShapes(
       if (changeA < 0 || changeB < 0) return -1;
       const change: number = Math.max(changeA, changeB);
       if (change === Infinity) return Infinity;
-      const current: IClearancePart = partFor(part.link, pose, part);
+      const current: IResolvedLink = resolveLink(part.link, pose, part);
       const activePart: IClearancePart =
-        current === part && change === 0
+        !current.dynamic && change === 0
           ? part
           : {
-              ...current,
+              ...current.part,
               ball: Float64Array.of(
-                current.ball[0]!,
-                current.ball[1]!,
-                current.ball[2]!,
-                current.ball[3]! + change,
+                current.part.ball[0]!,
+                current.part.ball[1]!,
+                current.part.ball[2]!,
+                current.part.ball[3]! + change,
               ),
               spins: false,
             };
@@ -215,10 +322,10 @@ export function prepareChangingShapes(
       )
         return true;
       return (
-        partFor(pair.a.link, from, pair.a) !== pair.a ||
-        partFor(pair.b.link, from, pair.b) !== pair.b ||
-        partFor(pair.a.link, to, pair.a) !== pair.a ||
-        partFor(pair.b.link, to, pair.b) !== pair.b
+        resolveLink(pair.a.link, from, pair.a).dynamic ||
+        resolveLink(pair.b.link, from, pair.b).dynamic ||
+        resolveLink(pair.a.link, to, pair.a).dynamic ||
+        resolveLink(pair.b.link, to, pair.b).dynamic
       );
     },
 
@@ -237,8 +344,8 @@ export function prepareChangingShapes(
       )
         return true;
       return (
-        partFor(pair.a.link, pose, pair.a) !== pair.a ||
-        partFor(pair.b.link, pose, pair.b) !== pair.b
+        resolveLink(pair.a.link, pose, pair.a).dynamic ||
+        resolveLink(pair.b.link, pose, pair.b).dynamic
       );
     },
   };

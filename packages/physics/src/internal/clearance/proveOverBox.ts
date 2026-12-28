@@ -337,7 +337,17 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
       return fine;
     }
     const basePair = pairs[index]!;
-    const activePair = shapes !== undefined ? shapes.pairAt(basePair, pose) : basePair;
+    let activePair = basePair;
+    if (shapes !== undefined) {
+      const resolved = shapes.resolvePair(basePair, pose);
+      if (resolved.fault !== null) {
+        rooms[index] = 0;
+        finding.fault = resolved.fault;
+        finding.done = true;
+        return true;
+      }
+      activePair = resolved.pair;
+    }
     const reading: IClearanceEnd = readClearanceEnd(
       activePair,
       pose,
@@ -364,15 +374,27 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
     // At the last a place that misses the gap is moved until it is admitted.
     if (fine && breach === null && reading.far < finding.deepest - slack) {
       const near: IClearancePose | null = nearest(read);
-      const nearPair = near === null
-        ? null
-        : shapes !== undefined
-          ? shapes.pairAt(basePair, near)
-          : basePair;
-      const there: IClearanceEnd | null = near === null || nearPair === null
-        ? null
-        : readClearanceEnd(nearPair, near, 0, slack + open, work);
-      if (there !== null) breach = there.breach;
+      if (near !== null) {
+        let nearPair = basePair;
+        if (shapes !== undefined) {
+          const resolved = shapes.resolvePair(basePair, near);
+          if (resolved.fault !== null) {
+            rooms[index] = 0;
+            finding.fault = resolved.fault;
+            finding.done = true;
+            return true;
+          }
+          nearPair = resolved.pair;
+        }
+        const there: IClearanceEnd = readClearanceEnd(
+          nearPair,
+          near,
+          0,
+          slack + open,
+          work,
+        );
+        breach = there.breach;
+      }
     }
     if (
       breach !== null &&

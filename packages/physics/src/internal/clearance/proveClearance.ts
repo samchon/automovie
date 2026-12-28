@@ -139,6 +139,7 @@ export function proveClearance(
     admitted: false,
     done: false,
     unbound: false,
+    fault: null,
     deepest: 0,
     spans: [],
   }));
@@ -150,7 +151,11 @@ export function proveClearance(
     open: closed.length === 0 ? 0 : LOOP_SHARE * slack,
     findings,
     work: workspace(),
-    ...(props.shapes && { shapes: prepareChangingShapes(links, props.shapes, slack) }),
+    ...(props.shapes && {
+      shapes: prepareChangingShapes(links, props.shapes, slack, (error) => {
+        errors.push(error);
+      }),
+    }),
     met: false,
   };
   const enough: boolean = tested.length === 0 ||
@@ -245,8 +250,10 @@ export function proveClearance(
     index: number,
     whole: boolean,
   ): AutoMoviePhysicsClearanceProof.IAnswer {
-    const { least, admitted, unbound, spans } = findings[index]!;
+    const { least, admitted, unbound, fault, spans } = findings[index]!;
     const { gap }: IClearancePair = tested[index]!;
+    if (fault !== null)
+      return { pair: number, type: "untested", least: -Infinity, spans: [], reason: fault };
     if (unbound)
       return { pair: number, type: "untested", least: -Infinity, spans: [], reason: "No bound of the motion of these two links exists." };
     if (!admitted)

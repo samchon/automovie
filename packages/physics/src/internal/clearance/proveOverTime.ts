@@ -168,6 +168,7 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
     for (let index: number = 0; index < pairs.length; ++index) {
       const finding: IClearanceFinding = findings[index]!;
       const { breach }: IClearanceEnd = read(index, start, 0);
+      if (finding.fault !== null) continue;
       finding.admitted = true;
       finding.least = -Infinity;
       finding.spans.push({
@@ -345,12 +346,18 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
         admitted: false,
         done: false,
         unbound: false,
+        fault: null,
         deepest: worst.distance - gap,
         spans: [],
       };
       found[index] = alone;
       const settled: boolean = walkOver(open);
       found[index] = findings[index]!;
+      if (alone.fault !== null) {
+        findings[index]!.fault = alone.fault;
+        findings[index]!.done = true;
+        return;
+      }
       const known: readonly AutoMoviePhysicsClearanceProof.ISpan[] = [
         ...own.filter((part) => !isShallow(part)),
         ...alone.spans,
@@ -518,9 +525,19 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
     enough: number,
   ): IClearanceEnd {
     const basePair: IClearancePair = pairs[index]!;
-    const activePair: IClearancePair = shapes !== undefined
-      ? shapes.pairAt(basePair, pose)
-      : basePair;
+    const finding: IClearanceFinding = found[index]!;
+    if (finding.fault !== null)
+      return { near: -Infinity, far: Infinity, normal: ZERO_NORMAL, breach: null };
+    let activePair: IClearancePair = basePair;
+    if (shapes !== undefined) {
+      const resolved = shapes.resolvePair(basePair, pose);
+      if (resolved.fault !== null) {
+        finding.fault = resolved.fault;
+        finding.done = true;
+        return { near: -Infinity, far: Infinity, normal: ZERO_NORMAL, breach: null };
+      }
+      activePair = resolved.pair;
+    }
     const reading: IClearanceEnd = readClearanceEnd(
       activePair,
       pose,
@@ -529,7 +546,6 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
       work,
       activePair === basePair ? excludes : undefined,
     );
-    const finding: IClearanceFinding = found[index]!;
     if (reading.breach !== null)
       finding.deepest = Math.min(finding.deepest, reading.far);
     return reading;
@@ -550,6 +566,9 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
     return anyOpen ? "open" : "closed";
   }
 }
+
+/** Zero normal placeholder used when a dynamic pair faults before reading. */
+const ZERO_NORMAL: Float64Array = Float64Array.of(0, 0, 0);
 
 /** A part of the parameter that is still open for some pairs. */
 interface ISpan {

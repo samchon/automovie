@@ -1340,4 +1340,190 @@ describe("proveClearance invalid-bound/read safety, overflow-safe bounds, and li
     assert.equal(bulgeMissed.success, true);
     assert.equal(bulgeMissed.value[0]!.type, "clear");
   });
+
+  test("refuses empty, broken and unsupported changing solids while keeping valid pairs", (): void => {
+    const identity = { x: 0, y: 0, z: 0, w: 1 } as const;
+    function boxSolid(id: string, bottomY: number, topY: number): IAutoMovieRigSolid {
+      const halfHeight: number = (topY - bottomY) / 2;
+      return {
+        kind: "box",
+        id,
+        material: "wax",
+        halfExtents: { x: 0.02, y: halfHeight, z: 0.02 },
+        transform: {
+          position: { x: 0, y: bottomY + halfHeight, z: 0 },
+          rotation: identity,
+        },
+      };
+    }
+
+    const openPlate: IAutoMovieRigSolid = {
+      kind: "mesh",
+      id: "open-plate",
+      material: "wax",
+      closed: false,
+      transform: { position: { x: 0, y: 0.16, z: 0 }, rotation: identity },
+      positions: Float64Array.of(-0.1, 0, -0.1, 0.1, 0, -0.1, 0, 0, 0.1),
+      indices: Uint32Array.of(0, 1, 2),
+    };
+    const brokenMesh: IAutoMovieRigSolid = {
+      kind: "mesh",
+      id: "broken-form",
+      material: "wax",
+      closed: true,
+      transform: { position: { x: 0, y: 0, z: 0 }, rotation: identity },
+      positions: Float64Array.of(0, 0, 0),
+      indices: Uint32Array.of(0, 1, 2),
+    };
+
+    // Link 0: changing valid candle.
+    // Link 1: static shelf at y = [0.25, 0.30] (clear of candle).
+    // Link 2: empty at rest AND static (`shapes.solids(2, at)` returns null).
+    // Link 3: valid box at rest, dynamically returns a broken mesh.
+    // Link 4: valid box at rest, dynamically returns an open mesh surface.
+    // Link 5: valid box at rest, dynamically returns an empty solid list.
+    const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+      links: [
+        { parent: -1, line: null, solids: [boxSolid("candle", 0, 0.2)] },
+        { parent: -1, line: null, solids: [boxSolid("shelf", 0.25, 0.3)] },
+        { parent: -1, line: null, solids: [] },
+        { parent: -1, line: null, solids: [boxSolid("good-3", 0, 0.1)] },
+        { parent: -1, line: null, solids: [boxSolid("good-4", 0, 0.1)] },
+        { parent: -1, line: null, solids: [boxSolid("good-5", 0, 0.1)] },
+      ],
+    });
+    assert.equal(prepared.success, true);
+
+    const candleSolid: readonly IAutoMovieRigSolid[] = [boxSolid("candle-now", 0, 0.15)];
+    const brokenSolids: readonly IAutoMovieRigSolid[] = [brokenMesh];
+    const openSolids: readonly IAutoMovieRigSolid[] = [openPlate];
+    const emptySolids: readonly IAutoMovieRigSolid[] = [];
+
+    const shapes: AutoMoviePhysicsClearanceProof.IShapes = {
+      solids(link) {
+        if (link === 0) return candleSolid;
+        if (link === 3) return brokenSolids;
+        if (link === 4) return openSolids;
+        if (link === 5) return emptySolids;
+        return null;
+      },
+      change(link, from, to) {
+        const span: number = to[0]! - from[0]!;
+        return link === 0 ? 0.05 * span : 0;
+      },
+    };
+    const placeStatic: AutoMoviePhysicsClearanceProof.Place = (_at, out) => {
+      out.fill(0);
+      for (let l: number = 0; l < 6; ++l) out[7 * l + 6] = 1;
+    };
+    const varyStatic: AutoMoviePhysicsClearanceProof.Vary = (_from, _to, out) => {
+      out.fill(0);
+    };
+
+    const pairs: readonly AutoMoviePhysicsClearanceProof.IPair[] = [
+      { type: "apart", a: 0, b: 1, gap: 0 }, // valid clear control
+      { type: "apart", a: 2, b: 1, gap: 0 }, // Finding 1: empty at rest & null in shapes
+      { type: "apart", a: 5, b: 1, gap: 0 }, // Finding 1b: dynamic empty solid list
+      { type: "apart", a: 3, b: 1, gap: 0 }, // Finding 2: broken changing surface
+      { type: "inside", a: 1, b: 4, gap: 0 }, // Finding 3a: clearanceFault on dynamic open mesh
+      { type: "apart", a: 1, b: 4, gap: 0 }, // Finding 3b: proofFault on dynamic open mesh vs zero-radius box
+    ];
+
+    // Check both proveOverTime (1D) and proveOverBox (2D).
+    for (const dim of [1, 2] as const) {
+      const result = AutoMoviePhysicsClearanceProof.prove({
+        bodies: prepared.value,
+        pairs,
+        domain: dim === 1
+          ? [{ from: 0, to: 1 }]
+          : [{ from: 0, to: 1 }, { from: 0, to: 1 }],
+        place: placeStatic,
+        vary: varyStatic,
+        slack: 0.001,
+        resolution: dim === 1
+          ? Float64Array.of(0.01)
+          : Float64Array.of(0.05, 0.05),
+        until: "whole",
+        most: 64,
+        shapes,
+      });
+      // Preparation error on broken changing solid is surfaced without discarding other pair answers.
+      assert.equal(result.success, false, `dim=${dim}: broken changing solid must report error`);
+      assert.ok(result.errors.length >= 1, `dim=${dim}: broken changing solid must include finding`);
+
+      // Valid changing-candle vs shelf pair stays certified clear.
+      assert.equal(result.value[0]!.type, "clear", `dim=${dim}: valid control must stay clear`);
+
+      // Finding 1: empty static link beside an unrelated changing form must be untested, never clear.
+      assert.equal(result.value[1]!.type, "untested", `dim=${dim}: empty static link must be untested`);
+      assert.equal(result.value[1]!.least, -Infinity);
+      assert.equal(result.value[1]!.reason, "Link 2 has no solid.");
+
+      // Finding 1b: dynamically empty solid list must be untested, never clear.
+      assert.equal(result.value[2]!.type, "untested", `dim=${dim}: dynamic empty link must be untested`);
+      assert.equal(result.value[2]!.reason, "Link 5 has no solid.");
+
+      // Finding 2: broken changing surface must keep its fault reason on the pair, never clear.
+      assert.equal(result.value[3]!.type, "untested", `dim=${dim}: broken changing solid must be untested`);
+      assert.equal(result.value[3]!.least, -Infinity);
+      assert.ok(
+        result.value[3]!.reason !== null && result.value[3]!.reason.includes("broken-form"),
+        `dim=${dim}: expected broken-form fault, got ${result.value[3]!.reason}`,
+      );
+
+      // Finding 3a: clearanceFault on dynamic open surface for `inside`.
+      assert.equal(result.value[4]!.type, "untested", `dim=${dim}: inside open changing mesh must be untested`);
+      assert.ok(
+        result.value[4]!.reason !== null && result.value[4]!.reason.includes("open surface"),
+        `dim=${dim}: expected open surface inside fault, got ${result.value[4]!.reason}`,
+      );
+
+      // Finding 3b: proofFault on dynamic open surface vs zero-radius box.
+      assert.equal(result.value[5]!.type, "untested", `dim=${dim}: apart open changing mesh must fail proofFault`);
+      assert.ok(
+        result.value[5]!.reason !== null && result.value[5]!.reason.includes("open surface"),
+        `dim=${dim}: expected open surface proofFault, got ${result.value[5]!.reason}`,
+      );
+    }
+
+    // Finding 4: multi-parameter box with interior bulge between clear corners is caught by box-wide change bound.
+    const bulgeCache: Map<string, readonly IAutoMovieRigSolid[]> = new Map();
+    const boxBulgeShapes: AutoMoviePhysicsClearanceProof.IShapes = {
+      solids(link, at) {
+        if (link !== 0) return null;
+        const u: number = at[0]!;
+        const v: number = at[1]!;
+        const key: string = `${u},${v}`;
+        const cached = bulgeCache.get(key);
+        if (cached !== undefined) return cached;
+        // Clear (height 0.15 < 0.25) on boundary, bulges to 0.28 (30 mm overlap) at centre (0.5, 0.5).
+        const tent: number = Math.min(u, 1 - u, v, 1 - v);
+        const height: number = 0.15 + 0.26 * tent;
+        const built: readonly IAutoMovieRigSolid[] = [boxSolid("bulge-2d", 0, height)];
+        bulgeCache.set(key, built);
+        return built;
+      },
+      change(link, from, to) {
+        if (link !== 0) return 0;
+        const du: number = to[0]! - from[0]!;
+        const dv: number = to[1]! - from[1]!;
+        return 0.26 * Math.max(du, dv);
+      },
+    };
+    const boxBulge = AutoMoviePhysicsClearanceProof.prove({
+      bodies: prepared.value,
+      pairs: [{ type: "apart", a: 0, b: 1, gap: 0 }],
+      domain: [{ from: 0, to: 1 }, { from: 0, to: 1 }],
+      place: placeStatic,
+      vary: varyStatic,
+      slack: 1e-4,
+      resolution: Float64Array.of(0.05, 0.05),
+      until: "whole",
+      most: 256,
+      shapes: boxBulgeShapes,
+    });
+    assert.equal(boxBulge.success, true);
+    assert.equal(boxBulge.value[0]!.type, "below");
+    assert.ok(boxBulge.value[0]!.spans[0]!.worst!.distance < -0.02);
+  });
 });

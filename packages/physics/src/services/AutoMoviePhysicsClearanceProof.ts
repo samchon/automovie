@@ -127,8 +127,13 @@ export namespace AutoMoviePhysicsClearanceProof {
 
     /**
      * Upper bound in metres on the total surface travel of a link's solids in the link's
-     * own frame between `from` and `to`. Returns `0` for links that do not change over
-     * the span, or `Infinity` when no bound exists.
+     * own frame across the entire span `[from, to]` (or across the entire parameter box
+     * `[from, to]` when several parameters vary), such that between any two points in the
+     * span or box every surface point moves by at most this distance—and over one parameter,
+     * the sum of surface travel from `from` to any interior `t` and from `t` to `to` does not
+     * exceed this bound. Endpoint differences alone do not bound an intermediate bulge or
+     * reversal. Returns `0` for links whose shape is constant throughout `[from, to]`, or
+     * `Infinity` when no bound exists.
      */
     readonly change: (
       link: number,

@@ -2,10 +2,17 @@ import type { IClearancePair } from "./IClearancePair";
 import type { IClearancePart } from "./IClearancePart";
 import type { IClearancePose } from "./IClearancePose";
 
-/** Request-scoped dynamic-shape lookup and conservative surface-travel helper. */
+/** Request-scoped dynamic-shape lookup, fault propagation and conservative surface-travel helper. */
 export interface IChangingShapes {
-  /** Return `pair` with link shapes resolved at `pose`, or `pair` itself when both links are static. */
-  readonly pairAt: (pair: IClearancePair, pose: IClearancePose) => IClearancePair;
+  /**
+   * Resolve `pair` at `pose`, checking empty solids, dynamic preparation faults,
+   * `clearanceFault` and `proofFault`. Returns `pair` unchanged when both sides are
+   * valid static links, or a non-null `fault` when the pair cannot be tested.
+   */
+  readonly resolvePair: (
+    pair: IClearancePair,
+    pose: IClearancePose,
+  ) => { readonly pair: IClearancePair; readonly fault: string | null };
 
   /**
    * Bound total point travel of `part` over `[from, to]`, combining rigid motion against
