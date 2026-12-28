@@ -216,9 +216,9 @@ export function stagePartScene(
   const placed: IAutoMovieGeometryPartSpaceCompiled = kept.placed!;
   const walls = compileOpeningWalls(view, placed.openings, placed.layouts);
   warnings.push(...walls.warnings);
-  // A scheduled relation alone cannot establish that the two ports met.
-  // The report verifies the attachment against the finished motion.
-  const moved = kept.attached.relations.length
+  // A solved motion can miss a key, a binding or a meeting of ports. Only the
+  // report checks these demands against what played. A bare pose has none.
+  const moved = input.statements.length || input.bindings.length || kept.attached.relations.length
     ? view.staging.compile({ staging: stated.value })
     : view.staging.motion({ staging: stated.value });
   if (moved.warnings) warnings.push(...moved.warnings);

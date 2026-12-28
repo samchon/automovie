@@ -1,8 +1,10 @@
-import type { IAutoMoviePartModel } from "@automovie/interface";
+import { nclose } from "@automovie/config";
+import type { IAutoMoviePartModel, IAutoMoviePartScene } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieCompiler } from "../../../AutoMovieCompiler";
+import { saloonModel } from "../../test/saloonRooms";
 import { createSession } from "../createSession";
 import { productionServices } from "../productionServices";
 import type { IPartModelQueries } from "./IPartModelQueries";
@@ -30,6 +32,97 @@ function coupledPartModel(): IAutoMoviePartModel {
 }
 
 describe("stagePartScene request validation without discarded pose-reader builds", () => {
+  test.each(["catch", "range", "oneWay"] as const)("a keyed move cannot cross a %s constraint", (kind) => {
+    const model = saloonModel();
+    const { part } = model.root;
+    assert.ok(part.type === "assembly");
+    const left = { of: "leftSwing" };
+    const right = { of: "rightSwing" };
+    const door: IAutoMoviePartModel = {
+      ...model,
+      root: { part: {
+        ...part,
+        rig: { couplings: [kind === "oneWay" ? {
+          type: "table", id: "drive", leader: right, follower: left, oneWay: { toward: "greater" },
+          rows: [{ leader: -90, follower: -90 }, { leader: 90, follower: 90 }],
+        } : {
+          type: "sum", id: "catch", terms: [{ coordinate: left, factor: 1 }],
+          range: { least: 0, most: 0 },
+          while: [
+            { coordinate: right, range: { least: 0, most: 0 } },
+            ...(kind === "catch" ? [{ coordinate: left, range: { least: 0, most: 0 } }] : []),
+          ],
+        }] },
+      } },
+    };
+    const runs: string[] = [];
+    using compiler = new AutoMovieCompiler({
+      observe({ type, name }) { if (type === "execute") runs.push(name); },
+    });
+    assert.ok(compiler.parts.replace([door]).success);
+    const input = (angle: number): IAutoMoviePartScene => ({
+      space: { type: "space", id: "bay", places: [] },
+      bodies: [{
+        id: "door", fixed: true, rig: { type: "reference", target: "part-model", id: door.id },
+        start: { in: { type: "world" }, place: {
+          position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
+        } },
+      }],
+      body: "door", seconds: 1, bindings: [], attachments: [],
+      request: { ports: [], controls: ["left", "right"] },
+      statements: [{
+        type: "group", id: "move",
+        statements: [
+          { type: "instant", id: "start", at: { type: "second", second: 0 } },
+          { type: "instant", id: "end", at: { type: "second", second: 1 } },
+          {
+            type: "keys", id: "open", body: "door", pace: { type: "keyed" },
+            keys: ["start", "end"].map((id, i) => ({
+              at: { type: "instant", id },
+              values: [{ of: "left", value: i * angle }, { of: "right", value: 0 }],
+            })),
+          },
+        ],
+      }],
+    });
+    const scene = input(kind === "oneWay" ? -45 : 45);
+    const full = compiler.staging.compile({ staging: {
+      type: "staging", id: "check", bodies: scene.bodies, statements: scene.statements,
+      gravity: { x: 0, y: -9.81, z: 0 }, clearance: null,
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      end: { type: "instant", id: "move/end" },
+    } });
+    const play = compiler.parts.scene(scene);
+    const sample = play.value?.sample(1);
+    play.value?.close();
+    assert.deepEqual([full.success, play.success], [false, false], JSON.stringify({
+      errors: full.success ? [] : full.errors, scene: play.success ? [] : play.errors, sample,
+    }));
+    assert.ok(!full.success && !play.success);
+    assert.ok(play.errors.some(({ kind: error, reason }) =>
+      error === "missed" && reason.includes(kind === "oneWay" ? "drive" : "catch")), JSON.stringify(play));
+    assert.deepEqual(play.errors.map(({ reason }) => reason), full.errors.map(({ reason }) => reason));
+    assert.equal(play.value, null);
+    runs.length = 0;
+    assert.deepEqual(compiler.parts.scene(scene), play);
+    assert.deepEqual(runs, []);
+    const allowed = kind === "oneWay" ? 45 : 0;
+    const valid = compiler.parts.scene(input(allowed));
+    assert.ok(valid.success, JSON.stringify(valid.success ? [] : valid.errors));
+    try {
+      runs.length = 0;
+      for (const second of [1, 0, 1]) {
+        const pose = valid.value.sample(second);
+        assert.ok(pose.success);
+        assert.ok(nclose(pose.value.values.left!, second * allowed, 1e-6));
+        assert.ok(nclose(pose.value.values.right!, 0, 1e-6));
+      }
+      assert.deepEqual(runs, []);
+    } finally {
+      valid.value.close();
+    }
+  });
+
   test("a fixed port must meet its attachment and a blocked play returns no handle", () => {
     const runs: string[] = [];
     using compiler = new AutoMovieCompiler({
