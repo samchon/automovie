@@ -127,8 +127,13 @@ function reachOf(box: {
   readonly low: readonly number[];
   readonly high: readonly number[];
 }): number {
-  let reach: number = 0;
-  for (const corner of [box.low, box.high])
-    for (const value of corner) reach = Math.max(reach, Math.abs(value));
-  return reach;
+  const { low, high } = box;
+  return Math.max(
+    Math.abs(low[0]!),
+    Math.abs(low[1]!),
+    Math.abs(low[2]!),
+    Math.abs(high[0]!),
+    Math.abs(high[1]!),
+    Math.abs(high[2]!),
+  );
 }
