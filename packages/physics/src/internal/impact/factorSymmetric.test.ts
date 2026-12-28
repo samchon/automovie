@@ -362,10 +362,10 @@ describe("impact optimization guards (W16, R9)", (): void => {
       pushes: [],
     });
     assert.equal(res.success, true);
-    assert.ok(
-      Math.abs(res.value.touches[0]!.impulse.x - 6) <= 4 * Number.EPSILON,
-      `got impulse ${res.value.touches[0]!.impulse.x}, diff=${Math.abs(res.value.touches[0]!.impulse.x - 6)}`,
-    );
+    assert.equal(res.value.touches[0]!.impulse.x, 6);
+    assert.equal(res.value.bodies[0]!.linear.x, 0);
+    assert.equal(res.value.bodies[1]!.linear.x, 3);
+    assert.equal(2 * res.value.bodies[1]!.linear.x, 6);
   });
 
   test("Finding 5: branch-induced factorization preserves declaration-order dense rank decisions on near-dependent rows", (): void => {

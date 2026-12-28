@@ -82,7 +82,7 @@ export function rollOnLevel(
       const sz = vz - radius * state[10]!;
       const slip = Math.sqrt(sx * sx + sz * sz);
       const rolls = slip <= still && slip * (end - start) <= radius * angle &&
-        vx * state[10]! + vz * state[12]! === 0;
+        (vx * state[10]! + vz * state[12]!) === 0;
       if (!rolls) return null;
     }
     const loss = -gravity.y *
@@ -363,9 +363,9 @@ function readConstantVelocity(
     Cubic.readStagedCurve(curve, end, "left", leftEnd);
     Cubic.readStagedCurve(curve, end, "right", rightEnd);
     if (
-      leftEnd[0]! !== rightEnd[0]! ||
-      leftEnd[1]! !== rightEnd[1]! ||
-      leftEnd[2]! !== rightEnd[2]!
+      leftEnd[0] !== rightEnd[0] ||
+      leftEnd[1] !== rightEnd[1] ||
+      leftEnd[2] !== rightEnd[2]
     )
       return null;
   }
