@@ -472,6 +472,63 @@ describe("Dividing the time between solved seconds", (): void => {
     assert.deepEqual(between(rateOf("acceleration", 0, 1, 0.5, 0)), [0.5]);
   });
 
+  test("a statement miss already within tolerance adds no second and reports no round", (): void => {
+    const allowed = { distance: 0.001, angle: 1 };
+    const plain: ISpanWork = spanOf([0, 1]);
+    const stretched: ISpanWork = {
+      ...plain,
+      knots: [
+        { ...knotAt(0), yields: Int32Array.of(3) },
+        knotAt(1),
+      ],
+    };
+    for (const work of [plain, stretched]) {
+      for (const remains of [
+        { value: 0.001, unit: "m" as const },
+        { value: -0.0005, unit: "m" as const },
+        { value: 1, unit: "deg" as const },
+        { value: -0.5, unit: "deg" as const },
+      ]) {
+        const result = halveSpan(work, [{ ...missOf(0, 1, remains.value), remains }], IDS, allowed);
+        assert.equal(result.work, work);
+        assert.deepEqual(result.ended, []);
+      }
+      // Positive control: a residual above tolerance still splits the gap.
+      for (const remains of [
+        { value: 0.00105, unit: "m" as const },
+        { value: 1.05, unit: "deg" as const },
+      ]) {
+        const result = halveSpan(work, [{ ...missOf(0, 1, remains.value), remains }], IDS, allowed);
+        assert.ok(result.work.between.length >= 1, JSON.stringify(remains));
+        assert.deepEqual(result.ended, []);
+      }
+    }
+  });
+
+  test("generated seconds respect staging time tolerance while declared discontinuities stay distinct", (): void => {
+    const coarse = { distance: 0.001, angle: 1, time: 0.05 };
+    const fine = { distance: 0.001, angle: 1, time: 0.01 };
+    // A gap shorter than twice the time tolerance is not divided, and reports its round.
+    const shortGap = halveSpan(spanOf([0, 0.08]), [missOf(0, 0.08, 1)], IDS, coarse);
+    assert.deepEqual([shortGap.work.between, shortGap.ended.length], [[], 1]);
+    // Positive control: the same gap splits under a finer time tolerance, capped by time spacing.
+    const splitShort = halveSpan(spanOf([0, 0.08]), [missOf(0, 0.08, 0.002)], IDS, fine);
+    assert.deepEqual([splitShort.work.between, splitShort.ended.length], [[0.04], 0]);
+    const cappedWide = halveSpan(spanOf([0, 0.08]), [missOf(0, 0.08, 1)], IDS, { distance: 0.001, angle: 1, time: 0.03 });
+    assert.deepEqual([cappedWide.work.between, cappedWide.ended.length], [[0.04], 0]);
+    // A new candidate within staging time tolerance of an already-requested generated second is skipped.
+    const withBetween: ISpanWork = { ...spanOf([0, 1]), between: [0.25] };
+    const nearExisting = halveSpan(withBetween, [{ ...missOf(0.24, 0.3, 0.01), worst: 0.27 }], IDS, coarse);
+    assert.equal(nearExisting.work, withBetween);
+    assert.equal(nearExisting.ended.length, 1);
+    const farExisting = halveSpan(withBetween, [{ ...missOf(0.55, 0.65, 0.01), worst: 0.6 }], IDS, coarse);
+    assert.deepEqual(farExisting.work.between, [0.25, 0.6]);
+    // Two declared knots closer than time tolerance stay distinct boundaries in `solved`.
+    const discontinuous: ISpanWork = spanOf([0, 0.5, 0.51, 1]);
+    const afterJump = halveSpan(discontinuous, [{ ...missOf(0.51, 1, 0.01), worst: 0.75 }], IDS, coarse);
+    assert.deepEqual(afterJump.work.between, [0.755]);
+  });
+
   test("an interior miss chooses the split ahead of a boundary rate limit in the same time", (): void => {
     const work: ISpanWork = spanOf([0, 1]);
     const boundary: AutoMovieKinematicsBaseChecking.IViolation = rateOf("acceleration", 0, 0.25, 0, 0);

@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryCubicPieceOperations as Cubic,
+  AutoMovieGeometryMath,
   AutoMovieGeometryPchip64,
 } from "@automovie/geometry";
 import type {
@@ -15,6 +16,7 @@ import { activeAt } from "../frame-moving/activeAt";
 import { frameMotion } from "../frame-moving/frameMotion";
 import { readPose } from "../frame-moving/readPose";
 import { relativeMotion } from "../frame-moving/relativeMotion";
+import { coordinateLimits } from "../joint-keeping/coordinateLimits";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import { findPieces } from "../pose-joining/findPieces";
@@ -339,7 +341,7 @@ export function bendStretched(
     return { success: true, value: rated.value.pose };
   }
 
-  /** Compare the actual Hermite ranges on every adjacent span against the joint stops. */
+  /** Compare the actual Hermite ranges and rate limits on every adjacent span against the joint limits. */
   function breaksStop(
     second: number,
     original: IAutoMovieResolvedPose,
@@ -366,9 +368,17 @@ export function bendStretched(
         const q: number = here.values[coordinate]!;
         const old: number = here.rates[coordinate]!;
         const v: number = next.rates[coordinate]!;
-        const rig = staging.bodies[body]!.rig;
+        const { id, rig } = staging.bodies[body]!;
         const { least, most, by } = rig.coordinates[coordinate]!;
         if (old === v || next.values[coordinate] !== q || by !== null) continue;
+        const { speed: speedLimit, acceleration: accelLimit } = coordinateLimits(
+          id,
+          rig,
+          coordinate,
+        );
+        const maxSpeed: number = speedLimit?.limit.value ?? Infinity;
+        const maxAccel: number = accelLimit?.limit.value ?? Infinity;
+        const hasRateLimit: boolean = maxSpeed < Infinity || maxAccel < Infinity;
         const p: number = there.values[coordinate]!;
         const u: number = there.rates[coordinate]!;
         const base = findPieces(pieces, body, start, "right");
@@ -387,7 +397,7 @@ export function bendStretched(
         const singlePiece: boolean = !curve || firstPiece === lastPiece;
         // All four Bernstein control points lie inside [least, most] iff the
         // convex hull guarantees the single Hermite cubic stays within the stops.
-        if (singlePiece) {
+        if (singlePiece && !hasRateLimit) {
           const c1: number = q + (dt * v) / 3;
           const c2: number = p - (dt * u) / 3;
           if (
@@ -403,15 +413,39 @@ export function bendStretched(
         });
         const low: number = least - tolerance;
         const high: number = most + tolerance;
-        const fits = (speed: number): boolean => {
+        const measure = (
+          speed: number,
+        ): { readonly inRange: boolean; readonly rateExcess: number } => {
           const qStart: number = dt > 0 ? q : p;
           const vStart: number = dt > 0 ? speed : u;
           const qEnd: number = dt > 0 ? p : q;
           const vEnd: number = dt > 0 ? u : speed;
+          let inRange: boolean = true;
+          let rateExcess: number = 0;
+          const checkPiece = (buf: Float64Array, span: number): void => {
+            if (inRange) {
+              const range = Cubic.cubicRange(buf, 0, 0, span);
+              if (range.least < low || range.greatest > high) inRange = false;
+            }
+            if (maxSpeed < Infinity) {
+              const rates = Cubic.cubicRange(buf, 0, 0, span, 1);
+              const peakSpeed: number = Math.max(-rates.least, rates.greatest);
+              if (peakSpeed > maxSpeed * WITHIN)
+                rateExcess = Math.max(rateExcess, (peakSpeed - maxSpeed) / maxSpeed);
+            }
+            if (maxAccel < Infinity) {
+              const peakAccel: number = Math.max(
+                Math.abs(Cubic.cubicAcceleration(buf, 0, 0)),
+                Math.abs(Cubic.cubicAcceleration(buf, 0, span)),
+              );
+              if (peakAccel > maxAccel * WITHIN)
+                rateExcess = Math.max(rateExcess, (peakAccel - maxAccel) / maxAccel);
+            }
+          };
           if (singlePiece) {
             Cubic.writeCubicPiece(coefficients, 0, duration, qStart, vStart, qEnd, vEnd);
-            const range = Cubic.cubicRange(coefficients, 0, 0, duration);
-            return range.least >= low && range.greatest <= high;
+            checkPiece(coefficients, duration);
+            return { inRange, rateExcess };
           }
           const baseCurve = curve!;
           const startOff: number = start - baseCurve.times[firstPiece]!;
@@ -443,13 +477,16 @@ export function bendStretched(
             Cubic.restartCubicPiece(diffBuf, 0, coefficients, 0, subStart - start);
             for (let k: number = 0; k < 4; ++k)
               pieceBuf[k] = pieceBuf[k]! + diffBuf[k]!;
-            const range = Cubic.cubicRange(pieceBuf, 0, 0, subEnd - subStart);
-            if (range.least >= low && range.greatest <= high) continue;
-            return false;
+            checkPiece(pieceBuf, subEnd - subStart);
           }
-          return true;
+          return { inRange, rateExcess };
         };
-        if (!fits(v) && fits(old)) return true;
+        const candidateCheck = measure(v);
+        if (!candidateCheck.inRange || candidateCheck.rateExcess > 0) {
+          const originalCheck = measure(old);
+          if (!candidateCheck.inRange && originalCheck.inRange) return true;
+          if (candidateCheck.rateExcess > originalCheck.rateExcess) return true;
+        }
       }
     }
     return false;
@@ -511,6 +548,9 @@ function leaveStraight(end: number, closing: number): number {
 
 /** Greatest `closing` whose square only rises to a value that it reaches at rest. A greater one comes of ends that turn about each other. */
 const CLOSING: number = 3;
+
+/** Rounding slack on speed and acceleration checks, matching countPassed. */
+const WITHIN: number = 1 + AutoMovieGeometryMath.pow(2, -30);
 
 /** A second whose pose is known. */
 type IKnown = Pick<ISolvedKnot, "second" | "pose" | "before">;

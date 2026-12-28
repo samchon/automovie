@@ -72,7 +72,9 @@ export function halveSpan(
   work: ISpanWork,
   violations: readonly IViolation[],
   ids: readonly string[],
-  tolerance?: Pick<IAutoMovieTolerance, "distance" | "angle">,
+  tolerance?: Pick<IAutoMovieTolerance, "distance" | "angle"> & {
+    readonly time?: number;
+  },
   cornersOf?: (
     statement: number,
     within: IAutoMovieMotionInterval,
@@ -81,6 +83,8 @@ export function halveSpan(
   splits?: ReadonlyMap<IViolation, IAutoMovieMotionInterval>,
   apart: number = 0,
 ): IHalving {
+  const timeTolerance: number | undefined = tolerance?.time;
+  const minApart: number = Math.max(apart, timeTolerance ?? 0);
   // Mostly the first and the last solve stand at the ends themselves.
   const solved: readonly number[] = distinctSeconds([
     ...work.knots.map(({ second }) => second),
@@ -100,7 +104,9 @@ export function halveSpan(
     }
   > = new Map();
   const ended: IAutoMovieStagingReportRound[] = [];
-  const isRequested = (second: number): boolean =>
+  const isNearRequested = (second: number): boolean =>
+    work.between.some((one) => isOneSecond(one, second, timeTolerance));
+  const isGenerated = (second: number): boolean =>
     work.between.some((one) => isOneSecond(one, second));
   const rateGaps = new Map<number, IAutoMovieMotionInterval>();
   const rateLimits: { start: number; body: string; part: string }[] = [];
@@ -132,16 +138,23 @@ export function halveSpan(
       (one) => one.start <= start && end <= one.end,
     ).length;
     // A jump can keep its height while the interval containing it shrinks.
-    const room: number = Math.max(apart, ROOM * (end - start));
+    const room: number = Math.max(minApart, ROOM * (end - start));
     const bends: readonly IBend[] = work.span.bends ?? [];
-    const bend: number | null = nearestBend(bends, gap, violation.worst, apart);
+    const bend: number | null = nearestBend(
+      bends,
+      gap,
+      violation.worst,
+      minApart,
+    );
     const beside: boolean = around === null;
     const stretched: "start" | "end" | null = bend === null && !beside
       ? stretchedSide(work, violation, gap)
       : null;
-    const asked: number = beside || stretched !== null || tolerance === undefined
+    const counted: number = beside || tolerance === undefined
       ? 1
       : countPieces(violation, gap, tolerance);
+    if (counted === 0) continue;
+    const asked: number = stretched !== null ? 1 : counted;
     const preferred: number = stretched === "start"
       ? start + room
       : stretched === "end"
@@ -152,7 +165,7 @@ export function halveSpan(
       (asked > 1 ? (start + end) / 2 : middle || preferred <= start || preferred >= end ? start + (end - start) / 2 : preferred);
     if (
       (bend === null &&
-      (divided >= HALVINGS || end - start < 2 * apart)) ||
+      (divided >= HALVINGS || end - start < 2 * minApart)) ||
       !isBetween(second, gap)
     ) {
       ended.push({
@@ -174,17 +187,17 @@ export function halveSpan(
     const pieces: number = Math.min(
       Math.max(asked, 2),
       1 << (HALVINGS - divided),
-      apart > 0 ? Math.max(2, Math.floor((end - start) / apart)) : Infinity,
+      minApart > 0 ? Math.max(2, Math.floor((end - start) / minApart)) : Infinity,
     );
     const corners: readonly number[] = bend === null && stretched === null && !beside && violation.statement >= 0
       ? spaceSeconds(
           (cornersOf?.(violation.statement, gap, violation.worst) ?? [])
-            .filter((at) => at - start >= apart && end - at >= apart),
-          apart,
+            .filter((at) => at - start >= minApart && end - at >= minApart),
+          minApart,
         )
       : [];
     const candidates: readonly number[] = bend !== null && asked > 2
-      ? bendsWithin(bends, gap, violation.worst, apart)
+      ? bendsWithin(bends, gap, violation.worst, minApart)
       : corners.length > 0
         ? corners
         : bend !== null || pieces === 2
@@ -192,8 +205,8 @@ export function halveSpan(
           : Array.from({ length: pieces - 1 }, (_, index) => start + ((index + 1) * (end - start)) / pieces);
     // A requested second can disappear when a lock takes over. Asking
     // for it again cannot change that solve, even for an uncharged bend.
-    const seconds = distinctSeconds(candidates).filter((at) =>
-      isBetween(at, gap) && !isRequested(at),
+    const seconds = distinctSeconds(candidates, timeTolerance).filter((at) =>
+      isBetween(at, gap) && !isNearRequested(at),
     );
     if (seconds.length === 0) {
       ended.push({
@@ -203,7 +216,7 @@ export function halveSpan(
       continue;
     }
     if (!keys && of.type === "limit" && of.field === "acceleration" &&
-      work.span.statements.length && (isRequested(start) || isRequested(end))) {
+      work.span.statements.length && (isGenerated(start) || isGenerated(end))) {
       rateGaps.set(start, gap);
       rateLimits.push({ start, body: of.body, part: of.part });
     }

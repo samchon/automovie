@@ -108,6 +108,50 @@ describe("Choosing the next solves of one step", (): void => {
     assert.deepEqual([...plan(0, 0.349, 1).works![0]!.span.seconds], [0, 0.349, 0.35, 1]);
   });
 
+  test("a newly required boundary drops generated interior seconds within time tolerance while keeping declared discontinuities distinct", (): void => {
+    const baseSpan: IAutoMovieResolvedSpan = spanAt(0, 1);
+    const known: ISpanWork = {
+      ...solvedOf(baseSpan),
+      between: [0.25, 0.502],
+      knots: [0, 0.25, 0.502, 1].map((second) => ({ second, pose: { bodies: [] }, asked: [], parts: [] })),
+    };
+    const found: IAutoMovieResolvedSpan = {
+      ...spanAt(0, 1, 0),
+      seconds: Float64Array.of(0.5, 0.501),
+    };
+    const targets = [
+      { second: 0.5, statements: [0] },
+      { second: 0.501, statements: [0] },
+    ];
+    const pruned = planSpans(
+      [known],
+      [found],
+      checkedAt(0.5),
+      true,
+      IDS,
+      [],
+      targets,
+      { distance: 0.001, angle: 1, time: 0.01 },
+    );
+    assert.ok(pruned.works);
+    assert.deepEqual([...pruned.works[0]!.span.seconds], [0, 0.5, 0.501, 1]);
+    assert.deepEqual(pruned.works[0]!.between, [0.25]);
+    // Positive control: under a finer time tolerance the generated second stays.
+    const kept = planSpans(
+      [known],
+      [found],
+      checkedAt(0.5),
+      true,
+      IDS,
+      [],
+      targets,
+      { distance: 0.001, angle: 1, time: 0.0001 },
+    );
+    assert.ok(kept.works);
+    assert.deepEqual([...kept.works[0]!.span.seconds], [0, 0.5, 0.501, 1]);
+    assert.deepEqual(kept.works[0]!.between, [0.25, 0.502]);
+  });
+
   test("each known span is divided by the least time that its own freedoms tell apart", (): void => {
     const known: ISpanWork = solvedOf(spanAt(0, 1));
     const plan = (apart: number) => planSpans([known], [spanAt(0, 1, 0)], checkedAt(0.1), true, IDS, [], [], undefined, undefined, undefined,

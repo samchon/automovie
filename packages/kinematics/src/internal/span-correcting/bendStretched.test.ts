@@ -36,10 +36,33 @@ describe("bendStretched", (): void => {
         returnAngle: number = 0,
         lean: number = LEAN,
         splitBase: boolean = false,
+        limits?: { readonly speed?: number; readonly acceleration?: number },
+        closingVelocity: number = 0,
       ): ISolvedKnot => {
+        const baseRig = createReachRig("limb", ["x", "x"], length, 0);
+        const rig = limits === undefined
+          ? baseRig
+          : {
+              ...baseRig,
+              joints: baseRig.joints?.map((joint) =>
+                joint.motion.type === "axes"
+                  ? {
+                      ...joint,
+                      motion: {
+                        ...joint.motion,
+                        axes: joint.motion.axes.map((axis) => ({
+                          ...axis,
+                          ...(limits.speed !== undefined ? { speed: limits.speed } : {}),
+                          ...(limits.acceleration !== undefined ? { acceleration: limits.acceleration } : {}),
+                        })),
+                      },
+                    }
+                  : joint,
+              ),
+            };
         const timed = timeStaging({
           ...TRIAL_SETTING, id: "bends", end: atMoment("end"),
-          bodies: [placeBody("limb", createReachRig("limb", ["x", "x"], length, 0), {}, true)],
+          bodies: [placeBody("limb", rig, {}, true)],
           statements: [momentAt("begin", 0), momentAt("from", begin), momentAt("to", end), momentAt("end", 1), {
             type: "relation", id: "plant", meet: "frames", during: spanOf(atMoment("from"), atMoment("to")),
             a: offsetFrom({ type: "world" }, { x: 0, y: 0, z: 2 * length }), b: onBody("limb", "tip"),
@@ -51,15 +74,19 @@ describe("bendStretched", (): void => {
         });
         const plant: number = timed.staging.statements.findIndex((one) => one.statement.id === "plant");
         const life = { start: 0, end: 1 };
-        const poseOf = (values: readonly number[], rates: readonly number[]): IAutoMovieResolvedPose => ({
+        const poseOf = (
+          values: readonly number[],
+          rates: readonly number[],
+          vz: number = 0,
+        ): IAutoMovieResolvedPose => ({
           bodies: [{
             body: 0, root: TRIAL_ORIGIN, values: Float64Array.from(values), rates: Float64Array.from(rates),
-            velocity: { linear: { x: 0, y: 0, z: 0 }, angular: { x: 0, y: 0, z: 0 } },
+            velocity: { linear: { x: 0, y: 0, z: vz }, angular: { x: 0, y: 0, z: 0 } },
           }],
         });
         const knotOf = (second: number, pose: IAutoMovieResolvedPose): ISolvedKnot => ({ second, pose, asked: [], parts: [] });
         const knots: readonly ISolvedKnot[] = [
-          { ...knotOf(MIDDLE, poseOf([0, 0], [0, 0])), yields: Int32Array.of(plant) },
+          { ...knotOf(MIDDLE, poseOf([0, 0], [0, 0], closingVelocity)), yields: Int32Array.of(plant) },
           knotOf(inside, poseOf([-lean, 2 * lean], [
             returnAngle / (2 * (inside - MIDDLE)), -returnAngle / (inside - MIDDLE),
           ])),
@@ -131,6 +158,29 @@ describe("bendStretched", (): void => {
         const ongoing = solve(from, to, false, 160, 80);
         assert.equal(ongoing.before, undefined);
         assert.deepEqual([...ongoing.pose.bodies[0]!.rates!], [0, 0]);
+      });
+
+      test(`a one-sided bend ${way} a straight ${name} keeps the earlier solution if its cubic exceeds a joint speed or acceleration limit`, () => {
+        const atEdge = (
+          limits: { readonly speed?: number; readonly acceleration?: number },
+          closingVelocity: number = 0,
+        ): Float64Array => {
+          const knot = way === "behind"
+            ? solve(MIDDLE, 1, false, 0, LEAN, false, limits, closingVelocity)
+            : solve(0, MIDDLE, false, 0, LEAN, false, limits, closingVelocity);
+          const held = way === "behind" ? knot.pose : (knot.before ?? knot.pose);
+          return held.bodies[0]!.rates!;
+        };
+        // At lean 10 deg over 0.5 s from rest, the original cubic peaks at 60 deg/s while
+        // the stretched-limb tangent starts at 2 * rested * 20 ≈ 67.5 deg/s.
+        assert.deepEqual([...atEdge({ speed: 64 })], [0, 0]);
+        near(atEdge({ speed: 80 })[1]!, 2 * rested * mean, 0.02 * Math.abs(mean), "accepted under higher speed limit");
+        // With the root closing at full rate (closing = 3), the stretched-limb tangent raises
+        // endpoint acceleration from 6 * 40 / 0.5 = 480 deg/s2 to ~772 deg/s2.
+        const closingVelocity: number = (inside - MIDDLE > 0 ? 1 : -1) * 0.2 * length;
+        assert.deepEqual([...atEdge({ acceleration: 600 }, closingVelocity)], [0, 0]);
+        const fast: Float64Array = atEdge({ acceleration: 900 }, closingVelocity);
+        assert.ok(Math.abs(fast[1]!) > 3 * Math.abs(2 * mean), JSON.stringify([...fast]));
       });
 
       for (const isKeyed of [false, true])

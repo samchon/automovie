@@ -45,11 +45,14 @@ export function planSpans(
   ids: readonly string[],
   known: readonly IAutoMovieResolvedSpan[] = [],
   targets: readonly Pick<ITarget, "second" | "statements">[] = [],
-  tolerance?: Pick<IAutoMovieTolerance, "distance" | "angle">,
+  tolerance?: Pick<IAutoMovieTolerance, "distance" | "angle"> & {
+    readonly time?: number;
+  },
   cornersOf?: Parameters<typeof halveSpan>[4],
   splits?: Parameters<typeof halveSpan>[5],
   apartOf?: (span: IAutoMovieResolvedSpan) => number,
 ): IPlan {
+  const timeTolerance: number | undefined = tolerance?.time;
   const older: readonly IAutoMovieResolvedSpan[] = works.map(
     ({ span }) => span,
   );
@@ -132,12 +135,18 @@ export function planSpans(
       continue;
     }
     // Refit under the new targets before choosing another subdivision.
-    // Earlier subdivisions and their budget belong to this same span.
+    // Keep declared discontinuities distinct while dropping generated interior
+    // seconds that fall within the staging time tolerance of a required boundary.
     const span = {
       ...work.span,
       seconds: Float64Array.from(distinctSeconds([...work.span.seconds, ...required])),
     };
-    prepared.set(span, { work: { ...work, span, under: null }, ended: [] });
+    const between: readonly number[] = timeTolerance !== undefined && work.between.length > 0
+      ? work.between.filter(
+          (one) => !span.seconds.some((declared) => isOneSecond(one, declared, timeTolerance)),
+        )
+      : work.between;
+    prepared.set(span, { work: { ...work, span, between, under: null }, ended: [] });
   }
   const next: readonly ISpanWork[] = uniteSpans([...news, ...prepared.keys()]).map((
     span,
