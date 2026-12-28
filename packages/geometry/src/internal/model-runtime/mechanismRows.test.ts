@@ -154,6 +154,29 @@ test("a linkage keeps what it reaches, and its follower stands still beyond a de
   assert.ok(nclose(0.2 - stroke(90), Math.sqrt(0.15 ** 2 - 0.05 ** 2), 1e-6));
   assert.equal(stroke(60), stroke(90));
   assert.ok(stroke(10) > 0 && stroke(10) < stroke(90));
+
+  // Multi-turn rotary travel (720 deg) still catches the exact first dead centre and retains reached rows + ordered stop finding.
+  const multiIssues: ModelIssues = new ModelIssues();
+  const multiRecord: IModelRecord = linkage({ pin: [0.15, 0], block: [0.2, 0] }, [
+    { id: "stroke", kind: "slider", at: { part: null, offset: { x: 0.2 }, turn: { z: 180 } }, carries: ["block"], rides: null },
+    hinge("arm", [0, 0], ["pin"], { travel: 720 }),
+  ], [loop("arm", "stroke", "pin", "block")], (input) =>
+    assembleModel(input, (shape, physical) => multiIssues.take(modelForms({ shape, physical })), multiIssues));
+  assert.equal(multiIssues.errors.length, 1);
+  assert.match(multiIssues.errors[0]!.reason, /arm cannot lead stroke beyond 19\.4/);
+  const multiReader = modelReader(multiRecord, { tables: ["state"], sites: [] });
+  const multiStroke = (angle: number): number => {
+    const read = multiReader.read({ type: "state", state: { arm: [angle] } });
+    if (angle > Math.asin(1 / 3) * 180 / Math.PI) {
+      assert.ok(!read.success);
+      assert.deepEqual(read.errors.map(({ reason }) => reason), ["No transmission interval on stroke"]);
+    } else assert.ok(read.success);
+    assert.ok(read.value);
+    return read.value.state.stroke![0]!;
+  };
+  assert.ok(nclose(0.2 - multiStroke(720), Math.sqrt(0.15 * 0.15 - 0.05 * 0.05), 1e-6));
+  assert.equal(multiStroke(60), multiStroke(720));
+  assert.ok(multiStroke(10) > 0 && multiStroke(10) < multiStroke(720));
 });
 
 /** A hook on a rope between a fixed end and a winch, 5 m up, over a sheave of 0.1 m. */

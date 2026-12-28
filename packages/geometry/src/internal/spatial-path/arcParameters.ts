@@ -1,16 +1,25 @@
-import { cbrtBinary64 } from "../binary64/binary64Operations/cbrtBinary64";
 import { DRAWN_DEVIATION } from "../drawn-deviation/DRAWN_DEVIATION";
 import type { IPathSpan } from "./IPathSpan";
+
+/** Scale-safe Euclidean norm of a 3D vector, avoiding underflow and overflow. */
+function vecNorm(x: number, y: number, z: number): number {
+  const m: number = Math.max(Math.abs(x), Math.abs(y), Math.abs(z));
+  if (m === 0) return 0;
+  const sx: number = x / m;
+  const sy: number = y / m;
+  const sz: number = z / m;
+  return m * Math.sqrt(sx * sx + sy * sy + sz * sz);
+}
 
 /**
  * The parameters whose chords stand for a span when its length is measured.
  *
  * A chord over a step `h` leaves a cubic curve by at most `h² / 8` times the greatest
- * second derivative on that sub-span. Because `p''(t) = 2*quadratic + 6*cubic*t` is
- * affine in `t`, its Euclidean norm is convex on every sub-span `[a, b]` and attains
- * its maximum at an endpoint `a` or `b`. Constant-curvature spans use exact uniform steps,
- * while varying-curvature cubics march adaptively to cut redundant chords without
- * exceeding `deviation`.
+ * second derivative on that sub-span. Because `p''(t) = (1 - t)*a0 + t*a1` is affine in `t`,
+ * its Euclidean norm is convex on every sub-span `[left, right]` and attains its maximum at
+ * an endpoint. Marching inward from whichever remaining end has the greater `|p''|` certifies
+ * `h² * max |p''| <= 8*deviation` on every step without retries and is strictly time-reversal
+ * symmetric so reflection-symmetric closed 3D loops keep zero discretization holonomy.
  *
  * @reference [Humanoit](https://github.com/azakhary/humanoit): summing the chords of equal steps along the edge of a pattern
  * @param deviation Farthest a chord may stand from its curve, metres. Omitted, the
@@ -21,17 +30,17 @@ export function arcParameters(
   span: IPathSpan,
   deviation: number = DRAWN_DEVIATION,
 ): readonly number[] | null {
-  const s0x: number = 2 * span.quadratic.x;
-  const s0y: number = 2 * span.quadratic.y;
-  const s0z: number = 2 * span.quadratic.z;
+  const a0x: number = 2 * span.quadratic.x;
+  const a0y: number = 2 * span.quadratic.y;
+  const a0z: number = 2 * span.quadratic.z;
   const s1x: number = 6 * span.cubic.x;
   const s1y: number = 6 * span.cubic.y;
   const s1z: number = 6 * span.cubic.z;
-  const bend0: number = Math.sqrt(s0x * s0x + s0y * s0y + s0z * s0z);
-  const e1x: number = s0x + s1x;
-  const e1y: number = s0y + s1y;
-  const e1z: number = s0z + s1z;
-  const bend1: number = Math.sqrt(e1x * e1x + e1y * e1y + e1z * e1z);
+  const a1x: number = a0x + s1x;
+  const a1y: number = a0y + s1y;
+  const a1z: number = a0z + s1z;
+  const bend0: number = vecNorm(a0x, a0y, a0z);
+  const bend1: number = vecNorm(a1x, a1y, a1z);
   const bend: number = Math.max(bend0, bend1);
   const limit8: number = 8 * deviation;
   const uniformSteps: number = Math.max(
@@ -40,51 +49,78 @@ export function arcParameters(
   );
   // An array has at most 2^32 - 1 entries.
   if (!(uniformSteps < 0xffff_ffff)) return null;
-  const slopeMag: number = Math.sqrt(s1x * s1x + s1y * s1y + s1z * s1z);
+  const slopeMag: number = vecNorm(s1x, s1y, s1z);
   if (uniformSteps <= 2 || slopeMag <= 1e-12 * bend) {
     return Array.from({ length: uniformSteps + 1 }, (_, i) => i / uniformSteps);
   }
 
-  // Adaptive marching along convex |p''(t)|: certified h^2 * max(|p''(t)|, |p''(t+h)|) <= 8*deviation.
-  const bendAt = (t: number): number => {
-    const x: number = s0x + s1x * t;
-    const y: number = s0y + s1y * t;
-    const z: number = s0z + s1z * t;
-    return Math.sqrt(x * x + y * y + z * z);
+  // Symmetric inward marching along convex |p''(t)|:
+  // bendFromLeft(u) on (a0, a1) performs the exact same operations as bendFromRight(u) on (a1, a0).
+  const bendFromLeft = (u: number): number => {
+    const v: number = 1 - u;
+    return vecNorm(v * a0x + u * a1x, v * a0y + u * a1y, v * a0z + u * a1z);
   };
-  const knots: number[] = [0];
-  let t: number = 0;
-  let curBend: number = bend0;
-  while (t < 1) {
-    const rem: number = 1 - t;
-    let dt: number = curBend > 0
-      ? Math.sqrt(limit8 / curBend)
-      : cbrtBinary64(limit8 / slopeMag);
-    if (dt >= rem) {
-      dt = rem;
-    }
-    let nextT: number = dt === rem ? 1 : t + dt;
-    let nextBend: number = nextT === 1 ? bend1 : bendAt(nextT);
-    // Because |p''(t)| is convex on [t, nextT], shrinking dt can only decrease or preserve the endpoint bound.
-    for (let fix: number = 0; fix < 4; ++fix) {
-      const peak: number = Math.max(curBend, nextBend);
-      if (dt * dt * peak <= limit8 * (1 + 1e-12)) break;
-      dt = Math.min(dt, Math.sqrt(limit8 / peak) * (1 - 1e-12));
-      nextT = t + dt;
-      if (nextT >= 1 || 1 - nextT <= 1e-12) {
-        nextT = 1;
-        dt = rem;
-        nextBend = bend1;
+  const bendFromRight = (u: number): number => {
+    const v: number = 1 - u;
+    return vecNorm(v * a1x + u * a0x, v * a1y + u * a0y, v * a1z + u * a0z);
+  };
+
+  const leftKnots: number[] = [0];
+  const rightDists: number[] = [0];
+  let leftDist: number = 0;
+  let rightDist: number = 0;
+  let bendL: number = bend0;
+  let bendR: number = bend1;
+  while (true) {
+    const rem: number = 1 - (leftDist + rightDist);
+    const peak: number = Math.max(bendL, bendR);
+    if (rem <= 0 || peak === 0) break;
+    const dt: number = Math.sqrt(limit8 / peak);
+    if (rem <= dt * (1 + 5e-13)) break;
+    if (bendL > bendR) {
+      const nextLeft: number = leftDist + dt;
+      if (nextLeft <= leftDist || leftKnots.length + rightDists.length > uniformSteps) {
+        return Array.from({ length: uniformSteps + 1 }, (_, i) => i / uniformSteps);
+      }
+      if (nextLeft >= 1 - rightDist) break;
+      leftDist = nextLeft;
+      leftKnots.push(leftDist);
+      bendL = bendFromLeft(leftDist);
+    } else if (bendR > bendL) {
+      const nextRight: number = rightDist + dt;
+      if (nextRight <= rightDist || leftKnots.length + rightDists.length > uniformSteps) {
+        return Array.from({ length: uniformSteps + 1 }, (_, i) => i / uniformSteps);
+      }
+      if (leftDist >= 1 - nextRight) break;
+      rightDist = nextRight;
+      rightDists.push(rightDist);
+      bendR = bendFromRight(rightDist);
+    } else {
+      if (2 * dt >= rem) {
+        const mid: number = 0.5 * (leftDist + (1 - rightDist));
+        if (mid > leftDist && mid < 1 - rightDist) leftKnots.push(mid);
         break;
       }
-      nextBend = bendAt(nextT);
+      const nextLeft: number = leftDist + dt;
+      const nextRight: number = rightDist + dt;
+      if (
+        nextLeft <= leftDist ||
+        nextRight <= rightDist ||
+        leftKnots.length + rightDists.length + 1 > uniformSteps
+      ) {
+        return Array.from({ length: uniformSteps + 1 }, (_, i) => i / uniformSteps);
+      }
+      leftDist = nextLeft;
+      rightDist = nextRight;
+      leftKnots.push(leftDist);
+      rightDists.push(rightDist);
+      bendL = bendFromLeft(leftDist);
+      bendR = bendFromRight(rightDist);
     }
-    if (nextT <= t || knots.length >= uniformSteps) {
-      return Array.from({ length: uniformSteps + 1 }, (_, i) => i / uniformSteps);
-    }
-    knots.push(nextT);
-    t = nextT;
-    curBend = nextBend;
+  }
+  const knots: number[] = leftKnots.slice();
+  for (let i: number = rightDists.length - 1; i >= 0; --i) {
+    knots.push(1 - rightDists[i]!);
   }
   return knots;
 }

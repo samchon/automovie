@@ -20,6 +20,9 @@ export interface IClosure {
 
   /** A small travel of a joint, over which the change of the distance is read. */
   readonly probe: number;
+
+  /** Optional upper bound on one coarse driver station span (for example, 45 deg on a rotary driver). */
+  readonly maxStep?: number;
 }
 export namespace IClosure {
   /** Places of the driving and of the followed joint. */

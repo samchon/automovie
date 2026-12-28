@@ -285,17 +285,50 @@ export function bendRate(
     return closeBendRoot(0, -way, ratePeak, peakMiss);
   }
 
-  const step: number = last / STEPS;
-  // No point goes faster than all hinges together would carry one at the length of the chain. A
-  // chain that is held at both ends has no such limit, as it also turns about its first point.
-  const speed: number = held === "both"
-    ? Infinity
-    : (total * Math.PI / 180) * links.reduce((sum, link) => sum + length(link), 0);
+  const step: number = last / (held === "both" ? STEPS_BOTH : STEPS);
+  // Exact per-chain Lipschitz constant for farthest(rate) when one link or bisector is held:
+  // each link j turns at rate (cumWeight[j] - stillWeight), so fixed links contribute 0.
+  let speed: number = Infinity;
+  if (held !== "both") {
+    const cum: Float64Array = new Float64Array(count);
+    let acc: number = 0;
+    for (let i: number = 0; i < count; ++i) cum[i] = acc += weights[i]!;
+    const stillW: number = typeof held === "number"
+      ? cum[held]!
+      : 0.5 * (cum[anchor - 1]! + cum[anchor]!);
+    let leftLip: number = 0;
+    for (let i: number = 0; i < anchor; ++i)
+      leftLip += Math.abs(cum[i]! - stillW) * length(links[i]!);
+    let rightLip: number = 0;
+    for (let i: number = anchor; i < count; ++i)
+      rightLip += Math.abs(cum[i]! - stillW) * length(links[i]!);
+    speed = Math.max(leftLip, rightLip) * (Math.PI / 180) * (1 + 1e-12);
+    if (!(speed > 0))
+      throw new RangeError("The part is too short to go that far aside");
+  }
+  const minSubSpan: number = Math.max(4 * Number.EPSILON * Math.max(1, last), Number.MIN_VALUE);
   let [low, short]: [number, number] = [0, -way];
   while (low < last) {
     const high: number = Math.min(last, low + Math.max(step, -short / speed));
     const past: number = farthest(high) - way;
     if (past >= 0) return closeBendRoot(low, short, high, past);
+    // When the Lipschitz upper bound over [low, high] admits a peak >= way, refine in left-to-right
+    // order so narrow double-root peaks or tangencies are never skipped.
+    if (held !== "both" && short + past + speed * (high - low) >= 0) {
+      const stack: [number, number, number, number][] = [[low, short, high, past]];
+      while (stack.length > 0) {
+        const [a, fa, b, fb] = stack.pop()!;
+        if (fa + fb + speed * (b - a) < 0) continue;
+        if (b - a <= minSubSpan) continue;
+        const m: number = 0.5 * (a + b);
+        if (m <= a || m >= b) continue;
+        const fm: number = farthest(m) - way;
+        if (fm >= 0) return closeBendRoot(a, fa, m, fm);
+        // Push right half first so left half is explored first (preserves exact first-root order).
+        if (fm + fb + speed * (b - m) >= 0) stack.push([m, fm, b, fb]);
+        if (fa + fm + speed * (m - a) >= 0) stack.push([a, fa, m, fm]);
+      }
+    }
     [low, short] = [high, past];
   }
   throw new RangeError("The part is too short to go that far aside");
@@ -313,8 +346,11 @@ const ANGLE_LIMIT: number = 0.5;
 /** Steps after which the bracket has no number left in it, however the way grows. */
 const SEARCHES: number = 60;
 
-/** Least steps of the bend are 10 degrees, 36 to a whole circle: the way grows evenly within one of them. */
+/** Least coarse steps for Lipschitz-certified held-link/bisector chains (10 degrees total). */
 const STEPS: number = 36;
+
+/** Least coarse steps when both ends are held (5 degrees total, without a linear chord-rotation bound). */
+const STEPS_BOTH: number = 72;
 
 /** Relative margin around `2 * R_max` and `last` where closed-form boundary decisions fall back to exact verification. */
 const BOUNDARY_TOL: number = 8 * Number.EPSILON;

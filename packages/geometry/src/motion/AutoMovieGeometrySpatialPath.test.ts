@@ -126,13 +126,52 @@ test("the chords of a span follow its curve within a millimetre, and a straight 
       const low: number = knots[i - 1]!;
       const high: number = knots[i]!;
       assert.ok(high > low);
-      const chord: IAutoMovieVector3 = V.scale(V.add(at(low), at(high)), 0.5);
-      assert.ok(V.distance(at((low + high) / 2), chord) <= 1e-3 * (1 + 1e-9));
+      // Sample interior points (quarter, midpoint, three-quarters), not only the midpoint.
+      for (const share of [0.25, 0.5, 0.75] as const) {
+        const chord: IAutoMovieVector3 = V.add(
+          V.scale(at(low), 1 - share),
+          V.scale(at(high), share),
+        );
+        assert.ok(V.distance(at(low + share * (high - low)), chord) <= 1e-3 * (1 + 1e-9));
+      }
+    }
+    // Time-reversal symmetry: reversing a span produces exact mirrored knots 1 - knots[n - i].
+    const revLinear: IAutoMovieVector3 = V.scale(
+      V.add(course.linear, V.add(V.scale(quadratic, 2), V.scale(cubic, 3))),
+      -1,
+    );
+    const revQuad: IAutoMovieVector3 = V.add(quadratic, V.scale(cubic, 3));
+    const revCubic: IAutoMovieVector3 = V.scale(cubic, -1);
+    const revKnots: readonly number[] = Path.arcParameters({
+      a: course.b,
+      b: course.a,
+      linear: revLinear,
+      quadratic: revQuad,
+      cubic: revCubic,
+      tilt: 0,
+      endTilt: 0,
+    })!;
+    assert.equal(revKnots.length, knots.length);
+    for (let i: number = 0; i < knots.length; ++i) {
+      assert.ok(
+        Math.abs(revKnots[i]! - (1 - knots[knots.length - 1 - i]!)) <= 1e-15,
+        `asymmetric knot ${i}: ${revKnots[i]} vs ${1 - knots[knots.length - 1 - i]!}`,
+      );
     }
   }
 
+  // Scale safety: tiny 1e-200 and huge 1e200 curvatures must not underflow/overflow into 1 chord.
+  const tinySpan = span({ x: 0, y: 1e-200, z: 0 }, zero);
+  const tinyKnots: readonly number[] = Path.arcParameters(tinySpan, 1e-203)!;
+  assert.equal(tinyKnots.length - 1, 16, `expected 16 chords on 1e-200 span, got ${tinyKnots.length - 1}`);
+  const tinyStep: number = tinyKnots[1]! - tinyKnots[0]!;
+  assert.ok(0.25 * tinyStep * tinyStep * 1e-200 <= 1e-203 * (1 + 1e-9));
+  const hugeSpan = span({ x: 0, y: 1e200, z: 0 }, zero);
+  const hugeKnots: readonly number[] = Path.arcParameters(hugeSpan, 1e197)!;
+  assert.equal(hugeKnots.length - 1, 16, `expected 16 chords on 1e200 span, got ${hugeKnots.length - 1}`);
+
   // Policy unit experiment: explicit 0.5% local-extent chord tolerance cuts chord count sharply
-  // while bounding position error <= 0.5% inclusive with nonzero approximation.
+  // while bounding actual measured chord position error <= 0.5% inclusive with nonzero approximation.
   const cubicSpan = span(zero, { x: 0, y: 20, z: 0 });
   const spanExtent: number = V.distance(cubicSpan.a, cubicSpan.b);
   const policyDev: number = 0.005 * spanExtent;
@@ -144,17 +183,63 @@ test("the chords of a span follow its curve within a millimetre, and a straight 
   for (let i: number = 1; i < policyKnots.length; ++i) {
     const low: number = policyKnots[i - 1]!;
     const high: number = policyKnots[i]!;
-    const chord: IAutoMovieVector3 = V.scale(V.add(atCubic(low), atCubic(high)), 0.5);
-    const err: number = V.distance(atCubic(0.5 * (low + high)), chord);
-    if (err > worstErr) worstErr = err;
+    for (const share of [0.25, 0.5, 0.75] as const) {
+      const chord: IAutoMovieVector3 = V.add(
+        V.scale(atCubic(low), 1 - share),
+        V.scale(atCubic(high), share),
+      );
+      const err: number = V.distance(atCubic(low + share * (high - low)), chord);
+      if (err > worstErr) worstErr = err;
+    }
   }
-  const passesCurvePolicy = (err: number): boolean => err <= 0.005 * spanExtent;
-  assert.equal(passesCurvePolicy(0.005 * spanExtent), true);
-  assert.equal(passesCurvePolicy(0.0051 * spanExtent), false);
-  assert.ok(passesCurvePolicy(worstErr), `worst chord err ${worstErr} exceeded 0.5% extent ${policyDev}`);
+  assert.ok(worstErr <= 0.005 * spanExtent, `worst chord err ${worstErr} exceeded 0.5% extent ${policyDev}`);
   assert.ok(worstErr > 1e-3, `expected nonzero approximation > 1 mm, got ${worstErr}`);
   assert.ok(
     policyKnots.length < fineKnots.length / 4,
     `expected >4x fewer chords at 0.5% extent (${policyKnots.length - 1} vs ${fineKnots.length - 1})`,
+  );
+});
+
+test("a reflection-symmetric closed 3D banked loop keeps zero holonomy twist on its level boarding span", () => {
+  // Exact 3D climbing and banked track geometry of environment-ride (symmetric across z = 6).
+  const ride = Path.prepare({
+    points: [
+      { x: 0, y: 1, z: 0 },
+      { x: 0, y: 1, z: 12 },
+      { x: 0, y: 1, z: 18 },
+      { x: -8, y: 3, z: 26 },
+      { x: -16, y: 4, z: 18 },
+      { x: -16, y: 4, z: -6 },
+      { x: -8, y: 3, z: -14 },
+      { x: 0, y: 1, z: -6 },
+    ],
+    closed: true,
+    tilt: [0, 0, 0, -25, -25, -25, -25, 0],
+  })!;
+  assert.ok(ride);
+  // Coincident start/end with positive 3D feature extent.
+  assert.deepEqual(ride.at(0), ride.at(ride.length));
+  for (const station of [3, 8, 10]) {
+    const { position, rotation } = ride.at(station);
+    assert.ok(Math.abs(position.x) <= 1e-12 && Math.abs(position.y - 1) <= 1e-12);
+    assert.ok(Math.abs(position.z - station) <= 1e-3, `station ${station}: z=${position.z}`);
+    assert.ok(
+      Math.max(Math.abs(rotation.x), Math.abs(rotation.z)) <= 1e-12,
+      `station ${station} leaned: rot=${JSON.stringify(rotation)}`,
+    );
+  }
+  // Independent dense polyline arc-length and continuity check around the full closed loop.
+  const samples: number = 400;
+  let polylineLength: number = 0;
+  let prev = ride.at(0);
+  for (let i: number = 1; i <= samples; ++i) {
+    const cur = ride.at((ride.length * i) / samples);
+    polylineLength += V.distance(prev.position, cur.position);
+    assert.ok(nclose(Q.dot(cur.rotation, cur.rotation), 1, 1e-6));
+    prev = cur;
+  }
+  assert.ok(
+    Math.abs(polylineLength - ride.length) <= 0.005 * ride.length,
+    `integrated length ${polylineLength} vs path.length ${ride.length}`,
   );
 });

@@ -10,7 +10,6 @@ import {
 import { weldDistance } from "../mesh-topology/weldDistance";
 import { of } from "../rigid-transforms/transform";
 import { bracketedMinimum } from "../numeric-search/bracketedSearch/bracketedMinimum";
-import { bracketedRootSearch } from "../numeric-search/bracketedSearch/bracketedRootSearch";
 import { findIllinoisRoot } from "../numeric-search/findIllinoisRoot";
 import { prepareAxisAngle } from "../rotation/quaternion";
 import type { ICoursePath } from "./ICoursePath";
@@ -47,10 +46,9 @@ export function readCourseLine(
     chordLength / 64,
     minRadius < Infinity ? Math.min(half, minRadius * 0.25) : half,
   );
-  // Bound chord size (<= 0.2% <= 0.5%) and arc-offset delta (<= 0.4% <= 0.5% midpoint and <= 0.23 deg <= 0.5 deg heading)
-  // relative to the link's own local length `chordLength`.
-  const chordTolerance: number = CHORD_SHARE * chordLength;
-  const deltaTolerance: number = DELTA_SHARE * chordLength;
+  // Enforce rigid track-seating (|placedEnd - curveEnd| <= chordTolerance/2 <= 2.5e-7 m < 1e-6 m)
+  // and <= 0.01% relative length on tiny links, saving Newton/Illinois polish rounds vs 1e-12.
+  const chordTolerance: number = Math.min(TRACK_SEAT, CHORD_SHARE * chordLength);
   return {
     length: way,
     closed,
@@ -96,44 +94,34 @@ export function readCourseLine(
     };
     const middle: number = closed ? wrap(at) : at;
     const { radius, way: from, length } = pieceAt(middle);
-    if (radius > half) {
-      const delta: number = radius * asinBinary64(half / radius);
+    if (radius >= half) {
+      const delta: number = radius === half
+        ? radius * (Math.PI / 2)
+        : radius * asinBinary64(half / radius);
       if (middle - delta >= from && middle + delta <= from + length)
         return pair(delta);
     }
-    const growthOf = (
-      sample: { readonly back: IOnPath; readonly front: IOnPath; readonly distance: number },
-    ): number =>
-      sample.distance > 0
-        ? ((sample.front.x - sample.back.x) * (sample.back.sine + sample.front.sine) +
-            (sample.front.z - sample.back.z) * (sample.back.cosine + sample.front.cosine)) /
-          sample.distance
-        : 0;
-    const withinPolicy = (
-      sample: { readonly back: IOnPath; readonly front: IOnPath; readonly distance: number },
-      growth: number,
-    ): boolean => {
-      const gap: number = Math.abs(sample.distance - chordLength);
-      return gap <= chordTolerance && (gap === 0 || (growth > 0 && gap <= deltaTolerance * growth));
-    };
     const initial = pair(half);
-    const initialGrowth: number = growthOf(initial);
-    if (withinPolicy(initial, initialGrowth)) return initial;
+    if (Math.abs(initial.distance - chordLength) <= chordTolerance) return initial;
     const limit: number = closed
       ? way / 2
       : Math.max(way, Math.abs(at)) + chordLength;
     if (initial.distance > chordLength) return initial;
 
     let near = initial;
-    let growth: number = initialGrowth;
     let reach: number = half;
     for (let round: number = 0; round < NEWTON_ROUNDS; ++round) {
+      const growth: number =
+        near.distance > 0
+          ? ((near.front.x - near.back.x) * (near.back.sine + near.front.sine) +
+              (near.front.z - near.back.z) * (near.back.cosine + near.front.cosine)) /
+            near.distance
+          : 0;
       if (!(growth > 0)) break;
       reach += (chordLength - near.distance) / growth;
       if (!(reach >= half && reach <= half + fineStep)) break;
       near = pair(reach);
-      growth = growthOf(near);
-      if (withinPolicy(near, growth)) return near;
+      if (Math.abs(near.distance - chordLength) <= chordTolerance) return near;
     }
 
     const start: IChordAt = { ...initial, delta: half };
@@ -162,56 +150,20 @@ export function readCourseLine(
 
     /** The ends where the chord comes to its length between a shorter and a longer one. */
     function cross(short: IChordAt, long: IChordAt): IChordAt {
-      if (
-        Math.abs(long.distance - chordLength) <= chordTolerance &&
-        long.delta - short.delta <= deltaTolerance
-      )
-        return long;
-      let lo: IChordAt = short;
-      let hi: IChordAt = long;
-      let lastEval: IChordAt = long;
-      const primary = bracketedRootSearch(
+      if (Math.abs(long.distance - chordLength) <= chordTolerance) return long;
+      let read: IChordAt = long;
+      const at: number | null = findIllinoisRoot(
         (delta) => {
           if (delta === short.delta) return short.distance - chordLength;
-          if (delta === long.delta) return long.distance - chordLength;
-          const sampled: IChordAt = chordAt(delta);
-          lastEval = sampled;
-          const miss: number = sampled.distance - chordLength;
-          if (miss < 0) lo = sampled;
-          else hi = sampled;
-          return Math.abs(miss) <= chordTolerance && hi.delta - lo.delta <= deltaTolerance
-            ? 0
-            : miss;
+          read = delta === long.delta ? long : chordAt(delta);
+          return read.distance - chordLength;
         },
         short.delta,
         long.delta,
-        deltaTolerance,
-        SEARCHES,
-      );
-      const primaryAt: number = primary.success ? primary.value : primary.value.at;
-      const found: IChordAt =
-        primaryAt === short.delta
-          ? short
-          : primaryAt === long.delta
-            ? long
-            : lastEval.delta === primaryAt
-              ? lastEval
-              : chordAt(primaryAt);
-      if (Math.abs(found.distance - chordLength) <= chordTolerance || hi.delta <= lo.delta)
-        return found;
-      let read: IChordAt = hi;
-      const at: number | null = findIllinoisRoot(
-        (delta) => {
-          if (delta === lo.delta) return lo.distance - chordLength;
-          read = delta === hi.delta ? hi : chordAt(delta);
-          return read.distance - chordLength;
-        },
-        lo.delta,
-        hi.delta,
         chordTolerance,
         SEARCHES,
       );
-      return at === lo.delta ? lo : read;
+      return at === short.delta ? short : read;
     }
 
     /** The longest chord about the middle one of three, or the first one found that is long enough. */
@@ -250,17 +202,14 @@ type IOnPath = ReturnType<ReturnType<typeof prepareCourseLine>["placeAt"]>;
 /** Readings after which a bracket has no number left in it. */
 const SEARCHES: number = 56;
 
-/** Relative chord-length error tolerance against `chordLength` (0.2% <= 0.5% policy limit). */
-const CHORD_SHARE: number = 0.002;
+/** Absolute chord-length tolerance (metres), keeping both placed rigid ends within 2.5e-7 m < 1e-6 m of the pitch curve. */
+const TRACK_SEAT: number = 5e-7;
 
-/**
- * Relative arc-offset tolerance against `chordLength` (0.4% <= 0.5% midpoint position limit,
- * keeping shortest heading error <= 2 * asin(0.002) = 0.23 deg <= 0.5 deg).
- */
-const DELTA_SHARE: number = 0.004;
+/** Relative chord-length cap for very short links (0.01% << 0.5% policy limit). */
+const CHORD_SHARE: number = 1e-4;
 
 /** Share of its bracket to which the longest chord is placed, whose length changes by the square of it. */
-const PEAK: number = 1e-3;
+const PEAK: number = 1e-6;
 
 /**
  * Greatest number of Newton steps beside a joint. Each squares the share that is left, so a

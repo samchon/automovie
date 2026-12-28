@@ -210,12 +210,12 @@ describe("modelJoints", (): void => {
         x: translation.x + side * (link / 2) * axis.x,
         z: translation.z + side * (link / 2) * axis.z,
       }));
-      // Both physical ends of the stiff link lie within 0.5% of link length on the path.
+      // Both physical ends of the stiff link lie on the track within 1e-6 m at exact rigid chord length.
       for (const end of ends) {
-        assert.ok(distanceToOval(end.x, end.z) <= 0.005 * link, `way=${way} end=(${end.x},${end.z})`);
-        assert.ok(end.x >= -0.005 * link && end.x <= 2 * radius + 0.005 * link, `way=${way} x=${end.x}`);
+        assert.ok(distanceToOval(end.x, end.z) < 1e-6, `way=${way} end=(${end.x},${end.z})`);
+        assert.ok(end.x >= -1e-6 && end.x <= 2 * radius + 1e-6, `way=${way} x=${end.x}`);
       }
-      assert.ok(Math.abs(Math.hypot(ends[1]!.x - ends[0]!.x, ends[1]!.z - ends[0]!.z) - link) <= 0.005 * link);
+      assert.ok(Math.abs(Math.hypot(ends[1]!.x - ends[0]!.x, ends[1]!.z - ends[0]!.z) - link) <= 1e-12);
     }
     // On a flat straight, the link midpoint matches the bare path exactly.
     const flat = path.at(0.5).translation;
@@ -225,7 +225,7 @@ describe("modelJoints", (): void => {
     const { translation } = path.at(1 + Math.PI * radius / 2);
     assert.ok(Math.abs(translation.z - 1 - Math.sqrt(radius * radius - (link / 2) * (link / 2))) < 1e-9);
 
-    // MovingWalkway-sized ovals keep every turning pallet corner within 0.5% of pallet pitch inside [-radius, +radius].
+    // MovingWalkway-sized ovals keep every pallet end (including k=0 comb straddle) seated on the track within 1e-6 m.
     for (const { length, pitch, turn } of [
       { length: 8, pitch: 0.4, turn: 0.25 },
       { length: 6, pitch: 0.5, turn: 0.3 },
@@ -239,7 +239,13 @@ describe("modelJoints", (): void => {
         const dir = rotateVector(rotation, { x: 0, y: 0, z: 1 });
         for (const side of [-1, 1] as const) {
           const x: number = mid.x + side * (pitch / 2) * dir.x;
-          assert.ok(x >= -turn - 0.005 * pitch && x <= turn + 0.005 * pitch, `k=${k} x=${x} turn=${turn}`);
+          const z: number = mid.z + side * (pitch / 2) * dir.z;
+          assert.ok(x >= -turn - 1e-6 && x <= turn + 1e-6, `k=${k} x=${x} turn=${turn}`);
+          const beyond: number = Math.max(0, Math.abs(z) - length / 2);
+          assert.ok(
+            Math.abs(Math.hypot(x, beyond) - turn) < 1e-6,
+            `k=${k} side=${side} off track: x=${x}, z=${z}, turn=${turn}`,
+          );
         }
       }
     }

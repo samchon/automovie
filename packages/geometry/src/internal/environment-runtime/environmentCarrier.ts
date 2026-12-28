@@ -511,7 +511,7 @@ export function environmentCarrier(
     const sill: IAutoMovieRigidTransform = world(edgeOf(stand, stand.at));
     if (
       Math.max(Math.abs(sill.rotation.x), Math.abs(sill.rotation.z)) >
-      weldDistance(1)
+      STOP_LEAN_NOISE
     )
       fail(["stops", stop.id], "The car's edge leans there, so what stands before it is laid level");
     const level = uprightFrame(sill);
@@ -685,8 +685,11 @@ export function environmentCarrier(
       ...slabs.map(({ box }) => box),
       ...outlines.map(({ min, max }) => ({ min: { ...min, z: 0 }, max: { ...max, z: length / count } })),
     ]);
-    const eps: number = placeWeldDistance(
-      slabs.map((slab) => slab.frame.position).concat({ x: length, y: 0, z: 0 }),
+    const eps: number = Math.max(
+      placeWeldDistance(
+        slabs.map((slab) => slab.frame.position).concat({ x: length, y: 0, z: 0 }),
+      ),
+      INTRUSION_NOISE,
     );
     for (const [i, row] of cars.entries()) for (
       const [j, other] of
@@ -813,3 +816,9 @@ export function environmentCarrier(
     builder.built(key, frame, scene, shapes, finish.material);
   }
 }
+
+/** Quaternion pitch/roll threshold (~0.0011 deg) separating parallel-transport noise from a genuine banked stop. */
+const STOP_LEAN_NOISE: number = 1e-5;
+
+/** Structural intrusion floor (1 um) separating sub-nanometre chord-interpolation noise from real landing overlap. */
+const INTRUSION_NOISE: number = 1e-6;

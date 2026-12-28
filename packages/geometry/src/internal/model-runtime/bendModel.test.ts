@@ -740,20 +740,18 @@ describe("bendModel", (): void => {
       physics: null,
       stands: false,
     };
-    placeModel(
+    const placed = placeModel(
       input,
       (shape, physical, index) =>
         issues.take(modelForms({ shape, physical }), ["parts", index, "shape"]),
       issues,
     );
-    assert.ok(
-      issues.errors.some(
-        (finding) =>
-          finding.producer === "model.bend" &&
-          /Unrepresentable hinge travel/.test(finding.reason),
-      ),
-      `expected model.bend finding, got ${JSON.stringify(issues.errors)}`,
-    );
+    // The unbent part forms are retained alongside the exact ordered model.bend error.
+    const barPlacement = placed.placed.get("bar");
+    assert.ok(barPlacement !== undefined && barPlacement.forms.length > 0 && barPlacement.bend === undefined);
+    assert.equal(issues.errors.length, 1);
+    assert.equal(issues.errors[0]!.producer, "model.bend");
+    assert.match(issues.errors[0]!.reason, /Unrepresentable hinge travel/);
   });
 
   test("wrap bend on extreme-aspect-ratio ellipses keeps single-revolution turn at 360 deg without spurious 2pi jumps", (): void => {

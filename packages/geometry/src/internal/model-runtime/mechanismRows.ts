@@ -261,6 +261,7 @@ export function mechanismRows(
     if (driver.travel === undefined || minimum === null || maximum === null)
       throw new RangeError(`${leader.id} or ${follower.id} must state its range`);
     const turns: boolean = jointTraits(followed).turns;
+    const driverTurns: boolean = jointTraits(driver).turns;
     const { rows, stops }: IClosure.IResult = closureRows({
       solve: explicit?.(leads),
       miss: leads ? miss : (lead, follow) => miss(follow, lead),
@@ -269,6 +270,7 @@ export function mechanismRows(
       met,
       most: turns ? TURN * (180 / Math.PI) : Infinity,
       probe: PROBE,
+      ...(driverTurns ? { maxStep: 45 } : {}),
     });
     const dead = (at: number): string =>
       `${driver.id} cannot lead ${followed.id} beyond ${at}, where the two stand at a dead centre or out of reach`;

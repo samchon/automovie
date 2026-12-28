@@ -23,7 +23,7 @@ function crankAndSlider(crank: number, rod: number, travel: number): IClosure & 
   };
 }
 
-/** Check that the loop is closed at the rows and stays within its opening between them. */
+/** Check that the loop is closed at the rows and stays strictly within its opening between them. */
 function assertClosed({ miss, within, met }: IClosure, rows: readonly IClosure.Row[]): void {
   for (const [index, [to, end]] of rows.entries()) {
     assert.ok(Math.abs(miss(to, end)) <= met, `${miss(to, end)} m open at ${to}`);
@@ -31,7 +31,7 @@ function assertClosed({ miss, within, met }: IClosure, rows: readonly IClosure.R
     const [from, start] = rows[index - 1]!;
     assert.ok(to > from);
     for (let part: number = 0.1; part < 1; part += 0.1)
-      assert.ok(Math.abs(miss(from + part * (to - from), start + part * (end - start))) <= 1.1 * within);
+      assert.ok(Math.abs(miss(from + part * (to - from), start + part * (end - start))) <= within);
   }
 }
 
@@ -54,6 +54,19 @@ describe("The rows of a closed loop", () => {
     assert.ok(rows.length <= 9, `expected <= 9 linear rows, got ${rows.length}`);
     assert.ok(calls <= 4 + 3 * (rows.length - 1), `${calls} probes for ${rows.length} rows`);
     assert.ok(calls <= 32, `expected <= 32 probes on linear linkage, got ${calls}`);
+    // Positive control: setting maxStep = 90 / 32 matches prior 32-span probe count (100 probes).
+    let oldCalls: number = 0;
+    const oldLoop = {
+      ...loop,
+      miss: (driver: number, followed: number): number => {
+        ++oldCalls;
+        return followed - driver / 2;
+      },
+      maxStep: 90 / 32,
+    };
+    const oldResult = closureRows(oldLoop);
+    assert.equal(oldResult.rows.length, 33);
+    assert.ok(calls < oldCalls / 3, `expected >3x fewer probes (${calls} vs ${oldCalls})`);
   });
 
   test("a loop without a dead centre is followed to its end with a few readings for each row", () => {
@@ -167,5 +180,37 @@ describe("The rows of a closed loop", () => {
     assert.ok(half !== undefined, "expected exact knot at end / 2 = 15 deg");
     assert.ok(Math.abs(half[1] - 2 * Math.sin(15 * RADIAN)) <= loop.met);
     assertClosed(loop, rows);
+  });
+
+  test("does not alias a multi-turn sine oscillation over [0, 5760] degrees", () => {
+    // With 8 spans and quarter probes alone, 5760/8 = 720 deg puts every quarter at a multiple of 180 deg.
+    for (const withSolve of [true, false] as const) {
+      const loop: IClosure = {
+        miss: (angle, rise) => Math.sin(angle * RADIAN) - rise,
+        ...(withSolve ? { solve: (angle: number): number => Math.sin(angle * RADIAN) } : {}),
+        ends: [0, 5760],
+        within: 1e-2,
+        met: 2e-12,
+        most: Infinity,
+        probe: 1e-5,
+      };
+      const { rows, stops } = closureRows(loop);
+      assert.deepEqual(stops, []);
+      assert.equal(rows.at(-1)![0], 5760);
+      assertClosed(loop, rows);
+      // Independently sample every 90-degree extremum across all 16 revolutions by linear interpolation of rows.
+      let rowIdx: number = 0;
+      for (let deg: number = 90; deg < 5760; deg += 180) {
+        while (rowIdx + 1 < rows.length && rows[rowIdx + 1]![0] < deg) ++rowIdx;
+        const [a, ya] = rows[rowIdx]!;
+        const [b, yb] = rows[rowIdx + 1]!;
+        const interp: number = ya + ((deg - a) / (b - a)) * (yb - ya);
+        const exact: number = Math.sin(deg * RADIAN);
+        assert.ok(
+          Math.abs(exact - interp) <= loop.within,
+          `withSolve=${withSolve} aliased at ${deg} deg: interp=${interp} vs exact=${exact}`,
+        );
+      }
+    }
   });
 });

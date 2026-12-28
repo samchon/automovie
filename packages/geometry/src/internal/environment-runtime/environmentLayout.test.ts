@@ -362,6 +362,38 @@ test("a carrier links its neighbouring stops on any way, level or not", (): void
     stops: [{ id: "far", at: 15, site: "deck", gap: 0.2, landing }, { id: "near", at: 5, site: "deck", gap: 0.2, landing }] } }], models);
   assert.deepEqual(faults.map(({ segments }) => segments.slice(-3)), [["stops", "near", "landing"]]);
   assert.match(faults[0]!.message, /in the way of the car/);
+
+  // A closed reflection-symmetric 3D climbing/banked ride has level boarding stops and zero false intrusions.
+  const ridePoints = [
+    { x: 0, y: 1, z: 0 },
+    { x: 0, y: 1, z: 12 },
+    { x: 0, y: 1, z: 18 },
+    { x: -8, y: 3, z: 26 },
+    { x: -16, y: 4, z: 18 },
+    { x: -16, y: 4, z: -6 },
+    { x: -8, y: 3, z: -14 },
+    { x: 0, y: 1, z: -6 },
+  ] as const;
+  const rideWay = {
+    points: [...ridePoints],
+    closed: true,
+    tilt: [0, 0, 0, -25, -25, -25, -25, 0],
+  };
+  const ride = laid([{ type: "place", id: "ferry", content: { type: "carrier",
+    way: rideWay,
+    cars: [{ id: "carrier", model, rest: 10 }],
+    stops: [
+      { id: "entry", at: 3, site: "deck", gap: 0.1, landing: { length: 3, depth: 1.5, thickness: 0.18, finish: { color: "#888888" } } },
+      { id: "exit", at: 8, site: "deck", gap: 0.1, landing: { length: 3, depth: 1.5, thickness: 0.18, finish: { color: "#888888" } } },
+    ] } }], models);
+  assert.deepEqual(ride.faults.map(({ message }) => message), [], JSON.stringify(ride.faults));
+
+  // Positive control: a genuinely banked stop still reports that the car's edge leans.
+  const tilted = laid([{ type: "place", id: "ferry", content: { type: "carrier",
+    way: { ...rideWay, tilt: [5, 5, 0, -25, -25, -25, -25, 0] },
+    cars: [{ id: "carrier", model, rest: 10 }],
+    stops: [{ id: "entry", at: 3, site: "deck", gap: 0.1, landing }] } }], models);
+  assert.ok(tilted.faults.some(({ message }) => /edge leans/.test(message)), JSON.stringify(tilted.faults));
 });
 
 test("a placement cycle appears once alongside independent bad dimensions", (): void => {

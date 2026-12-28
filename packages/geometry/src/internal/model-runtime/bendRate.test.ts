@@ -20,7 +20,7 @@ test("one metre of chord travel turns a unit link by sixty degrees on either sid
   // The bisector holds both links at half the hinge angle.
   assert.ok(Math.abs(bendRate(links, [0, 1], axis, { hinge: 1 }, 1) - 120) < 1e-9);
   assert.ok(Math.abs(bendRate(links, [0, -2], axis, { hinge: 1 }, 1) - 60) < 1e-9);
-  // Both ends held measures only the height of the middle point.
+  // Both ends held measures only the height of the middle point; verify both composed tip displacement and twist.
   const bothRate: number = bendRate(links, [0, 1], axis, "both", 0.5);
   assert.ok(Math.abs(bothRate - 60) <= 0.5, `held=both rate ${bothRate} vs 60`);
   assert.ok(Math.abs(Math.sin((bothRate * Math.PI) / 360) - 0.5) <= 0.005 * 0.5);
@@ -63,12 +63,6 @@ test("a far bend is reached in long steps, and none passes the first place that 
     }
     return 0.5 * (lo + hi);
   };
-  // Verify at / below / above policy boundary behavior (inclusive 0.5% and 0.5 deg).
-  assert.equal(passesBendPolicy(0.0049, 1, 0.49), true);
-  assert.equal(passesBendPolicy(0.005, 1, 0.5), true);
-  assert.equal(passesBendPolicy(0.0051, 1, 0.5), false);
-  assert.equal(passesBendPolicy(0.005, 1, 0.51), false);
-
   let anyNonZeroApprox: boolean = false;
   let totalFastTries: number = 0;
   let totalStrictTries: number = 0;
@@ -122,6 +116,43 @@ test("a far bend is reached in long steps, and none passes the first place that 
     totalFastTries < totalStrictTries,
     `expected reduced work vs 1e-12 control (${totalFastTries} vs ${totalStrictTries})`,
   );
+});
+
+test("finds the first root inside a narrow double-root peak, resolves tangency and rejects unreachable neighbor", (): void => {
+  // Long fixed link (length 40) + two unit moving links:
+  // farthest tip travel squared is 10 - 2*cos(rate) - 8*cos^2(rate), peak sqrt(10.125) at rate = acos(-1/8) (~97.18 deg).
+  const witness = [0, 40, 41, 42].map((x) => ({ x, y: 0, z: 0 }));
+  const weights: readonly number[] = [0, 1, 1];
+  const tipTravel = (rate: number): number => {
+    const rad: number = (rate * Math.PI) / 180;
+    const dx: number = Math.cos(rad) + Math.cos(2 * rad) - 2;
+    const dy: number = Math.sin(rad) + Math.sin(2 * rad);
+    return Math.hypot(dx, dy);
+  };
+  const peakWay: number = Math.sqrt(10.125);
+  const peakRate: number = (Math.acos(-1 / 8) * 180) / Math.PI;
+
+  // 1. way = 3.1813 lies inside (95 deg, 100 deg): both 95 deg and 100 deg miss, while first root is ~95.84 deg.
+  const target: number = 3.1813;
+  let lo: number = 90;
+  let hi: number = peakRate;
+  for (let i: number = 0; i < 64; ++i) {
+    const mid: number = 0.5 * (lo + hi);
+    if (tipTravel(mid) < target) lo = mid;
+    else hi = mid;
+  }
+  const exactFirstRate: number = 0.5 * (lo + hi);
+  const foundRate: number = bendRate(witness, weights, axis, 0, target);
+  assert.ok(foundRate <= peakRate, `jumped past peak ${peakRate} to second root ${foundRate}`);
+  assert.ok(Math.abs(foundRate - exactFirstRate) * 2 <= 0.5, `total twist err ${Math.abs(foundRate - exactFirstRate) * 2} deg`);
+  assert.ok(Math.abs(tipTravel(foundRate) - target) <= 0.005 * target, `tip err ${Math.abs(tipTravel(foundRate) - target)}`);
+
+  // 2. Near-tangency peak is reachable without throwing.
+  const tangentRate: number = bendRate(witness, weights, axis, 0, peakWay - 1e-9);
+  assert.ok(Math.abs(tangentRate - peakRate) * 2 <= 0.5, `tangent rate ${tangentRate} vs peak ${peakRate}`);
+
+  // 3. True unreachable neighbor strictly above sqrt(10.125) throws.
+  assert.throws(() => bendRate(witness, weights, axis, 0, peakWay + 1e-6), /too short/u);
 });
 
 test("refuses coincident ends, a rigid chain and an unreachable travel", (): void => {
