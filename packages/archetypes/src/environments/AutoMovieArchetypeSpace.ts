@@ -149,11 +149,11 @@ export namespace AutoMovieArchetypeSpace {
     /** Entry identifier for the lift within `layout`; defaults to `"lift"`. */
     readonly liftId?: string;
 
-    /** Lift stops, rest state, clearances and car configuration. */
+    /** Lift stops, rest state, clearances and the caller's car, landing doors and call plate. */
     readonly lift: AutoMovieArchetypeEnvironment.ILiftProps;
 
-    /** Seed drawing free car dimensions. */
-    readonly seed: number;
+    /** Optional seed forwarded to the layout declaration. */
+    readonly seed?: number;
   }
 
   /** One named bridge, ramp or stair passage entry within a passage space. */

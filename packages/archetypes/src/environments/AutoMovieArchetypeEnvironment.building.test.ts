@@ -15,13 +15,29 @@ import { afterAll, describe, test } from "vitest";
 afterAll(() => environmentCompiler.close());
 
 import { requireArchetypeFixture } from "../internal/test/archetypes/requireArchetypeFixture";
+import { AutoMovieArchetypeDoor } from "../models/architecture/building/AutoMovieArchetypeDoor";
 import { AutoMovieArchetypeSaloonDoor } from "../models/architecture/building/AutoMovieArchetypeSaloonDoor";
+import { AutoMovieArchetypeWindow } from "../models/architecture/building/AutoMovieArchetypeWindow";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
 import { BUILDING_INPUTS } from "../executable/cases/internal/BUILDING_INPUTS";
 import { AutoMovieArchetypeEnvironment } from "./AutoMovieArchetypeEnvironment";
 import { requireDrawnFaults } from "../executable/cases/internal/requireDrawnFaults";
 
 /** Walls and slabs of a level plan. */
 const SHELL = { color: "#c1b7a5", wallThickness: 0.15, slabThickness: 0.18 } as const;
+
+/** A lever door as what fills an opening, open by so many degrees and closed at none. */
+function doorFill(
+  hinge?: number, params: Parameters<typeof AutoMovieArchetypeDoor.part>[0] = {},
+): AutoMovieArchetypeEnvironment.IBuildingFilledOpening["fill"] {
+  return {
+    type: "model",
+    model: AutoMovieArchetypePart.use(AutoMovieArchetypeDoor.part({ hinge: "right", hardware: "lever", ...params })),
+    aperture: "aperture",
+    joints: ["hinge"],
+    ...(hinge === undefined ? {} : { values: { hinge } }),
+  };
+}
 
 /** Two rooms, a door standing open between them and a window outdoors. */
 const HOUSE: AutoMovieArchetypeEnvironment.IBuildingProps = {
@@ -44,10 +60,9 @@ const HOUSE: AutoMovieArchetypeEnvironment.IBuildingProps = {
         {
           id: "door",
           kind: "door",
-          door: { hinge: "right", hardware: "lever" },
+          fill: doorFill(90),
           between: { from: "hall", to: "study" },
           offset: 0,
-          open: 90,
         },
         {
           id: "view",
@@ -82,9 +97,7 @@ function compose(
 function declare(
   props: AutoMovieArchetypeEnvironment.IBuildingProps = HOUSE,
 ): IAutoMovieEnvironmentContent {
-  return AutoMovieArchetypeEnvironment.building(undefined,
-      props,
-    );
+  return AutoMovieArchetypeEnvironment.building(props);
 }
 
 function stand(): IAutoMovieCompiledEnvironment {
@@ -96,13 +109,10 @@ function stand(): IAutoMovieCompiledEnvironment {
   return result.value;
 }
 
-/** The joints that open what fills an opening, with their units and declared values. */
+/** The joints of the model itself that open what fills an opening, with their units. */
 function leaves(
-  content: IAutoMovieEnvironmentContent, environment: IAutoMovieCompiledEnvironment, id: string,
-): { id: string; unit: string; value: number | null }[] {
-  assert.ok(content.type === "building");
-  const { fill } = content.levels[0]!.openings!.find((opening) => opening.id === id)!;
-  assert.ok(fill.type === "model");
+  environment: IAutoMovieCompiledEnvironment, id: string,
+): { id: string; unit: string }[] {
   const { entryId, jointIds } = requireArchetypeFixture(
     environmentCompiler.environment.fixture({ environment, path: ["house", "ground", id] }),
   );
@@ -111,7 +121,6 @@ function leaves(
   return jointIds.map((joint) => ({
     id: joint,
     unit: joints.find((row) => row.id === joint)!.axes[0]!.unit,
-    value: fill.values?.[joint] ?? null,
   }));
 }
 
@@ -129,7 +138,7 @@ describe("AutoMovieArchetypeEnvironment.building openings", (): void => {
 
   test("moves the door's leaf by the one joint of the model that fills it", (): void => {
     assert.equal(opening("door").fill, "ground/door");
-    assert.deepEqual(leaves(declare(), environment, "door"), [{ id: "leaf", unit: "deg", value: 90 }]);
+    assert.deepEqual(leaves(environment, "door"), [{ id: "drawn:hinge", unit: "deg" }]);
     assert.equal(building.elements.filter(({ id }) => id === "ground/door").length, 1);
   });
 
@@ -149,12 +158,25 @@ describe("AutoMovieArchetypeEnvironment.building openings", (): void => {
       levels: [{
         ...level,
         openings: level.openings!.map((opening): AutoMovieArchetypeEnvironment.IBuildingOpening =>
-          opening.door !== undefined
-            ? { ...opening, door: { kind: "sliding", hinge: "right", width: 0.9, height: 2.1 }, open: 0.8 }
+          opening.fill !== undefined
+            ? {
+                ...opening,
+                fill: {
+                  type: "model", aperture: "aperture", joints: ["slide"], values: { slide: 0.8 },
+                  model: AutoMovieArchetypePart.use(
+                    AutoMovieArchetypeDoor.part({ kind: "sliding", hinge: "right", width: 0.9, height: 2.1 }),
+                  ),
+                },
+              }
             : opening.id === "view"
               ? {
                   id: opening.id, kind: "window", between: opening.between, offset: 0, edge: opening.edge!, sill: 0.9,
-                  window: { kind: "hung", width: 1, height: 1.2, mass: 40, travel: 0.4 }, open: 0.3,
+                  fill: {
+                    type: "model", aperture: "aperture", joints: ["sash"], values: { sash: 0.3 },
+                    model: AutoMovieArchetypePart.use(
+                      AutoMovieArchetypeWindow.part({ kind: "hung", width: 1, height: 1.2, mass: 40, travel: 0.4 }),
+                    ),
+                  },
                 }
               : opening),
       }],
@@ -162,9 +184,11 @@ describe("AutoMovieArchetypeEnvironment.building openings", (): void => {
     const result = compose([{ id: "house", type: "place", content }]);
     assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
     const built = requireArchetypeFixture(environmentCompiler.environment.spaceLayers(result.value))[0]!;
-    for (const [id, joint, open, width] of [["door", "leaf", 0.8, 0.9 + 2 * 0.05], ["view", "sash", 0.3, 1 + 2 * 0.1]] as const) {
+    // The door that has slid 0.8 m of its 0.9 m leaves a way between its rooms.
+    assert.deepEqual(built.connectors.map(({ id }) => id), ["ground/door"]);
+    for (const [id, joint, width] of [["door", "slide", 0.9 + 2 * 0.05], ["view", "sash", 1 + 2 * 0.1]] as const) {
       const hole = built.openings.find((entry) => entry.id === `ground/${id}`)!;
-      assert.deepEqual(leaves(content, result.value, id), [{ id: joint, unit: "m", value: open }]);
+      assert.deepEqual(leaves(result.value, id), [{ id: `drawn:${joint}`, unit: "m" }]);
       const across = hole.profile!.outline.map(({ x }) => x);
       assert.ok(nclose(Math.max(...across) - Math.min(...across), width, 1e-9), `${id} ${across}`);
     }
@@ -178,7 +202,7 @@ describe("AutoMovieArchetypeEnvironment.building openings", (): void => {
       levels: [{
         ...level,
         openings: level.openings!.map((opening): AutoMovieArchetypeEnvironment.IBuildingOpening =>
-          opening.door !== undefined
+          opening.fill !== undefined
             ? {
                 id: opening.id, kind: "door", between: opening.between, offset: 0,
                 fill: {
@@ -193,7 +217,7 @@ describe("AutoMovieArchetypeEnvironment.building openings", (): void => {
     });
     const result = compose([{ id: "house", type: "place", content }]);
     assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
-    const moved = leaves(content, result.value, "door");
+    const moved = leaves(result.value, "door");
     assert.deepEqual(moved.map(({ id }) => id).sort(), [...joints]);
     assert.ok(moved.every(({ unit }) => unit === "deg"));
   });
@@ -229,14 +253,12 @@ describe("AutoMovieArchetypeEnvironment.building openings", (): void => {
     );
   });
 
-  test("stands a house whose open door and flight join rooms, and draws each door from its name", (): void => {
+  test("stands a house whose open door and flight join rooms, and no closed door", (): void => {
     const hall = {
       type: "rectangle",
       value: { x: 0, z: 0, width: 6, depth: 4 },
     } as const;
-    const house = (
-      door: Partial<AutoMovieArchetypeEnvironment.IBuildingDoorOpening> = {},
-    ): AutoMovieArchetypeEnvironment.IBuildingProps => ({
+    const house = (degrees?: number): AutoMovieArchetypeEnvironment.IBuildingProps => ({
       ...SHELL,
       levels: [
         {
@@ -253,10 +275,9 @@ describe("AutoMovieArchetypeEnvironment.building openings", (): void => {
             {
               id: "door",
               kind: "door",
-              door: { hinge: "right", hardware: "lever" },
+              fill: doorFill(degrees),
               between: { from: "hall", to: "office" },
               offset: 0,
-              ...door,
             },
           ],
         },
@@ -273,16 +294,10 @@ describe("AutoMovieArchetypeEnvironment.building openings", (): void => {
         },
       ],
     });
-    const draw = (
-      door?: Partial<AutoMovieArchetypeEnvironment.IBuildingDoorOpening>,
-    ) =>
-      AutoMovieArchetypeEnvironment.building(undefined, house(door), 5);
-    const built = (
-      door?: Partial<AutoMovieArchetypeEnvironment.IBuildingDoorOpening>,
-    ) => {
+    const built = (degrees?: number) => {
       const result = compileEnvironment({
         id: "town",
-        entries: [{ id: "house", type: "place", content: draw(door) }],
+        entries: [{ id: "house", type: "place", content: declare(house(degrees)) }],
       });
       assert.ok(
         result.success,
@@ -292,7 +307,7 @@ describe("AutoMovieArchetypeEnvironment.building openings", (): void => {
     };
     const connectors = (environment: IAutoMovieCompiledEnvironment) =>
       requireArchetypeFixture(environmentCompiler.environment.spaceLayers(environment))[0]!.connectors;
-    const open = built({ open: 90 });
+    const open = built(90);
     assert.deepEqual(
       connectors(open).map(({ id, spaces }) => [id, ...spaces]),
       [
@@ -304,9 +319,7 @@ describe("AutoMovieArchetypeEnvironment.building openings", (): void => {
       connectors(built()).map(({ id }) => id),
       ["stairs/main"],
     );
-    assert.deepEqual(leaves(draw({ open: 90 }), open, "door"), [{ id: "leaf", unit: "deg", value: 90 }]);
-    assert.deepEqual(draw(), draw());
-    assert.notDeepEqual(draw({ id: "other" }), draw());
+    assert.deepEqual(leaves(open, "door"), [{ id: "drawn:hinge", unit: "deg" }]);
   });
 });
 
@@ -497,7 +510,7 @@ describe("AutoMovieArchetypeEnvironment.building faults", (): void => {
     ],
   ] satisfies [
     string,
-    Parameters<typeof AutoMovieArchetypeEnvironment.building>[1],
+    AutoMovieArchetypeEnvironment.IBuildingProps,
     string,
   ][]) {
     test(`reports ${name} by name`, (): void => {
@@ -512,97 +525,32 @@ describe("AutoMovieArchetypeEnvironment.building faults", (): void => {
     });
   }
 
-  test("reports a door family option and a turn past the hinge", (): void => {
-    const base = {
-      ...SHELL,
-      levels: [
-        {
+  test("reports what is wrong with a door, and a turn past its hinge, at every opening of it", (): void => {
+    const faultsOf = (fill: ReturnType<typeof doorFill>, ...ids: string[]) =>
+      requireDrawnFaults(compose([{ id: "house", type: "place", content: declare({
+        ...SHELL,
+        levels: [{
           id: "ground",
           height: 2.8,
-          rooms: {
-            hall: {
-              type: "rectangle" as const,
-              value: { x: 0, z: 0, width: 6, depth: 4 },
-            },
-          },
-          openings: [
-            {
-              id: "door",
-              kind: "door" as const,
-              door: { hinge: "right" as const, hardware: "lever" as const },
-              between: { from: "hall", to: null },
-              edge: { from: { x: 0, z: 0 }, to: { x: 6, z: 0 } },
-              offset: 0,
-            },
-          ],
-        },
-      ],
-    };
-    const invalid = AutoMovieArchetypeEnvironment.building(undefined, {
-      ...base,
-      levels: [
-        {
-          ...base.levels[0]!,
-          openings: [
-            {
-              ...base.levels[0]!.openings[0]!,
-              door: { hinge: "right" as const, hardware: "lever" as const, latchTurn: -1 },
-            },
-          ],
-        },
-      ],
-    }, 5);
-    const family = compose([{
-      id: "house",
-      type: "place",
-      content: invalid,
-    }]);
-    const familyFaults = requireDrawnFaults(family);
-    const turns = (faults: typeof familyFaults): string[] =>
-      faults.map(({ path }) => path).filter((path) => /latchTurn$/.test(path));
-    const [turn, ...others] = turns(familyFaults);
-    assert.ok(turn !== undefined && others.length === 0, turns(familyFaults).join());
-    // What follows from the turn is named beside it, inside the same door.
-    const ofDoor = turn.slice(0, turn.indexOf(".openings.door.") + ".openings.door.".length);
-    assert.ok(familyFaults.every(({ path }) => path.startsWith(ofDoor)), ofDoor);
-    assert.equal(invalid.type, "building");
-    const level = invalid.levels[0]!;
-    const door = level.openings![0]!;
-    const fill = door.fill;
-    assert.equal(fill.type, "model");
-    const model = fill.model;
-    if ("part" in model || model.type === "reference") assert.fail("Expected an inline door");
-    const ref = { type: "reference" as const, target: model.type, id: model.id, location: model.location };
-    const repeated = compose([{
-      id: "house", type: "place", location: model.location,
-      content: { ...invalid, levels: [{ ...level, openings: [
-        door, ...["east", "west"].map((id) => ({ ...door, id, fill: { ...fill, model: ref } })),
-      ] }] },
-    }]);
-    const repeatedFaults = requireDrawnFaults(repeated);
-    assert.deepEqual(turns(repeatedFaults).sort(), ["door", "east", "west"].map((id) =>
-      turn.replace(".openings.door.", ".openings." + id + ".")));
-    const far = compose([
-      {
-        id: "house",
-        type: "place", content: declare({
-          ...base,
-          levels: [
-            {
-              ...base.levels[0]!,
-              openings: [
-                { ...base.levels[0]!.openings[0]!, open: 179 },
-              ],
-            },
-          ],
-        }),
-      },
-    ]);
-    const farFaults = requireDrawnFaults(far);
-    assert.match(
-      farFaults[0]!.path,
-      /^\$\.entries\.house\.content\.levels\.ground\.openings\.door\./,
+          rooms: { hall: { type: "rectangle", value: { x: 0, z: 0, width: 6, depth: 4 } } },
+          openings: ids.map((id, index) => ({
+            id, kind: "door", fill, between: { from: "hall", to: null },
+            edge: { from: { x: 0, z: 0 }, to: { x: 6, z: 0 } }, offset: index * 1.5 - 1.5,
+          })),
+        }],
+      }) }]));
+    const at = (id: string): string => `$.entries.house.content.levels.ground.openings.${id}.`;
+    const turns = (faults: ReturnType<typeof faultsOf>): string[] =>
+      faults.map(({ path }) => path).filter((path) => path.includes("latchTurn")).sort();
+    const broken = doorFill(undefined, { latchTurn: -1 });
+    const one = faultsOf(broken, "door");
+    assert.ok(turns(one).length > 0 && one.every(({ path }) => path.startsWith(at("door"))), JSON.stringify(one));
+    assert.deepEqual(
+      turns(faultsOf(broken, "door", "east", "west")),
+      ["door", "east", "west"].flatMap((id) => turns(one).map((path) => path.replace(at("door"), at(id)))),
     );
+    const far = faultsOf(doorFill(179), "door");
+    assert.equal(far[0]!.path, at("door") + "fill.values.hinge");
   });
 
   test("fills an opening by what is given for it, whatever it is called, and keeps its cut", (): void => {

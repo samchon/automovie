@@ -49,9 +49,10 @@ function landingsFollow(): IStagedCase {
   return {
     name: "conveyance-lift-landings",
     stage: () => {
-      const { cars, stops: landings, couplings = [] } = AutoMovieArchetypeEnvironment.lift(undefined, {
-        stops, rest: { stop: "lobby", doors: "closed" }, gap, landingDepth: 1.5, car: { mass: 750, wall, leaf: 0.03 },
-      }, 1);
+      const { cars, stops: landings, couplings = [] } = AutoMovieArchetypeEnvironment.lift({
+        ...AutoMovieArchetypeElevator.lift({ mass: 750, wall, leaf: 0.03 }, 1),
+        stops, rest: { stop: "lobby", doors: "closed" }, gap, landingDepth: 1.5, build: { wall, slab: wall },
+      });
       const [cab, fill] = [cars[0]?.model, landings?.[0]?.doors?.fill];
       assure(
         cab !== undefined && !("part" in cab) && cab.type === "model" &&

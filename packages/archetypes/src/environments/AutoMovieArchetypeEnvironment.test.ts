@@ -17,6 +17,8 @@ import { afterAll, describe, test } from "vitest";
 afterAll(() => environmentCompiler.close());
 
 import { FURNITURE_INPUTS } from "../executable/cases/internal/FURNITURE_INPUTS";
+import { AutoMovieArchetypeDoor } from "../models/architecture/building/AutoMovieArchetypeDoor";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeStorage } from "../models/furniture/AutoMovieArchetypeStorage";
 import { AutoMovieArchetypeEnvironment } from "./AutoMovieArchetypeEnvironment";
 import { AutoMovieArchetypeEnvironmentFurnishing } from "./AutoMovieArchetypeEnvironmentFurnishing";
@@ -28,6 +30,14 @@ type Views = Readonly<Record<string, (seconds: number) => IAutoMovieRenderDrawVi
 const LIMITS: IAutoMovieEnvironmentRoomViews.ILimits = {
   spacing: 0.5, reach: { minimum: 0.3, maximum: 8 }, incidence: (75 * Math.PI) / 180,
   field: (35 * Math.PI) / 180, clearance: 0.25, candidates: 48,
+};
+
+/** A closed lever door. */
+const DOOR: AutoMovieArchetypeEnvironment.IBuildingFilledOpening["fill"] = {
+  type: "model",
+  model: AutoMovieArchetypePart.use(AutoMovieArchetypeDoor.part({ hinge: "right", hardware: "lever" })),
+  aperture: "aperture",
+  joints: ["hinge"],
 };
 
 /** The distance from a point to a box, zero inside it. */
@@ -62,7 +72,7 @@ function prepare() {
       {
         id: "house",
         place: { offset: { x: 0, y: 0, z: 0 } },
-        type: "place", content: AutoMovieArchetypeEnvironment.building(undefined,
+        type: "place", content: AutoMovieArchetypeEnvironment.building(
             {
               color: "#c1b7a5",
               wallThickness: 0.15,
@@ -76,8 +86,8 @@ function prepare() {
                     bedroom: { type: "rectangle", value: { x: 5, z: 0, width: 4, depth: 4 } },
                   },
                   openings: [
-                    { id: "inner", kind: "door", door: { hinge: "right", hardware: "lever" }, between: { from: "living", to: "bedroom" }, offset: 0 },
-                    { id: "front", kind: "door", door: { hinge: "right", hardware: "lever" }, between: { from: "living", to: null }, offset: 0, edge: { from: { x: 0, z: 0 }, to: { x: 5, z: 0 } } },
+                    { id: "inner", kind: "door", fill: DOOR, between: { from: "living", to: "bedroom" }, offset: 0 },
+                    { id: "front", kind: "door", fill: DOOR, between: { from: "living", to: null }, offset: 0, edge: { from: { x: 0, z: 0 }, to: { x: 5, z: 0 } } },
                   ],
                 },
               ],
@@ -138,7 +148,7 @@ describe("AutoMovieArchetypeEnvironment doors", (): void => {
         id: "set",
         seed: 5,
         entries: [
-          { id: "house", type: "place", content: AutoMovieArchetypeEnvironment.building(undefined, {
+          { id: "house", type: "place", content: AutoMovieArchetypeEnvironment.building({
             color: "#c1b7a5",
             wallThickness: 0.15,
             slabThickness: 0.18,
@@ -146,7 +156,7 @@ describe("AutoMovieArchetypeEnvironment doors", (): void => {
               id: "ground",
               height: 2.8,
               rooms: { living: { type: "rectangle", value: { x: 0, z: 0, width: 5, depth: 4 } } },
-              openings: [{ id: "front", kind: "door", door: { hinge: "right", hardware: "lever" }, between: { from: "living", to: null },
+              openings: [{ id: "front", kind: "door", fill: DOOR, between: { from: "living", to: null },
                 offset: 0, edge: { from: { x: 0, z: 0 }, to: { x: 5, z: 0 } } }],
             }],
           }) },

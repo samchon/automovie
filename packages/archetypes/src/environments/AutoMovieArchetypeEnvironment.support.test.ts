@@ -19,6 +19,7 @@ import { AutoMovieArchetypeMirror } from "../models/architecture/interior/AutoMo
 import { AutoMovieArchetypeSeat } from "../models/furniture/AutoMovieArchetypeSeat";
 import { AutoMovieArchetypeTable } from "../models/furniture/AutoMovieArchetypeTable";
 import { AutoMovieArchetypeRock } from "../models/nature/AutoMovieArchetypeRock";
+import { AutoMovieArchetypeTree } from "../models/nature/AutoMovieArchetypeTree";
 import { AutoMovieArchetypeEnvironment } from "./AutoMovieArchetypeEnvironment";
 import { AutoMovieArchetypeEnvironmentFurnishing } from "./AutoMovieArchetypeEnvironmentFurnishing";
 
@@ -259,10 +260,14 @@ describe("AutoMovieArchetypeEnvironment support report", (): void => {
                     spacing: 5,
                     species: [
                       AutoMovieArchetypeEnvironment.tree({
-                        tree: {
-                          kind: "whiteOak",
+                        id: "oak",
+                        model: AutoMovieArchetypeTree.create({ kind: "whiteOak", id: "oak" }),
+                        trunk: { dimension: "dbh" },
+                        varied: {
+                          stature: { dimension: "height" },
+                          heights: { least: 24, most: 30 },
+                          trunks: { least: 0.91, most: 1.22 },
                         },
-                        varied: true,
                       }),
                     ],
                     variation: 1,

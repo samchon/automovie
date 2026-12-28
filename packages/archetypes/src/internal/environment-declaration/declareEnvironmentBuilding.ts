@@ -1,9 +1,7 @@
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieEnvironmentBuilding,
   IAutoMovieEnvironmentLevel,
   IAutoMovieEnvironmentOpening,
-  IAutoMovieEnvironmentOpeningFill,
   IAutoMovieEnvironmentOutline,
   IAutoMovieEnvironmentRoom,
 } from "@automovie/interface";
@@ -11,32 +9,13 @@ import type {
 import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
 import type { IAutoMovieArchetypeEnvironmentBuildingFootprint } from "../../environments/IAutoMovieArchetypeEnvironmentBuildingFootprint";
 import { BUILDING_FLOOR } from "./BUILDING_FLOOR";
-import { declareBuildingDoor } from "./declareBuildingDoor";
-import { declareBuildingWindow } from "./declareBuildingWindow";
+import { demandOpeningFill } from "./demandOpeningFill";
 import { finishOf } from "./finishOf";
 
-/**
- * A building of levels, as a declaration for the environment compiler.
- *
- * @param props Floor plans and stairs.
- * @param seed Explicit shared door seed. Omit to inherit distinct environment streams.
- * @returns The building and its inline opening declarations.
- */
+/** A building of levels, whose openings are empty or filled by what the caller supplies. */
 export function declareEnvironmentBuilding(
-  location: IAutoMovieCompilerLocation | undefined,
   props: AutoMovieArchetypeEnvironment.IBuildingProps,
-  seed?: number,
 ): IAutoMovieEnvironmentBuilding {
-  const declareFill = (
-    opening: AutoMovieArchetypeEnvironment.IBuildingOpening,
-  ): IAutoMovieEnvironmentOpeningFill =>
-    opening.fill !== undefined
-      ? opening.fill
-      : opening.door !== undefined
-        ? declareBuildingDoor(location, opening, seed)
-        : opening.window !== undefined
-          ? declareBuildingWindow(location, opening, props.wallThickness, seed)
-          : { type: "void", width: opening.width, height: opening.height };
   const levels: IAutoMovieEnvironmentLevel[] = props.levels.map(
     ({ id, elevation, height, rooms, openings }): IAutoMovieEnvironmentLevel => ({
       id,
@@ -59,7 +38,9 @@ export function declareEnvironmentBuilding(
           },
           along: { align: "center", offset: opening.offset },
           sill: opening.sill ?? 0,
-          fill: declareFill(opening),
+          fill: opening.fill === undefined
+            ? { type: "void", width: opening.width, height: opening.height }
+            : demandOpeningFill(opening.fill, opening.outline),
           ...(opening.outline === undefined ? {} : { outline: opening.outline }),
         }),
       ),

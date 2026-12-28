@@ -15,6 +15,8 @@ import * as THREE from "three";
 
 import { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
 import { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
+import { AutoMovieArchetypeDoor } from "../../models/architecture/building/AutoMovieArchetypeDoor";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
 import { ROOM_INPUTS } from "../cases/internal/ROOM_INPUTS";
 import { ENVIRONMENT_LAND_RECIPES } from "./ENVIRONMENT_LAND_RECIPES";
 import type { IArchetypeCaptureFault } from "./capture-subjects/IArchetypeCaptureFault";
@@ -191,6 +193,21 @@ function window(
   };
 }
 
+/** A lever door that stands open by `degrees`. */
+function doorFill(
+  degrees: number,
+): AutoMovieArchetypeEnvironment.IBuildingFilledOpening["fill"] {
+  return {
+    type: "model",
+    model: AutoMovieArchetypePart.use(
+      AutoMovieArchetypeDoor.part({ hinge: "right", hardware: "lever" }),
+    ),
+    aperture: "aperture",
+    joints: ["hinge"],
+    values: { hinge: degrees },
+  };
+}
+
 const HOUSE: IAutoMovieEnvironmentDeclaration = {
   type: "environment",
   id: "site",
@@ -235,7 +252,7 @@ const HOUSE: IAutoMovieEnvironmentDeclaration = {
     },
     {
       id: "house",
-      type: "place", content: AutoMovieArchetypeEnvironment.building(undefined,
+      type: "place", content: AutoMovieArchetypeEnvironment.building(
           {
             color: "#c1b7a5",
             wallThickness: 0.15,
@@ -253,11 +270,10 @@ const HOUSE: IAutoMovieEnvironmentDeclaration = {
                   {
                     id: "entrance",
                     kind: "door",
-                    door: { hinge: "right", hardware: "lever" },
+                    fill: doorFill(70),
                     between: { from: "hall", to: null },
                     edge: { from: { x: 0, z: 0 }, to: { x: 4, z: 0 } },
                     offset: -0.8,
-                    open: 70,
                   },
                   {
                     id: "arch",
@@ -271,10 +287,9 @@ const HOUSE: IAutoMovieEnvironmentDeclaration = {
                   {
                     id: "service",
                     kind: "door",
-                    door: { hinge: "right", hardware: "lever" },
+                    fill: doorFill(90),
                     between: { from: "hall", to: "kitchen" },
                     offset: 0,
-                    open: 90,
                   },
                   window("living-view", "living", { x: 10, z: 0 }, { x: 10, z: 5 }),
                   window("kitchen-view", "kitchen", { x: 10, z: 5 }, { x: 10, z: 9 }),
@@ -292,18 +307,17 @@ const HOUSE: IAutoMovieEnvironmentDeclaration = {
                   {
                     id: "bedroom-door",
                     kind: "door",
-                    door: { hinge: "right", hardware: "lever" },
+                    fill: doorFill(0),
                     between: { from: "landing", to: "bedroom" },
                     offset: 0,
                   },
                   {
                     id: "study-door",
                     kind: "door",
-                    door: { hinge: "right", hardware: "lever" },
+                    fill: doorFill(90),
                     between: { from: "landing", to: "study" },
                     // The wall's +X points away from the filing cabinet.
                     offset: 1.3,
-                    open: 90,
                   },
                   window("bedroom-view", "bedroom", { x: 10, z: 0 }, { x: 10, z: 5 }),
                   window("study-view", "study", { x: 10, z: 5 }, { x: 10, z: 9 }),
@@ -379,7 +393,7 @@ function gatehouse(
   return {
     id,
     place: { offset: { x, y, z } },
-    type: "place", content: AutoMovieArchetypeEnvironment.building(undefined,
+    type: "place", content: AutoMovieArchetypeEnvironment.building(
         {
           color: "#c1b7a5",
           wallThickness: 0.15,

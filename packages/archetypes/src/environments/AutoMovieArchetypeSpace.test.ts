@@ -20,9 +20,11 @@ import type {
   IAutoMovieStagingGroup,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
+import { types } from "node:util";
 import { test } from "vitest";
 
 import { requireArchetypeFixture } from "../internal/test/archetypes/requireArchetypeFixture";
+import { AutoMovieArchetypeElevator } from "../models/architecture/building/AutoMovieArchetypeElevator";
 import { AutoMovieArchetypePanel } from "../models/architecture/building/AutoMovieArchetypePanel";
 import { AutoMovieArchetypePart as A } from "../models/core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeEnvironment } from "./AutoMovieArchetypeEnvironment";
@@ -185,6 +187,12 @@ function detachableWheel(): IAutoMoviePartModel {
   );
 }
 
+/** The layout of a space alone, as an environment that binds its sizes. */
+function layoutAlone({ id, layout }: IAutoMoviePartSpace): IAutoMovieEnvironmentDeclaration {
+  assert.ok(layout !== undefined, `${id} has no layout`);
+  return { type: "environment", id, entries: [], space: { type: "space", id, layout, places: [] } };
+}
+
 /** Two-room building layout reserving one bare wall opening between hall and study. */
 function twoRoomLayout(
   openingWidth: number,
@@ -197,7 +205,7 @@ function twoRoomLayout(
       {
         id: "house",
         type: "place",
-        content: AutoMovieArchetypeEnvironment.building(undefined, {
+        content: AutoMovieArchetypeEnvironment.building({
           color: "#c1b7a5",
           wallThickness: 0.15,
           slabThickness: 0.18,
@@ -933,13 +941,11 @@ test("reuses an opening in independent rooms", () => {
 
     // 3. Compile both layouts through the public environment compiler and verify wall cuts, sills,
     //    stair connectors and single-floor isolation when only the upper floor changes.
-    assert.ok(westBuilding.layout !== undefined);
-    assert.ok(eastBuilding.layout !== undefined);
     const compiledWest = requireArchetypeFixture(
-      compiler.environment.compile(westBuilding.layout),
+      compiler.environment.compile(layoutAlone(westBuilding)),
     );
     const compiledEast = requireArchetypeFixture(
-      compiler.environment.compile(eastBuilding.layout),
+      compiler.environment.compile(layoutAlone(eastBuilding)),
     );
 
     const westGroundDoor = requireArchetypeFixture(
@@ -1143,6 +1149,323 @@ test("reuses an opening in independent rooms", () => {
   }
 });
 
+/** A flap in a wall that turns up about its upper edge, as of a serving hatch, metres. */
+function servingHatch(width: number, height: number): IAutoMoviePartAssembly {
+  return A.assemble({
+    base: "install",
+    uses: {
+      install: A.use(
+        A.frame(
+          { mount: port(0, 0, 0, "base"), lintel: { frame: { xyz: [0, height, 0], xyzw: [0, 0, -Math.SQRT1_2, Math.SQRT1_2] }, accepts: "support" } },
+          { mouth: { frame: frame(0, 0, 0), surface: { type: "rectangle", width, depth: 0.04 }, width, height } },
+        ),
+      ),
+      flap: A.use(
+        block(width, height, 0.04, {
+          edge: { frame: { xyz: [0, height / 2, 0], xyzw: [0, 0, -Math.SQRT1_2, Math.SQRT1_2] }, accepts: "base" },
+        }),
+      ),
+    },
+    joins: { raise: A.hinge(A.ref("install", "lintel"), A.ref("flap", "edge"), [0, 90]) },
+    ports: { mount: A.ref("install", "mount") },
+    sites: { mouth: A.ref("install", "mouth") },
+    controls: { raise: { joint: "raise" } },
+  });
+}
+
+test("binds an unlisted fill by its public names", () => {
+  const work: Map<string, number> = new Map();
+  const compiler = new AutoMovieCompiler({
+    capacity: 64 * 1024 * 1024,
+    brands: types,
+    observe: ({ type, name }) => {
+      if (type === "execute") work.set(name, (work.get(name) ?? 0) + 1);
+    },
+  });
+  type Fill = AutoMovieArchetypeEnvironment.IBuildingFilledOpening["fill"];
+  type Opening = Pick<
+    AutoMovieArchetypeEnvironment.IBuildingFilledOpening,
+    "id" | "fill" | "offset" | "sill" | "outline"
+  >;
+  try {
+    // A hall of 40 m whose openings lie in its one wall along z = 0.
+    const compile = (openings: readonly Opening[]) =>
+      compiler.environment.compile({
+        type: "environment",
+        id: "inn",
+        entries: [{
+          type: "place",
+          id: "house",
+          content: AutoMovieArchetypeEnvironment.building({
+            color: "#c1b7a5",
+            finish: { roughness: 1 },
+            floor: { color: "#8b8378", roughness: 1 },
+            wallThickness: 0.15,
+            slabThickness: 0.18,
+            levels: [{
+              id: "ground",
+              height: 2.8,
+              rooms: { hall: { type: "rectangle", value: { x: 0, z: 0, width: 40, depth: 4 } } },
+              openings: openings.map((opening) => ({
+                ...opening,
+                kind: "way",
+                between: { from: "hall", to: null },
+                edge: { from: { x: 0, z: 0 }, to: { x: 40, z: 0 } },
+              })),
+            }],
+          }),
+        }],
+      });
+    const saloon: Fill = {
+      type: "model",
+      model: A.use(framelessDoubleOpening(1.2, 2.1, 0.04)),
+      aperture: "passage",
+      joints: ["leftSwing", "rightSwing"],
+      values: { leftSwing: 90, rightSwing: -90 },
+    };
+    const hatch: Fill = {
+      type: "model",
+      model: A.use(servingHatch(0.9, 0.7)),
+      aperture: "mouth",
+      joints: ["raise"],
+    };
+
+    // Neither is of a listed family. Each hangs in a hole of its own size and names its own joints.
+    const place = requireArchetypeFixture(
+      compile([
+        { id: "bar", fill: saloon, offset: -3 },
+        { id: "kitchen", fill: hatch, offset: 3, sill: 1 },
+      ]),
+    );
+    const layer = requireArchetypeFixture(compiler.environment.spaceLayers(place))[0]!;
+    for (const [id, joints, width, height, sill] of [
+      ["bar", ["leftSwing", "rightSwing"], 1.2, 2.1, 0],
+      ["kitchen", ["raise"], 0.9, 0.7, 1],
+    ] as const) {
+      const fixture = requireArchetypeFixture(
+        compiler.environment.fixture({ environment: place, path: ["house", "ground", id] }),
+      );
+      assert.deepEqual([...fixture.jointIds].sort(), joints);
+      const hole = layer.openings.find((one) => one.id === `ground/${id}`)!.profile!.outline;
+      const across = hole.map(({ x }) => x);
+      const up = hole.map(({ y }) => y);
+      for (const [actual, expected] of [
+        [Math.max(...across) - Math.min(...across), width],
+        [Math.max(...up) - Math.min(...up), height],
+        [Math.min(...up), sill],
+      ] as const)
+        assert.ok(nclose(actual, expected, 1e-9), `${id}: ${actual} for ${expected}`);
+    }
+
+    // A part that calls its mount otherwise is mapped by its use.
+    const own: IAutoMoviePartAssembly = servingHatch(0.9, 0.7);
+    const foreign: IAutoMoviePartAssembly = { ...own, ports: { foot: own.ports!.mount! } };
+    requireArchetypeFixture(
+      compile([{
+        id: "kitchen", offset: 0, sill: 1,
+        fill: { ...hatch, model: A.use(foreign, { slot: { names: { ports: { mount: "foot" } } } }) },
+      }]),
+    );
+
+    // An unknown name is told where it is bound, with the names that the part publishes.
+    const at = "$.entries.house.content.levels.ground.openings.kitchen.fill.model.slot.demand.";
+    for (const [fill, path, asked, published] of [
+      [{ ...hatch, model: A.use(foreign) }, "mount", "mount", ["foot"]],
+      [{ ...hatch, aperture: "passage" }, "sites.passage", "passage", ["mouth"]],
+      [{ ...hatch, joints: ["rise"] }, "controls.rise", "rise", ["raise"]],
+    ] as const) {
+      const told = compile([{ id: "kitchen", fill, offset: 0, sill: 1 }]);
+      assert.ok(!told.success && told.value !== null, asked);
+      const [cause, ...others] = told.errors
+        .filter((error) => error.path === at + path)
+        .flatMap(({ causes }) => causes ?? []);
+      assert.ok(cause !== undefined && others.length === 0, JSON.stringify(told.errors));
+      assert.deepEqual(
+        [cause.kind, cause.value, cause.feasible],
+        ["reference", asked, { kind: "alternatives", values: published }],
+      );
+    }
+
+    // A leaf of 1.2 m in a cut of 0.9 m: both widths are told, and neither changes.
+    const outline = [
+      { x: -0.45, y: 0 }, { x: 0.45, y: 0 }, { x: 0.45, y: 2.1 }, { x: -0.45, y: 2.1 },
+    ];
+    const tight = compile([{ id: "kitchen", offset: 0, outline, fill: { ...hatch, model: A.use(servingHatch(1.2, 2.1)) } }]);
+    assert.ok(!tight.success && tight.value !== null);
+    assert.deepEqual(tight.errors.map(({ path }) => path), [at + "maxSize.x"]);
+    assert.equal(tight.errors[0]!.causes![0]!.value, 1.2);
+    assert.match(tight.errors[0]!.reason, /1\.2 m.*0\.9 m/);
+    const cut = requireArchetypeFixture(compiler.environment.spaceLayers(tight.value))[0]!
+      .openings[0]!.profile!.outline.map(({ x }) => x);
+    assert.ok(nclose(Math.max(...cut) - Math.min(...cut), 0.9, 1e-9), `${cut}`);
+    const flap = tight.value.placements.find(({ id }) => id === "inn/house/ground/kitchen")!.bounds!;
+    assert.ok(nclose(flap.max.x - flap.min.x, 1.2, 1e-9), JSON.stringify(flap));
+
+    // One definition is assembled once, however many openings it fills.
+    for (const count of [8, 16]) {
+      work.clear();
+      requireArchetypeFixture(
+        compile(Array.from({ length: count }, (_, index) => ({
+          id: `way${index}`,
+          fill: { ...saloon, model: A.use(framelessDoubleOpening(1.2, 2.1, count / 1000)) },
+          offset: (index - (count - 1) / 2) * 2,
+        }))),
+      );
+      assert.equal(work.get("partModel.partUse"), 1, `${count}`);
+    }
+  } finally {
+    compiler.close();
+  }
+});
+
+/** An open goods platform whose floor lies at `y = 0`, with one gate of 1.1 m that swings in, metres. */
+function openPlatform(): IAutoMoviePartAssembly {
+  return A.assemble({
+    base: "deck",
+    uses: {
+      deck: A.use({
+        ...block(1.4, 0.1, 1.6, { post: port(-0.66, 0.6, 0.77, "support") }),
+        sites: { floor: { frame: frame(0, 0.05, 0), surface: { type: "rectangle", width: 1.4, depth: 1.6 } } },
+      }),
+      gate: A.use(block(1.32, 1.1, 0.04, { hinge: port(-0.66, 0, 0, "base") })),
+    },
+    joins: { gate: A.hinge(A.ref("deck", "post"), A.ref("gate", "hinge"), [0, 90]) },
+    ports: {},
+    sites: { floor: A.ref("deck", "floor") },
+    controls: { gate: { joint: "gate" } },
+  });
+}
+
+/** A gate of 1.1 m before a way of 1.4 m by 2 m that swings out to the landing, metres. */
+function landingGate(): IAutoMoviePartAssembly {
+  return A.assemble({
+    base: "install",
+    uses: {
+      install: A.use(
+        A.frame(
+          { mount: port(0, 0, 0, "base"), post: port(0.66, 0.55, 0, "support") },
+          { way: { frame: frame(0, 0, 0), surface: { type: "rectangle", width: 1.4, depth: 0.04 }, width: 1.4, height: 2 } },
+        ),
+      ),
+      gate: A.use(block(1.32, 1.1, 0.04, { hinge: port(0.66, 0, 0, "base") })),
+    },
+    joins: { wicket: A.hinge(A.ref("install", "post"), A.ref("gate", "hinge"), [0, 90]) },
+    ports: { mount: A.ref("install", "mount") },
+    sites: { way: A.ref("install", "way") },
+    controls: { wicket: { joint: "wicket" } },
+  });
+}
+
+test("runs a lift with a supplied platform", () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    type Lift = AutoMovieArchetypeEnvironment.ILiftProps;
+    const hoist: Lift = {
+      car: A.use(openPlatform()),
+      entrances: {
+        yard: {
+          site: "floor",
+          joints: ["gate"],
+          doors: { type: "model", model: A.use(landingGate()), aperture: "way", joints: ["wicket"] },
+        },
+      },
+      call: {
+        model: A.use({
+          ...block(0.1, 0.1, 0.02, { mount: port(0, 0, -0.01, "base") }),
+          sites: { press: { frame: frame(0, 0, 0.01), surface: { type: "round", radius: 0.02 } } },
+        }),
+        site: "press",
+        y: 1.2,
+      },
+      stops: { lower: 0, upper: 3 },
+      rest: { stop: "lower", doors: "open" },
+      gap: 0.05,
+      landingDepth: 1.5,
+      build: { wall: 0.1, slab: 0.2, pit: 0.3, overhead: 1.2 },
+    };
+    const declare = (lift: Lift) => AutoMovieArchetypeEnvironment.lift(lift);
+    const compile = (lift: Lift) =>
+      compiler.environment.compile({
+        type: "environment",
+        id: "store",
+        entries: [{ id: "hoist", type: "place", content: declare(lift) }],
+      });
+    const place = requireArchetypeFixture(compile(hoist));
+
+    // One gate is open where the platform stands, and the other one shut.
+    const { stops, jointIds } = requireArchetypeFixture(
+      compiler.environment.fixture({ environment: place, path: ["hoist"] }),
+    );
+    assert.deepEqual(jointIds, ["gate"]);
+    assert.deepEqual(stops?.map(({ id, open }) => [id, open]), [["lower", true], ["upper", false]]);
+    const size = (path: string, axis: "x" | "y" | "z"): number => {
+      const box = place.placements.find(({ id }) => id === `store/hoist/${path}`)?.bounds;
+      assert.ok(box, path);
+      return box.max[axis] - box.min[axis];
+    };
+    // The deck keeps 1.4 m by 1.6 m, with 1.1 m of gate over 0.1 m of deck, and the landing 0.2 m.
+    for (const [path, axis, expected] of [
+      ["cab", "x", 1.4], ["cab", "y", 1.2], ["cab", "z", 1.6],
+      ["stops/lower/landing", "y", 0.2], ["stops/upper/landing", "y", 0.2],
+      // A leaf of 1.32 m by 0.04 m that has turned about the middle of its edge.
+      ["stops/lower/doors", "z", 1.32], ["stops/upper/doors", "z", 0.04],
+    ] as const)
+      assert.ok(nclose(size(path, axis), expected, 1e-9), `${path} ${axis}: ${size(path, axis)}`);
+
+    // Each sill lies at the edge of the deck, 0.8 m before the axis, and the button 1.2 m over it.
+    for (const [stop, height] of [["lower", 0], ["upper", 3]] as const) {
+      const anchor = (...path: readonly string[]) =>
+        requireArchetypeFixture(
+          compiler.environment.anchor({ environment: place, path: ["hoist", "stops", stop, ...path] }),
+        ).frame.position;
+      const sill = anchor();
+      for (const [actual, expected] of [
+        [sill.x, 0], [sill.y, height], [sill.z, 0.8], [anchor("call").y, height + 1.2],
+      ] as const)
+        assert.ok(nclose(actual, expected, 1e-9), `${stop}: ${actual} for ${expected}`);
+    }
+
+    // The gate of each landing follows the one of the platform at its own stop.
+    assert.deepEqual(
+      declare(hoist).couplings?.map((coupling) =>
+        coupling.type === "sum" &&
+        [coupling.terms[0]!.coordinate, coupling.terms[1]!.coordinate, coupling.terms[1]!.times]),
+      ["lower", "upper"].map((stop) => [
+        { thing: ["stops", stop, "doors"], joint: "wicket" },
+        { thing: ["stops", stop], joint: "cab" },
+        { thing: ["cab"], joint: "gate" },
+      ]),
+    );
+
+    // Names that the caller's things do not publish are told where they are bound.
+    const { yard } = hoist.entrances;
+    const at = "$.entries.hoist.content.";
+    for (const [wrong, path, asked, published] of [
+      [{ entrances: { yard: { ...yard!, joints: ["door"] } } }, "cars.cab.model.slot.demand.controls.door", "door", ["gate"]],
+      [{ runs: "origin" }, "cars.cab.model.slot.demand.sites.origin", "origin", ["floor"]],
+      [{ call: { ...hoist.call!, site: "bell" } }, "stops.lower.fittings.call.model.slot.demand.sites.bell", "bell", ["press"]],
+    ] as const) {
+      const told = compile({ ...hoist, ...wrong });
+      assert.ok(!told.success && told.value !== null, asked);
+      const cause = told.errors.find((error) => error.path === at + path)?.causes?.[0];
+      assert.deepEqual(
+        [cause?.kind, cause?.value, cause?.feasible],
+        ["reference", asked, { kind: "alternatives", values: published }],
+        JSON.stringify(told.errors),
+      );
+    }
+    const lost = compile({ ...hoist, stops: { lower: 0, upper: { type: "height", height: 3, entrance: "street" } } });
+    assert.ok(!lost.success && lost.value !== null);
+    assert.deepEqual(
+      lost.errors.find(({ path }) => path === at + "stops.upper.site")?.feasible,
+      { kind: "alternatives", values: ["floor"] },
+      JSON.stringify(lost.errors),
+    );
+  } finally {
+    compiler.close();
+  }
+});
+
 test("reports an inconsistent stair connection and compiles after repair", () => {
   const compiler = new AutoMovieCompiler();
   try {
@@ -1151,8 +1474,7 @@ test("reports an inconsistent stair connection and compiles after repair", () =>
       buildingId: "house",
       building: twoFloorBuildingProps({ stairTargetRoom: "missingRoom" }),
     });
-    assert.ok(broken.layout !== undefined);
-    const brokenResult = compiler.environment.compile(broken.layout);
+    const brokenResult = compiler.environment.compile(layoutAlone(broken));
     assert.equal(brokenResult.success, false);
     assert.ok(
       brokenResult.errors.some(({ path }) =>
@@ -1166,9 +1488,8 @@ test("reports an inconsistent stair connection and compiles after repair", () =>
       buildingId: "house",
       building: twoFloorBuildingProps({ stairTargetRoom: "hall" }),
     });
-    assert.ok(repaired.layout !== undefined);
     const repairedCompiled = requireArchetypeFixture(
-      compiler.environment.compile(repaired.layout),
+      compiler.environment.compile(layoutAlone(repaired)),
     );
     const layer = requireArchetypeFixture(
       compiler.environment.spaceLayers(repairedCompiled),
@@ -1496,9 +1817,8 @@ test("declares coasterCarPart and single-ownership trackedRideSpace inside a ter
       ],
       children: [{ name: "coaster", frame: frame(10, 0, 10), space: rideSpace }],
     });
-    assert.ok(parkSpace.layout !== undefined);
     const compiledPark = requireArchetypeFixture(
-      compiler.environment.compile(parkSpace.layout),
+      compiler.environment.compile(layoutAlone(parkSpace)),
     );
     const padAnchor = requireArchetypeFixture(
       compiler.environment.anchor({
@@ -2049,16 +2369,16 @@ test("composes all room-kit spaces, keyed repetitions, lift and passage spaces",
       liftId: "shaft",
       seed: 3,
       lift: {
+        ...AutoMovieArchetypeElevator.lift({ mass: 750, wall: 0.05, leaf: 0.03 }, 3),
         stops: { ground: 0, upper: 4.0 },
         rest: { stop: "ground", doors: "closed" },
         gap: 0.05,
         landingDepth: 1.4,
-        car: { mass: 750, wall: 0.05, leaf: 0.03 },
+        build: { wall: 0.05, slab: 0.05 },
       },
     });
-    assert.ok(liftSpace.layout !== undefined);
     const compiledLift = requireArchetypeFixture(
-      compiler.environment.compile(liftSpace.layout),
+      compiler.environment.compile(layoutAlone(liftSpace)),
     );
     const lowerStop = requireArchetypeFixture(
       compiler.environment.anchor({
@@ -2076,7 +2396,7 @@ test("composes all room-kit spaces, keyed repetitions, lift and passage spaces",
     assert.equal(nclose(upperStop.frame.position.y, 4.0, 1e-6), true);
 
     // Compose a bridge passage space connecting two building openings with explicit headroom.
-    const buildingA = AutoMovieArchetypeEnvironment.building(undefined, {
+    const buildingA = AutoMovieArchetypeEnvironment.building({
       color: "#c1b7a5",
       wallThickness: 0.15,
       slabThickness: 0.18,
@@ -2104,7 +2424,7 @@ test("composes all room-kit spaces, keyed repetitions, lift and passage spaces",
         },
       ],
     });
-    const buildingB = AutoMovieArchetypeEnvironment.building(undefined, {
+    const buildingB = AutoMovieArchetypeEnvironment.building({
       color: "#c1b7a5",
       wallThickness: 0.15,
       slabThickness: 0.18,
@@ -2157,9 +2477,8 @@ test("composes all room-kit spaces, keyed repetitions, lift and passage spaces",
         },
       ],
     });
-    assert.ok(bridgeSpace.layout !== undefined);
     const compiledBridge = requireArchetypeFixture(
-      compiler.environment.compile(bridgeSpace.layout),
+      compiler.environment.compile(layoutAlone(bridgeSpace)),
     );
     assert.ok(
       compiledBridge.placements.some(({ id }) => id.includes("walkway")),

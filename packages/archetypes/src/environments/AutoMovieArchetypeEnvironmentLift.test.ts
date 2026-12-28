@@ -13,25 +13,26 @@ import { afterAll, describe, test } from "vitest";
 
 afterAll(() => environmentCompiler.close());
 
+import { AutoMovieArchetypeElevator } from "../models/architecture/building/AutoMovieArchetypeElevator";
 import { AutoMovieArchetypeEnvironment } from "./AutoMovieArchetypeEnvironment";
 import { requireArchetypeFixture } from "../internal/test/archetypes/requireArchetypeFixture";
 import { requireDrawnFaults } from "../executable/cases/internal/requireDrawnFaults";
 
-/**
- * The lift the public call declares: the stock car, with landing doors of the
- * SDK's own.
- */
+/** The stock car with its own landing doors and call plate, as `car` states them, in a lift place. */
 function lift(
-  input: Partial<AutoMovieArchetypeEnvironment.ILiftProps> = {},
+  { car = { mass: 750, wall: 0.05, leaf: 0.03 }, ...input }:
+    & Partial<Omit<AutoMovieArchetypeEnvironment.ILiftProps, "car" | "runs" | "entrances" | "call">>
+    & { readonly car?: Parameters<typeof AutoMovieArchetypeElevator.lift>[0] } = {},
 ): IAutoMovieEnvironmentCarrier {
-  return AutoMovieArchetypeEnvironment.lift(undefined, {
-      stops: { lobby: 0, roof: 8, deck: 4 },
-      rest: { stop: "roof", doors: "open" },
-      gap: 0.05,
-      landingDepth: 1.5,
-      car: { mass: 750, wall: 0.05, leaf: 0.03 },
-      ...input,
-    }, 31);
+  return AutoMovieArchetypeEnvironment.lift({
+    ...AutoMovieArchetypeElevator.lift(car, 31),
+    stops: { lobby: 0, roof: 8, deck: 4 },
+    rest: { stop: "roof", doors: "open" },
+    gap: 0.05,
+    landingDepth: 1.5,
+    build: { wall: 0.05, slab: 0.05, pit: 0.05, overhead: 0.05 },
+    ...input,
+  });
 }
 
 function compile(content: IAutoMovieEnvironmentCarrier): IAutoMovieCompiledEnvironment {
@@ -93,7 +94,7 @@ describe("a lift of the stock elevator", (): void => {
 
   test("lets one leave a car with two doors at the end that each stop names", (): void => {
     const content = lift({
-      stops: { lobby: 0, roof: { type: "height", height: 8, side: "rear" }, deck: 4 },
+      stops: { lobby: 0, roof: { type: "height", height: 8, entrance: "rear" }, deck: 4 },
       gap: 0.09,
       car: { mass: 750, wall: 0.05, leaf: 0.03, width: 2.6, rear: true, leaves: [{ width: 0.5, to: "left" }, { width: 0.5, to: "left" }] },
     });
@@ -116,7 +117,7 @@ describe("a lift of the stock elevator", (): void => {
       ["stops/lobby/doors", "leftDoor", { thing: ["stops", "lobby"], joint: "cab" }, "leftDoor"],
     ]);
     // Of two leaves that go to one side, the one that is first in the car is last from behind.
-    const rear = lift({ stops: { roof: { type: "height", height: 8, side: "rear" } },
+    const rear = lift({ stops: { roof: { type: "height", height: 8, entrance: "rear" } }, rest: { stop: "roof", doors: "open" },
       car: { mass: 750, wall: 0.05, leaf: 0.03, width: 2.6, rear: true, leaves: [{ width: 0.5, to: "left" }, { width: 0.5, to: "left" }] } });
     assert.deepEqual(pairs(rear)?.map(([, joint, , by]) => [joint, by]), [["rightDoor2", "rearLeftDoor2"], ["rightDoor", "rearLeftDoor"]]);
   });
@@ -219,13 +220,7 @@ describe("a lift of the stock elevator", (): void => {
               offset: { x: 10, y: 2, z: 5 },
               turn: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
             },
-            type: "place", content: AutoMovieArchetypeEnvironment.lift(undefined, {
-                stops: { lobby: 0, roof: 8, deck: 4 },
-                rest: { stop: "lobby", doors: "open" },
-                gap: 0.05,
-                landingDepth: 1.5,
-                car: { mass: 750, wall: 0.05, leaf: 0.03 },
-              }, 31),
+            type: "place", content: lift({ rest: { stop: "lobby", doors: "open" } }),
           },
         ],
       }),
@@ -371,7 +366,7 @@ describe("a lift of the stock elevator", (): void => {
     assert.match(faults[0]!.reason, /0\.2\d* m along the car's edge/);
   });
 
-  test("takes the shaft's and the landings' own sizes, and the car's wall where none is stated", (): void => {
+  test("takes the shaft's and the landings' own sizes, and none from the car", (): void => {
     const sizes = ({ casing, way, stops }: IAutoMovieEnvironmentCarrier) => [
       casing?.wall,
       ..."direction" in way ? [way.before, way.after] : [],
@@ -380,7 +375,10 @@ describe("a lift of the stock elevator", (): void => {
     const own = lift({ build: { wall: 0.2, pit: 1.4, overhead: 3.6, slab: 0.25 } });
     assert.deepEqual(sizes(own), [0.2, 1.4, 3.6, 0.25]);
     compile(own);
-    assert.deepEqual(sizes(lift()), [0.05, 0.05, 0.05, 0.05]);
+    // A car with walls of 0.05 m gives neither the shaft nor a landing its thickness.
+    const bare = lift({ build: { wall: 0.2, slab: 0.25 } });
+    assert.deepEqual(sizes(bare), [0.2, 0, 0, 0.25]);
+    compile(bare);
   });
 
   test("reports independent findings together", (): void => {

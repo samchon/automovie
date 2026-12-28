@@ -1,7 +1,8 @@
 import type {
-  IAutoMovieCompilerLocation,
+  IAutoMovieEnvironmentCarrierFitting,
   IAutoMovieEnvironmentDeclaration,
   IAutoMovieEnvironmentFinish,
+  IAutoMovieEnvironmentModelSource,
   IAutoMovieEnvironmentObject,
   IAutoMovieEnvironmentOpening,
   IAutoMovieEnvironmentOpeningFillModel,
@@ -19,10 +20,6 @@ import { declareEnvironmentLift } from "../internal/environment-declaration/decl
 import { declareEnvironmentModel } from "../internal/environment-declaration/declareEnvironmentModel";
 import { declareEnvironmentPassage } from "../internal/environment-declaration/declareEnvironmentPassage";
 import { declareTreeSpecies } from "../internal/environment-declaration/declareTreeSpecies";
-import type { AutoMovieArchetypeDoor } from "../models/architecture/building/AutoMovieArchetypeDoor";
-import type { AutoMovieArchetypeElevator } from "../models/architecture/building/AutoMovieArchetypeElevator";
-import type { AutoMovieArchetypeWindow } from "../models/architecture/building/AutoMovieArchetypeWindow";
-import type { AutoMovieArchetypeTree } from "../models/nature/AutoMovieArchetypeTree";
 import type { IAutoMovieArchetypeEnvironmentBuildingFootprint } from "./IAutoMovieArchetypeEnvironmentBuildingFootprint";
 import type { IAutoMovieArchetypeEnvironmentBuildingPoint } from "./IAutoMovieArchetypeEnvironmentBuildingPoint";
 
@@ -40,38 +37,27 @@ export namespace AutoMovieArchetypeEnvironment {
     readonly to: string | null;
   }
 
-  /** A tree of the archetypes as one species of a planting. */
-  export interface ITreeSpecies {
-    /** The species' name within its planting; the tree's kind when absent. */
-    readonly id?: string;
+  /** A tree, or any other plant with one stem, of the caller as one species of a planting. */
+  export interface ITreeSpecies
+    extends Readonly<Pick<IAutoMovieEnvironmentSpecies, "id" | "trunk" | "footing" | "weight" | "scale">> {
+    /**
+     * The tree every plant of the species is an instance of. A part stands by its port
+     * `base` at the foot of the stem.
+     */
+    readonly model: IAutoMovieEnvironmentModelSource;
 
     /**
-     * The tree every plant of the species is an instance of. A model without an
-     * `id` takes the species' name.
+     * The sizes in which the kind grows. Each tree then turns by its own angle and stands
+     * at a height and trunk of its own within them, as far as the planting's `variation`
+     * admits. Absent, every one stands as the model does.
      */
-    readonly tree: AutoMovieArchetypeTree.IParams;
-
-    /**
-     * Its share among the planting's species; 1 when absent.
-     *
-     * @exclusiveMinimum 0
-     */
-    readonly weight?: number;
-
-    /**
-     * Factor of every such tree's height and width; 1 when absent.
-     *
-     * @exclusiveMinimum 0
-     */
-    readonly scale?: number;
-
-    /**
-     * Whether each tree turns by its own angle and stands at a height and trunk
-     * of its own within its kind's bands, as far as the planting's `variation`
-     * admits. Otherwise every one stands as the model does.
-     */
-    readonly varied: boolean;
+    readonly varied?: ITreeSizes;
   }
+
+  /** The sizes in which a kind of tree grows, metres. */
+  export type ITreeSizes = Readonly<
+    Required<Pick<IAutoMovieEnvironmentSpecies, "stature" | "heights" | "trunks">>
+  >;
 
   /** Exact XZ wall segment for openings where the room pair is ambiguous. */
   export interface IBuildingOpeningEdge {
@@ -97,115 +83,47 @@ export namespace AutoMovieArchetypeEnvironment {
     readonly offset: number;
   }
 
-  /** A door in its frame, whose leaf turns or slides into the wall. */
-  export interface IBuildingDoorOpening extends IBuildingOpeningBase {
-    /** Not admitted: the filled opening takes any other door or window. */
-    readonly fill?: never;
-    /** Not admitted: the glazed opening takes the window. */
-    readonly window?: never;
-    /** Not admitted: the door's leaf sets the opening's width. */
-    readonly width?: never;
-    /** Not admitted: the door's leaf sets the opening's height. */
-    readonly height?: never;
-    /**
-     * The leaf, its hardware and whether it turns or slides; the opening gives the
-     * door its ID.
-     */
-    readonly door: IBuildingDoorOptions;
-    /**
-     * How far the leaf stands open, within its joint's travel: degrees about its
-     * hinge, below 180, or metres into the wall. Absent, it stands closed.
-     *
-     * A leaf that stands clear of the doorway makes it a passage: its threshold
-     * is walkable and, between two rooms, its passage connector is open. Any
-     * other door has neither.
-     *
-     * The door's joint `leaf` opens it, whether it turns or slides. The swept
-     * volume and the environment's `clearance` findings read that joint's travel.
-     *
-     * @exclusiveMinimum 0
-     * @exclusiveMaximum 180
-     */
-    readonly open?: number;
-  }
-
-  /** Any door without its ID, which its opening gives. */
-  export type IBuildingDoorOptions =
-    | Omit<AutoMovieArchetypeDoor.ILeverParams, "id">
-    | Omit<AutoMovieArchetypeDoor.IKnobParams, "id">
-    | Omit<AutoMovieArchetypeDoor.IPlateParams, "id">
-    | Omit<AutoMovieArchetypeDoor.ISlidingParams, "id">;
-
   /** An empty hole. One walks through it where its sill is 0. */
   export interface IBuildingBareOpening extends IBuildingOpeningBase {
-    /** Not admitted: the filled opening takes any other door or window. */
+    /** Not admitted: the filled opening takes what stands in the hole. */
     readonly fill?: never;
-    /** Not admitted: the glazed opening takes the window. */
-    readonly window?: never;
-    /** Not admitted: the door opening takes the door. */
-    readonly door?: never;
-    /** Not admitted: an empty hole has no leaf to stand open. */
-    readonly open?: never;
     /** Clear opening width in metres. */
     readonly width: number;
     /** Clear opening height in metres. */
     readonly height: number;
   }
 
-  /** A window in its frame, whose sash turns or slides. */
-  export interface IBuildingGlazedOpening extends IBuildingOpeningBase {
-    /** Not admitted: the filled opening takes any other door or window. */
-    readonly fill?: never;
-    /** Not admitted: a window opening has no door. */
-    readonly door?: never;
-    /** Not admitted: the window's frame sets the opening's width. */
-    readonly width?: never;
-    /** Not admitted: the window's frame sets the opening's height. */
-    readonly height?: never;
-    /**
-     * The window, without its ID and its sill's height, which the opening gives.
-     * The hole is as large as its frame, and the frame as deep as the wall unless
-     * the window's own `build` states another depth.
-     */
-    readonly window: Omit<AutoMovieArchetypeWindow.IParams, "id" | "sillHeight">;
-    /**
-     * How far the sash stands open, within its travel: degrees for a casement,
-     * metres for one that slides. Absent, it stands closed.
-     *
-     * @exclusiveMinimum 0
-     */
-    readonly open?: number;
-  }
-
   /**
-   * Any other door, gate or window in its frame, such as a pair of swing doors, a
-   * folding or a revolving door, a shop's glass front or the author's own model.
+   * An opening with a door, window, gate, hatch or any other thing of the caller in it.
+   *
+   * Without an `outline` the hole is as large as the thing's frame. A stated one is cut
+   * as it is, and a part that is wider or higher than it is reported and keeps its size.
+   *
+   * A leaf that stands clear of the way makes it a passage: its threshold is walkable
+   * and, between two rooms, its passage connector is open. The swept volume and the
+   * environment's `clearance` findings read the travel of the joints that `fill` names.
    */
   export interface IBuildingFilledOpening extends IBuildingOpeningBase {
-    /** Not admitted: `fill` states the door. */
-    readonly door?: never;
-    /** Not admitted: `fill` states the window. */
-    readonly window?: never;
-    /** Not admitted: the frame sets the opening's width. */
+    /** Not admitted: `outline` states a hole that is not of the frame's size. */
     readonly width?: never;
-    /** Not admitted: the frame sets the opening's height. */
+    /** Not admitted: `outline` states a hole that is not of the frame's size. */
     readonly height?: never;
-    /** Not admitted: `fill` states how far each joint stands open. */
-    readonly open?: never;
-    /** The model with its frame, the place that a body passes and the joints that open it. */
+    /**
+     * The thing with its frame, the site that a body passes and the joints that open it.
+     *
+     * A part meets them by the public names of its site and controls, and stands by its
+     * port `mount` at the middle of the hole's foot. A part that calls them otherwise
+     * maps its names in its use's `slot.names`. A name that the part does not publish is
+     * reported with those that it does.
+     */
     readonly fill: IAutoMovieEnvironmentOpeningFillModel;
   }
 
   /**
-   * An opening by what fills it: a `door`, a `window`, any other model as `fill`,
-   * or nothing, for which its `width` and `height` are stated. Its `kind` is only
-   * its name in the building's record.
+   * An opening by what fills it: the caller's thing as `fill`, or nothing, for which its
+   * `width` and `height` are stated. Its `kind` is only its name in the building's record.
    */
-  export type IBuildingOpening =
-    | IBuildingDoorOpening
-    | IBuildingGlazedOpening
-    | IBuildingFilledOpening
-    | IBuildingBareOpening;
+  export type IBuildingOpening = IBuildingFilledOpening | IBuildingBareOpening;
 
   /** One storey with named floor regions and optional wall openings. */
   export interface IBuildingLevel {
@@ -269,8 +187,8 @@ export namespace AutoMovieArchetypeEnvironment {
     anchor: readonly [entry: string, ...anchors: string[]];
     /** Not admitted: the anchor sets the stop's height. */
     height?: never;
-    /** The door over which one leaves the car there; the front one when absent. */
-    side?: "front" | "rear";
+    /** Key of the entrance through which one leaves the car there; the first when absent. */
+    entrance?: string;
   }
 
   /** A tagged stop at a lift-local floor height. */
@@ -281,8 +199,8 @@ export namespace AutoMovieArchetypeEnvironment {
     height: number;
     /** Not admitted: the height places the stop. */
     anchor?: never;
-    /** The door over which one leaves the car there; the front one when absent. */
-    side?: "front" | "rear";
+    /** Key of the entrance through which one leaves the car there; the first when absent. */
+    entrance?: string;
   }
 
   /** A local metre height or a named world sill constraint. */
@@ -297,10 +215,34 @@ export namespace AutoMovieArchetypeEnvironment {
     doors: "closed" | "open";
   }
 
+  /** One way out of the car, and the doors that a landing has before it. */
+  export interface ILiftEntrance {
+    /**
+     * Site of the car through or over which one leaves it: an opening, or a floor, left
+     * over the edge that lies nearest the outside of the car.
+     */
+    readonly site: string;
+
+    /** The joints of the car that open it; none when absent. */
+    readonly joints?: readonly string[];
+
+    /**
+     * The doors of a landing before it; none when absent. Each of their joints goes with the
+     * one at the same place in `joints` by as much, so both of a pair have one unit. One
+     * that has none there moves by itself.
+     */
+    readonly doors?: IAutoMovieEnvironmentOpeningFillModel;
+  }
+
   /**
-   * A lift's shaft, stops and rest state. The stock car determines the
-   * aperture for both door layers. Adjacent sills must be farther apart than
-   * the door height for their openings to fit.
+   * A lift's shaft, stops and rest state, and the three things of the caller in it: the car,
+   * the landing doors of its entrances and the call plate. Any may be a part, which meets
+   * the names here by its public sites and controls and stands by its port `mount` where it
+   * is a door or a plate. A part that calls them otherwise maps its names in its use's
+   * `slot.names`. None is resized.
+   *
+   * Adjacent sills must be farther apart than the landing doors are high for their openings
+   * to fit.
    */
   export interface ILiftProps {
     /**
@@ -335,33 +277,58 @@ export namespace AutoMovieArchetypeEnvironment {
     unlocking?: number;
 
     /** The shaft's and the landings' own sizes and faces. */
-    build?: ILiftBuild;
+    build: ILiftBuild;
 
-    /** The catalogue car choices. The composer owns the instance id. */
-    car: Omit<AutoMovieArchetypeElevator.IParams, "id" | "location">;
+    /** The car. Its own `+Y` is up. */
+    car: IAutoMovieEnvironmentModelSource;
+
+    /**
+     * Site of the car that runs on the shaft's axis and lies at the height of a stop; that
+     * of the first entrance when absent.
+     */
+    runs?: string;
+
+    /** The ways out of the car, by names of the caller's own. At least one. */
+    entrances: Readonly<Record<string, ILiftEntrance>>;
+
+    /** What is fixed beside the doors of each stop, such as its call button; none when absent. */
+    call?: Omit<IAutoMovieEnvironmentCarrierFitting, "id">;
   }
 
-  /**
-   * What a lift stands in. Each length is as thick as the car's `wall` when absent,
-   * and the faces are those of {@link LIFT}.
-   */
+  /** What a lift stands in, whatever the car is made of. */
   export interface ILiftBuild {
-    /** Thickness of the shaft's walls, metres. */
-    wall?: number;
+    /**
+     * Thickness of the shaft's walls, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    wall: number;
 
-    /** Depth of the shaft below the lowest stop, metres. */
+    /**
+     * Depth of the shaft below the car at the lowest stop, metres; 0 when absent.
+     *
+     * @minimum 0
+     */
     pit?: number;
 
-    /** Height of the shaft above the car at the highest stop, metres. */
+    /**
+     * Height of the shaft above the car at the highest stop, metres; 0 when absent.
+     *
+     * @minimum 0
+     */
     overhead?: number;
 
-    /** Thickness of each landing's floor, metres. */
-    slab?: number;
+    /**
+     * Thickness of each landing's floor, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    slab: number;
 
-    /** The shaft's faces. */
+    /** The shaft's faces; those of {@link LIFT} when absent. */
     shaft?: IAutoMovieEnvironmentFinish;
 
-    /** The landings' faces. */
+    /** The landings' faces; those of {@link LIFT} when absent. */
     landing?: IAutoMovieEnvironmentFinish;
   }
 
@@ -438,46 +405,37 @@ export namespace AutoMovieArchetypeEnvironment {
    * `<level>/<room>` and openings `<level>/<opening>`, the latter with their +Z
    * pointing from the first room toward the second or outdoors.
    *
-   * @param props Floor plans and stairs.
-   * @param seed Explicit shared door seed. Omit to inherit distinct environment streams.
+   * @param props Floor plans, stairs and what the caller puts into the openings.
    * @returns The building's declaration. The compiler validates its openings.
    */
   export function building(
-    location: IAutoMovieCompilerLocation | undefined,
     props: IBuildingProps,
-    seed?: number,
   ): ReturnType<typeof declareEnvironmentBuilding> {
-    return declareEnvironmentBuilding(location, props, seed);
+    return declareEnvironmentBuilding(props);
   }
 
   /**
    * Define a lift whose cab, door panels and stopped landings can be staged
-   * together. Local +Y is up and +Z points out of the cab. The declaration
-   * exports `stops/<stop>` at the sill, `stops/<stop>/approach` at the landing's
-   * outer edge and `stops/<stop>/call` on the fixed button. The cab, prop
-   * `<lift>/cab`, and each landing, prop `<lift>/stops/<stop>/landing`, carry a
-   * `inside` and an aperture-width `sillEdge` surface, where `<lift>` is the placed
-   * entry's scoped id.
+   * together. Local +Y is up. The declaration exports `stops/<stop>` at the sill, its
+   * +Z out of the cab, `stops/<stop>/approach` at the landing's outer edge and
+   * `stops/<stop>/call` at the site of the `call` plate. The cab is the prop
+   * `<lift>/cab` with the sites of the caller's car, and each landing, prop
+   * `<lift>/stops/<stop>/landing`, carries a `floor` and an entrance-wide `sill`
+   * surface, where `<lift>` is the placed entry's scoped id.
    *
-   * The connector `travel` joins the neighbouring stops. The joints of each stop's
-   * landing door, such as `leftDoor` and `rightDoor`, slide each leaf out toward its
-   * own side until it clears the door. The swept volume and the environment's
-   * `clearance` findings read those joints. By the `couplings` of the declaration they
-   * follow the car's doors while the car stands at the stop, so a state or an act moves only
-   * the car and its doors.
+   * The connector `travel` joins the neighbouring stops. The swept volume and the
+   * environment's `clearance` findings read the joints of the landing doors. By the
+   * `couplings` of the declaration these follow the car's while the car stands at the
+   * stop, so a state or an act moves only the car and its doors.
    *
-   * @param input The stops, the rest state and the clearances.
-   * @param seed Draws what the car leaves free.
-   * @returns The lift declaration, or the findings of an elevator that cannot be
-   *   drawn. Placement reports findings on the dimensions, the stops and the
-   *   rest state.
+   * @param input The stops, the rest state, the clearances and the caller's things.
+   * @returns The lift declaration. Placement reports findings on the car, the
+   *   dimensions, the stops and the rest state.
    */
   export function lift(
-    location: IAutoMovieCompilerLocation | undefined,
     input: ILiftProps,
-    seed: number,
   ): ReturnType<typeof declareEnvironmentLift> {
-    return declareEnvironmentLift(location, input, seed);
+    return declareEnvironmentLift(input);
   }
 
   /**
@@ -521,7 +479,7 @@ export namespace AutoMovieArchetypeEnvironment {
    * and area. Material regions replace the parent patch within their footprints.
    * An open pad excludes ground in both outputs, and still water uses its own
    * nonwalkable patch. A planting takes any plant model, and {@link tree} states
-   * a tree of the archetypes.
+   * one with a stem.
    *
    * The declaration publishes the frames `paths/<path>/start`,
    * `paths/<path>/end`, `pads/<pad>` and `amenities/<point>`, the surfaces
@@ -538,16 +496,12 @@ export namespace AutoMovieArchetypeEnvironment {
   }
 
   /**
-   * State a tree of the archetypes as a species of a terrain's planting.
+   * State a tree of the caller as a species of a terrain's planting.
    *
-   * @param input The tree, its share and whether its plants differ.
-   * @param seed Draws what the tree leaves free.
-   * @returns The species, its trunk as wide as at breast height.
+   * @param input The tree, its trunk, its share and the sizes in which it grows.
+   * @returns The species.
    */
-  export function tree(
-    input: ITreeSpecies,
-    seed?: number,
-  ): IAutoMovieEnvironmentSpecies {
-    return declareTreeSpecies(input, seed);
+  export function tree(input: ITreeSpecies): IAutoMovieEnvironmentSpecies {
+    return declareTreeSpecies(input);
   }
 }

@@ -48,14 +48,11 @@ export const placeLedger = [
   ]),
   ...files("src/internal/environment-declaration", "environments", "primitive", [
     "BUILDING_FLOOR", "LIFT_FINISHES", "RIDE_PLATFORM", "RIDE_RAIL", "declareEnvironmentModel",
-    "declareEnvironmentPassage", "declareRideSection", "finishOf", "finishOf.test",
+    "declareEnvironmentPassage", "declareRideSection", "declareTreeSpecies", "finishOf", "finishOf.test",
   ]),
   ...files("src/internal/environment-declaration", "environments", "template", [
     "declareEnvironment", "declareEnvironmentBuilding", "declareEnvironmentLift",
-    "declareEnvironmentRide", "shareModels", "shareModels.test",
-  ]),
-  ...files("src/internal/environment-declaration", "delete", "neither", [
-    "declareBuildingDoor", "declareBuildingWindow", "declareTreeSpecies",
+    "declareEnvironmentRide", "demandModel", "demandOpeningFill", "shareModels", "shareModels.test",
   ]),
   ...files("src/internal/ride-vehicles", "archetypes", "neither", [
     "COASTER_CAR_BUILD", "COASTER_CAR_COLORS", "COASTER_CAR_REFERENCE",

@@ -1,6 +1,8 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
+  IAutoMovieEnvironmentCarrierFitting,
+  IAutoMovieEnvironmentOpeningFillModel,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -18,6 +20,7 @@ import { ELEVATOR_DOORS } from "../../../internal/passenger-conveyance/ELEVATOR_
 import { ELEVATOR_REFERENCE } from "../../../internal/passenger-conveyance/ELEVATOR_REFERENCE";
 import { ELEVATOR_UNITS } from "../../../internal/passenger-conveyance/ELEVATOR_UNITS";
 import { createElevatorArchetype } from "../../../internal/passenger-conveyance/createElevatorArchetype";
+import { createElevatorLift } from "../../../internal/passenger-conveyance/createElevatorLift";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares the car of a passenger lift at a landing. */
@@ -59,6 +62,51 @@ export namespace AutoMovieArchetypeElevator {
       detail,
       FIXTURE_DETAILS.conveyance,
     );
+  }
+
+  /**
+   * What a lift place puts into its shaft and onto its landings, all out of one draw: the
+   * car without a landing of its own, the doors of a landing before each of its entrances
+   * and the call plate.
+   *
+   * The car stops at `front`, and with `rear` at `rear` as well. The leaves of a landing are
+   * listed in the order of those of the car that stand before them.
+   *
+   * @param params The car's and the door's heights and any dimension the author fixes.
+   * @param seed The seed that draws what the author leaves free.
+   * @returns The declarations by their slots.
+   */
+  export function lift(
+    params: Omit<AutoMovieArchetypeElevator.IParams, "id" | "detail">,
+    seed?: number,
+  ): AutoMovieArchetypeElevator.ILift {
+    return createElevatorLift(params, seed);
+  }
+
+  /** The car, the landing doors and the call plate of one lift. */
+  export interface ILift {
+    /** The car. Its floor lies at the sill of a stop, and it runs by its `entrance`. */
+    readonly car: IAutoMovieModelDeclaration<string, Dimension>;
+
+    /** The ways out of the car, each with its leaves and the doors of a landing before it. */
+    readonly entrances: Readonly<
+      { front: ILiftEntrance } & Partial<Record<"rear", ILiftEntrance>>
+    >;
+
+    /** The call plate, its button at the drawn height. */
+    readonly call: Omit<IAutoMovieEnvironmentCarrierFitting, "id">;
+  }
+
+  /** One way out of the car of a lift. */
+  export interface ILiftEntrance {
+    /** Site of the car through which one leaves it. */
+    readonly site: "entrance" | "rearEntrance";
+
+    /** The joints of the car's leaves there. */
+    readonly joints: readonly (Leaf | RearLeaf)[];
+
+    /** The doors of a landing before it, their joints in the same order. */
+    readonly doors: IAutoMovieEnvironmentOpeningFillModel;
   }
 
   /**

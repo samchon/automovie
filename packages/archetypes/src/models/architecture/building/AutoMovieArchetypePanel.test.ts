@@ -31,7 +31,7 @@ function bareRoomLayout(
       {
         id: "hallway",
         type: "place",
-        content: AutoMovieArchetypeEnvironment.building(undefined, {
+        content: AutoMovieArchetypeEnvironment.building({
           color: "#c8bfb0",
           wallThickness: 0.15,
           slabThickness: 0.18,

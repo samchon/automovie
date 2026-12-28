@@ -17,13 +17,13 @@ export function declareLiftSpace(
   const liftId: string = input.liftId ?? "lift";
   const layout: IAutoMovieEnvironmentDeclaration = declareEnvironment({
     id: input.layoutId ?? `${input.id}-layout`,
-    seed: input.seed,
+    ...(input.seed === undefined ? {} : { seed: input.seed }),
     entries: [
       {
         id: liftId,
         type: "place",
         ...(input.location === undefined ? {} : { location: input.location }),
-        content: declareEnvironmentLift(input.location, input.lift, input.seed),
+        content: declareEnvironmentLift(input.lift),
       },
       ...(input.entries ?? []),
     ],

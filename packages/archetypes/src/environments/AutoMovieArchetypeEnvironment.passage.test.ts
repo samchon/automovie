@@ -131,7 +131,7 @@ describe("AutoMovieArchetypeEnvironment.passage faults", (): void => {
 
   test("meets an opening square and reports an oblique approach", (): void => {
     // The doorway stands at (2, 0, 0) in the wall that faces -Z.
-    const hall = AutoMovieArchetypeEnvironment.building(undefined, {
+    const hall = AutoMovieArchetypeEnvironment.building({
         color: "#c1b7a5",
         wallThickness: 0.15,
         slabThickness: 0.18,
@@ -307,7 +307,7 @@ describe("AutoMovieArchetypeEnvironment.passage spans", (): void => {
   });
 
   test("fits an opening named as one and lands a plain anchor as it stands", (): void => {
-    const hall = AutoMovieArchetypeEnvironment.building(undefined, {
+    const hall = AutoMovieArchetypeEnvironment.building({
         color: "#c1b7a5",
         wallThickness: 0.15,
         slabThickness: 0.18,
@@ -380,7 +380,7 @@ describe("AutoMovieArchetypeEnvironment.passage spans", (): void => {
   });
 
   test("reports an opening end whose anchor is no opening", (): void => {
-    const hall = AutoMovieArchetypeEnvironment.building(undefined, {
+    const hall = AutoMovieArchetypeEnvironment.building({
         color: "#c1b7a5",
         wallThickness: 0.15,
         slabThickness: 0.18,

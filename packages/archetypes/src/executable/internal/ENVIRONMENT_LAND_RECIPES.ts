@@ -2,6 +2,7 @@ import type { IAutoMovieEnvironmentDeclaration } from "@automovie/interface";
 
 import { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
 import { AutoMovieArchetypeEnvironmentRide } from "../../environments/AutoMovieArchetypeEnvironmentRide";
+import { AutoMovieArchetypeElevator } from "../../models/architecture/building/AutoMovieArchetypeElevator";
 
 /**
  * The places on open ground that the capture module draws, by subject name.
@@ -102,16 +103,14 @@ export const ENVIRONMENT_LAND_RECIPES: Readonly<
     entries: [
       {
         id: "lift",
-        type: "place", content: AutoMovieArchetypeEnvironment.lift(undefined,
-            {
-              stops: { ground: 0, middle: 3.2, roof: 6.4 },
-              rest: { stop: "middle", doors: "open" },
-              gap: 0.035,
-              landingDepth: 1.6,
-              car: { mass: 750, wall: 0.05, leaf: 0.03 },
-            },
-            5,
-          ),
+        type: "place", content: AutoMovieArchetypeEnvironment.lift({
+          ...AutoMovieArchetypeElevator.lift({ mass: 750, wall: 0.05, leaf: 0.03 }, 5),
+          stops: { ground: 0, middle: 3.2, roof: 6.4 },
+          rest: { stop: "middle", doors: "open" },
+          gap: 0.035,
+          landingDepth: 1.6,
+          build: { wall: 0.05, slab: 0.05, pit: 0.05, overhead: 0.05 },
+        }),
       },
     ],
   },

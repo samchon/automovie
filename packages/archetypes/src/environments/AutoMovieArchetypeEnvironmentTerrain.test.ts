@@ -21,7 +21,7 @@ afterAll(() => environmentCompiler.close());
 
 import { requireArchetypeFixture } from "../internal/test/archetypes/requireArchetypeFixture";
 import { TREE_BANDS } from "../internal/vegetation-geometry/TREE_BANDS";
-import type { AutoMovieArchetypeTree } from "../models/nature/AutoMovieArchetypeTree";
+import { AutoMovieArchetypeTree } from "../models/nature/AutoMovieArchetypeTree";
 import { AutoMovieArchetypeEnvironment } from "./AutoMovieArchetypeEnvironment";
 import { requireDrawnFaults } from "../executable/cases/internal/requireDrawnFaults";
 
@@ -51,12 +51,21 @@ function polygon(
 
 /** An oak and a fir in equal share, drawn from the seed. */
 function trees(seed: number, varied: boolean = true): IAutoMovieEnvironmentSpecies[] {
-  return (["whiteOak", "douglasFir"] as const).map((kind) =>
-    AutoMovieArchetypeEnvironment.tree(
-      { tree: { kind }, varied },
-      seed,
-    ),
-  );
+  return (["whiteOak", "douglasFir"] as const).map((kind) => {
+    const { height, dbh } = TREE_BANDS[kind];
+    return AutoMovieArchetypeEnvironment.tree({
+      id: kind,
+      model: AutoMovieArchetypeTree.create({ kind, id: kind }, seed),
+      trunk: { dimension: "dbh" },
+      ...(varied && {
+        varied: {
+          stature: { dimension: "height" },
+          heights: { least: height.minimum, most: height.maximum },
+          trunks: { least: dbh.minimum, most: dbh.maximum },
+        },
+      }),
+    });
+  });
 }
 
 /** A level 40 by 30 m parcel with a lawn, a pond, a lane across it and a bench. */

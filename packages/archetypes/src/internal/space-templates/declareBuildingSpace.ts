@@ -23,11 +23,7 @@ export function declareBuildingSpace(
         id: buildingId,
         type: "place",
         ...(input.location === undefined ? {} : { location: input.location }),
-        content: declareEnvironmentBuilding(
-          input.location,
-          input.building,
-          input.seed,
-        ),
+        content: declareEnvironmentBuilding(input.building),
       },
       ...(input.entries ?? []),
     ],
