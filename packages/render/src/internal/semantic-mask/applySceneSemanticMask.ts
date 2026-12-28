@@ -14,6 +14,8 @@ import { keepGuideMaterials } from "../render-modes/keepGuideMaterials";
 import { prepareGuideSlots } from "../render-modes/prepareGuideSlots";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { restoreSceneRenderModeOnce } from "../render-modes/restoreSceneRenderModeOnce";
+import type { ISymbolSlot } from "../scene-assembly/ISymbolSlot";
+import { createSymbolSlot } from "../scene-assembly/createSymbolSlot";
 import { isInstancedMesh } from "../three-kinds/isInstancedMesh";
 import { isMesh } from "../three-kinds/isMesh";
 import type { IInstanceColorSnapshot } from "./IInstanceColorSnapshot";
@@ -31,10 +33,10 @@ interface ICachedMaskColors {
   readonly release: () => void;
 }
 
-const MASK_INSTANCE_COLORS: WeakMap<
+const MASK_INSTANCE_COLORS: ISymbolSlot<
   THREE.Scene,
   Map<THREE.InstancedMesh, ICachedMaskColors>
-> = new WeakMap();
+> = createSymbolSlot("maskInstanceColors");
 
 /**
  * Paint a built scene with its stable semantic palette.

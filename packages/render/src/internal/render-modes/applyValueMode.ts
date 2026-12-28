@@ -23,6 +23,7 @@ export function applyValueMode(
   scene: THREE.Scene,
   mode: string,
   make: () => THREE.ShaderMaterial,
+  settings?: string,
 ): IAutoMovieRenderModeHandle {
   guardRenderModeRetirement(scene);
   const background:
@@ -33,7 +34,7 @@ export function applyValueMode(
     scene,
     mode,
     make,
-    { reuse: true },
+    settings === undefined ? {} : { reuse: true, settings },
   );
   scene.background = new THREE.Color(0x000000);
   return {

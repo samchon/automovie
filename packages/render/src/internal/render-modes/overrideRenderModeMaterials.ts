@@ -2,8 +2,11 @@ import * as THREE from "three";
 
 import { AutoMovieRenderInspectionEffect } from "../../scene/inspection/AutoMovieRenderInspectionEffect";
 import type { IAutoMovieRenderModeHandle } from "../../scene/viewer/IAutoMovieRenderModeHandle";
+import type { IBaseColorSource } from "../material-textures/IBaseColorSource";
 import { applyGuideCoverage } from "../material-textures/applyGuideCoverage";
 import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
+import type { ISymbolSlot } from "../scene-assembly/ISymbolSlot";
+import { createSymbolSlot } from "../scene-assembly/createSymbolSlot";
 import type { IVertexDeformation } from "../vertex-deformation/IVertexDeformation";
 import { identifyVertexDeformations } from "../vertex-deformation/identifyVertexDeformations";
 import { installVertexDeformations } from "../vertex-deformation/installVertexDeformations";
@@ -21,10 +24,10 @@ interface IReusedModeCache {
   readonly release: () => void;
 }
 
-const REUSED_GUIDE_MATERIALS: WeakMap<
+const REUSED_GUIDE_MATERIALS: ISymbolSlot<
   THREE.Scene,
   Map<string, IReusedModeCache>
-> = new WeakMap();
+> = createSymbolSlot("reusedGuideMaterials");
 
 /**
  * Swap every mesh material for `make`'s, and put the originals back on restore.
@@ -50,7 +53,7 @@ export function overrideRenderModeMaterials(
   scene: THREE.Scene,
   mode: string,
   make: (original: THREE.Material) => THREE.Material,
-  { keep, coverage = true, reuse = false }: IOverrideOptions = {},
+  { keep, coverage = true, reuse = false, settings = "" }: IOverrideOptions = {},
 ): IAutoMovieRenderModeHandle {
   guardRenderModeRetirement(scene);
   const swaps: IMaterialSwap[] = [];
@@ -58,6 +61,9 @@ export function overrideRenderModeMaterials(
   const cache: IReusedModeCache | null = reuse
     ? readReusedCache(scene, mode)
     : null;
+  const current: Set<THREE.Material> | undefined = cache === null
+    ? undefined
+    : new Set();
   function restore(retire: readonly (() => void)[]): void {
     restoreRenderModeState([
       ...swaps.map(
@@ -81,12 +87,8 @@ export function overrideRenderModeMaterials(
         : identifyVertexDeformations(deformations, cache.deformationIds);
       function slot(source: THREE.Material): THREE.Material {
         if (cache !== null) {
-          const coverageKey: string = !coverage
-            ? "plain"
-            : source.alphaTest > 0
-              ? String(source.id)
-              : `${source.side}:${source.visible}`;
-          const key: string = `${deformationKey}:${coverageKey}`;
+          const surface: string = coverage ? coverageKey(source) : "plain";
+          const key: string = `${settings}/${deformationKey}/${surface}`;
           let material: THREE.Material | undefined = cache.entries.get(key);
           if (material === undefined) {
             material = make(source);
@@ -95,6 +97,7 @@ export function overrideRenderModeMaterials(
             installVertexDeformations(material, deformations);
             cache.entries.set(key, material);
           }
+          current!.add(material);
           if (!cache.originals.has(source)) {
             cache.originals.add(source);
             source.addEventListener("dispose", cache.release);
@@ -137,12 +140,38 @@ export function overrideRenderModeMaterials(
         run: (): void =>
           restore(
             cache !== null
-              ? []
+              ? retireUnused(cache, current!)
               : keepGuideMaterials(scene, mode, swaps, overrides),
           ),
       }),
     ),
   };
+}
+
+/** Only fields read by applyGuideCoverage affect a guide slot. */
+function coverageKey(source: IBaseColorSource): string {
+  const base: string =
+    `${source.side}:${source.visible}:${source.polygonOffset}:` +
+    `${source.polygonOffsetFactor}:${source.polygonOffsetUnits}`;
+  return source.alphaTest > 0
+    ? `${base}:${source.alphaTest}:${source.opacity}:${source.vertexColors}:` +
+      `${source.map?.id}:${source.alphaMap?.id}`
+    : base;
+}
+
+/** A successful replacement retires only materials no current slot draws. */
+function retireUnused(
+  cache: IReusedModeCache,
+  current: ReadonlySet<THREE.Material>,
+): readonly (() => void)[] {
+  if (current.size === cache.entries.size) return [];
+  const retire: (() => void)[] = [];
+  for (const [key, material] of cache.entries) {
+    if (current.has(material)) continue;
+    cache.entries.delete(key);
+    retire.push((): void => material.dispose());
+  }
+  return retire;
 }
 
 function readReusedCache(
@@ -189,4 +218,7 @@ interface IOverrideOptions {
 
   /** Reuse invariant override materials across frames until original materials dispose. */
   readonly reuse?: boolean;
+
+  /** Parameters captured by the pass's material factory. */
+  readonly settings?: string;
 }
