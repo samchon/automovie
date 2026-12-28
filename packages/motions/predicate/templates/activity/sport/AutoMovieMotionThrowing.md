@@ -16,9 +16,9 @@ The turning point, times, guides, returns and way are the author's.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionThrowing.test.ts` plays `throwObject` with `leaves` of type `place` and `speed`, `opens: null` and stated `opens`, guides, `goes` course beats, and returns through the SDK. `AutoMovieMotionFlying.manner.test.ts` plays `throwObject` under a manner with two seeds, two skill table values, outside-id preservation, and arrival/return checks. A play case reads the compiled bearing of stated `bearings`, but every throw states empty `balanced`, `named` and `free` and `root: null`, so these inputs of a throw have no observed effect.
+`AutoMovieMotionThrowing.test.ts` plays `throwObject` with `leaves` of type `place` and `speed`, `opens: null` and stated `opens`, guides, `goes` course beats, and returns through the SDK. `AutoMovieMotionFlying.manner.test.ts` plays `throwObject` under a manner with two seeds, two skill table values, outside-id preservation, and arrival/return checks. A play case reads the compiled bearing of stated `bearings`. Another states `balanced`, `root`, `named` and `free`, and reads every balance row met, the named height and the free turn at the release, and the rows of `root`, the named frame and the free goal met there (`src/internal/test/staging/deliveryStand.ts`).
 
-- satisfied: false
+- satisfied: true
 
 # src/templates/activity/sport/AutoMovieMotionThrowing.ts#AutoMovieMotionThrowing.catchObject
 

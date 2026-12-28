@@ -126,9 +126,9 @@ The table that keeps the thing with the tool is built from the two authored dept
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionHandling.test.ts` plays `ram` with `pushes` (`holds: null` and finite `holds`) and `pushes: null` through the SDK, and `AutoMovieMotionHandling.manner.test.ts` passes `ram` (`pushes: null`) under a manner. Its cases read the mouth at contact and, with a load, that neither the guide nor the driven load misses between contact and home. Every `ram` case states `stance: UNSTATED`, so the effect of `stance` is unobserved.
+`AutoMovieMotionHandling.test.ts` plays `ram` with `pushes` (`holds: null` and finite `holds`) and `pushes: null` through the SDK, and `AutoMovieMotionHandling.manner.test.ts` passes `ram` (`pushes: null`) under a manner. Its cases read the mouth at contact and, with a load, that neither the guide nor the driven load misses between contact and home. A case states a `stance` with `bearings` and `balanced`, and reads that the bearing was compiled into a relation that keeps the body where it stands and that every balance row is met.
 
-- satisfied: false
+- satisfied: true
 
 # src/templates/interaction/handling/AutoMovieMotionHandling.ts#AutoMovieMotionHandling.feed
 
