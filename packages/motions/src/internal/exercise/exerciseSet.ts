@@ -24,7 +24,7 @@ import type { armsOf } from "./armsOf";
  * engine.
  */
 export function exerciseSet(
-  { who, bodies, set: { count, turns }, rests, begins, seconds, arms }: exerciseSet.IProps,
+  { who, bodies, set: { count, turns }, rests, seconds, arms }: exerciseSet.IProps,
 ): exerciseSet.ICycle {
   const [body, ...weights] = bodies;
   const standing = standsOn(who);
@@ -85,15 +85,19 @@ export function exerciseSet(
     return EXERCISE.at(`reps/way/${name}${turn + 1}x${pass}`);
   };
 
-  const beside: readonly IContact[] = rests.map(({ part, since, sets, on }): IContact => {
-    const perPass = turns.flatMap((repetition, turn) =>
-      (repetition.lifts ?? []).filter((lift) => lift.part === part).map((lift) => ({ turn, lift })));
-    if (perPass.length === 0) return on({ from: since, to: null, sets });
-    const first = perPass[0]!;
-    // What leaves as soon as it is down lies where the first repetition lays it.
-    const lay: IAutoMovieInstantReference | undefined = since === begins && first.turn === 0 && first.lift.leaves === "begin"
-      ? momentOf(0, 0, first.lift.comes)
-      : undefined;
+  const lifts = new Map<string, { turn: number; lift: IExerciseCourse.ILift }[]>();
+  if (rests.length)
+    for (const [turn, repetition] of turns.entries())
+      for (const lift of repetition.lifts ?? []) {
+        const { part } = lift;
+        const list = lifts.get(part);
+        if (list) list.push({ turn, lift });
+        else lifts.set(part, [{ turn, lift }]);
+      }
+  const beside: readonly IContact[] = rests.map(({ part, since, sets, on, lay }): IContact => {
+    const perPass = lifts.get(part);
+    const contact = on({ from: since, to: null, sets }, lay === undefined ? undefined : momentOf(0, 0, lay));
+    if (!perPass) return contact;
     const except: readonly IAutoMovieStagingRelation.IExclusion[] = Array.from({ length: count }, (_, pass) =>
       perPass.map(({ turn, lift }): IAutoMovieStagingRelation.IExclusion => ({
         type: "interval",
@@ -101,7 +105,7 @@ export function exerciseSet(
         to: momentOf(pass, turn, lift.comes),
         ...(lift.sets === undefined ? {} : { begin: approached(undefined, momentOf(pass, turn, lift.sets)) }),
       }))).flat();
-    return { ...on({ from: since, to: null, sets }, lay), except };
+    return { ...contact, except };
   });
   return {
     count, period: { least: period, most: period },
@@ -134,9 +138,6 @@ export namespace exerciseSet {
 
     readonly set: IExerciseCourse.ISet;
     readonly rests: readonly IExerciseCourse.IRest[];
-
-    /** The last beat of the way in, with which the first repetition begins. */
-    readonly begins: string;
 
     readonly seconds: timed.ISeconds | undefined;
 

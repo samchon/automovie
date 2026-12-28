@@ -46,12 +46,12 @@ export const FLOOR_EXERCISES = {
   },
   mountainClimber,
   // The shoulders curl off the ground while the lower back stays.
-  crunch: (p) => risen(p, ["curl", "lower"], { ...p.floor.lying(), leans: -65, arms: [70, 5] }, 0.6, ["upperBack", "headBack"]),
+  crunch: (p) => risen(p, ["curl", "lower"], { ...p.floor.lying(), leans: -65, arms: [70, 5] }, 0.6, ["upperBack", "headBack"], ["upperBack", "headBack"]),
   // The trunk comes up toward the knees.
-  sitUp: (p) => risen(p, ["up", "down"], { ...p.floor.lying(), leans: 0, arms: [70, 5] }, 1, ["lowerBack", "upperBack", "headBack"]),
+  sitUp: (p) => risen(p, ["up", "down"], { ...p.floor.lying(), leans: 0, arms: [70, 5] }, 1, ["lowerBack", "upperBack", "headBack"], ["upperBack", "headBack"]),
   bicycleCrunch, lyingLegRaise,
   // The hips go up into one line with the thighs over feet and shoulders that stay.
-  gluteBridge: (p) => risen(p, ["bridge", "lower"], { hips: null, bends: limbsBent({ hip: 0 }), arms: HANGING }, 0.7, ["seat", "lowerBack"]),
+  gluteBridge: (p) => risen(p, ["bridge", "lower"], { hips: null, bends: limbsBent({ hip: 0 }), arms: HANGING }, 0.7, ["seat", "lowerBack"], []),
   russianTwist, birdDog, forearmPlank, hollowHold, deadBug, superman,
 } as const satisfies Record<string, (p: IBody) => IExerciseCourse>;
 
@@ -275,6 +275,8 @@ function birdDog(p: IBody): IExerciseCourse {
     rests: p.down(
       down,
       SIDES.flatMap((side) => [`${side}Palm`, `${side}Knee`, `${side}ToePads`]),
+      // The trailing knee leaves at fours. Its first planted mark is the return of the leading hand.
+      { [`${p.other}Knee`]: `${p.side}Back` },
     ),
     set: p.set(p.same(2), () => ({
       positions: [p.side, p.other].flatMap(
@@ -431,11 +433,12 @@ function risen(
   pose: IPose,
   seconds: number,
   leaves: readonly string[],
+  placedOnReturn: readonly string[],
 ): IExerciseCourse {
   const down: floorWays.IWay = p.floor.supine();
   return {
     goes: down,
-    rests: p.down(down, [...BACK_PARTS, ...FEET]),
+    rests: p.down(down, [...BACK_PARTS, ...FEET], Object.fromEntries(placedOnReturn.map((part) => [part, low]))),
     set: p.set(p.same(2), () => ({
       positions: [
         { ...pose, name: up, arrives: seconds },

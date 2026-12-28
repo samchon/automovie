@@ -122,7 +122,7 @@ export namespace AutoMovieMotionExercise {
       ) => positions) ?? [];
       const arms = armsOf(body, hands, [...goes.positions, ...repeated, ...(closes?.positions ?? [])]);
       const done: number = goes.positions.length + repeated.length;
-      const cycle = set === undefined ? null : exerciseSet({ who, bodies, set, rests, begins: goes.positions.at(-1)?.name ?? "still", seconds, arms: arms.slice(goes.positions.length, done) });
+      const cycle = set === undefined ? null : exerciseSet({ who, bodies, set, rests, seconds, arms: arms.slice(goes.positions.length, done) });
       const into = timed(goes.positions, seconds);
       const out = timed(closes?.positions ?? [], seconds);
       const [leaves, ...follow] = beatsOf(who, out, "begin", weights);

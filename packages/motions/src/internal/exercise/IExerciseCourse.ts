@@ -81,6 +81,9 @@ export namespace IExerciseCourse {
     readonly since: AutoMovieMotionPassage.ICourse.IMoment;
     readonly sets: string | null;
 
+    /** Beat of the first turn that places the contact horizontally. Absent, the way down places it. */
+    readonly lay?: string;
+
     /** Its contact over a time. It lies where it came down at `lay`, or where it lay first when that is absent. */
     readonly on: (
       span: Pick<AutoMovieMotionPassage.ICourse.IContact, "from" | "to" | "sets">,

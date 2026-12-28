@@ -92,6 +92,9 @@ export function exerciseBody(
     count === undefined ? { pass: usual, count: 1 } : pairs(count)
   );
 
+  let floor: ReturnType<typeof floorWays> | undefined;
+  let into: ReturnType<typeof stanceWays>["into"] | undefined;
+  let shoulders: IAutoMovieNumberLength | undefined;
   return {
     /** The side that works or begins, and the other one. */
     side, other, on, ground,
@@ -132,19 +135,24 @@ export function exerciseBody(
     down: (
       way: floorWays.IWay,
       parts: readonly string[],
+      returns?: Readonly<Record<string, string>>,
     ): readonly IExerciseCourse.IRest[] => parts.map((
       name,
     ) => {
       const { from, to: _to, sets, hold = {}, ...first } = way.on(name, null);
-      return { part: name, since: from, sets, on: (span, lay) => ({ ...first, hold: lay === undefined ? hold : laid(hold, lay), ...span }) };
+      return {
+        part: name, since: from, sets,
+        ...(returns?.[name] === undefined ? {} : { lay: returns[name] }),
+        on: (span, lay) => ({ ...first, hold: lay === undefined ? hold : laid(hold, lay), ...span }),
+      };
     }),
 
     /** Ways down to the ground, whose first foot is that of the side that works. */
-    floor: floorWays({ ...who, first: side }),
-    into: stanceWays(who).into,
+    get floor() { return floor ??= floorWays({ ...who, first: side }); },
+    get into() { return into ??= stanceWays(who).into; },
 
     /** From one shoulder to the other. */
-    shoulders: sized.of({ body, from: "leftUpperArm", to: "rightUpperArm" }, 1),
+    get shoulders() { return shoulders ??= sized.of({ body, from: "leftUpperArm", to: "rightUpperArm" }, 1); },
 
     /** Hips that have risen by so many legs, or sunk where it is negative, wherever the feet let them be. */
     risen: (legs: number): sized.IOpenShift => ({ x: null, y: leg(legs), z: null }),
