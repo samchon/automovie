@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryMath,
+  AutoMovieGeometryModel,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
   AutoMovieGeometryRigidTransform as R,
@@ -99,6 +100,7 @@ export function prepareHumanSkin(
   registered: IRegisteredHumanSkinRig,
   onRemap?: (rawToRetained: Int32Array | null) => void,
   onPivots?: (pivots: Int16Array) => void,
+  assembly: "standalone" | "session" = "standalone",
 ): IAutoMovieHumanPreparedSkin {
   const { mesh: source, options } = construction;
   const revision: string = options.revision ?? "default";
@@ -721,7 +723,20 @@ export function prepareHumanSkin(
     });
   }
   const tRestore: number = emitSubStage === undefined ? 0 : performance.now();
-  const prepared: IAutoMovieHumanPreparedSkin = restoreHumanSkin(data);
+  // A session supplies the final identity and any requested appearance before
+  // assembly. A standalone drawing already has its final parts here.
+  const made = assembly === "standalone" ? AutoMovieGeometryModel.assembleModel(model) : null;
+  if (made) {
+    for (const finding of [...made.success ? [] : made.errors, ...made.warnings ?? []])
+      notes.push({
+        node: "skin",
+        contract: "the drawing binds its parts to its materials and rig",
+        detail: `${finding.segments.join(".")}: ${finding.reason}`,
+      });
+    if (!made.value)
+      throw new RangeError("No part of the prepared skin could be assembled.", { cause: made });
+  }
+  const prepared: IAutoMovieHumanPreparedSkin = restoreHumanSkin(made?.value ? { ...data, model: made.value } : data);
   if (emitSubStage !== undefined) {
     emitSubStage({
       stage: "model",

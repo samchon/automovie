@@ -1,10 +1,12 @@
 import {
   AutoMovieGeometryMeshExtract,
   AutoMovieGeometryMeshInspectionOperations,
+  AutoMovieGeometryModel,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryMeshReduction as Reduction,
 } from "@automovie/geometry";
 import type {
+  IAutoMovieCompilerModelProvider,
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
   IAutoMovieHumanPreparedSkin,
@@ -48,6 +50,7 @@ export function installModelSkin(
   registry: IAutoMovieCompilerRegistry,
   factories?: IAutoMovieHumanPartFactories,
   headLayout?: ReturnType<typeof installHumanHeadLayout>,
+  assemble: IAutoMovieCompilerModelProvider.Assemble = (_context, input) => AutoMovieGeometryModel.assembleModel(input),
 ): IQueries {
   const arms = installHumanArms(registry);
   const measured = registry.register<prepareHumanSkinSurface.IMeasures, IRegisteredHumanConstruction.IPacked, IAutoMovieModelReader.Finding>(
@@ -87,17 +90,22 @@ export function installModelSkin(
         const result = readBound(current, key.input);
         if (!result.success) return result;
         const { identity, data } = result.value;
+        const made = assemble(current, data.model);
+        // The archive stores each geometry once and refers to it by part order.
+        // A preview with omitted parts cannot be decoded against these rows.
+        const warnings = [...result.warnings ?? [], ...made.warnings ?? []];
+        if (!made.success) return { ...made, value: null, warnings };
         // The synchronous model API has no storage budget. The preparation queue
         // applies the recipient's byte limit before admitting or storing the bytes.
         const bytes: Uint8Array<ArrayBuffer> = encodeHumanSkin(
-          restoreHumanSkin(data),
+          restoreHumanSkin({ ...data, model: made.value }),
           identity,
           Number.MAX_SAFE_INTEGER,
           {
             includeCoordinates: key.input.construction.detail !== "draw",
           },
         );
-        return { success: true, value: { identity, archive: bytes } };
+        return { success: true, value: { identity, archive: bytes }, ...(warnings.length && { warnings }) };
       },
     },
   );

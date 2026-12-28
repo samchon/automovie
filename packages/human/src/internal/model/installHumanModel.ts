@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryGarment,
+  AutoMovieGeometryModel,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
@@ -113,7 +114,11 @@ export function installHumanModel(
   registry: IAutoMovieCompilerRegistry,
   solver?: IAutoMovieGarmentSolver,
   factories?: IAutoMovieHumanPartFactories,
+  host?: IAutoMovieCompilerModelProvider.IHost,
 ): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerModelProvider.IView {
+  const assemble: IAutoMovieCompilerModelProvider.Assemble = host
+    ? host.assemble
+    : (_context, input) => AutoMovieGeometryModel.assembleModel(input);
   const cut: ReturnType<typeof AutoMovieGeometryGarment.install> = AutoMovieGeometryGarment.install(
     registry,
   );
@@ -122,6 +127,7 @@ export function installHumanModel(
     registry,
     factories,
     headLayout,
+    assemble,
   );
   const body: IQuery<IBody, "anthropometry"> = registry.register<IBody, IAutoMovieModelProducts.IAnthropometry, IAutoMovieModelReader.Finding>(
     {
@@ -413,7 +419,8 @@ export function installHumanModel(
       withHumanWarnings(extra.warnings, added));
   }
   const polygonModel = registry.register<
-    IPolygonModel, IAutoMovieModelProducts["polygon"], IAutoMovieModelReader.Finding, IAutoMovieModelProducts["polygon"] | null
+    IPolygonModel, IAutoMovieCompilerModelProvider.IAssembly, IAutoMovieModelReader.Finding,
+    IAutoMovieCompilerModelProvider.IAssembly | null
   >({
     name: "human.polygonModel",
     execute: (context, key) => {
@@ -584,6 +591,22 @@ export function installHumanModel(
           context: IAutoMovieCompilerQueryContext,
         ): IProjection<Request[1]["type"]> => {
           // Each projection observes the fields it actually needs, once in this request.
+          function assembleScene(
+            draft: IAutoMovieResult<IAutoMovieCompilerModelProvider.IAssembly,
+              IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
+              IAutoMovieCompilerModelProvider.IAssembly | null>,
+          ): IProjection<"scene"> {
+            if (!draft.value) return passHumanFindings<never>(draft, null);
+            const made = assemble(context, draft.value);
+            return passHumanFindings(draft, made.value, made);
+          }
+          function assembleSkin<T extends Pick<IAutoMovieModelProducts["skin"], "model">>(
+            skin: IAutoMovieResult<T, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null>,
+          ): IAutoMovieResult<T, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, T | null> {
+            if (!skin.success) return skin;
+            const made = assemble(context, skin.value.model);
+            return passHumanFindings<T>(skin, made.value && { ...skin.value, model: made.value }, made);
+          }
           type Dressing = IAutoMovieCompilerQueryContext.IMember<IAutoMovieDressing>;
           const { dressing, wearerOfDressing, layersOfDressing, stanceOfDressing } = prepareDressingFields(findDressing);
           function findDressing(): Dressing | undefined {
@@ -829,12 +852,13 @@ export function installHumanModel(
                 };
               });
               if (!prepared.success) return prepared;
-              return withHumanWarnings(prepared.warnings, registered.appearance(context, prepared.value, author, demand.size));
+              return withHumanWarnings(prepared.warnings,
+                assembleSkin(registered.appearance(context, prepared.value, author, demand.size)));
             },
             skin: (): IProjection<"skin"> => {
               const prepared: IProjection<"skinPreparation"> = results.skinPreparation!();
               if (!prepared.success) return prepared;
-              return withHumanWarnings(prepared.warnings, registered.skin(context, prepared.value));
+              return withHumanWarnings(prepared.warnings, assembleSkin(registered.skin(context, prepared.value)));
             },
             wearer: (): IProjection<"wearer"> => {
               neutralWearer ??= resolveWearer();
@@ -936,7 +960,7 @@ export function installHumanModel(
                 ("type" in source && source.type === "skin") || ("target" in source && source.target === "skin")
               )) {
                 const skin: IProjection<"skin"> = results.skin!();
-                return skin.success ? { ...skin, value: skin.value.model } : skin;
+                return passHumanFindings(skin, skin.value?.model ?? null);
               }
               if (typeof source === "string" || ("type" in source && source.type === "human") ||
                   ("target" in source && source.target === "human"))
@@ -948,11 +972,11 @@ export function installHumanModel(
               const layers = layersOfDressing()!;
               // A stated or lent surface has no rig that could move its clothes.
               if (!dressed.value || surfaceOfLender || surface())
-                return passHumanFindings(dressed, dressed.value && dressingScene(member.id, layers, dressed.value));
+                return assembleScene(passHumanFindings(dressed, dressed.value && dressingScene(member.id, layers, dressed.value)));
               const prepared = prepareWearer();
               const skin: IProjection<"skin"> = prepared.success ? registered.skin(context, prepared.value) : prepared;
-              return passHumanFindings(dressed, dressingScene(member.id, layers, dressed.value, skin.value &&
-                prepareDressingWearer(skin.value.model, results.wearer!().value!.positions, stanceOfDressing())), skin);
+              return assembleScene(passHumanFindings(dressed, dressingScene(member.id, layers, dressed.value, skin.value &&
+                prepareDressingWearer(skin.value.model, results.wearer!().value!.positions, stanceOfDressing())), skin));
             },
             humanoid: (): IProjection<"humanoid"> => {
               const rig = results.skeleton!();
@@ -1040,9 +1064,9 @@ export function installHumanModel(
                   ...(look.face && { face: true }),
                 } : undefined,
               } });
-              return draw.value !== null
+              return assembleScene(draw.value !== null
                 ? { ...draw, value: { ...draw.value, id: member.id, name: member.id } }
-                : draw;
+                : draw);
             },
             dressed: (): IProjection<"dressed"> => {
               const placed: IProjection<"layers"> = results.layers!();
@@ -1352,7 +1376,8 @@ const WORN: ReadonlySet<keyof IAutoMovieModelProducts> = new Set([
 ]);
 
 /** Products that are drawn as well as they can be beside what is wrong with them. */
-type AutoMovieDrawnProduct = "layers" | "fit" | "scene" | "dressed" | "polygonBind" | "polygonModules" | "polygon";
+type AutoMovieDrawnProduct = "layers" | "fit" | "scene" | "dressed" | "polygonBind" | "polygonModules" | "polygon"
+  | "skin" | "appearance";
 
 type IProjection<Name extends keyof IAutoMovieModelProducts> = IAutoMovieResult<
   IAutoMovieModelProducts[Name], IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,

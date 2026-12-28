@@ -152,6 +152,21 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     for (const event of events) assert.notEqual(event.stage, "contact");
   });
 
+  test("standalone assembly reports a duplicate material and retains the weighted skin", () => {
+    const first = prepareWithoutContact();
+    const material = first.model.materials.find(({ id }) => id === "human.skin")!;
+    const prepared = AutoMovieHumanPreparedSkin.prepare(synthetic({ contact: false, materials: [material] }));
+    assert.deepEqual(prepared.model.materials, first.model.materials);
+    assert.ok(prepared.constructionDiagnostics.some(({ detail }) =>
+      detail.includes("materials.") && detail.includes("Duplicate material")));
+    const body = prepared.model.parts.find(({ id }) => id === "body");
+    assert.ok(body?.geometry.type === "mesh");
+    assert.equal(body.geometry.mesh.positions, prepared.bodyMesh.positions);
+    assert.equal(body.geometry.mesh.skin!.weights, prepared.bodyMesh.skin!.weights);
+    assert.deepEqual(prepared.model.rig, first.model.rig);
+    assert.equal(AutoMovieHumanPreparedSkin.dress(prepared, {}).model, prepared.model);
+  });
+
   test("prepares a single right globe without a left piece", (): void => {
     const positions: number[] = [0.08, 1.58, 0.032, 0.09, 1.58, 0.032, 0.08, 1.59, 0.032];
     const prepared: IAutoMovieHumanPreparedSkin = AutoMovieHumanPreparedSkin.prepare(synthetic({

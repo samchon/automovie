@@ -206,8 +206,8 @@ export namespace AutoMovieHumanModel {
         dressing: HUMAN_PRODUCTS,
       },
       archives: ["skin"],
-      install: (registry) =>
-        installHumanModel(registry, solver, factories?.human),
+      install: (registry, host) =>
+        installHumanModel(registry, solver, factories?.human, host),
     };
   }
 }

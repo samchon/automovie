@@ -24,6 +24,7 @@ export function bindRegisteredHumanSkin(
   const { prepared, rig, remap, followed } = prepareRegisteredHumanSkin(
     construction,
     identity,
+    "session",
   );
   // The drawing and its archive address normalized motion channels. The
   // anatomical binding additionally names the joint that each influence follows

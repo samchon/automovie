@@ -15,6 +15,7 @@ import { registeredHumanSkinRig } from "./registeredHumanSkinRig";
 export function prepareRegisteredHumanSkin(
   construction: IRegisteredHumanConstruction | IRegisteredHumanConstruction.IPacked,
   identity: string,
+  assembly: "standalone" | "session" = "standalone",
 ): {
   prepared: IAutoMovieHumanPreparedSkin;
   rig: IRegisteredHumanSkinRig;
@@ -38,6 +39,7 @@ export function prepareRegisteredHumanSkin(
     (pivots: Int16Array): void => {
       followed = pivots;
     },
+    assembly,
   );
   if (!bound.bodyMesh.skin) throw new Error("Missing registered body weights.");
   const notes: IAutoMovieConstructionDiagnostic[] = [];

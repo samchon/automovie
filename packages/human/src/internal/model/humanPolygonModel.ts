@@ -10,7 +10,6 @@ import type {
   IAutoMovieHumanProducts,
   IAutoMovieMaterial,
   IAutoMovieMesh,
-  IAutoMovieModel,
   IAutoMovieModelFit,
   IAutoMovieModelPart,
   IAutoMovieRigChannel,
@@ -30,7 +29,7 @@ import { humanFinding } from "./humanFinding";
 import { humanPolygonHair } from "./humanPolygonHair";
 
 /**
- * State the polygon man as a model that any drawing shows and moves without knowing a person.
+ * Declare the rigid parts, their carriers and their movements for model assembly.
  *
  * Its rig has a link for each carrier and rests with hanging arms. There the links of the rig
  * of the same person have the same ids and the same frames, so a staging of that person moves
@@ -128,7 +127,6 @@ export function humanPolygonModel(
     value: {
       id: "human",
       name: "human",
-      origin: "generated",
       parts,
       materials: [...materials.values(), ...face?.materials ?? []],
       rig: {
@@ -160,7 +158,6 @@ export function humanPolygonModel(
         ...face?.fits ?? [],
       ] }),
       body: null,
-      asset: null,
     },
   };
 
@@ -238,7 +235,7 @@ export namespace humanPolygonModel {
   }
 
   export interface IOutput {
-    readonly value: IAutoMovieModel;
+    readonly value: IAutoMovieCompilerModelProvider.IAssembly;
 
     /** What of the look could not be drawn as stated. */
     readonly warnings: ReturnType<typeof humanFinding>[];

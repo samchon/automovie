@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import {
   AutoMovieGeometryMeshInspectionOperations,
+  AutoMovieGeometryModel,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as R,
   AutoMovieGeometryVector3 as V,
@@ -340,14 +341,18 @@ describe("the polygon man as a model of its own", () => {
 
   test("a body whose contacts are unknown states no fit but that of a drawn face", () => {
     const head = modules.find(({ bone }) => bone === "head")!;
-    const draw = (look: IAutoMovieHumanPolygonLook | undefined): IAutoMovieModel => humanPolygonModel({
-      bones: [{
-        bone: head.carrier, parent: null,
-        rest: { translation: { x: 0, y: 1, z: 0 }, rotation: Q.identity(), scale: { x: 1, y: 1, z: 1 } },
-      }],
-      modules: [head], attachments: [], figure: { pressed: "chest", head: "head" }, depth: 0.2, contacts: null,
-      eyeTurn: undefined, look,
-    }).value;
+    const draw = (look: IAutoMovieHumanPolygonLook | undefined): IAutoMovieModel => {
+      const model = AutoMovieGeometryModel.assembleModel(humanPolygonModel({
+        bones: [{
+          bone: head.carrier, parent: null,
+          rest: { translation: { x: 0, y: 1, z: 0 }, rotation: Q.identity(), scale: { x: 1, y: 1, z: 1 } },
+        }],
+        modules: [head], attachments: [], figure: { pressed: "chest", head: "head" }, depth: 0.2, contacts: null,
+        eyeTurn: undefined, look,
+      }).value);
+      if (!model.success) assert.fail(JSON.stringify(model.errors));
+      return model.value;
+    };
     const bare = draw(undefined);
     assert.deepEqual([bare.fits, bare.outputs, bare.rig!.rig.channels], [undefined, undefined, undefined]);
     assert.equal(bare.rig!.root.position.y, 1);
