@@ -314,6 +314,7 @@ export function prepareHumanJawTargets(
       ): boolean => side !== 0)
         ? prepareHumanLipOpening(mouth, rimSides, lipContact, positions, lining, includeLip, pivot, lipSides)(
             channel,
+            jaw.flexionLimit,
           )
         : undefined;
     const whole: boolean = channel === open || coupled;
