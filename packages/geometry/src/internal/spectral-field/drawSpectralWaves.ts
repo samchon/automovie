@@ -18,7 +18,16 @@ import { spectralSpreadAxis } from "./spectralSpreadAxis";
 // Tessendorf 2004, "Simulating Ocean Water", sections 3 and 4.
 export function drawSpectralWaves(
   spectrum: AutoMovieGeometrySpectralField.ISpectrum,
-): AutoMovieGeometrySpectralField.IWave[] {
+): AutoMovieGeometrySpectralField.IWave[];
+export function drawSpectralWaves(
+  spectrum: Omit<AutoMovieGeometrySpectralField.ISpectrum, "dispersion">,
+  spatial: true,
+): Omit<AutoMovieGeometrySpectralField.IWave, "frequency">[];
+export function drawSpectralWaves(
+  spectrum: Omit<AutoMovieGeometrySpectralField.ISpectrum, "dispersion"> &
+    Partial<Pick<AutoMovieGeometrySpectralField.ISpectrum, "dispersion">>,
+  spatial: boolean = false,
+): Omit<AutoMovieGeometrySpectralField.IWave, "frequency">[] {
   const random: IAutoMovieRandom = createRandom(
     deriveSeed(spectrum.seed, "spectral-field"),
   );
@@ -31,25 +40,26 @@ export function drawSpectralWaves(
   );
   const turn: (angleDeg: number) => IAutoMovieQuaternion =
     prepareAxisAngle(axis);
-  const ratio: number = spectrum.highest / spectrum.lowest;
+  const { lowest, highest, count } = spectrum;
+  const ratio: number = highest / lowest;
+  let edge = lowest;
   return Array.from(
-    { length: spectrum.count },
-    (_: unknown, i: number): AutoMovieGeometrySpectralField.IWave => {
-      const low: number = spectrum.lowest * powBinary64(ratio, i / spectrum.count);
-      const high: number =
-        i + 1 === spectrum.count
-          ? spectrum.highest
-          : spectrum.lowest * powBinary64(ratio, (i + 1) / spectrum.count);
+    { length: count },
+    (_: unknown, i: number) => {
+      const low = edge;
+      const high = i + 1 === count ? highest : lowest * powBinary64(ratio, (i + 1) / count);
+      edge = high;
       const wavenumber: number = Math.sqrt(low * high);
       const rotation: IAutoMovieQuaternion = turn(
         spectrum.spread * (2 * random.float(2 * i + 1) - 1),
       );
+      const amplitude = Math.sqrt(2 * integrateSpectralVariance(spectrum.density, low, high));
+      const vector = scale(rotateVector(rotation, direction), wavenumber);
+      if (spatial) return { amplitude, vector, phase: 2 * Math.PI * random.float(2 * i) };
       return {
-        amplitude: Math.sqrt(
-          2 * integrateSpectralVariance(spectrum.density, low, high),
-        ),
-        vector: scale(rotateVector(rotation, direction), wavenumber),
-        frequency: spectrum.dispersion(wavenumber),
+        amplitude,
+        vector,
+        frequency: spectrum.dispersion!(wavenumber),
         phase: 2 * Math.PI * random.float(2 * i),
       };
     },

@@ -128,6 +128,19 @@ export namespace AutoMovieGeometrySpectralField {
   }
 
   /**
+   * Draw the same spatial modes for a caller that determines frequency
+   * after placing the wave vectors. No dispersion law is evaluated.
+   *
+   * @param spectrum The density, band, spread and seed.
+   * @returns Amplitudes, vectors and phases in increasing wavenumber order.
+   */
+  export function drawSpatial(
+    spectrum: Omit<ISpectrum, "dispersion">,
+  ): Omit<IWave, "frequency">[] {
+    return drawSpectralWaves(spectrum, true);
+  }
+
+  /**
    * Reads a sum of waves in closed form.
    *
    * It reads no seed and refuses nothing.

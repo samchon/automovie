@@ -3,6 +3,38 @@ import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+test("AutoMovieGeometrySpectralField reuses band edges and draws spatial modes without dispersion", () => {
+  for (const count of [8, 16]) {
+    let calls = 0;
+    let edges = 0;
+    const spectrum = {
+      density: (k: number) => 1 / (1 + k),
+      dispersion(k: number) {
+        ++calls;
+        return Math.sqrt(k);
+      },
+      get lowest() {
+        ++edges;
+        return 0.125;
+      },
+      highest: 13,
+      count,
+      direction: { x: 1, y: 2, z: 4 },
+      normal: { x: 0, y: 1, z: 0 },
+      spread: 73,
+      seed: "spatial",
+    };
+    const full = AutoMovieGeometrySpectralField.draw(spectrum);
+    assert.equal(calls, count);
+    assert.ok(edges <= count + 1, JSON.stringify({ count, edges }));
+    calls = edges = 0;
+    const spatial = AutoMovieGeometrySpectralField.drawSpatial(spectrum);
+    assert.equal(calls, 0);
+    assert.ok(edges <= count + 1);
+    assert.deepEqual(spatial, full.map(({ amplitude, vector, phase }) => ({ amplitude, vector, phase })));
+  }
+});
+
 test("AutoMovieGeometrySpectralField draws travelling waves from a spectrum and sums them in closed form", (): void => {
   // 1.
   const wave: AutoMovieGeometrySpectralField.IWave = {
