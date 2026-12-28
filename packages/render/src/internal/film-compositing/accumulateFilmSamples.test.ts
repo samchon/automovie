@@ -5,7 +5,9 @@ import { AutoMovieRenderDrawFilm } from "../../index";
 import * as THREE from "three";
 
 import { addPanelCaster } from "../environment-lighting/addPanelCaster";
+import { FittedSunShadow } from "../environment-lighting/FittedSunShadow";
 import { createFilmResponseRendererDouble } from "../test/render/createFilmResponseRendererDouble";
+import { drawShadowMaps } from "../test/render/drawShadowMaps";
 import { nclose } from "@automovie/config";
 
 /**
@@ -109,6 +111,40 @@ test("places shutter samples at stratum midpoints of the trailing interval, then
   );
   assert.deepEqual(flat.placed, shutter.placed);
   assert.ok(flat.seen.every((camera: THREE.Camera): boolean => camera === parallel));
+});
+
+test("sixteen lens samples read the bounds for an unbounded sun twice, and shutter samples at each", async (): Promise<void> => {
+  const sun: THREE.DirectionalLight = new THREE.DirectionalLight();
+  sun.shadow = new FittedSunShadow() as unknown as THREE.DirectionalLightShadow;
+  const glass: THREE.Mesh = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial({ transparent: true }));
+  glass.castShadow = glass.receiveShadow = sun.castShadow = true;
+  let reads: number = 0;
+  glass.geometry.computeBoundingSphere();
+  const bounds: THREE.Sphere = glass.geometry.boundingSphere!;
+  bounds.clone = (): THREE.Sphere => {
+    ++reads;
+    return new THREE.Sphere().copy(bounds);
+  };
+  const scene: THREE.Scene = new THREE.Scene().add(sun, glass);
+  const { renderer } = createFilmResponseRendererDouble({ toneMapping: THREE.NoToneMapping, exposure: 1 });
+  async function frame(shutter: boolean): Promise<number[]> {
+    reads = 0;
+    const maps: Map<THREE.LightShadow, number> = new Map();
+    await AutoMovieRenderDrawFilm.accumulateSamples({
+      scene, renderer, camera: () => new THREE.PerspectiveCamera(), scratch: new THREE.PerspectiveCamera(),
+      seconds: 1, fps: 24, fovY: 45, width: 32, height: 16,
+      seek: async () => {},
+      optics: {
+        ev100: 10, toneMapping: "none", samples: 16,
+        lens: { fNumber: 2, focusDistance: 3 },
+        ...(shutter && { shutter: { angle: 180 } }),
+      },
+      stage: { accumulate: ({ camera }): void => drawShadowMaps(renderer.shadowMap, scene, camera, maps) },
+    });
+    return [maps.get(sun.shadow)!, reads];
+  }
+  assert.deepEqual(await frame(false), [16, 2]);
+  assert.deepEqual(await frame(true), [16, 16]);
 });
 
 test("four lens samples share fixed point and spot shadows only within one frame", async () => {

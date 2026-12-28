@@ -2,6 +2,7 @@ import type { IAutoMovieFilmShading } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderFilmIndirectRenderer } from "../../scene/lighting/IAutoMovieRenderFilmIndirectRenderer";
+import { withoutShadowMaps } from "../environment-lighting/withoutShadowMaps";
 import type { IMaterialSwap } from "../render-modes/IMaterialSwap";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
@@ -22,7 +23,7 @@ import { restoreFilmDestination } from "./restoreFilmDestination";
 /**
  * Measure the occlusion visibility of this draw into the visibility target:
  * a depth and view-space normal prepass at the beauty raster with the
- * background and display overlays off, the horizon search, then its blur. The
+ * background, the display overlays and the shadow maps off, the horizon search, then its blur. The
  * search runs once for each output pixel, and the blur carries it to every
  * pixel of the raster.
  *
@@ -127,7 +128,7 @@ export function occludeFilmIndirectStage(
     }
     renderer.autoClear = true;
     renderer.setRenderTarget(targets.normal);
-    renderer.render(scene, camera);
+    withoutShadowMaps(renderer, (): void => renderer.render(scene, camera));
     for (const swap of swaps) swap.mesh.material = swap.material;
     swaps.length = 0;
     scene.overrideMaterial = override;

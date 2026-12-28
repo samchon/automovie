@@ -27,6 +27,7 @@ import type { IDrawFault } from "../draw-faults/IDrawFault";
 import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import { setDrawFault } from "../draw-faults/setDrawFault";
+import { keepShadows } from "../environment-lighting/keepShadows";
 import { createFilmResponseStage } from "../film-compositing/createFilmResponseStage";
 import { disposeFilmResponseStage } from "../film-compositing/disposeFilmResponseStage";
 import { drawFilmResponseStage } from "../film-compositing/drawFilmResponseStage";
@@ -482,6 +483,8 @@ export async function prepare(
         }
       const previous: THREE.WebGLRenderTarget | null =
         renderer.getRenderTarget();
+      // The feeds show one instant, so cameras of the same layers share its shadow maps.
+      let kept: { readonly mask: number; readonly release: () => void } | undefined;
       try {
         for (const feed of shown) {
           const view: THREE.Camera | undefined = camera(feed.camera);
@@ -503,6 +506,11 @@ export async function prepare(
             perspective.updateProjectionMatrix();
           }
 
+          if (kept !== undefined && kept.mask !== view.layers.mask) {
+            kept.release();
+            kept = undefined;
+          }
+
           // The camera gets its own aspect back even when the draw throws.
           try {
             renderer.setRenderTarget(feed.target);
@@ -521,6 +529,7 @@ export async function prepare(
                 height: feed.target.height,
               });
             }
+            kept ??= { mask: view.layers.mask, release: keepShadows(scene) };
           } finally {
             if (perspective !== null) {
               perspective.aspect = aspect!;
@@ -529,6 +538,7 @@ export async function prepare(
           }
         }
       } finally {
+        kept?.release();
         renderer.setRenderTarget(previous);
         for (const [mesh, material] of saved) mesh.material = material;
       }

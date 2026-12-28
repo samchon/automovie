@@ -17,6 +17,7 @@ import { SPARSE_MORPH_SHADER_KEY } from "../skeletal-pose/SPARSE_MORPH_SHADER_KE
 import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
 import { readSparseMorphUniforms } from "../skeletal-pose/readSparseMorphUniforms";
 import { compileMaterialShaderSource } from "../test/render/compileMaterialShaderSource";
+import { drawShadowMaps } from "../test/render/drawShadowMaps";
 import type { IFilmIndirectStage } from "./IFilmIndirectStage";
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import { applyFilmIndirectPatch } from "./applyFilmIndirectPatch";
@@ -55,6 +56,40 @@ function createFakeRenderer(
 }
 
 describe("occludeFilmIndirectStage", (): void => {
+  test("draws the shadow maps for the picture alone, and leaves those asked for to it", (): void => {
+    const scene: THREE.Scene = new THREE.Scene();
+    const lamp: THREE.SpotLight = new THREE.SpotLight();
+    lamp.castShadow = true;
+    scene.add(lamp);
+    const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera();
+    const raster = { seconds: 1, optics: false, width: 16, height: 16, sample: 0 };
+    function count(policy: { autoUpdate: boolean; needsUpdate?: boolean }, shading: IAutoMovieFilmShading): number[] {
+      const stage: IFilmIndirectStage = createFilmIndirectStage();
+      const maps: Map<THREE.LightShadow, number> = new Map();
+      let passes: number = 0;
+      const renderer: IAutoMovieRenderFilmIndirectRenderer = createFakeRenderer((root: THREE.Object3D): void => {
+        if (root !== scene) return;
+        ++passes;
+        drawShadowMaps(renderer.shadowMap, scene, camera, maps);
+      });
+      Object.assign(renderer.shadowMap, policy);
+      try {
+        drawFilmIndirectStage(stage, { renderer, scene, camera, shading, ...raster }, (): void => {
+          assert.equal(maps.size, 0);
+          renderer.render(scene, camera);
+        });
+        assert.equal(renderer.shadowMap.autoUpdate, policy.autoUpdate);
+      } finally {
+        disposeFilmIndirectStage(stage);
+      }
+      return [passes, maps.get(lamp.shadow) ?? 0];
+    }
+    assert.deepEqual(count({ autoUpdate: true }, {}), [1, 1]);
+    assert.deepEqual(count({ autoUpdate: true }, { occlusion: OCCLUSION }), [2, 1]);
+    assert.deepEqual(count({ autoUpdate: false, needsUpdate: true }, { occlusion: OCCLUSION }), [2, 1]);
+    assert.deepEqual(count({ autoUpdate: false }, { occlusion: OCCLUSION }), [2, 0]);
+  });
+
   test("searches one texel of each output pixel, another one in each sample of a picture", (): void => {
     const stage: IFilmIndirectStage = createFilmIndirectStage();
     const scene: THREE.Scene = new THREE.Scene();

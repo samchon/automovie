@@ -78,6 +78,36 @@ describe("FittedSunShadow", (): void => {
     assert.ok(Math.abs(shadow.normalBias - 0.25 - needed) < 1e-12);
   });
 
+  test("fits held bounds to each view as it fits those it reads, and reads again once they are let go", (): void => {
+    const { shadow, sun, camera } = street();
+    const scene: THREE.Object3D = sun.parent!;
+    const fit = (): unknown => [
+      shadow._cascadeData.map((range: THREE.Vector4): number[] => range.toArray()),
+      shadow.views().map(({ matrix }): number[] => matrix.toArray()),
+      shadow.normalBias,
+    ];
+    const views: unknown[] = [0, 0.4, 2].map((turn: number): unknown => {
+      camera.rotation.y = turn;
+      scene.updateMatrixWorld(true);
+      shadow.updateMatrices(sun, camera);
+      return fit();
+    });
+    shadow.held = shadow.measure(sun);
+    // What stands in the scene is not read, so a scene without it gives the same.
+    const [ground, ...posts] = scene.children.filter((object): boolean => object instanceof THREE.Mesh);
+    ground!.visible = false;
+    for (const [index, turn] of [0, 0.4, 2].entries()) {
+      camera.rotation.y = turn;
+      scene.updateMatrixWorld(true);
+      shadow.updateMatrices(sun, camera);
+      assert.deepEqual(fit(), views[index]);
+    }
+    shadow.held = null;
+    for (const post of posts.slice(1)) post.visible = false;
+    shadow.updateMatrices(sun, camera);
+    assert.notDeepEqual(fit(), views[2]);
+  });
+
   test("fits its maps to the view alone beside a body whose bounds are infinite", (): void => {
     const { shadow, sun, camera } = street();
     const body: THREE.Mesh = Object.assign(new THREE.Mesh(new THREE.SphereGeometry(1)), {

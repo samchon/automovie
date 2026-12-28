@@ -6,6 +6,8 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { describe, test } from "vitest";
 
+import { FittedSunShadow } from "../environment-lighting/FittedSunShadow";
+import { drawShadowMaps } from "../test/render/drawShadowMaps";
 import type { IBakeFilmProbesImplementationProps } from "./IBakeFilmProbesImplementationProps";
 import { bakeFilmLightProbes } from "./bakeFilmLightProbes";
 
@@ -102,6 +104,53 @@ function createMockProbeRenderer(maxTextureSize: number): {
 }
 
 describe("bakeFilmLightProbes", (): void => {
+  test("draws a lamp's shadow map once for all probes and an unbounded sun's at each lit face", (): void => {
+    const scene: THREE.Scene = new THREE.Scene();
+    const box: THREE.Mesh = new THREE.Mesh(new THREE.BoxGeometry(4, 4, 4), new THREE.MeshStandardMaterial());
+    box.castShadow = box.receiveShadow = true;
+    // The bounds of the box are copied whenever the scene is read for the sun.
+    let reads: number = 0;
+    box.geometry.computeBoundingSphere();
+    const bounds: THREE.Sphere = box.geometry.boundingSphere!;
+    bounds.clone = (): THREE.Sphere => {
+      ++reads;
+      return new THREE.Sphere().copy(bounds);
+    };
+    const lamp: THREE.SpotLight = new THREE.SpotLight();
+    const sun: THREE.DirectionalLight = new THREE.DirectionalLight();
+    const elsewhere: THREE.SpotLight = new THREE.SpotLight();
+    sun.shadow = new FittedSunShadow() as unknown as THREE.DirectionalLightShadow;
+    sun.position.set(1, 2, 3);
+    elsewhere.layers.set(3);
+    lamp.castShadow = sun.castShadow = elsewhere.castShadow = true;
+    scene.add(box, lamp, sun, elsewhere);
+
+    const { renderer } = createMockProbeRenderer(64);
+    renderer.shadowMap.autoUpdate = true;
+    const paint: typeof renderer.render = renderer.render;
+    const maps: Map<THREE.LightShadow, number> = new Map();
+    const lit: Map<THREE.LightShadow, number> = new Map();
+    renderer.render = (root: THREE.Object3D, camera: THREE.Camera): void => {
+      drawShadowMaps(renderer.shadowMap, root, camera, scene.overrideMaterial === null ? lit : maps);
+      paint(root, camera);
+    };
+    const volume: IAutoMovieIrradianceVolume = bakeFilmLightProbes({
+      renderer,
+      scene,
+      probes: { min: { x: 0, y: 0, z: 0 }, max: { x: 1, y: 0, z: 0 }, spacing: 1, layer: 0, revision: "0" },
+    });
+    assert.equal(volume.probes.length, 2);
+    assert.equal(maps.size, 0);
+    assert.deepEqual([lit.get(lamp.shadow), lit.get(sun.shadow), lit.get(elsewhere.shadow)], [1, 12, undefined]);
+    // Once in the first drawing and once for all others.
+    assert.equal(reads, 2);
+
+    // The next picture draws every map as before.
+    assert.deepEqual([lamp.shadow.autoUpdate, sun.shadow.autoUpdate, renderer.shadowMap.autoUpdate], [true, true, true]);
+    drawShadowMaps(renderer.shadowMap, scene, new THREE.PerspectiveCamera(), lit);
+    assert.deepEqual([lit.get(lamp.shadow), lit.get(sun.shadow), reads], [2, 13, 3]);
+  });
+
   test("batches multiple probes per strip readback with bit-identical SH output", (): void => {
     const scene: THREE.Scene = new THREE.Scene();
     const box: THREE.Mesh = new THREE.Mesh(

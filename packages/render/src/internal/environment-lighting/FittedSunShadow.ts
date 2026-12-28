@@ -38,6 +38,12 @@ export class FittedSunShadow extends THREE.LightShadow<THREE.OrthographicCamera>
   /** What three.js reads each part's range from. */
   public readonly _cascadeData: THREE.Vector4[];
 
+  /**
+   * What `measure` read for the views of one instant, by whoever draws them all; null
+   * reads the scene at each drawing.
+   */
+  public held: ReturnType<typeof readShadowExtents> | null = null;
+
   private readonly parts: IPartView[];
   private used: number = 0;
   private offset: number = 0;
@@ -102,31 +108,9 @@ export class FittedSunShadow extends THREE.LightShadow<THREE.OrthographicCamera>
     );
   }
 
-  public override updateMatrices(
-    light: THREE.Light,
-    view?: THREE.Camera,
-  ): void {
-    if (view === undefined) return;
-    const direction: THREE.Vector3 = readLightRay(
-      light as THREE.DirectionalLight,
-    ).direction;
-    const axes: THREE.Matrix4 = new THREE.Matrix4().lookAt(
-      new THREE.Vector3(),
-      direction,
-      Math.abs(direction.y) > 0.99
-        ? new THREE.Vector3(0, 0, 1)
-        : new THREE.Vector3(0, 1, 0),
-    );
-    const toLight: THREE.Matrix4 = axes.clone().transpose();
-    const { x: columns, y: rows } = this.getFrameExtents();
-    // Keep the filter of one tile out of the next. The soft filter does so itself.
-    const blur: number = SHADOW_SOURCES.get(this)?.blur ?? this.radius;
-    const inset: number = Math.min(
-      0.25,
-      (Math.ceil(blur) + 1) / this.mapSize.x,
-    );
-    const share: number = 1 - 2 * inset;
-
+  /** Read the bounds of what throws and receives shadows now, in the axes of the light. */
+  public measure(light: THREE.Light): ReturnType<typeof readShadowExtents> {
+    const toLight: THREE.Matrix4 = readLightAxes(light).transpose();
     let root: THREE.Object3D = light;
     while (root.parent !== null) root = root.parent;
     const extents: ReturnType<typeof readShadowExtents> = readShadowExtents(
@@ -137,6 +121,27 @@ export class FittedSunShadow extends THREE.LightShadow<THREE.OrthographicCamera>
       new Set([...(extents.casters ?? []), ...(extents.receivers ?? [])])
     )
       sphere.center.applyMatrix4(toLight);
+    return extents;
+  }
+
+  public override updateMatrices(
+    light: THREE.Light,
+    view?: THREE.Camera,
+  ): void {
+    if (view === undefined) return;
+    const axes: THREE.Matrix4 = readLightAxes(light);
+    const toLight: THREE.Matrix4 = axes.clone().transpose();
+    const { x: columns, y: rows } = this.getFrameExtents();
+    // Keep the filter of one tile out of the next. The soft filter does so itself.
+    const blur: number = SHADOW_SOURCES.get(this)?.blur ?? this.radius;
+    const inset: number = Math.min(
+      0.25,
+      (Math.ceil(blur) + 1) / this.mapSize.x,
+    );
+    const share: number = 1 - 2 * inset;
+
+    const extents: ReturnType<typeof readShadowExtents> =
+      this.held ?? this.measure(light);
     const planes: [near: number, far: number] = view.reversedDepth
       ? [1, 0]
       : [view.coordinateSystem === THREE.WebGPUCoordinateSystem ? 0 : -1, 1];
@@ -204,4 +209,18 @@ export class FittedSunShadow extends THREE.LightShadow<THREE.OrthographicCamera>
       ).multiply(clip);
     });
   }
+}
+
+/** The turn from the axes of a light, whose Z runs against its rays, to the world. */
+function readLightAxes(light: THREE.Light): THREE.Matrix4 {
+  const direction: THREE.Vector3 = readLightRay(
+    light as THREE.DirectionalLight,
+  ).direction;
+  return new THREE.Matrix4().lookAt(
+    new THREE.Vector3(),
+    direction,
+    Math.abs(direction.y) > 0.99
+      ? new THREE.Vector3(0, 0, 1)
+      : new THREE.Vector3(0, 1, 0),
+  );
 }
